@@ -167,3 +167,6 @@
 /* Contacts column chooser */
 .ov-crm-columns { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .ov-crm-columns li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; border-bottom: 1px solid var(--color-border); }
+
+/* A review link can be longer than the contact sidebar or a mobile confirmation. */
+.ov-crm-reviews { min-width: 0; overflow-wrap: anywhere; }
