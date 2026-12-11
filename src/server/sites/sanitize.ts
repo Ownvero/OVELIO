@@ -66,9 +66,22 @@ const options: sanitizeHtml.IOptions = {
 };
 
 /** The body markup of a page design as safe, publishable HTML. A wrapping <body> element is unwrapped. */
-export function sanitizePageHtml(html: string): string {
+export function sanitizePageHtml(html: string, publication = false): string {
   const body = /<body[^>]*>([\s\S]*)<\/body>/i.exec(html);
-  return sanitizeHtml(body ? body[1] : html, options).trim();
+  const settings: sanitizeHtml.IOptions = publication ? {
+    ...options,
+    transformTags: {
+      ...options.transformTags,
+      '*': (tagName, attribs) => {
+        // Do not deliver the original sample text or authoring instructions to visitors.
+        delete attribs['data-ov-placeholder'];
+        delete attribs['data-ov-sample'];
+        delete attribs['data-ov-hint'];
+        return { tagName, attribs };
+      },
+    },
+  } : options;
+  return sanitizeHtml(body ? body[1] : html, settings).trim();
 }
 
 /** Page CSS that cannot close its <style> element or run script-like constructs. */

@@ -11,6 +11,7 @@ import { IconButton } from '@astryxdesign/core/IconButton';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import type { SavedSection } from '@/contracts/sites';
+import { findPagePlaceholders } from '@/templates/placeholders';
 import { api, message } from '../client';
 import { blockDefinitions, blockGroups } from './blocks';
 import type { BlockDefinition } from './blocks';
@@ -33,7 +34,8 @@ export function topSection(editor: Editor, component: Component | null | undefin
 const placeholderOf = (component: Component | null | undefined) => {
   for (let current = component; current; current = current.parent()) {
     const attrs = current.getAttributes();
-    const kind = attrs['data-ov-placeholder'] ?? (/\bov-ph-(required|optional)\b/.exec(String(attrs.class ?? current.getClasses().join(' ')))?.[1]);
+    const kind = attrs['data-ov-placeholder'] ?? (/\bov-ph-(required|optional)\b/.exec(String(attrs.class ?? current.getClasses().join(' ')))?.[1])
+      ?? (attrs['data-ov-sample'] != null ? 'required' : undefined);
     if (kind === 'required' || kind === 'optional') return { component: current, kind: kind as 'required' | 'optional', hint: String(attrs['data-ov-hint'] ?? '') };
   }
   return null;
@@ -43,7 +45,7 @@ const placeholderOf = (component: Component | null | undefined) => {
 export function placeholderComponents(editor: Editor, kind?: 'required' | 'optional') {
   const wrapper = editor.getWrapper();
   if (!wrapper) return [];
-  return wrapper.find('[data-ov-placeholder], .ov-ph-required, .ov-ph-optional').filter(item => !kind || placeholderOf(item)?.kind === kind);
+  return wrapper.find('[data-ov-placeholder], [data-ov-sample], .ov-ph-required, .ov-ph-optional').filter(item => !kind || placeholderOf(item)?.kind === kind);
 }
 
 /** Inserts block content after the selected section (or at the end) and selects it. */
@@ -127,6 +129,8 @@ export function SectionToolbar({ editor, selection, onSave }: { editor: Editor |
   const selected = editor?.getSelected();
   const section = editor ? topSection(editor, selected) : null;
   const placeholder = placeholderOf(selected);
+  const unchanged = placeholder?.kind === 'required' && placeholder.component.getAttributes()['data-ov-sample'] != null
+    && findPagePlaceholders(placeholder.component.toHTML()).some(item => item.kind === 'required');
   const required = editor ? placeholderComponents(editor, 'required').length : 0;
   void selection;
 
@@ -199,8 +203,9 @@ export function SectionToolbar({ editor, selection, onSave }: { editor: Editor |
     {required ? <Button size="sm" variant="secondary" icon={<TriangleAlert size={14} />} label={`${required} placeholder${required === 1 ? '' : 's'} to replace`} onClick={nextPlaceholder} /> : null}
     {placeholder ? <div className="ov-sites-placeholder-note" role="note" data-kind={placeholder.kind}>
       <Text type="supporting">{placeholder.kind === 'required' ? 'Needs your real content: ' : 'Suggestion: '}{placeholder.hint || 'replace the sample content'}.</Text>
-      <Button size="sm" variant="secondary" label="Done, it’s my content" onClick={() => {
-        placeholder.component.removeAttributes(['data-ov-placeholder', 'data-ov-hint']);
+      {unchanged ? <Text type="supporting">Double-click to edit the sample text before confirming.</Text> : null}
+      <Button size="sm" variant="secondary" label="Done, it’s my content" isDisabled={unchanged} onClick={() => {
+        placeholder.component.removeAttributes(['data-ov-placeholder', 'data-ov-hint', 'data-ov-sample']);
         placeholder.component.removeClass(['ov-ph-required', 'ov-ph-optional']);
         force(value => value + 1);
       }} />

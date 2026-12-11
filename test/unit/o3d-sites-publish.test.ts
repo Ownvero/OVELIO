@@ -174,3 +174,46 @@ test('O3D-09 template summaries carry catalogue metadata for the gallery filters
     assert.ok(!('html' in item), 'summaries stay light');
   }
 });
+
+test('O3D-19 clearing a marker without changing the sample text cannot publish a template claim', async () => {
+  const legacy = '<span data-ov-sample="Customer name">Customer name</span>';
+  const id = await pageWith(good + legacy);
+  assert.ok((await failing(id)).includes('placeholders'));
+  await assert.rejects(pages.publishPage(id, user), /required placeholder/);
+  const { designId } = await pages.getPage(id);
+  const design = await pages.loadDesign(designId);
+  await pages.saveDesign(designId, { version: design.version, document: {}, css: design.css, html: good + legacy.replace('>Customer name<', '>Author contact<') }, user);
+  await pages.publishPage(id, user);
+  const live = (await db.query<{ published_html: string }>('SELECT published_html FROM landing_pages WHERE id = $1', [id])).rows[0];
+  assert.match(live.published_html, /Author contact/);
+  assert.doesNotMatch(live.published_html, /data-ov-sample|Customer name/);
+});
+
+test('O3D-20 a historic snapshot with an unresolved required claim cannot replace a live page', async () => {
+  const id = await pageWith(good);
+  await pages.publishPage(id, user);
+  const legacy = (await db.query<{ id: string }>(
+    `INSERT INTO page_publications (page_id, html, css, label) VALUES ($1, $2, '', 'Old template') RETURNING id`,
+    [id, '<p data-ov-placeholder="required">Customer name</p>'],
+  )).rows[0];
+  await assert.rejects(pages.restorePublication(id, legacy.id, user), /required placeholder/);
+  const live = (await db.query<{ published_html: string }>('SELECT published_html FROM landing_pages WHERE id = $1', [id])).rows[0];
+  assert.match(live.published_html, /Spring open day/);
+});
+
+test('O3D-21 all page templates require editing their sample claims even if a legacy builder dropped the marker', async () => {
+  const { catalogTemplate } = await import('../../src/server/sites/templates');
+  const { sanitizePageHtml } = await import('../../src/server/sites/sanitize');
+  const { findPagePlaceholders } = await import('../../src/templates/placeholders');
+  const { withoutPlaceholders } = await import('../support/placeholders');
+  const required = (html: string) => findPagePlaceholders(html).filter(hit => hit.kind === 'required').length;
+  let claims = 0;
+  for (const { key } of catalogSummaries()) {
+    const html = sanitizePageHtml(catalogTemplate(key)!.html);
+    const samples = required(html);
+    assert.equal(required(html.replace(/\sdata-ov-placeholder="required"/g, '')), samples, key);
+    assert.equal(required(withoutPlaceholders(html)), 0, key);
+    claims += samples;
+  }
+  assert.ok(claims > 0);
+});

@@ -1,19 +1,31 @@
 // Test support (O3-D5): templates mark invented content as required placeholders, and publishing refuses them. Tests that
-// publish a template stand in for the author who has written their own content: the markers are removed from the saved
-// design, exactly as editing each placeholder's text in the builder would.
+// publish a page replace the text itself. Clearing only the marker leaves the original sample in place.
 type Pages = typeof import('../../src/server/sites/pages');
 type Author = Parameters<Pages['publishPage']>[1];
 
-export const withoutPlaceholders = (markup: string) => markup
-  .replace(/\sdata-ov-placeholder="(?:required|optional)"/g, '')
-  .replace(/\bov-ph-(?:required|optional)\b/g, '');
+const fixture = 'Acceptance fixture';
+
+export const withoutPlaceholders = (markup: string) => {
+  const edited = /<mjml\b/i.test(markup) ? markup : markup
+    .replace(/<span\b[^>]*data-ov-placeholder="required"[^>]*>[^<]*<\/span>/gi, `<span>${fixture}</span>`)
+    .replace(/\sdata-ov-(sample|hint)="[^"]*"/g, '');
+  return edited.replace(/\sdata-ov-placeholder="(?:required|optional)"/g, '')
+    .replace(/\bov-ph-(?:required|optional)\b/g, '');
+};
 
 /** The same for a saved GrapesJS document, which the builder loads (and re-saves HTML from) on the next open. */
 export function documentWithoutPlaceholders<T>(document: T): T {
   const strip = (value: unknown): unknown => {
     if (Array.isArray(value)) return value.map(strip).filter(item => !(typeof item === 'string' && /^ov-ph-(?:required|optional)$/.test(item)));
     if (!value || typeof value !== 'object') return value;
-    return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'data-ov-placeholder').map(([key, item]) => [key, strip(item)]));
+    const item = value as { attributes?: Record<string, unknown> };
+    const cleared = Object.fromEntries(Object.entries(value)
+      .filter(([key]) => !['data-ov-placeholder', 'data-ov-sample', 'data-ov-hint'].includes(key))
+      .map(([key, child]) => [key, strip(child)]));
+    if (item.attributes?.['data-ov-placeholder'] === 'required' && item.attributes['data-ov-sample']) {
+      return { ...cleared, content: '', components: [{ type: 'textnode', content: fixture }] };
+    }
+    return cleared;
   };
   return strip(document) as T;
 }

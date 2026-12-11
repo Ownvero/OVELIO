@@ -2,7 +2,7 @@
 // `warn` is shown in the publish wizard but does not block. The same list is served to the wizard before publishing,
 // so what the user sees is exactly what the server enforces.
 import type { PublishCheck, PublishCheckResult } from '@/contracts/sites';
-import { describePlaceholders, findPlaceholders } from '@/templates/placeholders';
+import { describePlaceholders, findPagePlaceholders } from '@/templates/placeholders';
 import { db } from '../db';
 import type { Sql } from '../db';
 import type { DomainRow, FormRow, PageRow, VariantRow } from './data';
@@ -72,8 +72,9 @@ async function contentChecks(design: DesignSource, label: string, client: Sql): 
     ? { id: id('content'), group: 'Content', status: 'pass', label: `${prefix}Page has content` }
     : { id: id('content'), group: 'Content', status: 'fail', label: `${prefix}Page is empty`, message: 'Add some content to the page before publishing it.' });
 
-  const required = findPlaceholders(html).filter(hit => hit.kind === 'required');
-  const optional = findPlaceholders(html).filter(hit => hit.kind === 'optional');
+  const placeholders = findPagePlaceholders(html);
+  const required = placeholders.filter(hit => hit.kind === 'required');
+  const optional = placeholders.filter(hit => hit.kind === 'optional');
   if (required.length) checks.push({ id: id('placeholders'), group: 'Content', status: 'fail', label: `${prefix}Template placeholders need real content`, message: describePlaceholders(required) + ' Replace each with your own content or delete it.' });
   else checks.push({ id: id('placeholders'), group: 'Content', status: 'pass', label: `${prefix}No required placeholders left` });
   if (optional.length) checks.push({ id: id('placeholders-optional'), group: 'Content', status: 'warn', label: `${prefix}${optional.length} optional suggestion${optional.length === 1 ? '' : 's'} still in the page`, message: `Review ${list(optional.map(hit => hit.hint || hit.excerpt || 'suggestion'))} and keep, edit or delete ${optional.length === 1 ? 'it' : 'them'}.` });

@@ -1,6 +1,7 @@
 // Landing pages (Lane 3): create from a template (a designs row of kind 'page'), autosave with an optimistic version,
 // version history, publish a sanitised snapshot, A/B variants and the signed-in draft preview.
 import type { User } from '@/contracts';
+import { describePlaceholders, findPagePlaceholders } from '@/templates/placeholders';
 import type { DesignVersion, LandingPageDetail, LandingPageSummary, PageDesign, PagePublication, PageSettings, PageVariant } from '@/contracts/sites';
 import { AppError } from '../config';
 import { db, transaction } from '../db';
@@ -269,15 +270,21 @@ export async function restoreVersion(designId: string, version: number, user: Us
   return loadDesign(designId);
 }
 
+function assertReadyContent(html: string) {
+  const required = findPagePlaceholders(html).filter(hit => hit.kind === 'required');
+  if (required.length) throw new AppError(409, `Publishing is blocked. ${describePlaceholders(required)}`);
+}
+
 async function publishableSnapshot(designId: string, client: Sql) {
-  const design = (await client.query<DesignRow>('SELECT id, name, version, document, source, html, css, updated_at FROM designs WHERE id = $1', [designId])).rows[0];
+  const design = (await client.query<DesignRow>('SELECT id, name, version, document, source, html, css, updated_at FROM designs WHERE id = $1 FOR SHARE', [designId])).rows[0];
   if (!design) throw new AppError(404, 'That design was not found.');
   const html = sanitizePageHtml(design.source || design.html);
+  assertReadyContent(html);
   if (!html.replace(/<[^>]+>/g, '').trim() && !/<(img|svg|iframe)/.test(html)) throw new AppError(409, 'Add some content to the page before publishing it.');
   if (unboundFormBlocks(design.source || design.html)) throw new AppError(409, 'A form block is not linked to a form. Select it in the builder and choose a form, then publish again.');
   await assertFormsLive(html, client);
   await assertBookingLinksLive(html, client);
-  return { html, css: sanitizePageCss(design.css), version: design.version };
+  return { html: sanitizePageHtml(design.source || design.html, true), css: sanitizePageCss(design.css), version: design.version };
 }
 
 /** Every form a snapshot shows must still exist and be published. */
@@ -320,6 +327,7 @@ export async function restorePublication(pageId: string, publicationId: string, 
         'SELECT variant_key, design_version, html, css, label, published_at FROM page_publications WHERE id = $1 AND page_id = $2', [publicationId, pageId])).rows[0]
       : undefined;
     if (!row) throw new AppError(404, 'That published version was not found.');
+    assertReadyContent(row.html);
     await assertFormsLive(row.html, client);
     await assertBookingLinksLive(row.html, client);
     if (row.variant_key === 'a') {

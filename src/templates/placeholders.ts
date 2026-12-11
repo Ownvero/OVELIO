@@ -52,6 +52,15 @@ export function unresolvedRequired(markup: string): PlaceholderHit[] {
   return findPlaceholders(markup).filter(hit => hit.kind === 'required');
 }
 
+/** Older page builders removed the kind and hint on confirmation but left data-ov-sample.
+ * Keep unchanged samples blocking until the author actually edits or deletes the text.
+ * Explicit optional suggestions and MJML use the original contract. */
+export function findPagePlaceholders(markup: string): PlaceholderHit[] {
+  const marked = markup.replace(/<[a-z][^>]*\sdata-ov-sample\s*=[^>]*>/gi, tag =>
+    /\sdata-ov-placeholder\s*=|\bov-ph-(required|optional)\b/i.test(tag) ? tag : tag.replace(/>$/, ' data-ov-placeholder="required">'));
+  return findPlaceholders(marked);
+}
+
 export function describePlaceholders(hits: PlaceholderHit[]): string {
   if (!hits.length) return '';
   const names = hits.slice(0, 5).map(hit => `“${hit.hint || hit.excerpt || 'placeholder'}”`).join(', ');
