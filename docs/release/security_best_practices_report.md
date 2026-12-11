@@ -1,6 +1,6 @@
 # Security and distribution review · 11 December 2026
 
-**Decision: hold external release.** This is a defensive source review plus regression and local installation testing. It does not certify every path, transitive component or deployment. Compare controls against [OWASP authorisation](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) and [session management guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html). Only synthetic accounts and local sinks were used for acceptance.
+**Hold external release.** This is a defensive source review plus regression and local installation testing. It does not certify every path, transitive component or deployment. Compare controls against [OWASP authorisation](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) and [session management guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html). Only synthetic accounts and local sinks were used for acceptance.
 
 ## Findings and actions
 
@@ -13,7 +13,13 @@
 | SEC-C05 | High · operator decision | [Archive selection](../../src/components/studio/newsletter.tsx#L380) defaults off. The [engine probe](evidence/continuation/listmonk.md) observed direct access to opt-in scheduled content before delivery. Keep confidential and embargoed campaigns private. Require a separate post-send publication operation for embargo support. |
 | SEC-C06 | Medium · reduced, follow-up required | [Publication filters](../../src/server/sites/sanitize.ts#L69), [SVG and media checks](../../src/server/media.ts#L69), [page checks](../../src/server/sites/checks.ts) and O3D-19–21 cover representative active markup and unchanged sample content. Review custom-domain isolation and editor round trips independently. Text replacements require editorial review. |
 | SEC-C07 | High · recovery procedure required | [Encrypted snapshots](../../deploy/encrypted-backup.sh) verify all payloads before restore. [Recovery](../../deploy/restore.sh) requires empty databases and deletes restored console sessions. Old secrets, jobs, consent or erasure state can return with backups. Isolate recovery networking, reconcile pending operations and confirm tenant ownership before opening access. Require trusted snapshot provenance. |
-| SEC-C08 | Release gate · open | Assess each runtime image separately using the [execution log](evidence/continuation/README.md). An npm audit cannot establish the status of the base OS, bundled tools or the engines. Pin reviewed digests, rebuild, repeat upgrade and rollback, and clear findings or record reviewed dispositions before distribution. |
+| SEC-C08 | Release gate · open | The [image assessment](evidence/continuation/IMAGES.md) lists all eight ARM64 images, their [identities](evidence/continuation/image-identities.tsv) and [package findings](evidence/continuation/image-findings.tsv). The Node runtime change reduced the app from 8 critical and 70 high rows to 1 and 24. At stack level 26 critical and 911 high rows remain, including the local test sink. No blanket acceptance is implied. |
+
+## Component triage
+
+1. Review the 14 critical and 505 high Mautic findings first. Six Debian and three bundled Node package critical rows have a scanner-reported fixed version. Five other critical Debian rows have no listed fix. Check supported upstream images and the actual enabled components. Retest setup, import, consent, forms and mail after replacement.
+2. All 25 high or critical app rows refer to Debian packages. Sixteen high rows have a reported fixed version and eight do not. Review the remaining zlib1g critical match against [Debian’s notes on the unbuilt MiniZip code](https://security-tracker.debian.org/tracker/CVE-2023-45853). Retain the row until disposition. Package managers are absent from the running filesystem. Their parent layers remain part of the distribution.
+3. Evaluate the other engine and proxy rows against actual listening services, architectures and usage. Remove test-only services from production. Pin the chosen per-platform images, regenerate inventories, repeat all deployment gates, and record each exception with an owner, rationale and review date. A listed fixed version is a lead for remediation. It does not establish compatibility.
 
 ## Control coverage
 
