@@ -37,13 +37,17 @@ function renderField(form: FormRow, field: FormField): string {
   const error = `<p class="ovf-error" id="${id}-error" hidden></p>`;
   const placeholder = field.placeholder ? ` placeholder="${escapeHtml(field.placeholder)}"` : '';
   const auto = field.mapsTo in autocomplete ? ` autocomplete="${autocomplete[field.mapsTo]}"` : '';
+  const validation = field.validation;
+  const constraints = field.type === 'number'
+    ? ` step="any"${validation?.min != null ? ` min="${validation.min}"` : ''}${validation?.max != null ? ` max="${validation.max}"` : ''}`
+    : `${validation?.minLength != null ? ` minlength="${validation.minLength}"` : ''} maxlength="${validation?.maxLength ?? 5000}"`;
   const options = field.options ?? [];
   let control: string;
   switch (field.type) {
     case 'hidden':
       return `<input type="hidden" name="${escapeHtml(field.key)}" value="${escapeHtml(field.defaultValue ?? '')}">`;
     case 'textarea':
-      control = `<label for="${id}">${label}</label><textarea id="${id}" name="${escapeHtml(field.key)}" rows="4"${placeholder}${required}${describedBy}></textarea>`;
+      control = `<label for="${id}">${label}</label><textarea id="${id}" name="${escapeHtml(field.key)}" rows="4"${constraints}${placeholder}${required}${describedBy}></textarea>`;
       break;
     case 'select':
       control = `<label for="${id}">${label}</label><select id="${id}" name="${escapeHtml(field.key)}"${required}${describedBy}><option value="">${escapeHtml(field.placeholder || 'Choose…')}</option>`
@@ -51,7 +55,7 @@ function renderField(form: FormRow, field: FormField): string {
       break;
     case 'radio':
     case 'checkboxes':
-      control = `<fieldset class="ovf-group"${field.type === 'checkboxes' ? ` data-multi="${escapeHtml(field.key)}"` : ''}${describedBy}><legend>${label}</legend>`
+      control = `<fieldset class="ovf-group"${field.type === 'checkboxes' ? ` data-multi="${escapeHtml(field.key)}"${field.required ? ' data-required' : ''}` : ''}${describedBy}><legend>${label}${field.required ? ' (required)' : ''}</legend>`
         + options.map((option, index) => `<label class="ovf-choice"><input type="${field.type === 'radio' ? 'radio' : 'checkbox'}" name="${escapeHtml(field.key)}" value="${escapeHtml(option)}"${field.type === 'radio' && field.required && index === 0 ? ' required' : ''}> <span>${escapeHtml(option)}</span></label>`).join('')
         + '</fieldset>';
       break;
@@ -59,7 +63,7 @@ function renderField(form: FormRow, field: FormField): string {
       control = `<label class="ovf-choice"><input type="checkbox" id="${id}" name="${escapeHtml(field.key)}" value="yes"${required}${describedBy}> <span>${label}</span></label>`;
       break;
     default:
-      control = `<label for="${id}">${label}</label><input id="${id}" type="${inputType(field)}" name="${escapeHtml(field.key)}"${placeholder}${auto}${required}${describedBy}>`;
+      control = `<label for="${id}">${label}</label><input id="${id}" type="${inputType(field)}" name="${escapeHtml(field.key)}"${constraints}${placeholder}${auto}${required}${describedBy}>`;
   }
   const rules = field.showIf?.length ? ` data-show-if="${escapeHtml(JSON.stringify(field.showIf))}"` : '';
   return `<div class="ovf-field" data-field="${escapeHtml(field.key)}"${rules}>${control}${help}${error}</div>`;
@@ -101,7 +105,7 @@ export function renderFormHtml(form: FormRow, context: FormContext): string {
     }
   }
   const progress = steps > 1
-    ? `<div class="ovf-progress" aria-hidden="true"><span class="ovf-progress-label">Step <span data-ovf-current>1</span> of ${steps}</span><span class="ovf-progress-bar"><span style="width:${Math.round(100 / steps)}%"></span></span></div>`
+    ? `<div class="ovf-progress" aria-live="polite" aria-atomic="true"><span class="ovf-progress-label">Step <span data-ovf-current>1</span> of ${steps}</span><span class="ovf-progress-bar"><span style="width:${Math.round(100 / steps)}%"></span></span></div>`
     : '';
   const hidden = (name: string, value: string | number | null | undefined) => `<input type="hidden" name="${name}" value="${escapeHtml(value == null ? '' : String(value))}">`;
   const tail = `<div class="ovf-hp" aria-hidden="true"><label>Leave this field empty<input type="text" name="_website" tabindex="-1" autocomplete="off"></label></div>`
@@ -122,32 +126,50 @@ root.querySelectorAll('form[data-ovelio-form-id]').forEach(function(form){if(for
 var steps=Number(form.getAttribute('data-steps')||1);var current=0;var sections=form.querySelectorAll('.ovf-step');var btn=form.querySelector('.ovf-final');var status=form.querySelector('.ovf-status');
 function set(n,v){var i=form.querySelector('input[name="'+n+'"]');if(i)i.value=v}
 set('_vid',vid);set('_url',location.href.slice(0,500));keys.forEach(function(k){set('_utm_'+k,utm[k]||'')});
-function refresh(){var vals={};form.querySelectorAll('.ovf-field[data-field]').forEach(function(f){var rules=f.getAttribute('data-show-if');var show=true;
+function refresh(){var vals=Object.create(null);form.querySelectorAll('.ovf-field[data-field]').forEach(function(f){var rules=f.getAttribute('data-show-if');var show=true;
 if(rules){try{show=JSON.parse(rules).every(function(r){return match(r,vals)})}catch(e){}}f.hidden=!show;
-f.querySelectorAll('input,select,textarea').forEach(function(el){el.disabled=!show});if(!show)return;var k=f.getAttribute('data-field');
+f.querySelectorAll('input,select,textarea').forEach(function(el){el.disabled=!show});if(!show){clear(f);return}var k=f.getAttribute('data-field');
+if(f.querySelector('[data-multi]'))vals[k]=[];
 f.querySelectorAll('input,select,textarea').forEach(function(el){if((el.type==='checkbox'||el.type==='radio')&&!el.checked)return;if(!el.value)return;vals[k]=vals[k]===undefined?el.value:[].concat(vals[k],el.value)})})}
-function show(i){current=Math.max(0,Math.min(steps-1,i));sections.forEach(function(s,j){s.classList.toggle('is-current',j===current)});if(steps>1&&btn)btn.hidden=current<steps-1;
+function show(i){var changed=i!==current;current=Math.max(0,Math.min(steps-1,i));sections.forEach(function(s,j){s.classList.toggle('is-current',j===current)});if(steps>1&&btn)btn.hidden=current<steps-1;
+if(changed){var first=sections[current].querySelector('input:enabled:not([type=hidden]),select:enabled,textarea:enabled,button.ovf-next');if(first||btn)(first||btn).focus()}
 var c=form.querySelector('[data-ovf-current]');if(c)c.textContent=String(current+1);var bar=form.querySelector('.ovf-progress-bar span');if(bar)bar.style.width=Math.round((current+1)/steps*100)+'%'}
-function clear(f){f.classList.remove('ovf-invalid');var e=f.querySelector('.ovf-error');if(e){e.textContent='';e.hidden=true}}
-function checkStep(scope){var first=null;scope.querySelectorAll('.ovf-field').forEach(function(f){if(f.hidden)return;clear(f);var bad=null;
-f.querySelectorAll('input,select,textarea').forEach(function(el){if(!bad&&!el.disabled&&el.type!=='hidden'&&!el.checkValidity())bad=el});
-if(bad){f.classList.add('ovf-invalid');var e=f.querySelector('.ovf-error');if(e){e.textContent=bad.validity.valueMissing?'This field is required.':(bad.validationMessage||'Check this field.');e.hidden=false}if(!first)first=bad}});
-if(first)first.focus();return !first}
+function clear(f){f.classList.remove('ovf-invalid');f.querySelectorAll('[aria-invalid]').forEach(function(el){el.removeAttribute('aria-invalid')});var e=f.querySelector('.ovf-error');if(e){e.textContent='';e.hidden=true}}
+function invalid(f,message){
+  f.classList.add('ovf-invalid');
+  f.querySelectorAll('input,select,textarea').forEach(function(el){el.setAttribute('aria-invalid','true')});
+  var e=f.querySelector('.ovf-error');if(e){e.textContent=message;e.hidden=false}
+}
+function checkStep(scope){
+  var first=null;
+  scope.querySelectorAll('.ovf-field').forEach(function(f){
+    if(f.hidden)return;
+    clear(f);
+    var group=f.querySelector('[data-multi][data-required]');
+    var bad=group&&!group.querySelector(':checked')?group.querySelector('input'):null;
+    f.querySelectorAll('input,select,textarea').forEach(function(el){if(!bad&&!el.disabled&&el.type!=='hidden'&&!el.checkValidity())bad=el});
+    if(!bad)return;
+    invalid(f,group?'Choose at least one option.':bad.validity.valueMissing?'This field is required.':(bad.validationMessage||'Check this field.'));
+    if(!first)first=bad;
+  });
+  if(first)first.focus();
+  return !first;
+}
 form.addEventListener('input',refresh);form.addEventListener('change',refresh);refresh();if(steps>1)show(0);
 form.querySelectorAll('.ovf-next').forEach(function(b){b.addEventListener('click',function(){if(checkStep(sections[current]))show(current+1)})});
 form.querySelectorAll('.ovf-back').forEach(function(b){b.addEventListener('click',function(){show(current-1)})});
-form.addEventListener('submit',function(ev){ev.preventDefault();if(steps>1&&current<steps-1){if(checkStep(sections[current]))show(current+1);return}
+form.addEventListener('submit',function(ev){ev.preventDefault();if(btn.disabled)return;if(steps>1&&current<steps-1){if(checkStep(sections[current]))show(current+1);return}
 if(!checkStep(steps>1?sections[current]:form))return;
 form.querySelectorAll('.ovf-field').forEach(clear);
-var data={};new FormData(form).forEach(function(v,k){if(typeof v!=='string')return;if(data[k]!==undefined){data[k]=[].concat(data[k],v)}else{data[k]=v}});
+var data=Object.create(null);new FormData(form).forEach(function(v,k){if(typeof v!=='string')return;if(data[k]!==undefined){data[k]=[].concat(data[k],v)}else{data[k]=v}});
 form.querySelectorAll('[data-multi]').forEach(function(g){var k=g.getAttribute('data-multi');if(g.closest('.ovf-field').hidden)return;data[k]=data[k]===undefined?[]:[].concat(data[k])});
 btn.disabled=true;status.textContent='Sending…';status.className='ovf-status';
-fetch(form.action,{method:'POST',headers:{'content-type':'application/json','accept':'application/json'},body:JSON.stringify(data),credentials:cross?'omit':'same-origin'})
+fetch(form.getAttribute('action'),{method:'POST',headers:{'content-type':'application/json','accept':'application/json'},body:JSON.stringify(data),credentials:cross?'omit':'same-origin'})
 .then(function(r){return r.json().catch(function(){return {ok:false,error:'The form could not be sent. Try again in a moment.'}})})
 .then(function(res){btn.disabled=false;
 if(res.ok){if(res.redirect){location.href=res.redirect;return}var d=document.createElement('div');d.className='ovf-success';d.setAttribute('role','status');d.textContent=res.message;form.replaceWith(d);return}
 status.textContent=res.error||'Check the highlighted fields.';status.className='ovf-status ovf-status--error';var target=null;
-Object.keys(res.fieldErrors||{}).forEach(function(k){var f=form.querySelector('[data-field="'+k+'"]');if(!f)return;f.classList.add('ovf-invalid');var e=f.querySelector('.ovf-error');if(e){e.textContent=res.fieldErrors[k];e.hidden=false}
+Object.keys(res.fieldErrors||{}).forEach(function(k){var f=form.querySelector('[data-field="'+k+'"]');if(!f)return;invalid(f,res.fieldErrors[k]);
 var s=f.closest('.ovf-step');var i=s?Number(s.getAttribute('data-step')):0;if(target===null||i<target)target=i});
 if(steps>1&&target!==null)show(target);var first=form.querySelector('.ovf-invalid input,.ovf-invalid select,.ovf-invalid textarea');if(first)first.focus()})
 .catch(function(){btn.disabled=false;status.textContent='The form could not be sent. Check your connection and try again.';status.className='ovf-status ovf-status--error'})})})}`;

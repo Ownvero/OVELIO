@@ -192,6 +192,7 @@ export function validateAnswers(fields: FormField[], raw: Record<string, unknown
   const values: Answers = {};
   const errors: Record<string, string> = {};
   const hidden: string[] = [];
+  const unchecked: string[] = [];
   for (const field of fields) {
     // Conditional and progressively skipped fields are judged on the answers above them; hidden ones are never
     // required and never stored, whatever the browser sent.
@@ -199,21 +200,32 @@ export function validateAnswers(fields: FormField[], raw: Record<string, unknown
       hidden.push(field.key);
       continue;
     }
-    const input = raw[field.key];
+    const input = Object.hasOwn(raw, field.key) ? raw[field.key] : undefined;
+    if ((Array.isArray(input) && (field.type !== 'checkboxes' || input.length > 100 || input.some(item => typeof item !== 'string')))
+      || (input !== null && typeof input === 'object' && !Array.isArray(input))) {
+      errors[field.key] = `Check the answer for ${field.label}.`;
+      continue;
+    }
     if (field.type === 'checkboxes') {
-      const list = (Array.isArray(input) ? input : input == null || input === '' ? [] : [input]).map(item => String(item).trim()).filter(Boolean).slice(0, 100);
+      const list = [...new Set((Array.isArray(input) ? input : input == null || input === '' ? [] : [input]).map(item => String(item).trim()).filter(Boolean))];
       const invalid = list.find(item => !(field.options ?? []).includes(item));
       if (invalid) errors[field.key] = `Choose from the listed options for ${field.label}.`;
       else if (field.required && !list.length) errors[field.key] = `Choose at least one option for ${field.label}.`;
       values[field.key] = list;
       continue;
     }
-    const value = (Array.isArray(input) ? String(input[0] ?? '') : input == null ? '' : String(input)).trim().slice(0, 5000);
+    const value = String(input ?? '').trim();
+    if (value.length > 5000) {
+      errors[field.key] = 'Enter no more than 5000 characters.';
+      continue;
+    }
     if (field.type === 'hidden') { values[field.key] = (value || field.defaultValue || '').slice(0, 500); continue; }
     if (field.type === 'checkbox') {
       const checked = ['yes', 'on', 'true', '1'].includes(value.toLowerCase());
       if (field.required && !checked) errors[field.key] = `Tick ${field.label} to continue.`;
-      values[field.key] = checked ? 'yes' : 'no';
+      // Unticked inputs are empty for dependent rules, just as in the hosted form and preview.
+      if (checked) values[field.key] = 'yes';
+      else unchecked.push(field.key);
       continue;
     }
     if (!value) {
@@ -225,7 +237,7 @@ export function validateAnswers(fields: FormField[], raw: Record<string, unknown
     if (field.type === 'email' && !emailPattern.test(value)) errors[field.key] = 'Enter a valid email address.';
     else if (field.type === 'phone' && !/^[+()\d\s.-]{6,25}$/.test(value)) errors[field.key] = 'Enter a valid phone number.';
     else if (field.type === 'url' && !/^https?:\/\/[^\s]+\.[^\s]+$/i.test(value)) errors[field.key] = 'Enter a full web address starting with https://.';
-    else if (field.type === 'date' && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value)))) errors[field.key] = 'Enter a valid date.';
+    else if (field.type === 'date' && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value)) errors[field.key] = 'Enter a valid date.';
     else if (field.type === 'number') {
       const number = Number(value);
       if (!Number.isFinite(number)) errors[field.key] = 'Enter a number.';
@@ -235,10 +247,11 @@ export function validateAnswers(fields: FormField[], raw: Record<string, unknown
     if (!errors[field.key]) {
       if (rule.minLength && value.length < rule.minLength) errors[field.key] = rule.message || `Enter at least ${rule.minLength} characters.`;
       else if (rule.maxLength && value.length > rule.maxLength) errors[field.key] = rule.message || `Enter no more than ${rule.maxLength} characters.`;
-      else if (rule.pattern && value.length <= 500 && !new RegExp(`^(?:${rule.pattern})$`).test(value)) errors[field.key] = rule.message || `Check the format of ${field.label}.`;
+      else if (rule.pattern && (value.length > 500 || !new RegExp(`^(?:${rule.pattern})$`).test(value))) errors[field.key] = rule.message || `Check the format of ${field.label}.`;
     }
     values[field.key] = field.type === 'email' ? value.toLowerCase() : value;
   }
+  for (const key of unchecked) values[key] = 'no';
   return { values, errors, hidden };
 }
 

@@ -7,7 +7,9 @@ export const formCss = `.ovf{display:grid;gap:14px;text-align:left;font:inherit;
 .ovf-req{color:#b91c1c;margin-left:3px}
 .ovf input:not([type=checkbox]):not([type=radio]),.ovf select,.ovf textarea{width:100%;box-sizing:border-box;padding:11px 13px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:15px;line-height:1.4;background:#fff;color:#0f172a;outline:none}
 .ovf textarea{resize:vertical}
-.ovf-group{border:0;margin:0;padding:0;display:grid;gap:8px}
+.ovf-group{border:0;margin:0;padding:0;display:grid;gap:8px;min-width:0;overflow-wrap:anywhere}
+.ovf :is(input,textarea,select,button):focus-visible{outline:3px solid #2457d6!important;outline-offset:3px;box-shadow:0 0 0 3px white}
+.ovf :is(legend,label,span){overflow-wrap:anywhere}
 .ovf-choice{display:flex;gap:10px;align-items:flex-start;font-weight:400!important;font-size:14px;line-height:1.45;cursor:pointer}
 .ovf-choice input{margin-top:3px;width:16px;height:16px;flex:none}
 .ovf-help{font-size:13px;color:#64748b;margin:0}

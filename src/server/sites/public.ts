@@ -260,7 +260,8 @@ export async function submitForm(formId: string, raw: Record<string, unknown>, m
   }
 
   const { values, errors } = validateAnswers(form.fields, raw, await knownFields(form, visitorId));
-  const consentGiven = settings.consent.enabled && ['yes', 'on', 'true', '1'].includes(one(raw._consent).toLowerCase());
+  const consentGiven = settings.consent.enabled && Boolean(settings.consent.text.trim()) && !Array.isArray(raw._consent)
+    && ['yes', 'on', 'true', '1'].includes(one(raw._consent).toLowerCase());
   if (settings.consent.enabled && settings.consent.required && !consentGiven) errors._consent = 'Tick the box to continue.';
   if (Object.keys(errors).length) {
     return { status: 422, result: { ok: false, error: Object.keys(errors).length === 1 ? Object.values(errors)[0] : 'Check the highlighted fields and try again.', fieldErrors: errors } };
@@ -347,15 +348,20 @@ export async function submitForm(formId: string, raw: Record<string, unknown>, m
   if (settings.confirmationDesignId) {
     let status = 'failed';
     let detail = '';
-    try {
-      const sent = await sendDesign(settings.confirmationDesignId, { to: email, category: 'transactional', source: `form:${form.id}`, contactId, campaignId, idempotencyKey: `form-confirmation:${submissionId}` });
-      status = sent.status;
-      detail = sent.reason;
-    } catch (error) {
-      detail = error instanceof AppError ? error.message : 'The confirmation email could not be prepared.';
+    if (!consentGiven) {
+      status = 'blocked';
+      detail = 'Email consent was not given on this submission.';
+    } else {
+      try {
+        const sent = await sendDesign(settings.confirmationDesignId, { to: email, category: 'transactional', source: `form:${form.id}`, contactId, campaignId, idempotencyKey: `form-confirmation:${submissionId}` });
+        status = sent.status;
+        detail = sent.reason;
+      } catch (error) {
+        detail = error instanceof AppError ? error.message : 'The confirmation email could not be prepared.';
+      }
     }
     await db.query('UPDATE form_submissions SET email_status = $2, email_detail = $3 WHERE id = $1', [submissionId, status, detail.slice(0, 500)]);
-    if (status !== 'sent') emailNote = status === 'blocked' ? ' (No confirmation email was sent because email consent was not given.)' : '';
+    if (status === 'blocked') emailNote = ' (No confirmation email was sent.)';
   }
 
   let redirect: string | null = null;
