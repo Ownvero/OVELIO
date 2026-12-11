@@ -15,7 +15,7 @@ The [upstream license texts](deploy/licenses) accompany this repository. [Packag
 | Caddy | 2.11.2 | [Apache-2.0](https://github.com/caddyserver/caddy/tree/v2.11.2) |
 | PostgreSQL | 17.9 | [PostgreSQL License](https://www.postgresql.org/ftp/source/v17.9/) |
 | MariaDB Server | 11.8.5 | [GPL-2.0](https://github.com/MariaDB/server/tree/mariadb-11.8.5) |
-| Node.js | 22.22.2 | [MIT and bundled notices](https://github.com/nodejs/node/blob/v22.22.2/LICENSE) |
+| Node.js | 22.24.0 runtime, 22.22.2 build | [Runtime notices](https://github.com/nodejs/node/blob/v22.24.0/LICENSE), [build notices](https://github.com/nodejs/node/blob/v22.22.2/LICENSE) |
 | Mailpit | 1.28.4 | [MIT](https://github.com/axllent/mailpit/tree/v1.28.4) |
 
 | Interface library | Release | License and source |

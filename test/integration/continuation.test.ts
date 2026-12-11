@@ -8,9 +8,13 @@ import type { FormSubmissionRow } from '../../src/contracts/sites';
 import type { NewsletterDraft } from '../../src/contracts/studio';
 import { apiClient, eventually, testEnv } from './client';
 
+// Both checks run as the same administrator. Reuse that session so this full suite and
+// the three subsequent browser logins stay inside the real per-account login limit.
+let primarySession: ReturnType<typeof apiClient> | undefined;
+
 test('O3F-05 a discarded dry run leaves no contact, a public quiz creates one with its real score and no opt-in', { timeout: 180000 }, async () => {
   const env = testEnv();
-  const api = await apiClient(env);
+  const api = await (primarySession ??= apiClient(env));
   const email = 'quiz-' + randomUUID() + '@example.test';
   const contacts = async () => (await api.get<{ items: Contact[] }>('/contacts?q=' + encodeURIComponent(email)))
     .items.filter(contact => contact.email === email);
@@ -55,7 +59,7 @@ test('O3F-05 a discarded dry run leaves no contact, a public quiz creates one wi
 });
 
 test('O3F-06 a newsletter variant and recurrence persist without making a public campaign', async () => {
-  const api = await apiClient();
+  const api = await (primarySession ??= apiClient());
   const draft = await api.get<NewsletterDraft>('/studio/newsletters', 'POST', { templateKey: 'announce-update', name: 'Edition ' + randomUUID() });
   const path = '/studio/newsletters/' + draft.id;
   const changed = await api.get<NewsletterDraft>(path, 'PATCH', {

@@ -1,4 +1,4 @@
-FROM node:22.22.2-bookworm-slim AS base
+FROM node:22.22.2-bookworm-slim@sha256:9f6d5975c7dca860947d3915877f85607946403fc55349f39b4bc3688448bb6e AS base
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
@@ -8,8 +8,13 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 RUN mkdir -p public && npm run build && rm -rf .next/cache && npm prune --omit=dev --no-audit --no-fund
 
-FROM base AS runtime
-ENV NODE_ENV=production
+# The application, worker, migration and SMTP commands invoke Node directly.
+# Keep package installation in the build stage and pin both multi-architecture indexes.
+FROM node:22.24.0-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS runtime
+WORKDIR /app
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-v* \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 # Reported by /api/health so an installation can be matched to the exact release commit.
 ARG OVELIO_COMMIT=
 ENV OVELIO_COMMIT=$OVELIO_COMMIT
