@@ -12,6 +12,7 @@ import type {
   AudienceEstimate, NewsletterDraft, NewsletterDraftPatch, NewsletterLaunchResult, NewsletterReview, NewsletterStatus, NewsletterStep,
   RenderedPreview, ReviewCheck, TestSendResult,
 } from '@/contracts/studio';
+import { utcToZoned, zonedToUtc } from '@/components/studio/zoned-time';
 import { findTemplate } from '@/templates/email';
 import { findPlaceholders } from '@/templates/placeholders';
 import { AppError } from '../config';
@@ -31,12 +32,14 @@ import { studioMarker } from './sanitize';
 type Row = {
   id: string; name: string; status: NewsletterStatus; step: NewsletterStep; design_id: string | null; design_name: string | null;
   subject: string; preheader: string; from_name: string; reply_to: string; list_ids: number[]; send_mode: 'schedule' | 'now';
+  excluded_list_ids: number[]; public_archive: boolean; repeat_weeks: NewsletterDraft['repeatWeeks'];
+  next_edition_id: string | null; archived_from: NewsletterStatus | null;
   send_at: Date | null; timezone: string; engine_campaign_id: number | null; launch_key: string | null; approved_at: Date | null;
   approved_by_name: string | null; last_error: string; version: number; created_by_name: string | null; updated_by_name: string | null;
   created_at: Date; updated_at: Date; shared_with: number | string;
 };
 
-const select = `SELECT n.*, d.name AS design_name, a.name AS approved_by_name, c.name AS created_by_name, u.name AS updated_by_name,
+const select = `SELECT n.*, (SELECT f.id FROM newsletter_drafts f WHERE f.previous_edition_id = n.id) AS next_edition_id, d.name AS design_name, a.name AS approved_by_name, c.name AS created_by_name, u.name AS updated_by_name,
   (SELECT count(*) FROM newsletter_drafts o WHERE o.design_id = n.design_id AND o.id <> n.id AND o.status IN ('draft', 'failed')) AS shared_with
   FROM newsletter_drafts n
   LEFT JOIN designs d ON d.id = n.design_id
@@ -51,7 +54,8 @@ function toDraft(row: Row): NewsletterDraft {
   return {
     id: row.id, name: row.name, status: row.status, step: row.step, designId: row.design_id, designName: row.design_name,
     subject: row.subject, preheader: row.preheader, fromName: row.from_name, replyTo: row.reply_to, listIds: (row.list_ids ?? []).map(Number),
-    sendMode: row.send_mode, sendAt: iso(row.send_at), timezone: row.timezone, engineCampaignId: row.engine_campaign_id,
+    excludedListIds: row.excluded_list_ids.map(Number), publicArchive: row.public_archive, repeatWeeks: row.repeat_weeks,
+    nextEditionId: row.next_edition_id, sendMode: row.send_mode, sendAt: iso(row.send_at), timezone: row.timezone, engineCampaignId: row.engine_campaign_id,
     approvedAt: iso(row.approved_at), approvedBy: row.approved_by_name, lastError: row.last_error, version: Number(row.version),
     createdBy: row.created_by_name, updatedBy: row.updated_by_name, createdAt: iso(row.created_at)!, updatedAt: iso(row.updated_at)!,
     sharedWith: Number(row.shared_with ?? 0),
@@ -238,6 +242,12 @@ export async function patchDraft(id: string, patch: NewsletterDraftPatch, userId
     set('from_name', patch.fromName?.replace(/[<>"\r\n]/g, '').trim());
     set('reply_to', patch.replyTo?.trim().toLowerCase());
     set('list_ids', patch.listIds ? [...new Set(patch.listIds)] : undefined);
+    if ((patch.listIds ?? current.list_ids).some(id => (patch.excludedListIds ?? current.excluded_list_ids).includes(id))) {
+      throw new AppError(400, 'Choose separate recipient and exclusion lists.');
+    }
+    set('excluded_list_ids', patch.excludedListIds ? [...new Set(patch.excludedListIds)] : undefined);
+    set('public_archive', patch.publicArchive);
+    set('repeat_weeks', patch.repeatWeeks);
     set('send_mode', patch.sendMode);
     set('send_at', patch.sendAt);
     set('timezone', patch.timezone);
@@ -253,31 +263,66 @@ export async function patchDraft(id: string, patch: NewsletterDraftPatch, userId
 export async function duplicateDraft(id: string, userId: string): Promise<NewsletterDraft> {
   const source = await row(id);
   const created = (await db.query<{ id: string }>(
-    `INSERT INTO newsletter_drafts (name, step, design_id, subject, preheader, from_name, reply_to, list_ids, timezone, created_by, updated_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10) RETURNING id`,
+    `INSERT INTO newsletter_drafts (name, step, design_id, subject, preheader, from_name, reply_to, list_ids, timezone, created_by, updated_by, excluded_list_ids)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11) RETURNING id`,
     [`${source.name} (copy)`.slice(0, 120), source.design_id ? 'audience' : 'design', source.design_id, source.subject, source.preheader,
-      source.from_name, source.reply_to, source.list_ids, source.timezone, userId])).rows[0];
+      source.from_name, source.reply_to, source.list_ids, source.timezone, userId, source.excluded_list_ids])).rows[0];
   await audit(userId, 'duplicate', 'newsletter_draft', created.id, `${source.name} → copy`);
   return toDraft(await row(created.id));
 }
 
 export async function setArchived(id: string, archived: boolean, userId: string): Promise<NewsletterDraft> {
-  const current = await row(id);
-  if (archived && ['launching', 'scheduled', 'sending'].includes(current.status)) {
-    throw new AppError(409, `This newsletter is ${current.status}. Cancel it in the newsletter engine before archiving it.`);
-  }
-  const next: NewsletterStatus = archived ? 'archived'
-    : current.approved_at ? (current.engine_campaign_id ? 'sent' : 'draft') : 'draft';
-  await db.query('UPDATE newsletter_drafts SET status = $2, version = version + 1, updated_by = $3, updated_at = now() WHERE id = $1', [id, next, userId]);
-  await audit(userId, archived ? 'archive' : 'unarchive', 'newsletter_draft', id, current.name);
-  return toDraft(await row(id));
+  return transaction(async client => {
+    const current = (await client.query<Row>('SELECT * FROM newsletter_drafts WHERE id = $1 FOR UPDATE', [id])).rows[0];
+    if (!current) throw new AppError(404, 'That newsletter draft was not found.');
+    if (archived === (current.status === 'archived')) return toDraft(await row(id, client));
+    if (['launching', 'scheduled', 'sending'].includes(current.status)) {
+      throw new AppError(409, `This newsletter is ${current.status}. Cancel it in the newsletter engine before archiving it.`);
+    }
+    // Never infer a successful send just because a failed launch had an engine id.
+    const previous = current.archived_from ?? (current.last_error ? 'failed' : current.approved_at ? 'cancelled' : 'draft');
+    await client.query(`UPDATE newsletter_drafts SET status = $2, archived_from = $3, version = version + 1, updated_by = $4, updated_at = now() WHERE id = $1`,
+      [id, archived ? 'archived' : previous, archived ? current.status : null, userId]);
+    await audit(userId, archived ? 'archive' : 'unarchive', 'newsletter_draft', id, current.name, client);
+    return toDraft(await row(id, client));
+  });
 }
 
 export async function deleteDraft(id: string, userId: string) {
-  const current = await row(id);
-  if (current.engine_campaign_id || current.approved_at) throw new AppError(409, 'This newsletter was launched, so it is kept for its history. Archive it instead.');
-  await db.query('DELETE FROM newsletter_drafts WHERE id = $1', [id]);
-  await audit(userId, 'delete', 'newsletter_draft', id, current.name);
+  await transaction(async client => {
+    // DELETE rechecks the approval predicate after any concurrent launch releases its lock.
+    const removed = await client.query<{ name: string }>(
+      'DELETE FROM newsletter_drafts WHERE id = $1 AND engine_campaign_id IS NULL AND approved_at IS NULL RETURNING name', [id]);
+    if (!removed.rows.length) {
+      await row(id, client);
+      throw new AppError(409, 'This newsletter was launched, so it is kept for its history. Archive it instead.');
+    }
+    await audit(userId, 'delete', 'newsletter_draft', id, removed.rows[0].name, client);
+  });
+}
+
+/** Carry the local day and clock across DST. A skipped local time needs an explicit new selection. */
+export function nextEditionTime(instant: string, zone: string, weeks: number) {
+  const wall = utcToZoned(instant, zone);
+  if (!wall || ![1, 2, 4].includes(weeks)) return null;
+  const next = new Date(wall + ':00Z');
+  next.setUTCDate(next.getUTCDate() + weeks * 7);
+  const nextWall = next.toISOString().slice(0, 16);
+  const iso = zonedToUtc(nextWall, zone);
+  return iso && utcToZoned(iso, zone) === nextWall ? iso : null;
+}
+
+async function prepareEdition(client: Sql, draft: NewsletterDraft, userId: string) {
+  if (!draft.repeatWeeks) return;
+  const when = nextEditionTime(draft.sendMode === 'schedule' ? draft.sendAt! : new Date().toISOString(), draft.timezone, draft.repeatWeeks);
+  // The next issue is a draft, never a pre-authorised send. Public sharing is deliberately opt-in per edition.
+  const next = await client.query<{ id: string }>(
+    `INSERT INTO newsletter_drafts (name, step, design_id, subject, preheader, from_name, reply_to, list_ids, excluded_list_ids,
+        timezone, send_at, repeat_weeks, previous_edition_id, created_by, updated_by)
+      SELECT name, 'design', design_id, subject, preheader, from_name, reply_to, list_ids, excluded_list_ids,
+        timezone, $2, repeat_weeks, id, $3, $3 FROM newsletter_drafts WHERE id = $1
+      ON CONFLICT (previous_edition_id) DO NOTHING RETURNING id`, [draft.id, when, userId]);
+  if (next.rows[0]) await audit(userId, 'next_edition', 'newsletter_draft', next.rows[0].id, draft.name, client);
 }
 
 // ── Rendering, review and test ─────────────────────────────────────────────────────────────────────────────────
@@ -350,7 +395,7 @@ async function senderState() {
   };
 }
 
-export async function reviewDraft(draft: NewsletterDraft, estimate: (listIds: number[]) => Promise<AudienceEstimate>, now = Date.now()): Promise<NewsletterReview> {
+export async function reviewDraft(draft: NewsletterDraft, estimate: (listIds: number[], excluded: number[]) => Promise<AudienceEstimate>, now = Date.now()): Promise<NewsletterReview> {
   const checks: ReviewCheck[] = [];
   const add = (check: ReviewCheck) => checks.push(check);
   const company = await workspaceProfile();
@@ -427,14 +472,21 @@ export async function reviewDraft(draft: NewsletterDraft, estimate: (listIds: nu
   if (!draft.listIds.length) add({ id: 'audience', group: 'Audience', label: 'Recipients', status: 'fail', detail: 'Choose at least one mailing list or segment.', step: 'audience' });
   else {
     try {
-      const result = await estimate(draft.listIds);
+      const result = await estimate(draft.listIds, draft.excludedListIds);
       const eligible = result.eligible ?? 0;
       add(eligible > 0
-        ? { id: 'audience', group: 'Audience', label: 'Recipients', status: 'pass', detail: `${eligible.toLocaleString('en-GB')} eligible recipient(s); ${(result.excluded ?? 0).toLocaleString('en-GB')} left out for missing consent or suppression.${result.sampled ? ' ' + result.note : ''}`, step: 'audience' }
-        : { id: 'audience', group: 'Audience', label: 'Recipients', status: 'fail', detail: 'Nobody on the chosen lists has recorded consent and is not suppressed.', step: 'audience' });
+        ? { id: 'audience', group: 'Audience', label: 'Recipients', status: 'pass', detail: `${eligible.toLocaleString('en-GB')} eligible recipient(s); ${(result.excluded ?? 0).toLocaleString('en-GB')} left out including ${result.reasons?.onExcludedList ?? 0} on excluded lists.${result.sampled ? ' ' + result.note : ''}`, step: 'audience' }
+        : { id: 'audience', group: 'Audience', label: 'Recipients', status: 'fail', detail: 'No eligible recipients remain after list exclusions, consent and suppression checks.', step: 'audience' });
     } catch (error) {
       add({ id: 'audience', group: 'Audience', label: 'Recipients', status: 'fail', detail: `The recipients could not be counted: ${(error as Error).message.slice(0, 140)}`, step: 'audience' });
     }
+  }
+
+  if (draft.publicArchive) {
+    const ready = sender.simulated || await import('../listmonk').then(({ listmonk }) => listmonk.publicArchiveEnabled()).catch(() => false);
+    add({ id: 'public-archive', group: 'Compliance', label: 'Public web archive', status: ready ? 'warn' : 'fail',
+      detail: ready ? sender.simulated ? 'Preview only. No public page will be published.' : 'Anyone with the archive link can read this edition from launch, including while scheduled.'
+        : 'The public Listmonk archive is disabled or unavailable. Check the engine or turn off public sharing.', step: 'audience' });
   }
 
   // Schedule
@@ -480,7 +532,7 @@ export async function testDraft(id: string, to: string[], userId: string): Promi
 // ── Launch ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export async function launchDraft(
-  id: string, input: { version: number; idempotencyKey: string }, userId: string, estimate: (listIds: number[]) => Promise<AudienceEstimate>,
+  id: string, input: { version: number; idempotencyKey: string }, userId: string, estimate: (listIds: number[], excluded: number[]) => Promise<AudienceEstimate>,
 ): Promise<NewsletterLaunchResult> {
   const before = await row(id);
   if (before.launch_key === input.idempotencyKey && before.status !== 'failed') return { draft: toDraft(before), campaignId: before.engine_campaign_id, duplicate: true };
@@ -520,8 +572,24 @@ export async function launchDraft(
     const subject = toListmonkHtml(draft.subject, workspace).html;
     const sender = await senderState();
     const target = engine();
+    let lists = draft.listIds;
+    if (draft.excludedListIds.length) {
+      let snapshotId: number;
+      if (isDevPreviewMode()) {
+        const { previewNewsletterSnapshot } = await import('../dev-preview');
+        snapshotId = previewNewsletterSnapshot(draft.listIds, draft.excludedListIds);
+      } else {
+        const [{ listmonk }, { syncCampaignSegments }] = await Promise.all([import('../listmonk'), import('../delivery')]);
+        const report = await syncCampaignSegments([...draft.listIds, ...draft.excludedListIds]);
+        if (report.segments.some(item => item.deferred)) throw new AppError(409, 'Large segments cannot be refreshed inline. Use explicit mailing lists for this exclusion.');
+        if (!(await estimate(draft.listIds, draft.excludedListIds)).eligible) throw new AppError(409, 'Nobody eligible remains after the segment refresh.');
+        snapshotId = await listmonk.createAudienceSnapshot(draft.listIds, draft.excludedListIds, `${id} · v${draft.version}`);
+      }
+      lists = [snapshotId];
+      await db.query('UPDATE newsletter_drafts SET snapshot_list_id=$2 WHERE id=$1', [id, snapshotId]);
+    }
     const payload: CampaignInput = {
-      name: draft.name, subject, body, listIds: draft.listIds, contentType: 'html', templateId: await target.templateId(), tags: ['studio', 'newsletter-draft'],
+      name: draft.name, subject, body, listIds: lists, archive: draft.publicArchive, contentType: 'html', templateId: await target.templateId(), tags: ['studio', 'newsletter-draft'],
       ...(sender.email && !sender.simulated ? { fromEmail: draft.fromName ? `${draft.fromName} <${sender.email}>` : sender.email } : {}),
       ...(draft.replyTo ? { replyTo: draft.replyTo } : {}),
     };
@@ -534,7 +602,10 @@ export async function launchDraft(
     }
     if (draft.sendMode === 'now') await target.start(campaignId);
     else await target.schedule(campaignId, new Date(draft.sendAt!).toISOString());
-    await db.query('UPDATE newsletter_drafts SET status = $2, version = version + 1, updated_at = now() WHERE id = $1', [id, draft.sendMode === 'now' ? 'sending' : 'scheduled']);
+    await transaction(async client => {
+      await client.query('UPDATE newsletter_drafts SET status = $2, version = version + 1, updated_at = now() WHERE id = $1', [id, draft.sendMode === 'now' ? 'sending' : 'scheduled']);
+      await prepareEdition(client, draft, userId);
+    });
   } catch (error) {
     const reason = (error as Error).message.slice(0, 500) || 'The newsletter engine did not accept the newsletter.';
     await db.query(`UPDATE newsletter_drafts SET status = 'failed', last_error = $2, version = version + 1, updated_at = now() WHERE id = $1`, [id, reason]);

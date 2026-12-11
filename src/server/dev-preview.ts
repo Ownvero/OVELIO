@@ -1593,6 +1593,17 @@ export function devPreviewTeam(): User[] {
   return store().team;
 }
 
+// The preview's simulated Listmonk keeps private newsletter snapshots separate from editable lists.
+export function previewNewsletterSnapshot(include: number[], exclude: number[]): number {
+  const s = store();
+  const members = s.contacts.filter(person => person.consent === 'opted_in' && !person.suppressed
+    && person.mailingListIds?.some(id => include.includes(id)) && !person.mailingListIds.some(id => exclude.includes(id)));
+  if (!members.length) throw new AppError(409, 'No sample recipients remain after list exclusions.');
+  const id = s.nextId++;
+  for (const person of members) person.mailingListIds = [...(person.mailingListIds ?? []), id];
+  return id;
+}
+
 export function devPreviewContacts(): ContactDetail[] {
   return store().contacts;
 }

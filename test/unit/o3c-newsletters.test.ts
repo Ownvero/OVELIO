@@ -22,7 +22,7 @@ await db.query('SELECT 1');
 const member = devPreviewTeam()[0];
 const user = { id: member.id, email: member.email, name: member.name, role: 'admin' as const };
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<{ status: number; data: T }> {
+async function call<T>(method: string, path: string, body?: unknown, actor: import('../../src/contracts').User = user): Promise<{ status: number; data: T }> {
   const [pathname, search = ''] = path.split('?');
   for (const entry of studioModule.endpoints) {
     if (entry.method !== method) continue;
@@ -32,7 +32,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<{ 
       method, headers: body === undefined ? undefined : { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body),
     });
     try {
-      const result = await entry.handler({ request, user, params: match.slice(1), query: new URLSearchParams(search) });
+      const result = await entry.handler({ request, user: actor, params: match.slice(1), query: new URLSearchParams(search) });
       if (result instanceof Response) return { status: result.status, data: (result.status === 204 ? null : await result.json()) as T };
       return { status: 200, data: result as T };
     } catch (error) {
@@ -264,4 +264,66 @@ test('O3C-09 static link and alt-text checks', () => {
   assert.equal(problems.broken.length, 4);
   assert.deepEqual(problems.insecure, ['http://plain.org']);
   assert.equal(imagesWithoutAlt('<img src="a"><img src="b" alt="Team photo"><img src="c" alt="Describe this image"><img src="d" width="1" height="1">'), 2);
+});
+
+const editor = devPreviewTeam()[1];
+
+test('O3C-14 exclusions survive autosave and duplication, narrow the launched list and fail closed on stale or empty audiences', async () => {
+  const { devPreviewContacts, handleDevPreviewConsole } = await import('../../src/server/dev-preview');
+  const draft = await readyDraft('O3C-14 Exclusions');
+  const path = `studio/newsletters/${draft.id}`;
+  const both = await call('PATCH', path, { version: draft.version, excludedListIds: [1] });
+  assert.equal(both.status, 400);
+  const estimate = await call<import('../../src/contracts/studio').AudienceEstimate>('GET', 'studio/audience?listIds=1&excludedListIds=2');
+  assert.equal(estimate.data.eligible, 1);
+  assert.equal(estimate.data.reasons?.onExcludedList, 2);
+  assert.equal((await call('GET', 'studio/audience?listIds=1&excludedListIds=8888')).status, 409);
+  const updated = await call<Draft>('PATCH', path, { version: draft.version, excludedListIds: [2, 2], publicArchive: true });
+  assert.deepEqual(updated.data.excludedListIds, [2]);
+  const copy = (await call<Draft>('POST', path + '/duplicate')).data;
+  assert.deepEqual(copy.excludedListIds, [2]);
+  assert.equal(copy.publicArchive, false);
+  const none = await call<Draft>('PATCH', `studio/newsletters/${copy.id}`, { version: copy.version, listIds: [2], excludedListIds: [1] });
+  assert.equal((await call('POST', `studio/newsletters/${copy.id}/launch`, { version: none.data.version, idempotencyKey: 'o3c-empty' }, editor)).status, 422);
+  const result = await call<{ campaignId: number }>('POST', path + '/launch', { version: updated.data.version, idempotencyKey: 'o3c-14-launch' }, editor);
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  const parts = ['campaigns', String(result.data.campaignId)];
+  const campaign = await (await handleDevPreviewConsole(new Request('http://preview.local/api/console/' + parts.join('/')), parts)).json();
+  assert.equal(campaign.archive, true);
+  assert.equal(campaign.listIds.length, 1);
+  const snapshot = campaign.listIds[0];
+  assert.ok(![1, 2].includes(snapshot));
+  assert.deepEqual(devPreviewContacts().filter(c => c.mailingListIds?.includes(snapshot)).map(c => c.id), [2]);
+});
+
+test('O3C-15 recurring editions carry local time across DST and prepare exactly one unapproved draft, never another send', async () => {
+  const { nextEditionTime } = await import('../../src/server/studio/newsletters');
+  assert.equal(nextEditionTime('2027-03-21T09:30:00Z', 'Europe/London', 1), '2027-03-28T08:30:00.000Z');
+  assert.equal(nextEditionTime('2027-03-21T01:30:00Z', 'Europe/London', 1), null, 'nonexistent local time needs a new selection');
+  const draft = await readyDraft('O3C-15 issue');
+  const path = `studio/newsletters/${draft.id}`;
+  const { data } = await call<Draft>('PATCH', path, { version: draft.version, excludedListIds: [2], publicArchive: true, repeatWeeks: 2 });
+  const args = { version: data.version, idempotencyKey: 'o3c-15-key' };
+  const first = await call<{ draft: Draft }>('POST', path + '/launch', args, editor);
+  assert.equal(first.status, 200, JSON.stringify(first.data));
+  const next = first.data.draft.nextEditionId;
+  assert.ok(next);
+  assert.equal((await call<{ draft: Draft }>('POST', path + '/launch', args, editor)).data.draft.nextEditionId, next);
+  const edition = (await call<Draft>('GET', `studio/newsletters/${next}`)).data;
+  assert.equal(edition.sendAt, nextEditionTime(data.sendAt!, data.timezone, 2));
+  assert.equal(edition.status, 'draft');
+  assert.equal(edition.engineCampaignId, null);
+  assert.equal(edition.approvedAt, null);
+  assert.equal(edition.publicArchive, false);
+  assert.deepEqual(edition.excludedListIds, [2]);
+  assert.equal(edition.repeatWeeks, 2);
+});
+
+test('O3C-16 archiving and restoring a failed draft never invents a successful delivery', async () => {
+  const draft = await readyDraft('O3C-16 failure');
+  await db.query("UPDATE newsletter_drafts SET status = 'failed', approved_at = now(), engine_campaign_id=928375, last_error='refused' WHERE id=$1", [draft.id]);
+  const path = `studio/newsletters/${draft.id}`;
+  assert.equal((await call<Draft>('POST', path + '/archive')).data.status, 'archived');
+  assert.equal((await call<Draft>('POST', path + '/unarchive')).data.status, 'failed');
+  assert.equal((await call<Draft>('POST', path + '/unarchive')).data.status, 'failed');
 });

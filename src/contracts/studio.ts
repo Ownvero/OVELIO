@@ -159,7 +159,7 @@ export type AudienceEstimate = {
   sampled: boolean;
   note: string;
   /** Why subscribers are left out, where it can be counted: no recorded consent versus unsubscribed/bounced/suppressed. */
-  reasons?: { noConsent: number; suppressed: number };
+  reasons?: { noConsent: number; suppressed: number; onExcludedList?: number };
   /** Subscribers on more than one chosen list, counted once. */
   duplicates?: number;
 };
@@ -259,6 +259,11 @@ export type NewsletterDraft = {
   fromName: string;
   replyTo: string;
   listIds: number[];
+  excludedListIds: number[];
+  publicArchive: boolean;
+  /** After this edition is launched create a new draft. Each edition requires separate approval. */
+  repeatWeeks: 0 | 1 | 2 | 4;
+  nextEditionId: string | null;
   sendMode: 'schedule' | 'now';
   sendAt: string | null;
   timezone: string;
@@ -275,7 +280,7 @@ export type NewsletterDraft = {
   sharedWith: number;
 };
 
-export type NewsletterDraftPatch = Partial<Pick<NewsletterDraft, 'name' | 'step' | 'designId' | 'subject' | 'preheader' | 'fromName' | 'replyTo' | 'listIds' | 'sendMode' | 'sendAt' | 'timezone'>> & { version: number };
+export type NewsletterDraftPatch = Partial<Pick<NewsletterDraft, 'name' | 'step' | 'designId' | 'subject' | 'preheader' | 'fromName' | 'replyTo' | 'listIds' | 'excludedListIds' | 'publicArchive' | 'repeatWeeks' | 'sendMode' | 'sendAt' | 'timezone'>> & { version: number };
 
 export type ReviewCheck = {
   id: string;

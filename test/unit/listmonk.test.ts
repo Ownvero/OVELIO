@@ -847,3 +847,56 @@ test('subscriberBounces normalizes bounce records and deleteSubscriberBounces cl
     error instanceof UpstreamError && error.status === 400);
   assert.equal(requests, beforeInvalid);
 });
+
+test('O3C-18 send now clears a retained native send time, preserving lists and attachments', async () => {
+  const previous = { ...campaign, status: 'scheduled', send_at: new Date(Date.now() + 3600_000).toISOString(), media: [{ id: 7 }] };
+  const calls: string[] = [];
+  const adapter = fakeListmonk((url, method, body) => {
+    calls.push(`${method} ${url.pathname}`);
+    if (method === 'GET') return reply(previous);
+    if (url.pathname.endsWith('/status')) {
+      assert.deepEqual(body, { status: 'running' });
+      return reply({ ...campaign, status: 'running' });
+    }
+    assert.deepEqual(body, { lists: [2], media: [7], send_at: null });
+    return reply(campaign);
+  });
+  assert.equal((await adapter.startCampaign(3)).status, 'running');
+  assert.deepEqual(calls, ['GET /api/campaigns/3', 'PUT /api/campaigns/3', 'PUT /api/campaigns/3/status']);
+});
+
+test('O3C-19 private snapshots validate ids, use a single Listmonk query, verify every member and fail on drift', async () => {
+  let drift = false;
+  let cleaned = false;
+  const adapter = fakeListmonk((url, method, body) => {
+    if (method === 'GET') {
+      const query = url.searchParams.get('query')!;
+      return reply({ total: drift && query.includes('m.list_id=14') ? 3 : 2 });
+    }
+    if (method === 'POST') {
+      assert.equal(url.pathname, '/api/lists');
+      assert.deepEqual(body, { name: 'Newsletter snapshot · issue', type: 'private', optin: 'double', tags: ['ovelio-newsletter-snapshot'], description: 'Private recipient snapshot. Do not modify this list.' });
+      return reply({ id: 14, ...body });
+    }
+    if (method === 'DELETE') {
+      assert.equal(url.pathname, '/api/lists/14');
+      cleaned = true;
+      return reply(true);
+    }
+    assert.equal(url.pathname, '/api/subscribers/query/lists');
+    const payload = body as { action: string; target_list_ids: number[]; query: string; status: string };
+    assert.deepEqual(payload.target_list_ids, [14]);
+    assert.equal(payload.action, 'add');
+    assert.equal(payload.status, 'confirmed');
+    assert.match(payload.query, /s.list_id IN \(1,2\)/);
+    assert.match(payload.query, /x.status='unsubscribed' OR x.list_id IN \(3\)/);
+    return reply(true);
+  });
+  await assert.rejects(adapter.createAudienceSnapshot([1, 2], [-1], 'issue'), /valid item/);
+  await assert.rejects(adapter.createAudienceSnapshot([1, 2], [1], 'issue'), /separate recipient/);
+  assert.equal(await adapter.createAudienceSnapshot([1, 2], [3], 'issue'), 14);
+  assert.equal(cleaned, false);
+  drift = true;
+  await assert.rejects(adapter.createAudienceSnapshot([1, 2], [3], 'issue'), /audience changed/);
+  assert.equal(cleaned, true);
+});

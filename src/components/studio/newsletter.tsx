@@ -313,10 +313,18 @@ function DesignStep({ draft, locked, change, leave }: {
 // ── Step 2: audience and sender ─────────────────────────────────────────────────────────────────────────────────
 
 function AudienceStep({ draft, locked, change }: { draft: NewsletterDraft; locked: boolean; change: (patch: Editable, immediate?: boolean) => void }) {
-  const lists = useResource<MailingList[]>('/lists');
-  const estimate = useResource<AudienceEstimate>(draft.listIds.length ? `/studio/audience?listIds=${draft.listIds.join(',')}` : null);
+  const canEdit = useUser().role !== 'analyst';
+  const lists = useResource<MailingList[]>(canEdit ? '/lists' : null);
+  const estimate = useResource<AudienceEstimate>(canEdit && draft.listIds.length
+    ? `/studio/audience?listIds=${draft.listIds.join(',')}&excludedListIds=${draft.excludedListIds.join(',')}` : null);
   const preview = usePreview();
-  const toggle = (listId: number, checked: boolean) => change({ listIds: checked ? [...draft.listIds, listId] : draft.listIds.filter(item => item !== listId) }, true);
+  const toggle = (listId: number, checked: boolean, exclude = false) => {
+    const listIds = draft.listIds.filter(item => item !== listId);
+    const excludedListIds = draft.excludedListIds.filter(item => item !== listId);
+    if (checked) (exclude ? excludedListIds : listIds).push(listId);
+    change({ listIds, excludedListIds }, true);
+  };
+  const missing = lists.data ? [...draft.listIds, ...draft.excludedListIds].filter(id => !lists.data!.some(item => item.id === id)) : [];
   return <div className="ov-stack">
     <Panel title="Sender and subject" description="These belong to this newsletter only; the design and other newsletters that use it are not changed.">
       <div className="ov-form-grid">
@@ -331,19 +339,32 @@ function AudienceStep({ draft, locked, change }: { draft: NewsletterDraft; locke
       </div>
     </Panel>
     <Panel title="Audience" description="Choose mailing lists and segments. People on several lists receive one copy; anyone without recorded consent, unsubscribed, bounced or suppressed is left out at send time.">
-      {!lists.data ? <AsyncState loading={lists.loading} error={lists.error} retry={lists.refresh} />
+      {!canEdit ? <Text>{draft.listIds.length} selected lists · {draft.excludedListIds.length} excluded</Text> : !lists.data ? <AsyncState loading={lists.loading} error={lists.error} retry={lists.refresh} />
         : lists.data.length ? <div className="ov-form-grid">{lists.data.map(list => <CheckboxInput key={list.id} label={list.name} isDisabled={locked}
           description={`${list.subscriberCount == null ? 'Size unknown' : `${number(list.subscriberCount)} subscribers`}${list.optin === 'double' ? ' · double opt-in' : ''}`}
           value={draft.listIds.includes(list.id)} onChange={checked => toggle(list.id, checked)} />)}</div>
           : <Empty title="No mailing lists yet" description="Create a list or a segment first." action={<NextLink href="/marketing/lists">Open mailing lists</NextLink>} />}
-      {draft.listIds.length ? (estimate.data ? <Banner status={estimate.data.eligible ? 'info' : 'warning'}
-        title={`${number(estimate.data.eligible)} ${estimate.data.eligible === 1 ? 'person' : 'people'} will receive this newsletter`}
+      {lists.data?.length ? <div className="ov-stack-sm">
+        <strong>Exclude people on these lists</strong>
+        <Text type="supporting" color="secondary">Excluding a list removes it from your selections. With exclusions, membership is fixed when you launch or schedule. Consent and suppression are checked again at delivery.</Text>
+        <div className="ov-form-grid">{lists.data.map(list => <CheckboxInput key={list.id} label={`Exclude ${list.name}`} isDisabled={locked}
+          value={draft.excludedListIds.includes(list.id)} onChange={checked => toggle(list.id, checked, true)} />)}</div>
+      </div> : null}
+      {!locked ? missing.map(id => <Button key={id} label={`Remove unavailable list #${id}`} onClick={() => toggle(id, false)} />) : null}
+      {!canEdit ? null : draft.listIds.length ? (estimate.data ? <Banner status={estimate.data.eligible ? 'info' : 'warning'}
+        title={`${estimate.data.sampled ? 'Sample only · ' : ''}${number(estimate.data.eligible)} ${estimate.data.eligible === 1 ? 'person' : 'people'} will receive this newsletter`}
         description={[
           estimate.data.reasons ? `Left out: ${number(estimate.data.reasons.noConsent)} without recorded consent, ${number(estimate.data.reasons.suppressed)} unsubscribed, bounced or suppressed.` : `${number(estimate.data.excluded)} left out.`,
+          estimate.data.reasons?.onExcludedList ? `${number(estimate.data.reasons.onExcludedList)} on excluded lists.` : '',
           estimate.data.duplicates ? `${number(estimate.data.duplicates)} on more than one list, counted once.` : '',
           estimate.data.note,
         ].filter(Boolean).join(' ')} />
         : <AsyncState loading={estimate.loading} error={estimate.error} retry={estimate.refresh} />) : <Text type="supporting" color="secondary">No lists chosen yet.</Text>}
+    </Panel>
+    <Panel title="Public web archive">
+      <CheckboxInput label="Make this edition public at launch" value={draft.publicArchive} isDisabled={locked}
+        description={preview ? 'Preview only. This option is saved without publishing a public page.' : 'Anyone with the link can read it, including while scheduled. The public archive lists it once sending starts.'}
+        onChange={value => change({ publicArchive: value }, true)} />
     </Panel>
   </div>;
 }
@@ -460,7 +481,11 @@ function SendStep({ draft, locked, change, flush, go, onLaunched, currentVersion
       ? `Scheduled for ${new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeStyle: 'short', timeZone: draft.timezone }).format(new Date(draft.sendAt))} (${draft.timezone}).`
       : draft.status === 'sending' ? 'The newsletter engine is sending this newsletter now.' : draft.status === 'sent' ? 'This newsletter has been sent.' : `Status: ${draftStatusLabel[draft.status]}.`}</Text>
     {result ? <Banner status="success" title={result.duplicate ? 'This launch had already gone through' : draft.sendMode === 'now' ? 'Newsletter launched' : 'Newsletter scheduled'}
-      description={preview ? 'Developer preview: the newsletter engine is simulated, so nothing is delivered.' : 'Recipients are refreshed from your lists just before sending, and consent and suppression are checked again for each address.'} /> : null}
+      description={preview ? 'Developer preview: the newsletter engine is simulated, so nothing is delivered.' : draft.excludedListIds.length
+        ? 'The filtered audience was saved at launch. Consent and suppression are checked again at delivery.'
+        : 'Recipients are refreshed from your lists just before sending, and consent and suppression are checked again for each address.'} /> : null}
+    {draft.nextEditionId ? <NextLink href={`/marketing/emails/drafts/${draft.nextEditionId}`}>Edit the next edition</NextLink> : null}
+    {draft.publicArchive && !preview ? <span>Public sharing was enabled at launch. Check current visibility in delivery and reports. <a href="/archive">Open public archive</a></span> : null}
     {draft.engineCampaignId ? <span><Button icon={<ExternalLink size={15} />} label="Open delivery and reports" href={`/marketing/emails/${draft.engineCampaignId}`} /></span> : null}
   </Panel>;
 
@@ -484,6 +509,10 @@ function SendStep({ draft, locked, change, flush, go, onLaunched, currentVersion
         <Selector label="Time zone" value={draft.timezone} hasSearch options={zones.map(zone => ({ value: zone, label: zone.replace(/_/g, ' ') }))}
           onChange={zone => { if (zone) setWhen(wall, zone); }} />
       </div> : null}
+      <Selector label="Prepare the next edition" value={String(draft.repeatWeeks)}
+        options={[{ value: '0', label: 'One edition only' }, { value: '1', label: 'Weekly' }, { value: '2', label: 'Every two weeks' }, { value: '4', label: 'Every four weeks' }]}
+        onChange={value => change({ repeatWeeks: Number(value) as NewsletterDraft['repeatWeeks'] }, true)} />
+      {draft.repeatWeeks ? <Text type="supporting" color="secondary">Launching prepares a draft with the same design and audience, one interval ahead in your time zone. Review and approve each edition separately. Public sharing starts off.</Text> : null}
     </Panel>
     <Panel title="Ready to launch?" action={<Button size="sm" icon={<RefreshCw size={14} />} label="Run checks again" onClick={() => void flush().catch(() => undefined).then(() => setRevision(value => value + 1))} />}>
       {review.data ? <>
@@ -492,6 +521,8 @@ function SendStep({ draft, locked, change, flush, go, onLaunched, currentVersion
           description={blocking ? 'Launch is disabled until every “Must fix” check passes.' : preview ? 'Developer preview: the newsletter engine is simulated, so nothing is delivered.' : 'The newsletter engine sends with tracking and an unsubscribe link; consent and suppression are checked again at delivery.'} />
         {blocking ? <ReviewList review={{ ...review.data, checks: review.data.checks.filter(check => check.status === 'fail') }} go={go} /> : null}
       </> : <AsyncState loading={review.loading} error={review.error} retry={review.refresh} />}
+      {draft.publicArchive ? <Banner status="warning" title={preview ? 'Public sharing simulated in preview' : 'Public from launch, even while scheduled'} /> : null}
+      {draft.excludedListIds.length ? <Text type="supporting" color="secondary">{draft.excludedListIds.length} list(s) excluded. The audience is fixed when you launch.</Text> : null}
       <Feedback error={action.error} />
       <div className="ov-actions">
         <Button variant="primary" icon={<Rocket size={15} />} label={scheduleLabel} isLoading={action.busy} isDisabled={!review.data || blocking > 0}

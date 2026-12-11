@@ -55,6 +55,9 @@ const draftPatch = z.object({
   fromName: z.string().max(80).optional(),
   replyTo: z.union([z.literal(''), z.email().max(254)]).optional(),
   listIds: z.array(z.number().int().min(1)).max(20).optional(),
+  excludedListIds: z.array(z.number().int().min(1)).max(20).optional(),
+  repeatWeeks: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(4)]).optional(),
+  publicArchive: z.boolean().optional(),
   sendMode: z.enum(['schedule', 'now']).optional(),
   sendAt: z.iso.datetime({ offset: true }).nullable().optional(),
   timezone: z.string().min(1).max(64).optional(),
@@ -142,19 +145,28 @@ const toMessage = (row: MessageRow): SentMessage => ({
 });
 
 /** Who a newsletter to these lists reaches: eligible (consent recorded, not suppressed) versus excluded. */
-async function audience(listIds: number[]): Promise<AudienceEstimate> {
+async function audience(listIds: number[], excludedListIds: number[] = []): Promise<AudienceEstimate> {
+  function checkLists(lists: { id: number }[]) {
+    const all = new Set(lists.map(list => list.id));
+    if ([...listIds, ...excludedListIds].some(id => !all.has(id))) {
+      throw new AppError(409, 'A selected list is no longer available. Remove it and check the audience.');
+    }
+    if (listIds.some(id => excludedListIds.includes(id))) throw new AppError(400, 'Choose separate recipient and exclusion lists.');
+  }
   if (isDevPreviewMode()) {
     const { handleDevPreviewConsole } = await import('../dev-preview');
     const response = await handleDevPreviewConsole(new Request('http://preview.local/api/console/lists'), ['lists']);
     const lists = await response.json() as { id: number; name: string; subscriberCount: number | null; optin?: string }[];
+    checkLists(lists);
     const contacts = devPreviewContacts();
+    const omitted = new Set(contacts.filter(c => c.mailingListIds?.some(id => excludedListIds.includes(id))).map(c => c.id));
     const reached = new Set<number>();
     const left = new Set<number>();
     let memberships = 0;
     const rows = lists.filter(list => listIds.includes(list.id)).map(list => {
       const members = contacts.filter(contact => (contact.mailingListIds ?? []).includes(list.id));
       memberships += members.length;
-      const ok = members.filter(contact => contact.consent === 'opted_in' && !contact.suppressed);
+      const ok = members.filter(contact => contact.consent === 'opted_in' && !contact.suppressed && !omitted.has(contact.id));
       ok.forEach(contact => reached.add(contact.id));
       members.filter(contact => !ok.includes(contact)).forEach(contact => left.add(contact.id));
       // Subscribers with no matching contact have no consent record, so they are excluded too.
@@ -163,17 +175,20 @@ async function audience(listIds: number[]): Promise<AudienceEstimate> {
       return { id: list.id, name: list.name, subscribers, eligible: ok.length, excluded: subscribers - ok.length, optin: list.optin ?? '' };
     });
     for (const id of reached) left.delete(id);
-    const suppressed = [...left].filter(id => contacts.find(contact => contact.id === id)?.suppressed).length;
+    const onExcludedList = [...left].filter(id => omitted.has(id)).length;
+    const suppressed = [...left].filter(id => !omitted.has(id) && contacts.find(contact => contact.id === id)?.suppressed).length;
     const known = new Set(contacts.filter(contact => listIds.some(listId => (contact.mailingListIds ?? []).includes(listId))).map(contact => contact.id));
     return {
       lists: rows, eligible: reached.size, excluded: left.size, sampled: false, note: 'Counted from the sample contacts in this preview.',
-      reasons: { noConsent: left.size - suppressed, suppressed }, duplicates: Math.max(0, memberships - known.size),
+      reasons: { noConsent: left.size - suppressed - onExcludedList, suppressed, onExcludedList }, duplicates: Math.max(0, memberships - known.size),
     };
   }
   const { listmonk } = await import('../listmonk');
   const { emailKey } = await import('../config');
   const all = await listmonk.lists();
+  checkLists(all);
   const cap = 5000;
+  const omitted = new Set<string>();
   let sampled = false;
   const reached = new Set<string>();
   const left = new Set<string>();
@@ -181,29 +196,40 @@ async function audience(listIds: number[]): Promise<AudienceEstimate> {
   let memberships = 0;
   const rows = [];
   for (const list of all.filter(item => listIds.includes(item.id))) {
-    const emails: string[] = [];
-    for (let page = 1; emails.length < cap; page++) {
-      const batch = await listmonk.listSubscribers(list.id, page, 100);
-      emails.push(...batch.items.map(item => item.email.toLowerCase()));
-      if (batch.items.length < 100) break;
-      if (emails.length >= cap) sampled = true;
+    const keys: string[] = [];
+    const confirmed = new Set<string>();
+    for (let page = 1; keys.length < cap; page++) {
+      const batch = await listmonk.newsletterMembers(list.id, page);
+      for (const item of batch.items) {
+        const key = emailKey(item.email);
+        keys.push(key);
+        if (item.blocked || item.lists.some(entry => entry.status === 'unsubscribed')) suppressedKeys.add(key);
+        if (item.lists.some(entry => excludedListIds.includes(entry.id))) omitted.add(key);
+        const status = item.lists.find(entry => entry.id === list.id)?.status;
+        if (status === 'confirmed' || (status === 'unconfirmed' && list.optin === 'single')) confirmed.add(key);
+      }
+      if (!batch.items.length || batch.items.length < batch.limit || keys.length >= batch.total) break;
+      if (keys.length >= cap) sampled = true;
     }
-    const keys = emails.map(email => emailKey(email));
     const allowed = new Set((await db.query<{ email_key: string }>(
       `SELECT email_key FROM contact_state WHERE email_key = ANY($1::text[]) AND consent = 'opted_in'
        AND NOT EXISTS (SELECT 1 FROM suppressions s WHERE s.email_key = contact_state.email_key)`, [keys])).rows.map(row => row.email_key));
     memberships += keys.length;
     for (const row of (await db.query<{ email_key: string }>('SELECT email_key FROM suppressions WHERE email_key = ANY($1::text[])', [keys])).rows) suppressedKeys.add(row.email_key);
-    const ok = keys.filter(key => allowed.has(key));
+    const ok = keys.filter(key => allowed.has(key) && confirmed.has(key) && !suppressedKeys.has(key) && !omitted.has(key));
     ok.forEach(key => reached.add(key));
-    keys.filter(key => !allowed.has(key)).forEach(key => left.add(key));
+    for (const key of keys) if (!reached.has(key)) left.add(key);
     rows.push({ id: list.id, name: list.name, subscribers: list.subscriberCount, eligible: ok.length, excluded: keys.length - ok.length, optin: list.optin ?? '' });
   }
-  for (const key of reached) left.delete(key);
-  const suppressedLeft = [...left].filter(key => suppressedKeys.has(key)).length;
+  for (const key of reached) {
+    if (omitted.has(key) || suppressedKeys.has(key)) { reached.delete(key); left.add(key); }
+    else left.delete(key);
+  }
+  const onExcludedList = [...left].filter(key => omitted.has(key)).length;
+  const suppressedLeft = [...left].filter(key => !omitted.has(key) && suppressedKeys.has(key)).length;
   return {
     lists: rows, eligible: reached.size, excluded: left.size, sampled,
-    reasons: { noConsent: left.size - suppressedLeft, suppressed: suppressedLeft }, duplicates: Math.max(0, memberships - reached.size - left.size),
+    reasons: { noConsent: left.size - suppressedLeft - onExcludedList, suppressed: suppressedLeft, onExcludedList }, duplicates: Math.max(0, memberships - reached.size - left.size),
     note: sampled ? `Counted the first ${cap.toLocaleString('en-GB')} subscribers of each large list.` : 'Counted from newsletter subscribers and OVELIO consent records.',
   };
 }
@@ -441,8 +467,8 @@ export const studioModule: LaneModule = {
       return rebrand(params[0], brandId, version, user.id);
     }, 'marketer'),
     route('GET', /^studio\/audience$/, async ({ query }) => {
-      const ids = (query.get('listIds') ?? '').split(',').map(Number).filter(id => Number.isInteger(id) && id > 0).slice(0, 20);
-      return audience(ids);
+      const ids = (key: string) => [...new Set(z.array(z.coerce.number().int().min(1)).max(20).parse(query.get(key)?.split(',').filter(Boolean) ?? []))];
+      return audience(ids('listIds'), ids('excludedListIds'));
     }, 'marketer'),
   ],
   jobHandlers: {},
