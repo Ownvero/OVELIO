@@ -6,7 +6,7 @@ FROM base AS build
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-RUN mkdir -p public && npm run build && npm prune --omit=dev --no-audit --no-fund
+RUN mkdir -p public && npm run build && rm -rf .next/cache && npm prune --omit=dev --no-audit --no-fund
 
 FROM base AS runtime
 ENV NODE_ENV=production
@@ -23,6 +23,7 @@ COPY --chown=node:node --from=build /app/scripts ./scripts
 COPY --chown=node:node --from=build /app/migrations ./migrations
 COPY --chown=node:node --from=build /app/src ./src
 COPY --chown=node:node --from=build /app/tsconfig.json ./
+COPY --chown=node:node NOTICE.md ./NOTICE.md
 USER node
 EXPOSE 3000
 CMD ["node", "node_modules/next/dist/bin/next", "start", "--hostname", "0.0.0.0"]

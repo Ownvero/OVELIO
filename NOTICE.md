@@ -25,6 +25,7 @@ The [upstream license texts](deploy/licenses) accompany this repository. [Packag
 | Figtree typeface (bundled by the Astryx neutral theme) | — | SIL Open Font License 1.1, text in `node_modules/@astryxdesign/theme-neutral/fonts/figtree.LICENSE.txt` |
 | Lucide icons (`lucide-react`) | 1.77.0 | [ISC](https://github.com/lucide-icons/lucide) |
 | GrapesJS and `grapesjs-mjml` | 0.23.9 and 1.0.8 | BSD-3-Clause in the pinned package metadata |
+| [zip.js](https://github.com/gildas-lormeau/zip.js) (browser XLSX import) | 2.25.1 | [BSD-3-Clause](deploy/licenses/zip.js-2.25.1.txt) |
 | MJML | 5.4.1 | MIT in the pinned package metadata |
 | React Flow (`@xyflow/react`) | 12.12.1 | MIT in the pinned package metadata |
 | dnd-kit (`core`, `sortable`, `utilities`) | 6.3.1, 10.0.0, 3.2.2 | MIT in the pinned package metadata |
@@ -46,3 +47,5 @@ OVELIO uses Astryx's components and neutral theme with its own colour tokens and
 You can charge for hosting or distribution. For distributed GPL or AGPL covered binaries and images, provide corresponding source for the exact distributed versions, including applicable modifications and build scripts, through a mechanism permitted by the licence. A modified AGPL-covered service needs a prominent way for network users to receive the corresponding source. Retain Umami's MIT copyright and permission text. Assess the combined work and any plugins separately before choosing commercial distribution terms. [GPLv3](https://www.gnu.org/licenses/gpl-3.0.html), [AGPLv3](https://www.gnu.org/licenses/agpl-3.0.html), [GNU aggregate guidance](https://www.gnu.org/licenses/gpl-faq.html#MereAggregation).
 
 The upstream marks belong to their respective owners. These notices cover third-party components and do not establish a distribution licence for new OVELIO code.
+
+Optional operator tools are separate downloads. [age](https://github.com/FiloSottile/age) is used for encrypted snapshots. No age binary is distributed in the application image.
