@@ -1,0 +1,49 @@
+Run	Result	Assertion
+base-integration	PASS	CAL-05 PostgreSQL serializes overlapping public bookings across booking types
+base-integration	PASS	IQ-25 one captured lead becomes a paid client and renews once per period
+base-integration	PASS	JRN-12 the Compose gateway forwards inbound webhook credentials and acknowledges one delivery
+base-integration	FAIL	INB-02 record ownership and administrator privileges do not grant mailbox content
+base-integration	PASS	INB-03 owner sharing and member removal apply to existing sessions
+base-integration	PASS	INB-04 disabled owners, connection revocation and disconnection close content access
+base-integration	FAIL	INB-01 mailbox ownership and sharing apply across authenticated console surfaces
+base-integration	PASS	OVELIO 2.0 records exist for the persistence checks
+base-integration	PASS	real audience, newsletter, suppression and welcome workflows
+base-integration	PASS	extended audience, delivery, automation and analytics capabilities across all three engines
+base-inbox-retest	PASS	INB-02 record ownership and administrator privileges do not grant mailbox content
+base-inbox-retest	PASS	INB-03 owner sharing and member removal apply to existing sessions
+base-inbox-retest	PASS	INB-04 disabled owners, connection revocation and disconnection close content access
+base-inbox-retest	PASS	INB-01 mailbox ownership and sharing apply across authenticated console surfaces
+base-e2e	PASS	console navigation and an interactive CSV import (51.8s)
+base-e2e	PASS	the tracking snippet records a real browser visit and event (17.4s)
+base-e2e	FAIL	deep-linked workspace tools, command palette, and dark theme render cleanly (1.6m)
+v3-integration	PASS	CAL-05 PostgreSQL serializes overlapping public bookings across booking types
+v3-integration	PASS	O3F-05 a discarded dry run leaves no contact, a public quiz creates one with its real score and no opt-in
+v3-integration	PASS	O3F-06 a newsletter variant and recurrence persist without making a public campaign
+v3-integration	PASS	IQ-25 one captured lead becomes a paid client and renews once per period
+v3-integration	PASS	JRN-12 the Compose gateway forwards inbound webhook credentials and acknowledges one delivery
+v3-integration	PASS	INB-02 record ownership and administrator privileges do not grant mailbox content
+v3-integration	PASS	INB-03 owner sharing and member removal apply to existing sessions
+v3-integration	PASS	INB-04 disabled owners, connection revocation and disconnection close content access
+v3-integration	PASS	INB-01 mailbox ownership and sharing apply across authenticated console surfaces
+v3-integration	PASS	OVELIO 2.0 records exist for the persistence checks
+v3-integration	PASS	real audience, newsletter, suppression and welcome workflows
+v3-integration	PASS	extended audience, delivery, automation and analytics capabilities across all three engines
+v3-e2e	PASS	console navigation and an interactive CSV import (25.1s)
+v3-e2e	PASS	the tracking snippet records a real browser visit and event (12.2s)
+v3-e2e	FAIL	deep-linked workspace tools, command palette, and dark theme render cleanly (18.2s)
+rollback-e2e	PASS	deep-linked workspace tools, command palette, and dark theme render cleanly (29.4s)
+final-integration	PASS	CAL-05 PostgreSQL serializes overlapping public bookings across booking types
+final-integration	PASS	O3F-05 a discarded dry run leaves no contact, a public quiz creates one with its real score and no opt-in
+final-integration	PASS	O3F-06 a newsletter variant and recurrence persist without making a public campaign
+final-integration	PASS	IQ-25 one captured lead becomes a paid client and renews once per period
+final-integration	PASS	JRN-12 the Compose gateway forwards inbound webhook credentials and acknowledges one delivery
+final-integration	PASS	INB-02 record ownership and administrator privileges do not grant mailbox content
+final-integration	PASS	INB-03 owner sharing and member removal apply to existing sessions
+final-integration	PASS	INB-04 disabled owners, connection revocation and disconnection close content access
+final-integration	PASS	INB-01 mailbox ownership and sharing apply across authenticated console surfaces
+final-integration	PASS	OVELIO 2.0 records exist for the persistence checks
+final-integration	PASS	real audience, newsletter, suppression and welcome workflows
+final-integration	PASS	extended audience, delivery, automation and analytics capabilities across all three engines
+final-e2e	PASS	console navigation and an interactive CSV import (19.7s)
+final-e2e	PASS	the tracking snippet records a real browser visit and event (11.5s)
+final-e2e	PASS	deep-linked workspace tools, command palette, and dark theme render cleanly (47.8s)

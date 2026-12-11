@@ -16,17 +16,19 @@ The [capability register](CAPABILITIES.md) tracks missing product features separ
 | C08 | The engine kept a scheduled timestamp on a send-now change. Two tracking pixels appeared in an early split-send probe. | [Local Listmonk probe](evidence/continuation/listmonk.md) verifies cleared timing, unique recipients, one tracking pixel and matching subject and body. |
 | C09 | At 390 px, 29 emails measured 440 px because two divider layouts used fixed horizontal padding. | 3f2cac1, [O3E-16](../../test/audit/catalogue.mjs). A 30% divider resolved all 29. [2,151 measurements](evidence/continuation/catalogue.tsv) include the two intentionally image-only sections. |
 | C10 | The original lock returned one critical and 43 moderate affected entries. | 5f0c122 and 678baa5. Both audits are clean. Track override compatibility and OS findings [separately](security_best_practices_report.md). |
+| C20 | “Deal created” and “Deal won” offered records but did nothing. | ccda337, BI-05a and o3f-funnel.spec.ts. The records and counts share one query for qualifying deals. All three drawers matched the displayed totals on keyboard activation. |
+| C21 | The third browser sign-in stalled after the first V3 stack run reached the configured administrator login budget. | e837be9 reuses one authenticated integration session across the two new checks. The login threshold and browser assertions are unchanged. All three passed on the final build. See [stack checks](evidence/continuation/compose/README.md). |
 
 ## Open and release-relevant
 
 | ID | Priority | Evidence, exposure and closure test |
 |---|---|---|
 | C11 | High | On V2 a parallel mailbox export returned HTTP 500 in INB-02 and failed its parent INB-01. All four mailbox assertions passed on an isolated retry. No disclosure was observed. Reproduce under concurrent imports and exports with server telemetry on both architectures. A serial result cannot rule out a load issue. |
-| C12 | Medium | The V2 browser exceeded its 90 s suite timeout on the links and pixels view. Record the timed rollback rerun and profile response latency under representative load. Increasing the runner timeout is not a performance fix. |
+| C12 | Medium | The V2 browser exceeded its 90 s suite timeout on the links and pixels view. The timed rollback rerun passed in 29.4 s with a 240 s limit. Profile response latency under representative load. Increasing the runner timeout is not a performance fix. |
 | C13 | High | An opted-in scheduled issue can be read by URL before delivery. Private by default with a warning. Verify post-delivery-only publishing before allowing embargoed archives. |
 | C14 | High | Universal object-level permissions and untrusted author egress controls have not been demonstrated. Close SEC-C03–04 with negative access tests and independent review. |
 | C15 | High | A completed import has no isolated undo. Before widening use, retain field-level changes with consent provenance, detect later edits and test conflict-aware reversal across both engines. |
 | C16 | High | Provider accounts, verified domains, payment test credentials and callback approval are unavailable. Use the [provider register](evidence/ovelio-3/live-providers.md) for consent, delivery, signature, replay and revocation exercises. |
 | C17 | High | Native AMD64, full human accessibility review, product UAT and every destructive, error and permission state remain open. Automated viewport and sample action evidence is bounded to the named routes. |
 | C18 | Blocker | No owner-approved root open-source terms. Resolve PR 5, rights, notices, exact source provision and distribution review before commercial or open-source publication. |
-| C19 | Blocker | Review runtime component findings, retest updated image digests, repeat persistence, isolation and recovery and document residual risk acceptance. See [security review](security_best_practices_report.md). |
+| C19 | Blocker | Resolve or formally disposition [image findings](evidence/continuation/IMAGES.md) and repeat stack acceptance on any replacement digests. See [security review](security_best_practices_report.md). |

@@ -6,7 +6,12 @@ This is a development branch. [Release evidence and outstanding gates](evidence/
 - **Newsletters** adds list exclusions, a follow-up draft every one, two or four weeks, opt-in public archives, and deterministic subject or design variants with click counts. A scheduled public issue can be read by link. A follow-up draft needs approval.
 - **Sites** adds survey and quiz starters, conditional field validation, server-side scoring, permissioned results and checks for unreplaced sample content at publish and rollback. Native section dragging now persists through reload.
 - **Automation** adds a versioned exit on an authorised email reply. Already dispatched work cannot be recalled.
-- **Operations** adds opt-in encrypted snapshots, stricter preview sign-in boundaries, authenticated audit tooling and updated dependency notices. See the [operator runbook](RECOVERY.md).
+- **Reports** lets users open the actual contacts behind all three lead-to-revenue bars, including secondary contacts and keyboard access.
+- **Operations** pins the runtime to Node 22.24.0, removes runtime package managers and adds opt-in encrypted snapshots, stricter preview sign-in boundaries, authenticated audit tooling and updated dependency notices. See the [operator runbook](RECOVERY.md).
+
+### Acceptance boundary
+
+Engineering recommends isolated local evaluation with synthetic data only. **Commercial and stable release are NO-GO.** The clean ARM64 stack passed all 12 integration assertions and all three browser journeys. Rehearsal covered upgrade from 44 to 53 migrations, restart and recovery of V2 from a verified encrypted snapshot. The [stack report](evidence/continuation/compose/README.md) retains earlier failures and distinguishes native ARM64 from untested AMD64. The [image assessment](evidence/continuation/IMAGES.md) lists unresolved component findings. No owner-approved open-source grant, external provider sign-off or human acceptance is recorded.
 
 ## Earlier V3 checkpoint · 4 December 2026
 

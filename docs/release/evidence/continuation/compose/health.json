@@ -1,0 +1,74 @@
+{
+  "base": {
+    "response": {
+      "status": "ready",
+      "commit": "0e6318a6498879cbf0eb2730e0ab1d1a0958f207",
+      "mode": "deployment",
+      "storage": "postgresql"
+    },
+    "verification": "Verified persisted application data."
+  },
+  "v3": {
+    "response": {
+      "status": "ready",
+      "commit": "3f2cac1c2fbaf963f9ada041280994ae61da0b82",
+      "mode": "deployment",
+      "storage": "postgresql"
+    },
+    "verification": "Verified persisted application data."
+  },
+  "restart": {
+    "response": {
+      "status": "ready",
+      "commit": "3f2cac1c2fbaf963f9ada041280994ae61da0b82",
+      "mode": "deployment",
+      "storage": "postgresql"
+    },
+    "verification": "Verified persisted application data."
+  },
+  "rollback": {
+    "response": {
+      "status": "ready",
+      "commit": "0e6318a6498879cbf0eb2730e0ab1d1a0958f207",
+      "mode": "deployment",
+      "storage": "postgresql"
+    },
+    "verification": "Verified persisted application data."
+  },
+  "final": {
+    "response": {
+      "status": "ready",
+      "commit": "ccda337cd47569a2c3baeb94b3f4e7fecca6272d",
+      "mode": "deployment",
+      "storage": "postgresql"
+    },
+    "verification": "Verified persisted application data."
+  },
+  "final-restart": {
+    "response": {
+      "status": "ready",
+      "commit": "ccda337cd47569a2c3baeb94b3f4e7fecca6272d",
+      "mode": "deployment",
+      "storage": "postgresql"
+    },
+    "verification": "Verified persisted application data."
+  },
+  "fallback": {
+    "response": {
+      "status": "ready",
+      "commit": "0e6318a6498879cbf0eb2730e0ab1d1a0958f207",
+      "mode": "deployment",
+      "storage": "postgresql"
+    },
+    "verification": "Verified persisted application data."
+  },
+  "isolated": {
+    "response": {
+      "status": "ready",
+      "commit": "ccda337cd47569a2c3baeb94b3f4e7fecca6272d",
+      "mode": "deployment",
+      "storage": "postgresql"
+    },
+    "verification": "Verified isolated application data."
+  }
+}

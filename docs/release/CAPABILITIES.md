@@ -1,6 +1,6 @@
 # OVELIO 3.0 capability register
 
-11 December 2026 · [Runtime 3f2cac1](https://github.com/Ownvero/OVELIO/tree/3f2cac1c2fbaf963f9ada041280994ae61da0b82) · [Execution evidence](evidence/continuation/README.md)
+11 December 2026 · [Runtime ccda337](https://github.com/Ownvero/OVELIO/tree/ccda337cd47569a2c3baeb94b3f4e7fecca6272d) · [Execution evidence](evidence/continuation/README.md)
 
 ## How to read the assessment
 
@@ -17,9 +17,9 @@ VERIFIED requires a concrete automated acceptance or a recorded local engine che
 | E | 5 | 3 | 3 | 3 | 0 | 14 |
 | F | 3 | 5 | 10 | 0 | 2 | 18 |
 | G | 7 | 4 | 1 | 0 | 0 | 12 |
-| H | 3 | 4 | 0 | 2 | 0 | 9 |
+| H | 4 | 3 | 0 | 2 | 0 | 9 |
 | Product A–G | 61 | 32 | 17 | 6 | 2 | 116 |
-| All checks | 64 | 36 | 17 | 8 | 2 | 125 |
+| All checks | 65 | 35 | 17 | 8 | 2 | 125 |
 
 **Strict local coverage of the scoped product checklist is 61/116 (52.6%).** An exact vendor-wide parity percentage is unestablished. Gaps include multi-client administration, social channels, fulfilment and a substantial part of the learning and membership suite.
 
@@ -40,7 +40,7 @@ Follow the service links for the server implementation. Search the IDs in [unit 
 | A09 | Scoring and trigger actions | PARTIAL | `/crm/scoring` | [mautic/points](../../src/server/mautic/points.ts) | Mautic points and triggers | AUD-01. Full action catalogue unverified |
 | A10 | CSV mapping and job execution | VERIFIED | `/crm` | [audience](../../src/server/audience.ts) | contact_imports, contact_import_issues, Mautic | O3B-09, O3B-11, console.spec.ts |
 | A11 | XLSX values, duplicate and formula checks | VERIFIED | `/crm` | [audience](../../src/server/audience.ts) | contact_imports, contact_import_issues, Mautic | O3B-13. First sheet only |
-| A12 | Discard uncommitted import, ownership | VERIFIED | `/crm` | [crm/imports](../../src/server/crm/imports.ts) | contact_imports, contact_import_issues | O3B-10, O3B-14 |
+| A12 | Discard uncommitted import, ownership | VERIFIED | `/crm` | [crm/imports](../../src/server/crm/imports.ts) | contact_imports, contact_import_issues | O3B-10, O3B-14, O3F-05 |
 | A13 | Undo a committed import independently | MISSING | — | — | — | Need field-level preimages, intervening edit checks and consent reconciliation |
 | A14 | Opportunity file import | MISSING | — | — | — | Need mapped stage, contact association, validation and rollback |
 | A15 | Duplicate detection and merge | VERIFIED | `/crm` | [crm/duplicates](../../src/server/crm/duplicates.ts) | Mautic, deal_contacts, tasks | CR-02 |
@@ -67,13 +67,13 @@ Follow the service links for the server implementation. Search the IDs in [unit 
 | B01 | Visual email editing and autosave | VERIFIED | `/studio/email/[id]` | [studio/designs](../../src/server/studio/designs.ts) | designs, design_versions | EML-06, UX-11 |
 | B02 | Responsive previews, undo and reusable content | PARTIAL | `/studio/email/[id]` | [studio/designs](../../src/server/studio/designs.ts) | design_versions, studio_brands | EML-06, EML-10. Rendering in email clients unverified |
 | B03 | 313 compiled email templates | VERIFIED | `/marketing/templates` | [studio/compile](../../src/server/studio/compile.ts) | src/templates/email | O3E-03–10, O3E-16. Browser render and structural checks |
-| B04 | Saved draft and independent subject | VERIFIED | `/marketing/emails/drafts/[id]` | [studio/newsletters](../../src/server/studio/newsletters.ts) | newsletter_drafts | O3C-01–03, O3C-12 |
+| B04 | Saved draft and independent subject | VERIFIED | `/marketing/emails/drafts/[id]` | [studio/newsletters](../../src/server/studio/newsletters.ts) | newsletter_drafts | O3C-01–03, O3C-12, O3F-06 |
 | B05 | Schedule, sender, Reply-To and launch snapshot | VERIFIED | `/marketing/emails/drafts/[id]` | [studio/newsletters](../../src/server/studio/newsletters.ts) | newsletter_drafts, Listmonk campaigns | O3C-05, O3C-12, O3C-19 |
 | B06 | Clone, archive and restore draft | VERIFIED | `/marketing/emails/drafts/[id]` | [studio/newsletters](../../src/server/studio/newsletters.ts) | newsletter_drafts | O3C-08, O3C-16 |
 | B07 | Exclude lists and freeze membership | VERIFIED | `/marketing/emails` | [listmonk/index](../../src/server/listmonk/index.ts) | newsletter_drafts, Listmonk subscriber_lists | O3C-14, O3C-17–18, listmonk.md |
-| B08 | Recurring editions | PARTIAL | `/marketing/emails/drafts/[id]` | [studio/newsletters](../../src/server/studio/newsletters.ts) | newsletter_drafts.previous_edition_id | O3C-15. Each future draft needs approval, no automatic RSS send |
+| B08 | Recurring editions | PARTIAL | `/marketing/emails/drafts/[id]` | [studio/newsletters](../../src/server/studio/newsletters.ts) | newsletter_drafts.previous_edition_id | O3C-15, O3F-06. Each future draft needs approval, no automatic RSS send |
 | B09 | Opt-in public newsletter archive | VERIFIED | `/archive` | [listmonk/index](../../src/server/listmonk/index.ts) | Listmonk campaigns | O3C-17, listmonk.md. Public links can expose scheduled content |
-| B10 | Two deterministic subject and content variants | VERIFIED | `/marketing/emails` | [studio/newsletter-variants](../../src/server/studio/newsletter-variants.ts) | newsletter_drafts, Listmonk campaign and link clicks | O3C-20–22, listmonk.md |
+| B10 | Two deterministic subject and content variants | VERIFIED | `/marketing/emails` | [studio/newsletter-variants](../../src/server/studio/newsletter-variants.ts) | newsletter_drafts, Listmonk campaign and link clicks | O3C-20–22, O3F-06, listmonk.md |
 | B11 | Sample cohort, timed winner and automatic remainder | MISSING | — | — | — | Need audience holdback and winner-selection tests |
 | B12 | Consent, suppression and unsubscribe | VERIFIED | `/crm/consent` | [delivery](../../src/server/delivery.ts) | consent_events, suppressions, Listmonk | UX-14, services.test.ts |
 | B13 | Bounce and complaint intake | PARTIAL | `/marketing/deliverability` | [routes/campaigns](../../src/server/routes/campaigns.ts) | Listmonk bounces, suppressions | DEL-03, EML-12. Provider callbacks pending |
@@ -93,9 +93,9 @@ Follow the service links for the server implementation. Search the IDs in [unit 
 | C06 | Multi-page website administration | PARTIAL | `/sites` | [sites/pages](../../src/server/sites/pages.ts) | landing_pages, page_redirects | SIT-04. Linked pages, no full shared site tree |
 | C07 | Funnels, branches and conversion counts | VERIFIED | `/sites/funnels` | [sites/funnels](../../src/server/sites/funnels.ts) | funnels, funnel_steps, events | SIT-07, SIT-15, BI-05 |
 | C08 | Page split testing | VERIFIED | `/sites` | [sites/public](../../src/server/sites/public.ts) | page_variants, events | SIT-08 |
-| C09 | Form capture into CRM and workflow | VERIFIED | `/sites/forms` | [sites/public](../../src/server/sites/public.ts) | form_submissions, Mautic, events | SIT-05, UX-12–13 |
+| C09 | Form capture into CRM and workflow | VERIFIED | `/sites/forms` | [sites/public](../../src/server/sites/public.ts) | form_submissions, Mautic, events | SIT-05, UX-12–13, O3F-05 |
 | C10 | Conditional multi-step validation and explicit opt-in | VERIFIED | `/f/[formId]` | [sites/forms](../../src/server/sites/forms.ts) | forms, form_submissions | O3D-10–13 |
-| C11 | Survey results and scored quizzes | VERIFIED | `/sites/forms/[id]` | [sites/forms](../../src/server/sites/forms.ts) | forms, form_submissions.quiz_score | O3D-14–17. Email required, choice grading |
+| C11 | Survey results and scored quizzes | VERIFIED | `/sites/forms/[id]` | [sites/forms](../../src/server/sites/forms.ts) | forms, form_submissions.quiz_score | O3D-14–17, O3F-05. Email required, choice grading |
 | C12 | Search metadata, sitemap and redirects | PARTIAL | `/sitemap.xml` | [sites/public](../../src/server/sites/public.ts) | landing_pages, page_redirects | SIT-04, SIT-09. Verify external crawl |
 | C13 | Custom domains and HTTPS | BLOCKED | `/sites/domains` | [sites/domains](../../src/server/sites/domains.ts) | site_domains | SIT-09. Real DNS and TLS required |
 | C14 | Assets, popups and dynamic content | PARTIAL | `/sites/assets` | [mautic/content](../../src/server/mautic/content.ts) | Mautic assets and focus items | services.test.ts. Public behaviour incomplete |
@@ -140,7 +140,7 @@ Follow the service links for the server implementation. Search the IDs in [unit 
 
 | ID | Capability | Status | Route or entry | Service | Persistence | Acceptance and boundary |
 |---|---|---|---|---|---|---|
-| F01 | Account isolation | PARTIAL | `/settings` | [config](../../src/server/config.ts) | separate Compose projects, credentials and volumes | verify-state.ts isolated. No pooled tenant model |
+| F01 | Account isolation | PARTIAL | `/settings` | [config](../../src/server/config.ts) | separate Compose projects, credentials and volumes | verify-state.ts isolated passed with distinct installations. No pooled tenant model |
 | F02 | Agency dashboard and authenticated account switching | MISSING | — | — | — | Need per-client sessions, switching and cross-tenant denial tests |
 | F03 | Team administration, invitations and roles | PARTIAL | `/settings/team` | [routes/settings](../../src/server/routes/settings.ts) | users, sessions | SEC-01, inbox-privacy.test.ts. Account creation does not prove an invitation lifecycle |
 | F04 | Audit and data subject operations | PARTIAL | `/settings/privacy` | [routes/settings](../../src/server/routes/settings.ts) | audit_log, contact_state, engine data | sec-permissions.test.ts. Form retention and restoration need review |
@@ -169,12 +169,12 @@ Follow the service links for the server implementation. Search the IDs in [unit 
 | G02 | Revenue and pipeline reports | VERIFIED | `/analytics/sales` | [insights/sales](../../src/server/insights/sales.ts) | deals, rev_payments | BI-02, REV-06 |
 | G03 | Campaign performance and costs | VERIFIED | `/analytics/marketing` | [insights/marketing](../../src/server/insights/marketing.ts) | campaign_ledger, events | BI-03 |
 | G04 | Attribution models and weighted credit | VERIFIED | `/analytics/attribution` | [insights/attribution](../../src/server/insights/attribution.ts) | events, deals | BI-04, UX-16 |
-| G05 | Funnel progression | VERIFIED | `/analytics/funnels` | [insights/funnels](../../src/server/insights/funnels.ts) | funnel_steps, events | BI-05 |
+| G05 | Funnel progression and lifecycle contact lists | VERIFIED | `/analytics/funnels` | [insights/funnels](../../src/server/insights/funnels.ts) | events, deals, deal_contacts | BI-05, BI-05a, o3f-funnel.spec.ts, verify-funnel.ts |
 | G06 | Web analytics, links and conversions | PARTIAL | `/analytics/website` | [umami/index](../../src/server/umami/index.ts) | Umami events and sessions | console.spec.ts, services.test.ts. Consent and bot policy need site-specific review |
 | G07 | Exports and CSV formula protection | VERIFIED | `/analytics/reports` | [insights/csv](../../src/server/insights/csv.ts) | events, deals | BI-07 |
 | G08 | Seven workspaces, setup and shortcuts | VERIFIED | `/setup` | [setup](../../src/server/setup.ts) | setup_steps, user_preferences | O3A-01–04, keyboard.spec.ts |
 | G09 | Desktop, tablet and mobile states | PARTIAL | `/my-work` | [platform/workspace](../../src/server/platform/workspace.ts) | user_preferences | UX-01, capture-ui.ts. All state permutations unverified |
-| G10 | WCAG 2.2 AA and interaction coverage | PARTIAL | `/overview` | [platform/workspace](../../src/server/platform/workspace.ts) | rendered state | axe-sweep.ts, exercise-controls.ts. All 168 axe checks clean. Manual assistive technology and UAT pending |
+| G10 | WCAG 2.2 AA and interaction coverage | PARTIAL | `/overview` | [platform/workspace](../../src/server/platform/workspace.ts) | rendered state | axe-sweep.ts, exercise-controls.ts, control-recheck.mjs. All 168 axe checks clean. Manual assistive technology and UAT pending |
 | G11 | Full catalogue visual quality and editorial review | PARTIAL | `/marketing/templates` | [studio/compile](../../src/server/studio/compile.ts) | src/templates | O3E-03–10, O3E-16. Rendered all 717 items at three widths. Full editorial review pending |
 | G12 | Native mobile client | MISSING | — | — | — | Responsive web only |
 
@@ -186,8 +186,8 @@ Follow the service links for the server implementation. Search the IDs in [unit 
 | H02 | Authentication, session management and CSRF | PARTIAL | `/login` | [auth](../../src/server/auth.ts) | sessions, rate_limits | sec-permissions.test.ts. Independent assessment pending |
 | H03 | OIDC sign-in | BLOCKED | `/api/auth/auth0/login` | [auth0](../../src/server/auth0.ts) | users, sessions | auth0.test.ts. Real identity provider needed |
 | H04 | Upload safety and outbound URL boundaries | PARTIAL | `/media/[id]/[filename]` | [media](../../src/server/media.ts) | media_files | MED-01–04, IQ-18, EML-12. No comprehensive independent assessment |
-| H05 | Migration integrity, failed upgrade, restart and recovery | VERIFIED | `/api/health` | [db](../../src/server/db.ts) | schema_migrations, users, setup_steps | O3F-04, scripts/test-pg-recovery.sh |
+| H05 | Migration integrity, failed upgrade, restart and recovery | VERIFIED | `/api/health` | [db](../../src/server/db.ts) | schema_migrations, users, setup_steps | O3F-04, scripts/test-pg-recovery.sh, verify-state.ts |
 | H06 | Encrypted snapshot packaging and checksums | VERIFIED | `deploy/encrypted-backup.sh` | [deploy/check-snapshot.sh](../../deploy/check-snapshot.sh) | seven payloads plus encrypted manifest | O3F-02, scripts/test-encrypted-backup.sh |
-| H07 | Native ARM64 installation, upgrade and image rollback | PARTIAL | `/api/health` | [deploy/restore.sh](../../deploy/restore.sh) | Compose volumes | upgrade-acceptance.sh. See dated execution record |
+| H07 | Native ARM64 installation, upgrade and image rollback | VERIFIED | `/api/health` | [deploy/restore.sh](../../deploy/restore.sh) | Compose volumes | verify-state.ts and encrypted-backup.sh. See [stack checks](evidence/continuation/compose/README.md) |
 | H08 | Independent native AMD64 validation | BLOCKED | `/api/health` | [Dockerfile](../../Dockerfile) | Compose volumes | No second native host available |
-| H09 | SBOM, redistribution and supply chain | PARTIAL | `Dockerfile` | [NOTICE.md](../../NOTICE.md) | package-lock.json, deploy/licenses | npm audit, CycloneDX and image scan. Rights approval pending |
+| H09 | SBOM, redistribution and supply chain | PARTIAL | `Dockerfile` | [NOTICE.md](../../NOTICE.md) | package-lock.json, deploy/licenses | npm audit, [CycloneDX and image scan](evidence/continuation/IMAGES.md). Rights approval pending |

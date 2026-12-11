@@ -2,6 +2,16 @@
 
 **Development evidence. External release and redistribution are on hold.** [Capability register](../../CAPABILITIES.md) · [Competitive and upstream review](../../COMPARISON.md) · [Defects](../../DEFECTS.md) · [Security and distribution](../../security_best_practices_report.md) · [Operator runbook](../../RECOVERY.md) · [Checkpoint log](../../../rebuild/OVELIO-3-TRACKER.md#7-continuation--11-december-2026)
 
+## Release decision
+
+| Gate | Decision | Basis |
+|---|---|---|
+| Internal engineering evaluation | **GO in an isolated ARM64 lab** | The tested application can run locally with synthetic accounts, Mailpit and a separate Compose project. Continue engineering and controlled acceptance on this branch. No customer trial is cleared. |
+| Commercial use or redistribution | **NO-GO** | The owner has yet to approve distribution terms. Component findings, tenant access boundaries, provider approvals and missing agency capabilities remain open. |
+| Stable release or production deployment | **NO-GO** | Address the [open defects](../../DEFECTS.md), reproduce the stack gates on native AMD64, check final distribution digests, complete provider and load testing, and obtain manual accessibility and user acceptance. |
+
+The [register](../../CAPABILITIES.md) scores 61 verified, 32 partial, 17 missing and six externally blocked product outcomes. Two exclusions leave 116 applicable outcomes. Equal weighting gives 52.6% local coverage. No complete vendor-wide equivalence has been established. Including operations, the full 127-row register contains 65 verified, 35 partial, 17 missing, eight blocked and two excluded checks.
+
 ## Scope and provenance
 
 Local Apple Silicon, Node 22.23.4, npm 10.9.9 and Playwright Chromium. The Linux stack uses a disposable ARM64 Linux VM with hardware virtualisation, Docker Engine and the repository’s Compose services. The V2 comparator is [0e6318a](https://github.com/Ownvero/OVELIO/tree/0e6318a6498879cbf0eb2730e0ab1d1a0958f207). The V3 continuation starts at [d4eb8e9](https://github.com/Ownvero/OVELIO/tree/d4eb8e962862cb495eedd3d59c32038217207544). External services were never used to deliver mail, charge cards, deploy a demo or publish a release. No hosted CI result is counted here.
@@ -11,6 +21,7 @@ Local Apple Silicon, Node 22.23.4, npm 10.9.9 and Playwright Chromium. The Linux
 | d4eb8e9 | Lint, typecheck and production build passed. Unit suite 483 passed, one failure JRN-34 because the test scheduled a campaign in the past. Browser suite 184 passed and one intentional skip. See C01 in the defect register. |
 | [3c22b3c](https://github.com/Ownvero/OVELIO/tree/3c22b3caffea777d984cb97b3d062b340b291c13) | Lint, typecheck and production build passed. All 513 unit tests passed. Preview suite 192 passed, one intentional skip for the desktop-only Create menu on mobile. No browser retries in that run. [Named results](test-results.tsv) and [source index](test-index.tsv). |
 | [3f2cac1](https://github.com/Ownvero/OVELIO/tree/3f2cac1c2fbaf963f9ada041280994ae61da0b82) | Runtime delta from the full preview pass is confined to MJML divider rendering. After the fix, affected lint, typecheck, all eight O3E-03–10 tests and all 2,151 independent catalogue renders passed. Figures below distinguish the complete earlier suite from these targeted rechecks. |
+| [ccda337](https://github.com/Ownvero/OVELIO/tree/ccda337cd47569a2c3baeb94b3f4e7fecca6272d) | Final image. Lint, types, host production build and the clean Compose build passed. Nine affected BI tests and one keyboard browser test passed. The [deployment record](compose/README.md) covers all 12 integration assertions, all three console browser journeys and a marketer CSV comparison. |
 
 ## Browser evidence
 
@@ -41,6 +52,8 @@ All 46 uncertain cases received [individual follow-ups](control-rechecks.json). 
 Of 126 unique internal non-API links, 123 returned 200 directly. The three legacy audience and campaign routes returned 307. Each resolved to the exact expected local destination with status 200. The [targeted state check](axe-funnel-states.json) also visited the funnel and its three open drawers at all three widths. No automated violations or document overflow were reported in 12 states. The default page overlaps the earlier sweep. A response, DOM change or open panel alone cannot establish successful persistence. Neither the 53 exclusions nor every role and nested action has exhaustive coverage.
 
 ## Database and supply chain
+
+The [Compose record](compose/README.md) preserves the initial V2 and V3 failures, the runtime fix and the final deployment checks separately. See [eight image scans](IMAGES.md) for the runtime change and operating system findings. The [database ledgers](compose/migrations.tsv) show V2 with 44 entries, upgraded V3 with 53, recovered V2 with its original 44, and a clean isolated V3 with 53. [Restart, restore and isolation](compose/health.json) passed. Review both application and engine components before distribution.
 
 [PostgreSQL recovery](postgres-recovery.txt) exercised 44 V2 and 53 candidate migrations, a failed migration with ledger rollback, retry, checksum rejection and restore to a fresh database. The separate PostgreSQL 17.3 server reports an x86_64 Darwin build. This cannot establish native Linux AMD64 support. [Snapshot packaging](snapshot-tests.txt) covers key mismatch, payload substitution, corruption, missing files, overwrite refusal, successful verification and staged file cleanup. These tests are separate from full image recovery.
 

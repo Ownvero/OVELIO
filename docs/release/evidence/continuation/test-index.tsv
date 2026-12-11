@@ -24,6 +24,7 @@ test/e2e/preview/o3c-newsletter.spec.ts	18	O3C-12 create from template → audie
 test/e2e/preview/o3d-drag.spec.ts	6	O3D-18 drag a section into the page canvas and reopen the autosaved design
 test/e2e/preview/o3d-forms.spec.ts	6	O3D-13 required multi-choice rules, step navigation and correction work at 390px
 test/e2e/preview/o3d-forms.spec.ts	55	O3D-17 publish a scored quiz, submit as a guest and inspect the saved result
+test/e2e/preview/o3f-funnel.spec.ts	5	each lifecycle bar opens the matching contact list by keyboard
 test/e2e/preview/o3f-reply.spec.ts	6	the email reply exit rule survives draft save, reload and publication
 test/e2e/preview/v2-automation.spec.ts	10	JRN-24 a recipe opens with event waits, a goal and nested conditions, and its goal reports in Results
 test/e2e/preview/v2-automation.spec.ts	27	JRN-22 JRN-23 a failed run is replayed from the Enrolments tab and the replay shows in its run log
@@ -63,8 +64,8 @@ test/e2e/preview/wave2.spec.ts	409	IQ-22 experiments: a workflow A/B split repor
 test/e2e/preview/workspaces.spec.ts	43	UX-01 ${route} renders without errors, overflow or unnamed controls
 test/e2e/preview/workspaces.spec.ts	58	UX-01 ${detail.name} detail renders without errors, overflow or unnamed controls
 test/integration/calendar.test.ts	6	CAL-05 PostgreSQL serializes overlapping public bookings across booking types
-test/integration/continuation.test.ts	11	O3F-05 a discarded dry run leaves no contact, a public quiz creates one with its real score and no opt-in
-test/integration/continuation.test.ts	57	O3F-06 a newsletter variant and recurrence persist without making a public campaign
+test/integration/continuation.test.ts	15	O3F-05 a discarded dry run leaves no contact, a public quiz creates one with its real score and no opt-in
+test/integration/continuation.test.ts	61	O3F-06 a newsletter variant and recurrence persist without making a public campaign
 test/integration/customer-lifecycle.test.ts	21	IQ-25 one captured lead becomes a paid client and renews once per period
 test/integration/inbound-hooks.test.ts	6	JRN-12 the Compose gateway forwards inbound webhook credentials and acknowledges one delivery
 test/integration/inbox-privacy.test.ts	10	INB-01 mailbox ownership and sharing apply across authenticated console surfaces
@@ -216,9 +217,10 @@ test/unit/bi-insights.test.ts	116	BI-02 sales report: stages, revenue buckets, w
 test/unit/bi-insights.test.ts	139	BI-03 campaign table shows cost per lead and ROI only when budget and revenue exist
 test/unit/bi-insights.test.ts	156	BI-04 attribution models: weights, exact largest-remainder split and credit summing to won revenue
 test/unit/bi-insights.test.ts	182	BI-05 funnels count visitors in step order and report abandonment
-test/unit/bi-insights.test.ts	206	BI-06 drill-down lists the deals and leads behind a number with record links
-test/unit/bi-insights.test.ts	217	BI-07 CSV exports neutralise formulas and carry the report rows
-test/unit/bi-insights.test.ts	229	BI-08 the preview seed is idempotent and only records revenue for real deals
+test/unit/bi-insights.test.ts	206	BI-05a lifecycle bars drill to the same distinct leads including secondary contacts
+test/unit/bi-insights.test.ts	224	BI-06 drill-down lists the deals and leads behind a number with record links
+test/unit/bi-insights.test.ts	235	BI-07 CSV exports neutralise formulas and carry the report rows
+test/unit/bi-insights.test.ts	247	BI-08 the preview seed is idempotent and only records revenue for real deals
 test/unit/cal-appointments.test.ts	39	CAL-01 DST gaps produce no slots and durations respect buffers
 test/unit/cal-appointments.test.ts	50	CAL-02 concurrent booking types sharing a host reserve only one overlapping slot
 test/unit/cal-appointments.test.ts	62	CAL-03 team bookings rotate hosts, retries are idempotent and public management preserves CRM links

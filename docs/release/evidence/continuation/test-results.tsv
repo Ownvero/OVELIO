@@ -713,3 +713,13 @@ Revision	Suite	Result	Test
 3f2cac1	Template recheck	PASS	O3E-08 pages: one hero, unique anchors, consent on every email form, no stated claims, distinct structures
 3f2cac1	Template recheck	PASS	O3E-09 sections: 150+ unique, sanitiser-safe, labelled illustrations, h1 only in heroes
 3f2cac1	Template recheck	PASS	O3E-10 gallery filters combine industry, use case, layout, favourites and tag search
+ccda337	BI recheck	PASS	BI-01 summary counts leads, deals, revenue, win rate, cycle and comparison from constructed records
+ccda337	BI recheck	PASS	BI-02 sales report: stages, revenue buckets, win rate by source, conversion and forecast
+ccda337	BI recheck	PASS	BI-03 campaign table shows cost per lead and ROI only when budget and revenue exist
+ccda337	BI recheck	PASS	BI-04 attribution models: weights, exact largest-remainder split and credit summing to won revenue
+ccda337	BI recheck	PASS	BI-05 funnels count visitors in step order and report abandonment
+ccda337	BI recheck	PASS	BI-05a lifecycle bars drill to the same distinct leads including secondary contacts
+ccda337	BI recheck	PASS	BI-06 drill-down lists the deals and leads behind a number with record links
+ccda337	BI recheck	PASS	BI-07 CSV exports neutralise formulas and carry the report rows
+ccda337	BI recheck	PASS	BI-08 the preview seed is idempotent and only records revenue for real deals
+ccda337	Funnel keyboard	PASS	each lifecycle bar opens the matching contact list by keyboard

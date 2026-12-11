@@ -1,0 +1,7 @@
+ovelio.dump: OK
+listmonk.dump: OK
+umami.dump: OK
+mautic.sql: OK
+mautic.tar: OK
+listmonk-access.tar: OK
+listmonk-uploads.tar: OK

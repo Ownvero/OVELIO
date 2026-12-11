@@ -9,7 +9,7 @@ Use Docker Engine, Compose v2.24.4 or later, Git and OpenSSL. For encrypted snap
 ```sh
 git clone --branch codex/ovelio-v3-continuation-20261211 https://github.com/Ownvero/OVELIO.git
 cd OVELIO
-git switch --detach 3c22b3caffea777d984cb97b3d062b340b291c13
+git switch --detach ccda337cd47569a2c3baeb94b3f4e7fecca6272d
 export COMPOSE_PROJECT_NAME=ovelio-trial
 export OVELIO_COMMIT="$(git rev-parse HEAD)"
 sh deploy/init-env.sh
