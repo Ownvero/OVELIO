@@ -1,7 +1,7 @@
 import type { PoolClient } from 'pg';
 import Papa from 'papaparse';
 import { z } from 'zod';
-import type { Consent, ConsentEvent, Contact, ContactSortKey, ContactView, ContactViewInput, ImportMapping, ImportPreview, ImportRun, ImportStatus, ContactDetail, ContactInput, DncEntry, Subscriber, SuppressionRecord } from '../contracts';
+import type { Consent, ConsentEvent, Contact, ContactSortKey, ContactView, ContactViewInput, ImportMapping, ImportPreview, ImportRun, ImportStatus, ContactDetail, ContactInput, DncEntry, Subscriber, SuppressionRecord, User } from '../contracts';
 import { recordActivity } from './activity';
 import { AppError, emailKey, logError } from './config';
 import { db, transaction } from './db';
@@ -136,9 +136,11 @@ async function optIn(contact: Contact, state: State, evidence: string, client: P
   await enqueue('contact_sync', String(contact.id), { contactId: contact.id }, client);
 }
 
+class ExistingContact extends AppError {}
+
 // Imports share the lock with everything else that reads or writes consent, but each one also holds a lock for its own address,
 // so many imported rows can be written at the same time while any single address is still handled one at a time.
-export async function saveContact(input: ConsentInput, id?: number, options: { parallel?: boolean } = {}) {
+export async function saveContact(input: ConsentInput, id?: number, options: { parallel?: boolean; createOnly?: boolean } = {}) {
   const { consent, evidence, ...fields } = input;
   fields.email = fields.email.trim().toLowerCase();
   if (consent === 'opted_in' && !evidence?.trim()) throw new AppError(400, 'Record where and when the contact consented.');
@@ -150,6 +152,7 @@ export async function saveContact(input: ConsentInput, id?: number, options: { p
       await client.query('SELECT pg_advisory_xact_lock(64337002)');
     }
     const found = await mautic.findContact(fields.email);
+    if (found && options.createOnly) throw new ExistingContact(409, 'This contact already exists, so it was left as it is.');
     if (found && id && found.id !== id) throw new AppError(409, 'That email address belongs to another contact.');
     if (consent === 'opted_in' && (found?.suppressed || await isSuppressed(emailKey(fields.email), client))) {
       throw new AppError(409, 'This email address is suppressed.');
@@ -591,7 +594,9 @@ export function suggestImportMapping(headers: string[], custom: CustomTarget[]):
   return mapping;
 }
 
-function checkMapping(mapping: ImportMapping, headers: string[], custom: CustomTarget[]) {
+export function checkImportMapping(mapping: ImportMapping, headers: string[], custom: CustomTarget[]) {
+  const columns = new Set(headers);
+  if (Object.keys(mapping).some(header => !columns.has(header))) throw new AppError(400, 'Choose fields only for columns in this upload.');
   const valid = new Set(['skip', ...Object.keys(coreTargetLabels), ...custom.map(item => 'custom:' + item.alias)]);
   const used = new Set<string>();
   for (const header of headers) {
@@ -606,20 +611,41 @@ function checkMapping(mapping: ImportMapping, headers: string[], custom: CustomT
 
 type ParsedCsv = { headers: string[]; rows: Record<string, string>[]; malformed: Set<number> };
 
-function parseCsv(csv: string): ParsedCsv {
+export function parseContactCsv(csv: string): ParsedCsv {
+  if (csv.includes('\0')) throw new AppError(400, 'Use a UTF-8 CSV or an XLSX workbook.');
   const result = Papa.parse<Record<string, string>>(csv, { header: true, skipEmptyLines: 'greedy', transformHeader: name => name.trim() });
   const headers = (result.meta.fields ?? []).filter(Boolean);
   if (!headers.length) throw new AppError(400, 'The CSV needs a header row.');
-  if (result.errors.some(error => error.type !== 'FieldMismatch')) throw new AppError(400, 'Check the CSV quoting and column formatting.');
+  if (headers.some(header => header.length > 200 || Object.hasOwn(Object.prototype, header) || header === '__parsed_extra')) {
+    throw new AppError(400, 'Choose short, non-reserved names for your contact columns.');
+  }
+  // Papa cannot infer a delimiter for a sheet containing just an email column.
+  if (result.errors.some(error => error.type !== 'FieldMismatch' && !(error.type === 'Delimiter' && headers.length === 1))) throw new AppError(400, 'Check the CSV quoting and column formatting.');
   if (!result.data.length) throw new AppError(400, 'The CSV has no contact rows.');
   if (result.data.length > maxImportRows) throw new AppError(400, `Import up to ${maxImportRows.toLocaleString('en')} contacts per file.`);
   return { headers, rows: result.data, malformed: new Set(result.errors.flatMap(error => error.row === undefined ? [] : [error.row])) };
 }
 
+// Recompute against the entire upload on each worker slice so a restart cannot change which row wins.
+export function duplicateImportRows(parsed: ParsedCsv, mapping: ImportMapping) {
+  const column = parsed.headers.find(header => mapping[header] === 'email');
+  if (!column) throw new AppError(400, 'Choose which column holds the email address.');
+  const first = new Map<string, number>();
+  const duplicates = new Map<number, { outcome: 'skipped'; email: string; message: string }>();
+  for (const [index, row] of parsed.rows.entries()) {
+    const email = row[column]?.trim().toLowerCase();
+    if (!email || parsed.malformed.has(index)) continue;
+    const previous = first.get(email);
+    if (previous) duplicates.set(index, { outcome: 'skipped', email, message: 'Duplicate email in this upload. See row ' + previous + '.' });
+    else first.set(email, index + 2);
+  }
+  return duplicates;
+}
+
 type RowOutcome = { outcome: 'created' | 'updated' | 'skipped' | 'error'; message?: string; email: string };
 type RowContext = { mapping: ImportMapping; custom: CustomTarget[]; evidence?: string; updateExisting: boolean; dryRun: boolean };
 
-function rowInput(row: Record<string, string>, ctx: RowContext) {
+export function importRowInput(row: Record<string, string>, ctx: Pick<RowContext, 'mapping' | 'evidence'>) {
   const picked: Record<string, string> = {};
   const customFields: Record<string, string> = {};
   for (const [header, target] of Object.entries(ctx.mapping)) {
@@ -646,7 +672,7 @@ async function importRow(row: Record<string, string>, malformed: boolean, ctx: R
   email = (row[email] ?? '').trim().toLowerCase();
   try {
     if (malformed) throw new AppError(400, 'Column count does not match the header.');
-    const input = rowInput(row, ctx);
+    const input = importRowInput(row, ctx);
     email = input.email.trim().toLowerCase();
     if (input.consent === 'opted_in' && !input.evidence?.trim()) throw new AppError(400, 'Record where and when the contact consented.');
     const found = await mautic.findContact(email);
@@ -657,10 +683,11 @@ async function importRow(row: Record<string, string>, malformed: boolean, ctx: R
       }
       if (input.customFields) await mautic.checkContactFields(input);
     } else {
-      await saveContact(input, undefined, { parallel: true });
+      await saveContact(input, undefined, { parallel: true, createOnly: !ctx.updateExisting });
     }
     return { outcome: found ? 'updated' : 'created', email };
   } catch (error) {
+    if (error instanceof ExistingContact) return { outcome: 'skipped', message: error.message, email };
     const known = error instanceof AppError || error instanceof UpstreamError || error instanceof z.ZodError;
     if (!known) logError('contact-import', error);
     const message = error instanceof AppError || error instanceof UpstreamError ? error.message
@@ -680,14 +707,37 @@ function toImportRun(row: ImportRow): ImportRun {
   return {
     id: row.id, fileName: row.file_name, status: row.status, dryRun: row.dry_run, total: row.total, processed: row.processed,
     created: row.created, updated: row.updated, skipped: row.skipped, errors: row.errors,
-    createdAt: row.created_at.toISOString(), finishedAt: row.finished_at?.toISOString() ?? null,
+    createdAt: new Date(row.created_at).toISOString(), finishedAt: row.finished_at ? new Date(row.finished_at).toISOString() : null,
   };
 }
 
-async function importRecord(id: string) {
-  const row = (await db.query<ImportRow>(`SELECT ${importColumns} FROM contact_imports WHERE id = $1`, [id])).rows[0];
+type ImportActor = Pick<User, 'id' | 'role'>;
+
+export async function importRecord(id: string, actor: ImportActor, lock?: Sql) {
+  const row = (await (lock ?? db).query<ImportRow>(
+    `SELECT ${importColumns} FROM contact_imports WHERE id = $1 AND (created_by = $2 OR $3)${lock ? ' FOR UPDATE' : ''}`,
+    [id, actor.id, actor.role === 'admin'],
+  )).rows[0];
   if (!row) throw new AppError(404, 'Import not found.');
   return row;
+}
+
+export function assertImportReady(record: ImportRow) {
+  if (record.status === 'queued' || record.status === 'running') throw new AppError(409, 'This import is already running.');
+  if (!record.dry_run && record.status === 'done') throw new AppError(409, 'This import has already been run. Upload the file again to repeat it.');
+}
+
+export async function discardImport(id: string, ownerId: string) {
+  await transaction(async client => {
+    const record = (await client.query<Pick<ImportRow, 'status' | 'dry_run'>>(
+      'SELECT status, dry_run FROM contact_imports WHERE id = $1 AND created_by = $2 FOR UPDATE', [id, ownerId],
+    )).rows[0];
+    if (!record) throw new AppError(404, 'Import not found.');
+    if (record.status !== 'draft' && !(record.dry_run && ['done', 'failed'].includes(record.status))) {
+      throw new AppError(409, 'Only drafts and finished dry runs can be discarded.');
+    }
+    await client.query('DELETE FROM contact_imports WHERE id = $1 AND created_by = $2', [id, ownerId]);
+  });
 }
 
 async function customTargets(): Promise<CustomTarget[]> {
@@ -695,14 +745,15 @@ async function customTargets(): Promise<CustomTarget[]> {
 }
 
 // Step 1: keep the upload and suggest a column mapping. Nothing is written to the audience yet.
-export async function createImportDraft(csv: string, fileName: string, userId?: string, evidence?: string): Promise<{ run: ImportRun; preview: ImportPreview }> {
-  const parsed = parseCsv(csv);
-  const custom = await customTargets();
+export async function createImportDraft(csv: string, fileName: string, userId: string, evidence?: string, preview = false): Promise<{ run: ImportRun; preview: ImportPreview }> {
+  const parsed = parseContactCsv(csv);
+  if (preview && parsed.rows.length > 5000) throw new AppError(400, 'The preview imports up to 5,000 rows per file.');
+  const custom = preview ? [] : await customTargets();
   const mapping = suggestImportMapping(parsed.headers, custom);
   const stored = await db.query<ImportRow>(
     `INSERT INTO contact_imports (file_name, csv, mapping, evidence, total, created_by) VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING ${importColumns}`,
-    [fileName.slice(0, 200) || 'contacts.csv', csv, JSON.stringify(mapping), evidence?.trim() || null, parsed.rows.length, userId ?? null],
+    [fileName.slice(0, 200) || 'contacts.csv', csv, JSON.stringify(mapping), evidence?.trim() || null, parsed.rows.length, userId],
   );
   return {
     run: toImportRun(stored.rows[0]),
@@ -721,13 +772,14 @@ export async function createImportDraft(csv: string, fileName: string, userId?: 
 }
 
 // Step 2: store the mapping and queue the run, or a dry run that reports without writing.
-export async function startImport(id: string, input: { mapping: ImportMapping; dryRun: boolean; updateExisting: boolean; evidence?: string }) {
-  const record = await importRecord(id);
-  if (record.status === 'queued' || record.status === 'running') throw new AppError(409, 'This import is already running.');
-  if (!record.dry_run && record.status === 'done') throw new AppError(409, 'This import has already been run. Upload the file again to repeat it.');
-  const parsed = parseCsv(record.csv);
-  checkMapping(input.mapping, parsed.headers, await customTargets());
+export async function startImport(id: string, input: { mapping: ImportMapping; dryRun: boolean; updateExisting: boolean; evidence?: string }, actor: ImportActor) {
+  const record = await importRecord(id, actor);
+  assertImportReady(record);
+  const parsed = parseContactCsv(record.csv);
+  checkImportMapping(input.mapping, parsed.headers, await customTargets());
   await transaction(async client => {
+    // The worker and a discard request may have raced the mapping check above.
+    assertImportReady(await importRecord(id, actor, client));
     await client.query('DELETE FROM contact_import_issues WHERE import_id = $1', [id]);
     await client.query(
       `UPDATE contact_imports SET status = 'queued', dry_run = $2, mapping = $3, update_existing = $4, evidence = $5,
@@ -736,20 +788,23 @@ export async function startImport(id: string, input: { mapping: ImportMapping; d
     );
     await enqueue('contact_import', id + ':0', { importId: id }, client);
   });
-  return toImportRun(await importRecord(id));
+  return toImportRun(await importRecord(id, actor));
 }
 
-export async function getImport(id: string) {
-  return toImportRun(await importRecord(id));
+export async function getImport(id: string, actor: ImportActor) {
+  return toImportRun(await importRecord(id, actor));
 }
 
-export async function listImports(): Promise<ImportRun[]> {
-  const result = await db.query<ImportRow>(`SELECT ${importColumns} FROM contact_imports ORDER BY created_at DESC LIMIT 20`);
+export async function listImports(actor: ImportActor): Promise<ImportRun[]> {
+  const result = await db.query<ImportRow>(
+    `SELECT id, file_name, status, dry_run, total, processed, created, updated, skipped, errors, created_at, finished_at
+     FROM contact_imports WHERE created_by = $1 OR $2 ORDER BY created_at DESC LIMIT 20`, [actor.id, actor.role === 'admin'],
+  );
   return result.rows.map(toImportRun);
 }
 
-export async function importIssuesCsv(id: string) {
-  await importRecord(id);
+export async function importIssuesCsv(id: string, actor: ImportActor) {
+  await importRecord(id, actor);
   const rows = await db.query<{ row_number: number; outcome: string; email: string; message: string }>(
     'SELECT row_number, outcome, email, message FROM contact_import_issues WHERE import_id = $1 ORDER BY row_number', [id],
   );
@@ -764,9 +819,10 @@ export async function runContactImport(id: string, now: () => number = Date.now)
   const record = (await db.query<ImportRow>(`SELECT ${importColumns} FROM contact_imports WHERE id = $1`, [id])).rows[0];
   if (!record || (record.status !== 'queued' && record.status !== 'running')) return;
   await db.query("UPDATE contact_imports SET status = 'running', started_at = COALESCE(started_at, now()) WHERE id = $1", [id]);
-  const parsed = parseCsv(record.csv);
+  const parsed = parseContactCsv(record.csv);
   const custom = await customTargets();
   const ctx: RowContext = { mapping: record.mapping, custom, evidence: record.evidence ?? undefined, updateExisting: record.update_existing, dryRun: record.dry_run };
+  const duplicates = duplicateImportRows(parsed, record.mapping);
   const deadline = now() + importSliceMs;
   let cursor = record.processed;
   while (cursor < parsed.rows.length && now() < deadline) {
@@ -774,7 +830,7 @@ export async function runContactImport(id: string, now: () => number = Date.now)
     const outcomes: RowOutcome[] = new Array(end - cursor);
     for (let at = cursor; at < end; at += importParallel) {
       const group = Array.from({ length: Math.min(importParallel, end - at) }, (_, offset) => at + offset);
-      const results = await Promise.all(group.map(index => importRow(parsed.rows[index], parsed.malformed.has(index), ctx)));
+      const results = await Promise.all(group.map(index => duplicates.get(index) ?? importRow(parsed.rows[index], parsed.malformed.has(index), ctx)));
       results.forEach((result, offset) => { outcomes[group[offset] - cursor] = result; });
     }
     const count = (kind: RowOutcome['outcome']) => outcomes.filter(outcome => outcome.outcome === kind).length;
@@ -811,15 +867,16 @@ export async function runContactImport(id: string, now: () => number = Date.now)
 
 // Small synchronous import used by tests and scripts; the console uses the background job above.
 export async function importContacts(csv: string, evidence?: string) {
-  const parsed = parseCsv(csv);
+  const parsed = parseContactCsv(csv);
   if (!parsed.headers.map(columnKey).includes('email')) throw new AppError(400, 'Include an email column in the CSV.');
   const custom = await customTargets();
   const ctx: RowContext = { mapping: suggestImportMapping(parsed.headers, custom), custom, evidence, updateExisting: true, dryRun: false };
+  const duplicates = duplicateImportRows(parsed, ctx.mapping);
   const failed: { row: number; message: string }[] = [];
   let imported = 0;
   for (const [index, row] of parsed.rows.entries()) {
-    const result = await importRow(row, parsed.malformed.has(index), ctx);
-    if (result.outcome === 'error') failed.push({ row: index + 2, message: result.message ?? '' });
+    const result = duplicates.get(index) ?? await importRow(row, parsed.malformed.has(index), ctx);
+    if (result.outcome === 'error' || result.outcome === 'skipped') failed.push({ row: index + 2, message: result.message ?? '' });
     else imported++;
   }
   if (imported) await recordActivity(`${imported} contact${imported === 1 ? '' : 's'} imported`, '/audience');

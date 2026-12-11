@@ -29,6 +29,7 @@
     "@electric-sql/pglite": "0.5.16",
     "@stylexjs/stylex": "0.19.2",
     "@xyflow/react": "12.12.1",
+    "@zip.js/zip.js": "2.25.1",
     "grapesjs": "0.23.9",
     "grapesjs-mjml": "1.0.8",
     "lucide-react": "1.77.0",

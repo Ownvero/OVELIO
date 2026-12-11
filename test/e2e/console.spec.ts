@@ -26,9 +26,9 @@ test('console navigation and an interactive CSV import', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
   }
   const address = 'browser-' + Date.now().toString(36) + '@example.test';
-  await page.getByRole('button', { name: 'Import CSV', exact: true }).click();
+  await page.getByRole('button', { name: 'Import CSV or XLSX', exact: true }).click();
   const form = page.getByRole('dialog');
-  await form.getByLabel('CSV file').setInputFiles({
+  await form.getByLabel('CSV or XLSX file').setInputFiles({
     name: 'browser-contacts.csv',
     mimeType: 'text/csv',
     buffer: Buffer.from('email,first_name,last_name\n' + address + ',Browser,Fixture\n'),

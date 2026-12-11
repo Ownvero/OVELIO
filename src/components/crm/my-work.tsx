@@ -9,12 +9,14 @@ import NextLink from 'next/link';
 import { useState, useSyncExternalStore } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Text } from '@astryxdesign/core/Text';
-import type { CrmTask, MyWork } from '@/contracts/crm';
+import { useToast } from '@astryxdesign/core/Toast';
+import type { CrmTask, MyWork, Pipeline } from '@/contracts/crm';
 import { leadStatusLabels, taskTypeLabels } from '@/contracts/crm';
+import { CompanyForm, ContactForm } from '../audience';
 import { useResource } from '../client';
 import { useUser } from '../shell';
-import { Empty, KpiTile, PageHeader, Panel, SkeletonRows, SlideDrawer, StatusBadge } from '../ui';
-import { ActivityLogger, ContactPicker, Estimate, RescheduleMenu, TaskDrawer, TaskLine, dateTime, money, relative } from './common';
+import { AsyncState, Empty, KpiTile, PageHeader, Panel, SkeletonRows, SlideDrawer, StatusBadge } from '../ui';
+import { ActivityLogger, ContactPicker, DealDrawer, Estimate, RescheduleMenu, TaskDrawer, TaskLine, dateTime, money, relative } from './common';
 import type { RecordOption } from './common';
 
 const noSubscription = () => () => {};
@@ -43,7 +45,11 @@ export function MyWorkPage() {
   const user = useUser();
   const canEdit = user.role !== 'analyst';
   const work = useResource<MyWork>('/crm/my-work');
-  const [drawer, setDrawer] = useState<'task' | 'call' | null>(null);
+  const [drawer, setDrawer] = useState<'choose' | 'contact' | 'company' | 'deal' | 'task' | 'call' | null>(null);
+  const pipelines = useResource<{ items: Pipeline[] }>(drawer === 'deal' && canEdit ? '/sales/pipelines' : null);
+  const toast = useToast();
+  const close = () => setDrawer(null);
+  const saved = () => { close(); work.refresh(); };
   const hello = useSyncExternalStore(noSubscription, greeting, () => 'Hello');
   const today = useSyncExternalStore(noSubscription, todayLabel, () => '');
   const data = work.data;
@@ -51,8 +57,17 @@ export function MyWorkPage() {
 
   const actions = canEdit ? <>
     <Button label="New task" icon={<ListTodo size={16} />} onClick={() => setDrawer('task')} />
-    <Button label="New deal" variant="primary" icon={<Plus size={16} />} href="/sales?create=deal" />
+    <Button label="Quick add" variant="primary" icon={<Plus size={16} />} onClick={() => setDrawer('choose')} />
   </> : undefined;
+
+  const shortcuts = <div className="ov-crm-mywork-quick">
+    <Button label="Add contact" icon={<UserPlus size={16} />} onClick={() => setDrawer('contact')} />
+    <Button label="Add company" icon={<Building2 size={16} />} onClick={() => setDrawer('company')} />
+    <Button label="New deal" icon={<Handshake size={16} />} onClick={() => setDrawer('deal')} />
+    <Button label="New task" icon={<ListTodo size={16} />} onClick={() => setDrawer('task')} />
+    <Button label="Log a call" icon={<Phone size={16} />} onClick={() => setDrawer('call')} />
+    <Button label="Book a meeting" icon={<CalendarPlus size={16} />} href="/sales/calendar" />
+  </div>;
 
   return <div className="ov-stack ov-crm-mywork">
     <PageHeader title="My work" description={`${hello}, ${firstName}.${today ? ` ${today}.` : ''} What needs you today across your tasks, leads and deals.`} actions={actions} />
@@ -71,10 +86,10 @@ export function MyWorkPage() {
       </> : Array.from({ length: 4 }, (_, index) => <Panel key={index}><SkeletonRows rows={2} columns={1} label="Loading my numbers" /></Panel>)}
     </section>
 
-    {data && !data.hasData ? <Panel title="Your workspace is empty" description="Add the people you work with and your first deal; My work fills in from there.">
+    {canEdit && data && !data.hasData ? <Panel title="Your workspace is empty" description="Add the people you work with and your first deal to get started.">
       <div className="ov-actions">
         <Button label="Import contacts" icon={<UsersRound size={16} />} href="/crm" />
-        <Button label="Create a deal" icon={<Handshake size={16} />} href="/sales?create=deal" />
+        <Button label="Create a deal" icon={<Handshake size={16} />} onClick={() => setDrawer('deal')} />
         <Button label="Connect a mailbox" icon={<Inbox size={16} />} href="/settings/mailboxes" />
       </div>
     </Panel> : null}
@@ -136,7 +151,7 @@ export function MyWorkPage() {
                 </li>)}
                 <li className="ov-crm-hint">Weighted ≈ {money(data.kpis.weightedPipeline, data.currency)} <Estimate /></li>
               </ul>;
-            })() : <Empty title="No open deals" description="Deals you own show here by stage." action={canEdit ? <Button size="sm" label="Create a deal" href="/sales?create=deal" /> : undefined} />}
+            })() : <Empty title="No open deals" description="Deals you own show here by stage." action={canEdit ? <Button size="sm" label="Create a deal" onClick={() => setDrawer('deal')} /> : undefined} />}
         </Panel>
 
         <Panel title="Deals at risk" description="Stalled, past their close date or quiet for 14 days.">
@@ -155,21 +170,23 @@ export function MyWorkPage() {
         </Panel>
 
         {canEdit ? <Panel title="Quick actions">
-          <div className="ov-crm-mywork-quick">
-            <Button label="Add contact" icon={<UserPlus size={16} />} href="/crm?create=contact" />
-            <Button label="Add company" icon={<Building2 size={16} />} href="/crm/companies?create=company" />
-            <Button label="New deal" icon={<Handshake size={16} />} href="/sales?create=deal" />
-            <Button label="New task" icon={<ListTodo size={16} />} onClick={() => setDrawer('task')} />
-            <Button label="Log a call" icon={<Phone size={16} />} onClick={() => setDrawer('call')} />
-            <Button label="Book a meeting" icon={<CalendarPlus size={16} />} href="/sales/calendar" />
-          </div>
+          {shortcuts}
           {data?.priorities.length === 0 && data.upcoming.length === 0 ? <Text type="supporting" color="secondary">Tip: plan your next follow-up now so it lands on this page when it is due.</Text> : null}
         </Panel> : null}
       </div>
     </div>
 
-    {drawer === 'task' ? <TaskDrawer onClose={() => setDrawer(null)} onSaved={() => { setDrawer(null); work.refresh(); }} /> : null}
-    {drawer === 'call' ? <LogCallDrawer onClose={() => setDrawer(null)} onLogged={() => { setDrawer(null); work.refresh(); }} /> : null}
+    {canEdit && drawer === 'choose' ? <SlideDrawer title="Quick add" onClose={close}>{shortcuts}</SlideDrawer> : null}
+    {canEdit && drawer === 'contact' ? <ContactForm drawer onClose={close} onDone={() => { toast({ body: 'Contact saved.', type: 'info' }); saved(); }} /> : null}
+    {canEdit && drawer === 'company' ? <CompanyForm drawer onClose={close} onDone={() => { toast({ body: 'Company saved.', type: 'info' }); saved(); }} /> : null}
+    {canEdit && drawer === 'deal' ? pipelines.data?.items.length
+      ? <DealDrawer pipelines={pipelines.data.items} onClose={close} onCreated={saved} />
+      : <SlideDrawer title="New deal" onClose={close}>
+          {pipelines.data ? <Empty title="No pipelines available" description="Ask your administrator to set up a pipeline first." />
+            : <AsyncState loading={pipelines.loading} error={pipelines.error} retry={pipelines.refresh} />}
+        </SlideDrawer> : null}
+    {canEdit && drawer === 'task' ? <TaskDrawer onClose={close} onSaved={saved} /> : null}
+    {canEdit && drawer === 'call' ? <LogCallDrawer onClose={close} onLogged={saved} /> : null}
   </div>;
 }
 

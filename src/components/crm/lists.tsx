@@ -217,7 +217,7 @@ export function CrmContactsList({ initialCreate = false }: { initialCreate?: boo
         {user.role === 'admin' ? <Button label="Export CSV" icon={<Download size={15} />} isLoading={action.busy}
           onClick={() => void action.run(async () => saveFile(await api<string>('/contacts/export'), 'ovelio-contacts.csv', 'text/csv'))} /> : null}
         <Button label="Duplicates" icon={<Combine size={15} />} onClick={() => setModal('duplicates')} />
-        <Button label="Import CSV" icon={<Upload size={15} />} onClick={() => setModal('import')} />
+        <Button label="Import CSV or XLSX" icon={<Upload size={15} />} onClick={() => setModal('import')} />
         <Button label="Add contact" variant="primary" icon={<Plus size={16} />} onClick={() => setModal('create')} />
       </>} />
     <Feedback error={action.error} />
@@ -275,7 +275,7 @@ export function CrmContactsList({ initialCreate = false }: { initialCreate?: boo
       {!contacts.data ? <AsyncState loading={contacts.loading} error={contacts.error} retry={contacts.refresh} /> : <>
         <DataTable label="Contacts" minWidth={Math.max(560, 260 + columns.length * 100)}>
           <Table data={items} idKey="id" hasHover
-            emptyState={<Empty title={active.length ? 'No contacts match these filters' : 'No contacts yet'} description={active.length ? undefined : 'Add a contact or import a CSV.'} />}
+            emptyState={<Empty title={active.length ? 'No contacts match these filters' : 'No contacts yet'} description={active.length ? undefined : 'Add a contact or import a CSV or XLSX file.'} />}
             columns={orderColumns(columns, [
               { key: 'select', width: pixel(44), header: <CheckboxInput label="Select all contacts on this page" isLabelHidden size="sm"
                 value={allSelected ? true : selected.length ? 'indeterminate' : false} onChange={checked => setSelected(checked ? pageIds : [])} />,

@@ -85,9 +85,9 @@ export const audienceEndpoints: Entry[] = [
     }), 26_000_000);
     return json(await createImportDraft(body.csv, body.fileName ?? 'contacts.csv', user.id, body.evidence), 201);
   }, 'marketer'),
-  route('GET', /^contacts\/imports$/, async () => listImports(), 'marketer'),
-  route('GET', /^contacts\/imports\/([0-9a-f-]{36})$/, async context => getImport(z.uuid().parse(context.params[0])), 'marketer'),
-  route('GET', /^contacts\/imports\/([0-9a-f-]{36})\/issues$/, async context => new Response(await importIssuesCsv(z.uuid().parse(context.params[0])), {
+  route('GET', /^contacts\/imports$/, async ({ user }) => listImports(user), 'marketer'),
+  route('GET', /^contacts\/imports\/([0-9a-f-]{36})$/, async context => getImport(z.uuid().parse(context.params[0]), context.user), 'marketer'),
+  route('GET', /^contacts\/imports\/([0-9a-f-]{36})\/issues$/, async context => new Response(await importIssuesCsv(z.uuid().parse(context.params[0]), context.user), {
     headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="ovelio-import-issues.csv"', 'Cache-Control': 'no-store' },
   }), 'marketer'),
   route('POST', /^contacts\/imports\/([0-9a-f-]{36})\/start$/, async context => {
@@ -95,7 +95,7 @@ export const audienceEndpoints: Entry[] = [
       mapping: z.record(z.string().max(200), z.string().max(80)),
       dryRun: z.boolean(), updateExisting: z.boolean(), evidence: z.string().trim().max(500).optional(),
     }));
-    return json(await startImport(z.uuid().parse(context.params[0]), body), 202);
+    return json(await startImport(z.uuid().parse(context.params[0]), body, context.user), 202);
   }, 'marketer'),
   route('GET', /^contacts\/export$/, async () => new Response(await exportContacts(), {
     headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="ovelio-contacts.csv"', 'Cache-Control': 'no-store' },

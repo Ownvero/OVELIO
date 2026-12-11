@@ -157,3 +157,58 @@ test('O3B-08 leads list filters by status and owner and counts every status', as
     assert.ok(mine.items.some(lead => lead.contactId === first.contactId));
   }
 });
+
+type ImportDraft = { run: { id: string }; preview: { mapping: Record<string, string> } };
+type ImportCounts = { created: number; updated: number; skipped: number; errors: number };
+
+test('O3B-09 the same address appears once in both the dry run and the real import', async () => {
+  const csv = 'email,first_name\nnew-row@example.test,Ada\nNEW-ROW@example.test,Bea\nbad,Cy';
+  const draft = (await call<ImportDraft>('POST', 'crm/imports', { csv })).body;
+  const path = 'crm/imports/' + draft.run.id;
+  const start = (dryRun: boolean) => call<ImportCounts>('POST', path + '/start', { mapping: draft.preview.mapping, dryRun, updateExisting: true });
+  for (const dryRun of [true, false]) {
+    const { body, status } = await start(dryRun);
+    assert.equal(status, 202);
+    assert.deepEqual([body.created, body.updated, body.skipped, body.errors], [1, 0, 1, 1]);
+    assert.deepEqual((await searchContacts('new-row@example.test')).map(contact => contact.firstName), dryRun ? [] : ['Ada']);
+  }
+  assert.equal((await start(false)).status, 409);
+  assert.equal((await call('DELETE', path)).status, 409);
+});
+
+test('O3B-10 only the uploader can discard an uncommitted CRM upload and its dry-run issues', async () => {
+  const csv = 'email,name\nbad,Joe\nundo-row@example.test,Sue';
+  const draft = (await call<ImportDraft>('POST', 'crm/imports', { csv })).body;
+  const path = 'crm/imports/' + draft.run.id;
+  assert.equal(roleOf('DELETE', path), 'marketer');
+  assert.equal((await call('DELETE', path, undefined, '', MAYA)).status, 404);
+  const start = { mapping: draft.preview.mapping, dryRun: true, updateExisting: false };
+  assert.equal((await call('POST', path + '/start', start)).status, 202);
+  assert.equal((await call('DELETE', path)).status, 204);
+  assert.equal((await call('GET', path)).status, 404);
+  assert.equal((await db.query('SELECT 1 FROM contact_import_issues WHERE import_id = $1', [draft.run.id])).rows.length, 0);
+  assert.equal((await searchContacts('undo-row@example.test')).length, 0);
+});
+
+test('O3B-14 CRM and legacy import routes enforce the same ownership and marketer checks', async () => {
+  const { audienceEndpoints } = await import('../../src/server/routes/audience');
+  const draft = (await call<ImportDraft>('POST', 'crm/imports', { csv: 'email\nprivate@example.test' })).body;
+  const start = { mapping: draft.preview.mapping, dryRun: false, updateExisting: false };
+  const id = draft.run.id;
+  for (const [method, suffix] of [['GET', ''], ['GET', '/issues'], ['POST', '/start']]) {
+    const path = 'crm/imports/' + id + suffix;
+    assert.equal(roleOf(method, path), 'marketer');
+    assert.equal((await call(method, path, method === 'POST' ? start : undefined, '', MAYA)).status, 404);
+    const alias = 'contacts/imports/' + id + suffix;
+    const legacy = audienceEndpoints.find(item => item.method === method && item.path.test(alias));
+    assert.equal(legacy?.role, 'marketer');
+    const request = new Request('http://localhost/api/console/' + alias, { method, body: method === 'POST' ? JSON.stringify(start) : undefined });
+    await assert.rejects(legacy!.handler({ request, user: MAYA, query: new URLSearchParams(), params: [id] }), { status: 404 });
+  }
+  const { listImports } = await import('../../src/server/audience');
+  assert.equal((await listImports(MAYA)).some(row => row.id === id), false);
+  assert.equal((await listImports(DEV)).some(row => row.id === id), true);
+  const results = await Promise.all([call('POST', 'crm/imports/' + id + '/start', start), call('POST', 'crm/imports/' + id + '/start', start)]);
+  assert.deepEqual(results.map(result => result.status).sort(), [202, 409]);
+  assert.equal((await searchContacts('private@example.test')).length, 1);
+});
