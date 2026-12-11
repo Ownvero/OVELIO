@@ -13,6 +13,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import type { Page } from 'playwright';
+import { signInForAudit, visitForAudit } from './preview-audit';
 import { workspaces } from '../src/components/nav';
 
 const args = new Map<string, string>();
@@ -28,24 +29,29 @@ type Result = { route: string; control: string; role: string; outcome: Outcome; 
 
 const selector = 'button:not([disabled]):not([aria-disabled="true"]), [role="button"]:not([aria-disabled="true"]), [role="tab"], [role="switch"], [role="checkbox"]:not(input), summary';
 
-async function settle(page: Page) {
-  await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => undefined);
-  await page.locator('[aria-busy="true"]').first().waitFor({ state: 'hidden', timeout: 5000 }).catch(() => undefined);
+async function snapshot(page: Page) {
+  return page.evaluate(() => ({
+    url: location.href,
+    content: document.querySelector('main')?.innerText,
+    dialogs: document.querySelectorAll('[role="dialog"], [role="menu"], [role="listbox"], dialog[open], [popover]:popover-open').length,
+    selected: [...document.querySelectorAll('[aria-selected=true],[aria-pressed=true],[aria-checked=true],input:checked,details[open]')].map(el => el.outerHTML.slice(0, 250)),
+  }));
 }
 
 async function controlsOn(page: Page) {
   return page.evaluate(sel => {
     const seen = new Map<string, number>();
-    return [...document.querySelectorAll<HTMLElement>(sel)].flatMap(element => {
+    return [...document.querySelectorAll<HTMLElement>(sel)].flatMap((element, position) => {
       const rect = element.getBoundingClientRect();
       if (!rect.width || !rect.height || getComputedStyle(element).visibility === 'hidden') return [];
-      if (element.closest('header, nav, [role="navigation"], .ov-subnav')) return []; // shell chrome is exercised once, separately
-      const name = (element.getAttribute('aria-label') || element.textContent || element.getAttribute('title') || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      if (element.closest('header, nav, [role="navigation"], .ov-subnav, [inert], [aria-hidden="true"]')) return []; // shell chrome is exercised once, separately
+      const label = element.getAttribute('aria-labelledby')?.split(/\s+/).map(id => document.getElementById(id)?.textContent).join(' ');
+      const name = (element.getAttribute('aria-label') || label || (element instanceof HTMLInputElement && element.labels?.[0]?.textContent) || element.textContent || element.getAttribute('title') || '').replace(/\s+/g, ' ').trim().slice(0, 80);
       const role = element.getAttribute('role') || element.tagName.toLowerCase();
       const key = role + '|' + name;
       const index = seen.get(key) ?? 0;
       seen.set(key, index + 1);
-      return index < 3 ? [{ name, role, index }] : []; // repeated row controls: the first three are representative
+      return index < 3 ? [{ name, role, index, position }] : []; // repeated row controls: the first three are representative
     });
   }, selector);
 }
@@ -53,69 +59,76 @@ async function controlsOn(page: Page) {
 async function main() {
   const browser = await chromium.launch(existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {});
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
-  await context.request.post(base + '/api/auth/dev-login', { headers: { origin: new URL(base).origin } });
-  const page = await context.newPage();
+  await signInForAudit(context, base);
+  const pages = await Promise.all([context.newPage(), context.newPage()]);
   const results: Result[] = [];
   const links = new Map<string, number>();
 
-  for (const route of routes) {
-    await page.goto(base + route);
-    await settle(page);
-    const hrefs = await page.$$eval('a[href^="/"]', anchors => [...new Set(anchors.map(anchor => anchor.getAttribute('href')!.split('#')[0]))]);
-    for (const href of hrefs) {
-      if (links.has(href) || href.startsWith('/api/')) continue;
-      const response = await context.request.get(base + href, { maxRedirects: 3 }).catch(() => null);
-      links.set(href, response?.status() ?? 0);
-    }
-    const controls = await controlsOn(page);
-    for (const control of controls) {
-      if (destructive.test(control.name)) { results.push({ route, control: control.name, role: control.role, outcome: 'skipped (destructive)' }); continue; }
-      await page.goto(base + route);
-      await settle(page);
-      const errors: string[] = [];
-      let requests = 0;
-      const onError = (error: Error) => errors.push(error.message);
-      const onResponse = (response: { url(): string; status(): number; request(): { method(): string } }) => {
-        const url = new URL(response.url());
-        if (url.pathname.startsWith('/api/console')) { requests += 1; if (response.status() >= 500) errors.push(`HTTP ${response.status()} ${response.request().method()} ${url.pathname}`); }
-      };
-      page.on('pageerror', onError);
-      page.on('response', onResponse);
-      const target = page.locator(selector).filter({ hasText: control.name || undefined }).nth(control.index);
-      await page.keyboard.press('Escape').catch(() => undefined);
-      const fallback = control.name ? page.getByRole(control.role === 'button' || control.role === 'summary' ? 'button' : control.role as never, { name: control.name, exact: true }).nth(control.index) : target;
-      const locator = (await fallback.count().catch(() => 0)) ? fallback : target;
-      const before = await page.evaluate(() => ({ url: location.href, html: document.querySelector('main')?.innerHTML.length ?? 0, dialogs: document.querySelectorAll('[role="dialog"], [role="menu"], [role="listbox"], [role="tooltip"], dialog[open], [popover]:popover-open').length }));
-      const expandedBefore = await locator.getAttribute('aria-expanded').catch(() => null);
-      let outcome: Outcome = 'inert';
-      let detail: string | undefined;
-      try {
-        await locator.click({ timeout: 3000 });
-        await page.waitForTimeout(500);
-        await settle(page);
-        const after = await page.evaluate(() => ({ url: location.href, html: document.querySelector('main')?.innerHTML.length ?? 0, dialogs: document.querySelectorAll('[role="dialog"], [role="menu"], [role="listbox"], [role="tooltip"], dialog[open], [popover]:popover-open').length }));
-        const expandedAfter = await locator.getAttribute('aria-expanded').catch(() => null);
-        if (errors.length) { outcome = 'error'; detail = errors.join(' | ').slice(0, 300); }
-        else if (after.dialogs > before.dialogs || (expandedAfter !== expandedBefore && expandedAfter === 'true')) outcome = 'dialog';
-        else if (after.url !== before.url) { outcome = 'navigated'; detail = new URL(after.url).pathname; }
-        else if (requests) outcome = 'request';
-        else if (after.html !== before.html) outcome = 'dom-change';
-      } catch (error) {
-        outcome = 'not clickable';
-        detail = error instanceof Error ? error.message.split('\n')[0].slice(0, 160) : String(error);
+  const pending = [...routes];
+  async function exercise(page: Page) {
+    for (let route = pending.shift(); route; route = pending.shift()) {
+      await visitForAudit(page, base, route);
+      const hrefs = await page.$$eval('a[href^="/"]', anchors => [...new Set(anchors.map(anchor => anchor.getAttribute('href')!.split('#')[0]))]);
+      for (const href of hrefs) {
+        if (links.has(href) || href.startsWith('/api/') || href.startsWith('//')) continue;
+        const response = await context.request.get(base + href, { maxRedirects: 3 }).catch(() => null);
+        links.set(href, response?.status() ?? 0);
       }
-      page.off('pageerror', onError);
-      page.off('response', onResponse);
-      results.push({ route, control: control.name, role: control.role, outcome, detail });
+      const controls = await controlsOn(page);
+      // Work backwards so completing the first row does not shift the indexes of later ones.
+      for (const control of controls.reverse()) {
+        if (destructive.test(control.name)) { results.push({ route, control: control.name, role: control.role, outcome: 'skipped (destructive)' }); continue; }
+        await visitForAudit(page, base, route);
+        const errors: string[] = [];
+        let requests = 0;
+        const onError = (error: Error) => errors.push(error.message);
+        const onResponse = (response: { url(): string; status(): number; request(): { method(): string } }) => {
+          const url = new URL(response.url());
+          if (url.pathname.startsWith('/api/console')) { requests += 1; if (response.status() >= 500) errors.push(`HTTP ${response.status()} ${response.request().method()} ${url.pathname}`); }
+        };
+        page.on('pageerror', onError);
+        page.on('response', onResponse);
+        // Re-resolve the same visible control, including its row occurrence. A substring
+        // match can pick a different (even destructive) button after a list mutates.
+        const current = (await controlsOn(page)).find(item =>
+          item.name === control.name && item.role === control.role && item.index === control.index);
+        const locator = page.locator(selector).nth(current?.position ?? control.position);
+        const before = await snapshot(page);
+        const expandedBefore = await locator.getAttribute('aria-expanded', { timeout: 800 }).catch(() => null);
+        let outcome: Outcome = 'inert';
+        let detail: string | undefined;
+        try {
+          if (!current || !current.name) throw new Error('Missing or unnamed after reload');
+          await locator.click({ timeout: 3000 });
+          await page.waitForTimeout(500);
+          await page.locator('[aria-busy="true"]').first().waitFor({ state: 'hidden', timeout: 5000 });
+          const after = await snapshot(page);
+          const expandedAfter = await locator.getAttribute('aria-expanded', { timeout: 500 }).catch(() => null);
+          if (errors.length) { outcome = 'error'; detail = errors.join(' | ').slice(0, 300); }
+          else if (after.dialogs > before.dialogs || (expandedAfter !== expandedBefore && expandedAfter === 'true')) outcome = 'dialog';
+          else if (after.url !== before.url) { outcome = 'navigated'; detail = new URL(after.url).pathname; }
+          else if (requests) outcome = 'request';
+          else if (after.content !== before.content || JSON.stringify(after.selected) !== JSON.stringify(before.selected)) outcome = 'dom-change';
+        } catch (error) {
+          outcome = 'not clickable';
+          detail = error instanceof Error ? error.message.split('\n')[0].slice(0, 160) : String(error);
+        }
+        page.off('pageerror', onError);
+        page.off('response', onResponse);
+        results.push({ route, control: control.name, role: control.role, outcome, detail });
+      }
+      const summary = results.filter(item => item.route === route).reduce<Record<string, number>>((all, item) => ({ ...all, [item.outcome]: (all[item.outcome] ?? 0) + 1 }), {});
+      process.stdout.write(`${route} ${JSON.stringify(summary)}\n`);
     }
-    const summary = results.filter(item => item.route === route).reduce<Record<string, number>>((all, item) => ({ ...all, [item.outcome]: (all[item.outcome] ?? 0) + 1 }), {});
-    process.stdout.write(`${route} ${JSON.stringify(summary)}\n`);
   }
+  await Promise.all(pages.map(exercise));
   await browser.close();
+  if (pending.length) throw new Error('Incomplete sweep');
   const brokenLinks = [...links].filter(([, status]) => status >= 400 || status === 0).map(([href, status]) => ({ href, status }));
   const totals = results.reduce<Record<string, number>>((all, item) => ({ ...all, [item.outcome]: (all[item.outcome] ?? 0) + 1 }), {});
   await mkdir(path.dirname(out), { recursive: true });
-  await writeFile(out, JSON.stringify({ base, at: new Date().toISOString(), totals, linksChecked: links.size, brokenLinks, results }, null, 1));
+  await writeFile(out, JSON.stringify({ base, routes, at: new Date().toISOString(), totals, linksChecked: links.size, brokenLinks, results }, null, 1));
+  if (totals.error || brokenLinks.length) process.exitCode = 1;
   console.log(JSON.stringify({ totals, linksChecked: links.size, brokenLinks: brokenLinks.length }));
 }
 void main().catch(error => { console.error(error); process.exit(1); });

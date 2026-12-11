@@ -11,6 +11,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { signInForAudit, visitForAudit } from './preview-audit';
 import { workspaces } from '../src/components/nav';
 
 const args = new Map<string, string>();
@@ -36,8 +37,7 @@ async function main() {
   const inventory: { route: string; viewport: string; title: string; status: number; errors: string[]; overflow: boolean; controls: Control[] }[] = [];
   for (const viewport of viewports) {
     const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height }, reducedMotion: 'reduce', colorScheme: 'light' });
-    const login = await context.request.post(base + '/api/auth/dev-login', { headers: { origin: new URL(base).origin } });
-    if (!login.ok()) throw new Error(`Preview sign-in failed: HTTP ${login.status()}`);
+    await signInForAudit(context, base);
     const page = await context.newPage();
     for (const route of routes) {
       const errors: string[] = [];
@@ -45,16 +45,14 @@ async function main() {
       const onConsole = (message: { type(): string; text(): string }) => { if (message.type() === 'error') errors.push('console: ' + message.text().slice(0, 200)); };
       page.on('pageerror', onError);
       page.on('console', onConsole);
-      const response = await page.goto(base + route).catch(() => null);
-      await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => undefined);
-      await page.locator('[aria-busy="true"]').first().waitFor({ state: 'hidden', timeout: 6000 }).catch(() => undefined);
+      const response = await visitForAudit(page, base, route);
       const title = (await page.locator('h1').first().textContent({ timeout: 2000 }).catch(() => '')) ?? '';
       const controls = await page.evaluate(() => {
         const selector = 'a[href], button, input, select, textarea, [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="switch"], [role="checkbox"], [role="radio"], [role="combobox"], [tabindex="0"]';
         const seen = new Set<Element>();
         const found: { role: string; name: string; disabled: boolean; href?: string; tag: string }[] = [];
         for (const element of document.querySelectorAll<HTMLElement>(selector)) {
-          if (seen.has(element)) continue;
+          if (seen.has(element) || element.closest('[inert], [aria-hidden="true"]')) continue;
           seen.add(element);
           const rect = element.getBoundingClientRect();
           const style = getComputedStyle(element);
@@ -62,7 +60,7 @@ async function main() {
           const labelledBy = element.getAttribute('aria-labelledby');
           const name = (element.getAttribute('aria-label')
             || (labelledBy ? labelledBy.split(' ').map(id => document.getElementById(id)?.textContent ?? '').join(' ') : '')
-            || (element instanceof HTMLInputElement && element.labels?.[0]?.textContent)
+            || ((element instanceof HTMLInputElement || element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement) && element.labels?.[0]?.textContent)
             || element.getAttribute('title')
             || element.textContent
             || (element as HTMLInputElement).placeholder
