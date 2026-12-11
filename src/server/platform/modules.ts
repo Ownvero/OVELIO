@@ -4,6 +4,7 @@ import { calendarModule } from '../calendar/module';
 import { channelsModule } from '../channels/module';
 import { crmModule } from '../crm/module';
 import { journeysModule } from '../journeys/module';
+import { handleEmailReplyExit } from '../journeys/engine';
 import { insightsModule } from '../insights/module';
 import { sitesModule } from '../sites/module';
 import { revenueModule } from '../revenue/module';
@@ -30,6 +31,8 @@ export async function deliverEvent(data: { eventId: string; lane: LaneModule['na
   const result = await db.query(`SELECT ${eventColumns}, mailbox_id FROM events WHERE id = $1`, [data.eventId]);
   const row = result.rows[0];
   if (!row) return;
+  // Only the opaque ID reaches the dedicated exit check. Never send a private reply to the trigger router.
+  if (lane.name === 'journeys' && row.type === 'email.replied') return handleEmailReplyExit(data.eventId);
   // Mailbox-private events drive CRM reply handling. Workspace workflows and their
   // outbound webhook steps must not receive private message fields.
   if (row.mailbox_id && (lane.name !== 'crm' || row.type !== 'email.replied')) return;
