@@ -33,7 +33,7 @@ export type InsightsMeta = {
 export type MetricUnit = 'count' | 'currency' | 'ratio' | 'days';
 
 export type DrillMetric =
-  | 'leads' | 'new_deals' | 'open_deals' | 'won_deals' | 'lost_deals' | 'emails_sent' | 'overdue_tasks'
+  | 'leads' | 'leads_with_deal' | 'leads_with_win' | 'new_deals' | 'open_deals' | 'won_deals' | 'lost_deals' | 'emails_sent' | 'overdue_tasks'
   | 'attributed_deals' | 'unattributed_deals' | 'funnel_step' | 'page_views';
 
 /** Extra narrowing a drill-down accepts on top of the page filters. */

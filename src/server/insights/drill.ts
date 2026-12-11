@@ -4,12 +4,13 @@ import type { DrillMetric, DrillParams, DrillResult, InsightsFilters } from '@/c
 import { db } from '../db';
 import { getContacts } from '../directory';
 import { lookbackDays, wonDealTouches } from './attribution';
+import { lifecycleContacts } from './funnels';
 import type { InsightsQuery } from './params';
 import { Params, dealWhere, eventWhere, iso, leadTypes, money } from './params';
 
 export const PAGE_SIZE = 25;
 
-const metrics: DrillMetric[] = ['leads', 'new_deals', 'open_deals', 'won_deals', 'lost_deals', 'emails_sent', 'overdue_tasks',
+const metrics: DrillMetric[] = ['leads', 'leads_with_deal', 'leads_with_win', 'new_deals', 'open_deals', 'won_deals', 'lost_deals', 'emails_sent', 'overdue_tasks',
   'attributed_deals', 'unattributed_deals', 'funnel_step', 'page_views'];
 
 export function parseDrill(query: URLSearchParams): DrillParams & { page: number } {
@@ -110,17 +111,26 @@ async function leads(q: InsightsQuery, drill: DrillParams, page: number): Promis
   if (extra.includes('source_none')) where.push(`coalesce(e.utm->>'source', '') = ''`);
   if (drill.formId) where.push(`e.entity_id = ${p.add(drill.formId)}`);
   if (drill.pageId) where.push(`e.properties->>'pageId' = ${p.add(drill.pageId)}`);
-  const result = await db.query<{ contact_id: string; first_at: Date; form: string | null; campaign: string | null; source: string | null; total: string }>(
-    `SELECT e.contact_id, min(e.occurred_at) AS first_at, max(e.properties->>'formName') AS form, max(c.name) AS campaign,
-            max(nullif(e.utm->>'source', '')) AS source, count(*) OVER () AS total
+  const leadQuery = `SELECT e.contact_id, min(e.occurred_at) AS first_at, max(e.properties->>'formName') AS form,
+            max(c.name) AS campaign, max(nullif(e.utm->>'source', '')) AS source
      FROM events e LEFT JOIN marketing_campaigns c ON c.id = e.campaign_id
-     WHERE ${where.join(' AND ')} GROUP BY e.contact_id ORDER BY 2 DESC, 1 LIMIT ${p.add(PAGE_SIZE)} OFFSET ${p.add((page - 1) * PAGE_SIZE)}`,
+     WHERE ${where.join(' AND ')} GROUP BY e.contact_id`;
+  const win = drill.metric === 'leads_with_win';
+  const lifecycle = win || drill.metric === 'leads_with_deal';
+  const cohort = lifecycle ? lifecycleContacts(leadQuery) : leadQuery;
+  const predicate = lifecycle ? (win ? 'WHERE has_win' : 'WHERE has_deal') : '';
+  const result = await db.query<{ contact_id: string; first_at: Date; form: string | null; campaign: string | null; source: string | null; total: string }>(
+    `SELECT contacts.*, count(*) OVER () AS total FROM (${cohort}) AS contacts ${predicate}
+     ORDER BY first_at DESC, contact_id LIMIT ${p.add(PAGE_SIZE)} OFFSET ${p.add((page - 1) * PAGE_SIZE)}`,
     p.values,
   );
   const people = await getContacts(result.rows.map(row => Number(row.contact_id))).catch(() => new Map());
   return {
-    title: 'Leads', kind: 'contacts', currency: q.currency, page, limit: PAGE_SIZE, total: Number(result.rows[0]?.total ?? 0),
-    definition: 'Contacts with a form submission or contact-created event in the period, with their first lead date.',
+    title: lifecycle ? (win ? 'Leads with a won deal' : 'Leads with a deal') : 'Leads',
+    kind: 'contacts', currency: q.currency, page, limit: PAGE_SIZE, total: Number(result.rows[0]?.total ?? 0),
+    definition: lifecycle
+      ? `Contacts linked to at least one non-archived ${win ? 'won ' : ''}deal created on or after their first matching lead event in the period.`
+      : 'Contacts with a form submission or contact-created event in the period, with their first lead date.',
     rows: result.rows.map(row => {
       const person = people.get(Number(row.contact_id));
       return {
@@ -233,6 +243,8 @@ async function visitors(q: InsightsQuery, drill: DrillParams, page: number): Pro
 
 export async function drill(q: InsightsQuery, params: DrillParams & { page: number }, query: URLSearchParams): Promise<DrillResult> {
   switch (params.metric) {
+    case 'leads_with_deal':
+    case 'leads_with_win':
     case 'leads': return leads(q, params, params.page);
     case 'emails_sent': return messages(q, params, params.page);
     case 'overdue_tasks': return tasks(q, params, params.page);
