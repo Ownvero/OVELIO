@@ -227,3 +227,23 @@ OVELIO 3.0 additions:
 - SMS and WhatsApp requests, responses and signed webhooks are verified against the providers' documented formats with fixtures (including Twilio's published signature example); no live Twilio or Meta account has been exercised. A message from an unknown number creates a contact with a placeholder `.invalid` email address. A customer writing in on WhatsApp does not count as marketing consent. Replies are sent from the contact record, not from the inbox view. The developer preview never contacts the providers.
 - Website live chat is plain text; the widget polls for replies every four seconds. Calendar change tracking (Google sync tokens and HTTP 410 resync, Microsoft delta links, retry handling) is verified against documented response formats with fixtures and still needs a live consent check with each provider; connections made before 2.0 must be reconnected to grant the read-only free/busy event scope. [Google Events: list scopes](https://developers.google.com/workspace/calendar/api/v3/reference/events/list)
 - Sales sequences send through OVELIO's email gateway with the same consent checks as other email; "business hours" means Monday to Friday, 09:00 to 17:00 UTC. In the developer preview nothing is delivered and each step shows "Not delivered" with the reason.
+
+### V3 continuation workflows
+
+* **My work → Quick add** opens the existing contact, company, deal, task and call forms in place.
+* **CRM → Contacts → Import CSV or XLSX** reads values from the first Excel worksheet locally. Export formulas as values and store phone numbers and dates as text. Limits are 25 MB per file, 12 MB of expanded XML, 50,000 data rows (5,000 in preview), 128 columns and 500,000 cells. Map columns and review the dry run. The first occurrence of a repeated email wins. Existing contacts are left alone by default. Marketers manage their own imports. Admins can manage workspace runs. Discarding an upload or dry run removes its issues. Back up before committing changes to Mautic. Restoring the pre-import backup also rolls back later workspace changes.
+* **Sites & Forms → Forms → New form** offers surveys and scored quizzes. Assign points to single-choice or dropdown questions. Only visible questions count. Show the result on the thank-you screen if desired. Results groups answers against current choices. Submissions and exports retain original scores. Both hosted and embedded forms require email and sync to CRM. Confirmation emails require opt-in on the current submission.
+
+### Optional encrypted snapshots
+
+Install [age](https://github.com/FiloSottile/age) on the operator machine. Generate a key with `age-keygen -o /secure/ovelio.key` and keep the identity offline. Set `RECIPIENT` to its public recipient. Use a private encrypted scratch volume with sufficient space for a complete plaintext snapshot. The helper removes staging files on normal exit. Protect the matching environment separately, including account credentials, encryption secrets and the contact HMAC key. Keep a trusted record of which installation and commit produced the backup. Encryption alone does not identify the sender.
+
+```sh
+export TMPDIR=/secure/scratch
+sh deploy/encrypted-backup.sh backup /secure/snapshot-001 "$RECIPIENT"
+sh deploy/encrypted-backup.sh verify /secure/snapshot-001 /secure/ovelio.key
+COMPOSE_PROJECT_NAME=ovelio-recovery sh deploy/encrypted-backup.sh restore /secure/snapshot-001 /secure/ovelio.key
+docker compose -p ovelio-recovery up -d --wait --wait-timeout 600
+```
+
+Recover in a fresh project with the original credentials and image. Keep it isolated from outbound delivery and customer traffic while checking sign-in, records, media and pending jobs. Confirm `/api/health` reports the expected commit and PostgreSQL before returning traffic. To encrypt an existing backup, use `sh deploy/encrypted-backup.sh seal NEW_DIR "$RECIPIENT" OLD_DIR`. This leaves the source intact. Store only verified copies on trusted media. Production uses the same Compose file selection described above.
