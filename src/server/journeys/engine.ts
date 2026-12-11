@@ -13,7 +13,7 @@ import type {
 } from '@/contracts/journeys';
 import {
   clampPercent, conditionChecks, contactFieldChoices, defaultAutomationSettings, describeNode, describeTrigger, flowTriggerTypes,
-  isConditionGroup, maxConditionDepth, nodeSpec, operatorLabels, tagsOf, triggerSpec, waitEventSpec, waitMilliseconds,
+  isConditionGroup, maxConditionDepth, nodeSpec, operatorLabels, stopsOnReply, tagsOf, triggerSpec, waitEventSpec, waitMilliseconds,
 } from '@/contracts/journeys';
 import { renderMergeTags } from '@/contracts/merge-tags';
 import { AppError } from '../config';
@@ -23,6 +23,7 @@ import { adjustPoints, canEmail, getContact, tagContact } from '../directory';
 import { audit, emitEvent, eventColumns, listEvents, toEvent } from '../events';
 import { sendSms, sendWhatsApp } from '../channels/messaging';
 import { sendDesign } from '../mailer';
+import { canReadMailbox } from '../mailbox-access';
 import { cancelPlatformJob, schedulePlatformJob } from '../platform/jobs';
 import { createDeal, createTask, moveDeal } from '../records';
 
@@ -274,6 +275,7 @@ async function causedByFlow(event: PlatformEvent, flowId: string): Promise<boole
 
 /** The lane's onPlatformEvent: moves contacts to goals, resumes event waits, then enrols the event's contact in every published flow whose triggers match. Idempotent. */
 export async function handlePlatformEvent(event: PlatformEvent): Promise<void> {
+  if (event.type === 'email.replied') return handleEmailReplyExit(event.id);
   if (event.contactId) {
     await routeGoals(event);
     await routeWaits(event);
@@ -811,10 +813,11 @@ async function routeWaits(event: PlatformEvent) {
  */
 export async function resumeWait(enrolmentId: string, seq: number, handle: 'matched' | 'timeout', event?: PlatformEvent | null) {
   await transaction(async client => {
-    const claimed = (await client.query<{ node_id: string }>('DELETE FROM journey_event_waits WHERE enrolment_id = $1 AND seq = $2 RETURNING node_id', [enrolmentId, seq])).rows[0];
-    if (!claimed) return;
+    // Match the lock order used by finish, including when a reply races a timeout.
     const enrolment = (await client.query<EnrolmentRow>('SELECT * FROM journey_enrolments WHERE id = $1 FOR UPDATE', [enrolmentId])).rows[0];
     if (!enrolment || enrolment.step_seq !== seq || enrolment.status !== 'waiting') return;
+    const claimed = (await client.query<{ node_id: string }>('DELETE FROM journey_event_waits WHERE enrolment_id = $1 AND seq = $2 RETURNING node_id', [enrolmentId, seq])).rows[0];
+    if (!claimed) return;
     const flow = (await client.query<FlowRow>('SELECT * FROM journey_flows WHERE id = $1', [enrolment.flow_id])).rows[0];
     const version = flow ? await loadVersion(flow.id, enrolment.version, client) : null;
     const node = version?.graph.nodes.find(item => item.id === claimed.node_id);
@@ -883,6 +886,47 @@ async function finish(client: Sql, flow: FlowRow, enrolment: EnrolmentRow, statu
   }
 }
 
+/** A mailbox event is only an exit signal. Never load its payload into workflow context or shared logs. */
+export async function handleEmailReplyExit(eventId: string): Promise<void> {
+  await stopForReply({ eventId });
+}
+
+// Delivery checks the indexed contact for this event. The pre-step check covers delayed delivery
+// for opted-in versions only. Both recheck the original publisher's current mailbox access.
+async function stopForReply(filter: { eventId: string } | { enrolmentId: string }): Promise<boolean> {
+  return transaction(async client => {
+    const delivery = 'eventId' in filter;
+    const matches = await client.query<EnrolmentRow>(
+      `SELECT e.* FROM journey_enrolments e
+       JOIN journey_flow_versions v ON v.flow_id = e.flow_id AND v.version = e.version
+       WHERE ${delivery ? 'e.contact_id = (SELECT contact_id FROM events WHERE id = $1)' : 'e.id = $1'}
+         AND e.status IN ('active', 'waiting')
+         AND v.graph -> 'nodes' @> '[{"type":"start","config":{"stopOnReply":true}}]'::jsonb
+         AND EXISTS (
+           SELECT 1 FROM events reply WHERE reply.contact_id = e.contact_id AND reply.type = 'email.replied'
+             ${delivery ? 'AND reply.id = $1' : ''}
+             AND reply.occurred_at > e.enrolled_at AND reply.occurred_at <= now()
+             AND ${canReadMailbox('reply.mailbox_id', 'v.published_by')}
+         )
+       ORDER BY e.id FOR UPDATE OF e`, [delivery ? filter.eventId : filter.enrolmentId],
+    );
+    for (const enrolment of matches.rows) {
+      const flow = (await client.query<FlowRow>('SELECT * FROM journey_flows WHERE id = $1', [enrolment.flow_id])).rows[0];
+      const key = `${enrolment.id}:${enrolment.step_seq}`;
+      await cancelPlatformJob(STEP_JOB, key, client);
+      await cancelPlatformJob(WAIT_TIMEOUT_JOB, key, client);
+      await client.query(`UPDATE journey_step_logs SET status = 'skipped' WHERE enrolment_id = $1 AND status = 'waiting'`, [enrolment.id]);
+      await client.query(
+        `INSERT INTO journey_step_logs (enrolment_id, seq, node_id, node_type, action, status, detail)
+         VALUES ($1, $2, $3, 'exit', 'Exit', 'ok', 'Stopped by a workflow exit rule.')`,
+        [enrolment.id, enrolment.step_seq, enrolment.current_node ?? 'start'],
+      );
+      await finish(client, flow, enrolment, 'exited');
+    }
+    return matches.rows.length > 0;
+  });
+}
+
 /** The 'journeys.step' job: runs the enrolment's current step once, logs it, and schedules what follows. */
 export async function runStep(data: { enrolmentId: string; seq: number }, context: { attempt: number }): Promise<void> {
   const enrolment = (await db.query<EnrolmentRow>('SELECT * FROM journey_enrolments WHERE id = $1', [data.enrolmentId])).rows[0];
@@ -901,10 +945,17 @@ export async function runStep(data: { enrolmentId: string; seq: number }, contex
     await transaction(client => finish(client, flow, enrolment, flow.status === 'archived' ? 'exited' : 'failed', reason));
     return;
   }
+  const checkReplies = enrolment.contact_id && stopsOnReply(version.graph);
+  if (checkReplies && await stopForReply({ enrolmentId: enrolment.id })) return;
+  // A reply can also land during an action. Never reschedule a run that has already exited.
+  const stillCurrent = async (client: Sql) => !checkReplies || (await client.query(
+    `SELECT 1 FROM journey_enrolments WHERE id = $1 AND step_seq = $2 AND status IN ('active', 'waiting') FOR UPDATE`, [enrolment.id, data.seq],
+  )).rows.length > 0;
   await db.query(`UPDATE journey_step_logs SET status = 'ok' WHERE enrolment_id = $1 AND status = 'waiting'`, [enrolment.id]);
   const contact = enrolment.contact_id ? await getContact(Number(enrolment.contact_id)) : null;
   if (enrolment.contact_id && !contact) {
     await transaction(async client => {
+      if (!await stillCurrent(client)) return;
       await writeLog(client, enrolment.id, data.seq, node, 'failed', 'The contact no longer exists.', context.attempt);
       await finish(client, flow, enrolment, 'failed', 'The contact no longer exists.');
     });
@@ -933,10 +984,11 @@ export async function runStep(data: { enrolmentId: string; seq: number }, contex
     const retry = retryable(error) && context.attempt < MAX_ATTEMPTS;
     if (retry) {
       await writeLog(db, enrolment.id, data.seq, node, 'failed', `${message} Retrying (attempt ${context.attempt} of ${MAX_ATTEMPTS}).`, context.attempt);
-      await db.query('UPDATE journey_enrolments SET error = $2, updated_at = now() WHERE id = $1', [enrolment.id, message]);
+      await db.query(`UPDATE journey_enrolments SET error = $2, updated_at = now() WHERE id = $1 AND status IN ('active', 'waiting')`, [enrolment.id, message]);
       throw error;
     }
     await transaction(async client => {
+      if (!await stillCurrent(client)) return;
       await writeLog(client, enrolment.id, data.seq, node, 'failed', message, context.attempt);
       await finish(client, flow, enrolment, 'failed', message);
     });
@@ -944,6 +996,7 @@ export async function runStep(data: { enrolmentId: string; seq: number }, contex
   }
 
   await transaction(async client => {
+    if (!await stillCurrent(client)) return;
     await writeLog(client, enrolment.id, data.seq, node, outcome.status, outcome.detail, context.attempt);
     if (outcome.end) return finish(client, flow, enrolment, outcome.end);
     if (outcome.park && enrolment.contact_id) {
@@ -1065,6 +1118,7 @@ export async function dryRun(graph: FlowGraph, triggers: FlowTrigger[], contactI
   const visits = new Map<string, number>();
   let current = start ? nextOf(graph, start.id) : null;
   const push = (node: FlowNode, outcome: DryRunStep['outcome'], detail: string) => steps.push({ nodeId: node.id, nodeType: node.type, action: `${nodeSpec(node.type).label}: ${describeNode(node)}`, outcome, detail });
+  if (start && stopsOnReply(graph)) push(start, 'would_run', 'A new email reply from the contact in a mailbox the publisher can read would end this run.');
   while (current && steps.length < 60) {
     const node = nodes.get(current);
     if (!node) break;

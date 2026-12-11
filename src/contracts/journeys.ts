@@ -197,6 +197,11 @@ export type FlowNode = { id: string; type: FlowNodeType; position: { x: number; 
 export type FlowEdge = { id: string; source: string; target: string; sourceHandle: FlowHandle };
 export type FlowGraph = { nodes: FlowNode[]; edges: FlowEdge[] };
 
+/** The start node belongs to each immutable published graph. Old versions default to off. */
+export function stopsOnReply(graph: FlowGraph): boolean {
+  return graph.nodes.some(node => node.type === 'start' && node.config?.stopOnReply === true);
+}
+
 /** One check. A condition node's config is a rule (the original single-rule form) or holds `group`. */
 export type ConditionRule = { check: ConditionCheck; operator: ConditionOperator; value?: string; field?: string };
 /** Rules and nested groups joined by AND (`all`) or OR (`any`), up to three levels deep (JRN-17). */
@@ -422,6 +427,9 @@ export function nodeIssues(node: FlowNode): string[] {
   const c = node.config ?? {};
   const issues: string[] = [];
   switch (node.type) {
+    case 'start':
+      if (c.stopOnReply !== undefined && typeof c.stopOnReply !== 'boolean') issues.push('Choose whether to stop on email reply.');
+      break;
     case 'wait':
       if (c.mode === 'until') { if (!c.until || Number.isNaN(Date.parse(str(c.until)))) issues.push('Choose the date to wait until.'); }
       else if (!(num(c.amount) > 0)) issues.push('Enter how long to wait.');

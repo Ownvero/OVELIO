@@ -8,6 +8,7 @@ import { IconButton } from '@astryxdesign/core/IconButton';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { Selector } from '@astryxdesign/core/Selector';
+import { Switch } from '@astryxdesign/core/Switch';
 import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
@@ -398,8 +399,9 @@ function HookFilter({ fields, onChange }: { fields: TriggerFilters; onChange: (p
     })} />;
 }
 
-export function TriggerPanel({ triggers, reentry, lookups, readOnly, onTriggers, onReentry }: {
+export function TriggerPanel({ triggers, reentry, stopOnReply, lookups, readOnly, onTriggers, onReentry, onStopOnReply }: {
   triggers: FlowTrigger[]; reentry: ReentryRule; lookups: BuilderLookups; readOnly: boolean;
+  stopOnReply: boolean; onStopOnReply: (value: boolean) => void;
   onTriggers: (triggers: FlowTrigger[]) => void; onReentry: (value: ReentryRule) => void;
 }) {
   const update = (id: string, patch: Partial<FlowTrigger>) => onTriggers(triggers.map(item => item.id === id ? { ...item, ...patch } : item));
@@ -432,6 +434,8 @@ export function TriggerPanel({ triggers, reentry, lookups, readOnly, onTriggers,
       <Text type="supporting" color="secondary">{reentry === 'once'
         ? 'A contact goes through this workflow at most once.'
         : 'A contact can enter again on each new trigger, but never while already in it. The workflow never re-triggers itself from its own steps.'}</Text>
+      <Switch label="Stop on email reply" value={stopOnReply} isDisabled={readOnly} onChange={onStopOnReply} />
+      <Text type="supporting" color="secondary">End this run when the contact replies to any email after enrolment. Only connected mailboxes the publisher of this version can currently read count.</Text>
     </fieldset>
   </div>;
 }
