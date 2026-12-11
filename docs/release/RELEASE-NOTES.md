@@ -1,8 +1,16 @@
-# OVELIO 3.0.0 (release candidate, awaiting owner UAT)
+# OVELIO 3.0.0 continuation candidate · 11 December 2026
 
-OVELIO 3.0 reorganises the product around everyday work and makes the newsletter, landing page and template tools
-usable without training. It upgrades a 2.0 installation in place: migrations 080–094 are additive, every 2.0 URL still
-works, and backups taken on 2.0 restore on 2.0 (rollback). Tracker: [OVELIO-3-TRACKER.md](../rebuild/OVELIO-3-TRACKER.md).
+This is a development branch. [Release evidence and outstanding gates](evidence/continuation/README.md) and the [capability matrix](CAPABILITIES.md) supersede the older counts below. Owner acceptance and distribution approval remain outstanding.
+
+- **CRM** adds quick creation in My work, import mapping for CSV and first-sheet XLSX values, duplicate handling, owner checks on import runs, and discard before commit. A request for a review uses a workspace link, permission checks, mail consent and an auditable send attempt.
+- **Newsletters** adds list exclusions, a follow-up draft every one, two or four weeks, opt-in public archives, and deterministic subject or design variants with click counts. A scheduled public issue can be read by link. A follow-up draft needs approval.
+- **Sites** adds survey and quiz starters, conditional field validation, server-side scoring, permissioned results and checks for unreplaced sample content at publish and rollback. Native section dragging now persists through reload.
+- **Automation** adds a versioned exit on an authorised email reply. Already dispatched work cannot be recalled.
+- **Operations** adds opt-in encrypted snapshots, stricter preview sign-in boundaries, authenticated audit tooling and updated dependency notices. See the [operator runbook](RECOVERY.md).
+
+## Earlier V3 checkpoint · 4 December 2026
+
+The original V3 feature set is retained. Nine additive migrations separate the current candidate from V2.
 
 - **Navigation**: seven workspaces (Home, CRM, Marketing, Sites & Forms, Automation, Reports, Settings) with grouped
   side navigation and a page sub-navigation; rare CRM configuration lives under Settings › CRM setup at its old URL.
@@ -23,12 +31,6 @@ works, and backups taken on 2.0 restore on 2.0 (rollback). Tracker: [OVELIO-3-TR
   Templates contain no invented customers, figures, prices or testimonials; such content is a marked placeholder that
   publishing and sending refuse until it is replaced. A kit creates draft campaign, form, pages, emails and an
   unpublished workflow, and never sends.
-
-**Upgrade**: back up with `deploy/backup.sh`, replace the image, start the stack; the `migrate` service applies 080+.
-**Known limitations and blockers**: no live provider was exercised (see the
-[live-provider matrix](evidence/ovelio-3/live-providers.md)); newsletter list exclusions, recurring editions, A/B
-subject tests and a public archive are not built; CRM XLSX import and a quick-add drawer are not built; custom page
-domains need real DNS/HTTPS verification.
 
 # OVELIO 2.0.0
 

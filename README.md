@@ -2,13 +2,15 @@
 
 **Marketing. Connected.** A self-hosted CRM, sales, marketing and analytics platform: contacts and companies, deal pipelines and tasks, a visual email studio, landing pages and funnels, campaigns and workflow automation, and revenue attribution, in one product with seven workspaces (Home, CRM, Marketing, Sites & Forms, Automation, Reports, Settings).
 
+[V3 evidence and release decision](docs/release/evidence/continuation/README.md) · [Capability register](docs/release/CAPABILITIES.md) · [Recovery guide](docs/release/RECOVERY.md)
+
 ## Run locally
 
 Use Docker Engine with the Docker Compose v2 plugin (v2.24.4 or newer), and OpenSSL.
 
 ```sh
 sh deploy/init-env.sh
-docker compose build app
+OVELIO_COMMIT="$(git rev-parse HEAD)" docker compose build app
 docker compose up -d --wait --wait-timeout 420
 ```
 
@@ -184,9 +186,9 @@ The integration and browser suites require the local Compose stack and use synth
 
 OVELIO 3.0 additions:
 
-- Contact import accepts CSV only; XLSX import was not added because no vetted, maintained dependency was available.
-- Newsletter audiences choose mailing lists; excluding a list is not available because the newsletter engine has no
-  exclusion lists. Recurring editions, subject-line A/B tests and a public edition archive are not part of 3.0.
+- The Excel importer accepts first-sheet values only. A committed import has no per-job undo.
+- Newsletter recurrence prepares a draft for approval. The two-way experiment has no automatic winner or remainder send.
+- A public archive link can reveal a scheduled edition before delivery. Leave it disabled for embargoed or private content.
 - Template placeholders (customer quotes, statistics, client logos, prices, dates) must be replaced with real content or
   removed before a page publishes or a newsletter launches; OVELIO cannot verify that replacement content is true.
 - Live delivery, mailbox, calendar, payment and messaging providers were verified with fixtures and the local Compose
@@ -233,6 +235,11 @@ OVELIO 3.0 additions:
 * **My work → Quick add** opens the existing contact, company, deal, task and call forms in place.
 * **CRM → Contacts → Import CSV or XLSX** reads values from the first Excel worksheet locally. Export formulas as values and store phone numbers and dates as text. Limits are 25 MB per file, 12 MB of expanded XML, 50,000 data rows (5,000 in preview), 128 columns and 500,000 cells. Map columns and review the dry run. The first occurrence of a repeated email wins. Existing contacts are left alone by default. Marketers manage their own imports. Admins can manage workspace runs. Discarding an upload or dry run removes its issues. Back up before committing changes to Mautic. Restoring the pre-import backup also rolls back later workspace changes.
 * **Sites & Forms → Forms → New form** offers surveys and scored quizzes. Assign points to single-choice or dropdown questions. Only visible questions count. Show the result on the thank-you screen if desired. Results groups answers against current choices. Submissions and exports retain original scores. Both hosted and embedded forms require email and sync to CRM. Confirmation emails require opt-in on the current submission.
+
+* **CRM → Contact → Review requests** lets an administrator configure a shared HTTPS review link. Check the destination before saving it. Marketers can request an honest review using the contact’s email consent. History shows the request and mail status. No external rating, review or response is imported.
+* **Marketing → Newsletters** lets you subtract lists from the audience. With exclusions, launch creates a private list of eligible recipients. Later list additions will miss that edition. Consent and suppression checks still apply. Choose **Prepare the next edition** at one, two or four weeks to create a follow-up draft. Review and approve it separately. Public archiving is optional and off by default.
+* **Newsletter variants** can vary the subject and optionally the design. Both go through preflight. A hash of the draft ID and normalised address assigns each recipient consistently within a single campaign. Counts may be uneven. Click counts cover tagged static links without existing fragments and can include repeat clicks or scanners. They cannot establish delivery or a winning version.
+* **Automation → Open a flow → Start → Stop on email reply** ends waiting work when an eligible reply is visible to the person who published the version. Publish the change for new enrolments. Existing enrolments keep their version. An action already in progress can still complete.
 
 ### Optional encrypted snapshots
 

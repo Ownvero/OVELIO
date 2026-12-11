@@ -1,0 +1,72 @@
+# Operator runbook · V3 candidate
+
+Use an isolated host and synthetic accounts for rehearsal. Review the [release gates](evidence/continuation/README.md) before choosing an image. One Compose project, its keys, networks, database volumes and engine files belong to one installation. Never import a customer database into another customer’s project.
+
+## Install and identify
+
+Use Docker Engine, Compose v2.24.4 or later, Git and OpenSSL. For encrypted snapshots install [age](https://github.com/FiloSottile/age) separately. Start from a clean checkout on the desired commit. The run below reproduces the application code used in the image acceptance run. A rebuild may resolve different base image tags. Preserve verified image digests and the old image in your private registry or offline image store.
+
+```sh
+git clone --branch codex/ovelio-v3-continuation-20261211 https://github.com/Ownvero/OVELIO.git
+cd OVELIO
+git switch --detach 3c22b3caffea777d984cb97b3d062b340b291c13
+export COMPOSE_PROJECT_NAME=ovelio-trial
+export OVELIO_COMMIT="$(git rev-parse HEAD)"
+sh deploy/init-env.sh
+chmod 600 .env
+docker compose config --quiet
+docker compose build app
+docker compose up -d --wait --wait-timeout 600
+docker compose ps --all
+curl -fsS http://localhost:3100/api/health
+```
+
+Expect ready, the selected commit, deployment mode and postgresql storage. Check one-shot initialisers and migrate have exited successfully. Use the generated administrator credentials on localhost:3100. Visit /setup, save the workspace profile, set sender details and roles, and check engine connections. Validate a contact, a form submission, a task and a sample message to Mailpit on localhost:8025. Keep the local sink in place until sender identity, consent, unsubscribe and provider delivery have been reviewed. The [README](../../README.md#production) documents DNS, TLS, authentication, relay and optional provider configuration. Use the same Compose files throughout a rehearsal. A production configuration requires `COMPOSE_FILE=compose.yaml:compose.production.yaml` on Unix. Keep preview and developer login flags unset.
+
+## Back up before a change
+
+1. Record the installed SHA and project, image IDs, engine versions and migration ledger. Put the site into maintenance, drain writes and quiesce jobs. The helper stops running writers and **starts them again on exit**. Keep traffic and scheduled delivery isolated until the upgrade is accepted.
+2. Protect a copy of the exact configuration outside the checkout. Include database secrets, mailbox encryption material, contact HMAC key, SMTP configuration and operator-supplied files. Inventory reverse proxy and DNS configuration separately. The seven payloads cover four databases and three engine file archives. They exclude .env, images, the test mail sink and external services.
+3. Create a private key once on a secure operator machine with `age-keygen -o /secure/offline/identity`. Transfer its public recipient to the backup host. Keep identities out of the snapshot directory. Encrypt on a private scratch volume with enough free space for plaintext staging and ciphertext. Retain a trusted manifest of source identity, time and release. Restrict permissions. Check for scratch files after interruptions.
+
+```sh
+umask 077
+export TMPDIR=/secure/scratch
+snapshot=/secure/backups/ovelio-pre-upgrade-001
+sh deploy/encrypted-backup.sh backup "$snapshot" "$RECIPIENT"
+sh deploy/encrypted-backup.sh verify "$snapshot" /secure/offline/identity
+```
+
+For an installed V2 checkout, use `sh deploy/backup.sh /secure/scratch/v2-copy` there. In the candidate checkout use `sh deploy/encrypted-backup.sh seal "$snapshot" "$RECIPIENT" /secure/scratch/v2-copy` followed by verify. Sealing leaves the original plaintext intact. Retain a verified off-host copy and perform an isolated restore before proceeding. Treat archives as trusted input only.
+
+## Upgrade and verify
+
+Preserve the previous checkout with its matching image and credentials. Stop the old project with `docker compose down` after taking a verified backup. Keep all volumes. In the new checkout provide the original .env securely and export the **same** project name. Set OVELIO_COMMIT from the selected checkout, run config validation, build app and bring up the stack as above. The migration service checks applied hashes and adds 080, 082, 083, 086, 087, 088, 090, 091 and 094 on V2. Never edit the ledger to bypass a mismatch.
+
+```sh
+docker compose logs --tail 100 migrate
+docker compose exec -T ovelio-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT name FROM schema_migrations ORDER BY name"'
+docker compose restart app worker
+curl --retry 30 --retry-delay 2 --retry-all-errors -fsS http://localhost:3100/api/health
+```
+
+Check login, prior roles, private mailbox visibility, contacts, campaign and workflow status, uploaded asset type, published URLs, analytics history, queues and suppressions again after restart. Keep diagnostics private and redact identifiers and secrets. Do not run the integration suite against customer data.
+
+## Failed upgrade or rollback
+
+Stop ingress, outbound networking, webhooks and job processing. Preserve the failed state separately. A failed migration rolls back its own transaction. Earlier successful migrations can remain. Check logs, checksums, disk and permissions before retrying. Never point the old application at a partially upgraded database. Restore the **old snapshot, matching credentials and old image** into a fresh, unused project. Subsequent writes require a reconciliation plan. Real mail and charges cannot be undone by restoring a database.
+
+Run the following from the checkout that contains the encrypted helper. Provide the old environment privately to both checkouts. The absolute Compose file selects the old service definitions. For a production configuration include both absolute Compose paths. Keep all new listeners isolated and stop conflicting listeners first.
+
+```sh
+export COMPOSE_PROJECT_NAME=ovelio-recovery-001
+export COMPOSE_FILE=/secure/previous/compose.yaml
+export OVELIO_COMMIT="$(git -C /secure/previous rev-parse HEAD)"
+sh deploy/encrypted-backup.sh restore "$snapshot" /secure/offline/identity
+cd /secure/previous
+docker compose up -d --wait --wait-timeout 600
+docker compose ps --all
+curl -fsS http://localhost:3100/api/health
+```
+
+Restore refuses populated databases and clears stored OVELIO sessions. Check the old SHA, sign in afresh and repeat the record and role checks. Verify pending retries against provider logs and reapply any opt-outs or erasure requests since the backup before resuming work. Keep the failed project offline for investigation. Switch traffic only after acceptance and explicit owner approval.

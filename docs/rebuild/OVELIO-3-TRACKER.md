@@ -91,3 +91,31 @@ Visual review of the generated catalogue was sampled (about 10 pages and 8 email
 | Interaction inventory | 3,166 control rows: 3,126 rendered, 33 exercised by a named browser spec, 7 unnamed (DEF-02: 5 baseline, plus `/crm/leads` and `/marketing/templates` at narrow widths) ([CSV](../release/evidence/ovelio-3/interaction-inventory.csv)) |
 | Live providers | all BLOCKED, no credentials ([matrix](../release/evidence/ovelio-3/live-providers.md)) |
 | UX timings with people | not done; no human testing in this work |
+
+## 7. Continuation · 11 December 2026
+
+Branch `codex/ovelio-v3-continuation-20261211` starts at `d4eb8e962862cb495eedd3d59c32038217207544` on [draft PR 6](https://github.com/Ownvero/OVELIO/pull/6). The branch review covered 23 remote heads before creation. V2 main was 48 commits behind and is used only as the rollback comparator. Prior lane branches were reviewed by ancestry and patch equivalence. The six separate [PR 5](https://github.com/Ownvero/OVELIO/pull/5) licensing changes require an owner decision. No proposed product terms were adopted. The Astryx notice is retained.
+
+Independent CRM, newsletter and sites worktrees used the existing typed contracts, worker, database, roles, consent checks and engine adapters. Shared registration, workflow, security and integration were coordinated here. Added migrations 083 (requests), 087–088 (editions and variants), 091 (scores). The brief’s A–H categories in the [capability register](../release/CAPABILITIES.md) differ from the historic O3A–F test prefixes. Retain both identifiers.
+
+| Checkpoint | Change |
+|---|---|
+| [2ff5958d251f87b4676104fcae65aaab50418c51](https://github.com/Ownvero/OVELIO/commit/2ff5958d251f87b4676104fcae65aaab50418c51) | JRN-34 Keep the December calendar and January exclusion fixtures ahead of real time |
+| [5f0c12261ae2626d0533a5009c175cfa5f4984fd](https://github.com/Ownvero/OVELIO/commit/5f0c12261ae2626d0533a5009c175cfa5f4984fd) | O3F-01 Prevent developer authentication on engine and production deployments, restrict local sign-in and update cross-spawn |
+| [961c628b0d7adfb71126e48bd17f0ffca565f61e](https://github.com/Ownvero/OVELIO/commit/961c628b0d7adfb71126e48bd17f0ffca565f61e) | O3F Require embedded preview health and successful route loads for browser audits |
+| [ac9608373a3a68a28e005b5a4eb2543d779c7eca](https://github.com/Ownvero/OVELIO/commit/ac9608373a3a68a28e005b5a4eb2543d779c7eca) | O3B-09..14 add My work drawers, bounded XLSX imports and protected dry runs |
+| [2980541d12c3b2c1b02331e8f2a2ec1a861563b1](https://github.com/Ownvero/OVELIO/commit/2980541d12c3b2c1b02331e8f2a2ec1a861563b1) | O3D-10..13 enforce form consent, reconcile conditions and validate step navigation |
+| [422ad4130c136a1d255cc43484e8909355693417](https://github.com/Ownvero/OVELIO/commit/422ad4130c136a1d255cc43484e8909355693417) | O3D-14..17 add scored quizzes, branching survey starters and permissioned response breakdowns |
+| [a648fbb1cd3984492300065527d784960e7ba6d1](https://github.com/Ownvero/OVELIO/commit/a648fbb1cd3984492300065527d784960e7ba6d1) | O3D-18 exercise a native GrapesJS section drag through autosave and reload |
+| [ba865de5fa1daf7c87fa74b482b5cc48a21577c4](https://github.com/Ownvero/OVELIO/commit/ba865de5fa1daf7c87fa74b482b5cc48a21577c4) | O3F-02 Add age-encrypted backup, verification and fresh-project recovery |
+| [6f4494b0af38ba7a7131a7041098adc9ebf93d1f](https://github.com/Ownvero/OVELIO/commit/6f4494b0af38ba7a7131a7041098adc9ebf93d1f) | O3C-14..19 filter newsletter recipients, prepare recurring editions and opt into public archives |
+| [678baa500881227c10edb3352040f7acb4ec0398](https://github.com/Ownvero/OVELIO/commit/678baa500881227c10edb3352040f7acb4ec0398) | O3F-03 Patch selector and glob dependencies, include notices and identify prebuilt images |
+| [34d92022e9328fe605aa96b7176f754db3e98573](https://github.com/Ownvero/OVELIO/commit/34d92022e9328fe605aa96b7176f754db3e98573) | O3D-19..21 keep unedited page samples out of publish and rollback |
+| [6523f0932df8e2223f49747339d059be9841a4ca](https://github.com/Ownvero/OVELIO/commit/6523f0932df8e2223f49747339d059be9841a4ca) | O3B-15..18 request honest reviews through the consent-checked CRM mailer |
+| [d07396cea44ee1f66e12b1ed04f7b737b8107a5a](https://github.com/Ownvero/OVELIO/commit/d07396cea44ee1f66e12b1ed04f7b737b8107a5a) | O3C-20..22 test two newsletter variants in one Listmonk campaign and count recorded link clicks |
+| [b5cd2c06497aa8463cb76a9d372f59cbeb47060c](https://github.com/Ownvero/OVELIO/commit/b5cd2c06497aa8463cb76a9d372f59cbeb47060c) | JRN: add a version-pinned stop on email reply rule in the native builder and runner |
+| [e1b0d3f97b617cf9c5e6bed97149c95c91c01639](https://github.com/Ownvero/OVELIO/commit/e1b0d3f97b617cf9c5e6bed97149c95c91c01639) | route mailbox reply IDs to permission-checked workflow exits and verify privacy |
+| [3c22b3caffea777d984cb97b3d062b340b291c13](https://github.com/Ownvero/OVELIO/commit/3c22b3caffea777d984cb97b3d062b340b291c13) | O3D-18 Handle native section drops in the canvas and verify survey and quiz controls by exact role |
+| [d6fdf4f5124ea2b7c0c9510b7947a14a78c4572a](https://github.com/Ownvero/OVELIO/commit/d6fdf4f5124ea2b7c0c9510b7947a14a78c4572a) | O3F-04 Verify failed migration recovery and V2 restore on PostgreSQL and record dependency evidence |
+
+The full preview run used `3c22b3caffea777d984cb97b3d062b340b291c13`. [3f2cac1c2fbaf963f9ada041280994ae61da0b82](https://github.com/Ownvero/OVELIO/commit/3f2cac1c2fbaf963f9ada041280994ae61da0b82) fixes the mobile email divider identified by O3E-16. The latter is the runtime under Compose acceptance. Use the [execution log](../release/evidence/continuation/README.md), [defects](../release/DEFECTS.md), [recovery procedure](../release/RECOVERY.md) and [current matrix](../release/CAPABILITIES.md) for follow-up. The results in §6 belong to the earlier checkpoint.
