@@ -24,24 +24,26 @@ export const DEV_PREVIEW_USER: User = {
   disabled: false,
 };
 
-/**
- * Developer preview mode is strictly disabled in production (`OVELIO_ENV=production`)
- * and in any Docker Compose deployment where the upstream engines are configured.
- * It activates only when explicitly opted-in (`OVELIO_DEV_PREVIEW=true`) or on a
- * standalone Vercel preview without external Mautic/Listmonk/Umami services attached.
- */
+// Never mix a developer identity with a live engine or a deployment labelled production.
+function developerAccessBlocked(): boolean {
+  const { OVELIO_ENV, VERCEL_ENV, VERCEL_TARGET_ENV, MAUTIC_URL, LISTMONK_URL, UMAMI_URL } = process.env;
+  return [OVELIO_ENV, VERCEL_ENV, VERCEL_TARGET_ENV].some(value => value?.trim().toLowerCase() === 'production')
+    || Boolean(MAUTIC_URL || LISTMONK_URL || UMAMI_URL);
+}
+
 export function isDevPreviewMode(): boolean {
-  if (process.env.OVELIO_ENV === 'production') return false;
-  if (process.env.OVELIO_DEV_PREVIEW === 'true') return true;
-  return process.env.VERCEL === '1'
-    && !process.env.MAUTIC_URL
-    && !process.env.LISTMONK_URL
-    && !process.env.UMAMI_URL;
+  return !developerAccessBlocked() && (process.env.OVELIO_DEV_PREVIEW === 'true' || process.env.VERCEL === '1');
 }
 
 export function isLocalDevLoginEnabled(): boolean {
-  if (process.env.OVELIO_ENV === 'production') return false;
-  return process.env.OVELIO_DEV_LOGIN === 'true' && Boolean(process.env.DATABASE_URL);
+  if (developerAccessBlocked() || process.env.VERCEL || process.env.OVELIO_DEV_LOGIN !== 'true' || !process.env.DATABASE_URL) return false;
+  // An unset origin also fails the route's mandatory assertOrigin check.
+  if (!process.env.APP_ORIGIN) return true;
+  try {
+    return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(process.env.APP_ORIGIN).hostname);
+  } catch {
+    return false;
+  }
 }
 
 export function requestOrigin(request: Request): string {

@@ -1,6 +1,6 @@
 # OVELIO
 
-**Marketing. Connected.** A self-hosted CRM, sales, marketing and analytics platform: contacts and companies, deal pipelines and tasks, a visual email studio, landing pages and funnels, campaigns and workflow automation, and revenue attribution, in one product with eight workspaces (Overview, CRM, Sales, Marketing, Sites & Forms, Automations, Analytics, Settings).
+**Marketing. Connected.** A self-hosted CRM, sales, marketing and analytics platform: contacts and companies, deal pipelines and tasks, a visual email studio, landing pages and funnels, campaigns and workflow automation, and revenue attribution, in one product with seven workspaces (Home, CRM, Marketing, Sites & Forms, Automation, Reports, Settings).
 
 ## Run locally
 
@@ -138,14 +138,16 @@ Contact erasure removes the audience and subscriber records. Native form results
 
 ### Hosted preview (Vercel)
 
-A Vercel deployment without engine URLs runs the **developer preview**: every screen works on labelled sample data, OVELIO's own records (deals, designs, pages, forms, campaigns, workflows) use real SQL, and engine features (Mautic contacts, Listmonk delivery, Umami tracking) are simulated. Vercel functions cannot host the worker, the SMTP policy gateway or the engines, so production is the Docker Compose stack above.
+`OVELIO_DEV_LOGIN=true` is for a local PostgreSQL development setup only. It signs in as the admin. Use a loopback `APP_ORIGIN`, bind to loopback and leave the flag unset on any shared host. A configured engine or Vercel disables this shortcut.
+
+A non-production Vercel deployment without engine URLs runs the **developer preview**: every screen works on labelled sample data, OVELIO's own records (deals, designs, pages, forms, campaigns, workflows) use real SQL, and engine features (Mautic contacts, Listmonk delivery, Umami tracking) are simulated. Vercel functions cannot host the worker, the SMTP policy gateway or the engines, so production is the Docker Compose stack above.
 
 | Setting | Effect |
 | --- | --- |
 | none | Embedded PGlite database per serverless instance; data resets when an instance restarts |
 | `DATABASE_URL` (Neon, Vercel Postgres; add `?sslmode=require`) | Preview data persists and is shared by every instance. The database migrates and seeds itself on first use |
 | `OVELIO_PREVIEW_DB=embedded` | Selects the ephemeral embedded database in developer preview mode, even when the project inherits a `DATABASE_URL`. Set it in each Vercel environment used for isolated sample data |
-| `OVELIO_DEV_PREVIEW=true` | Forces the preview anywhere (never in `OVELIO_ENV=production`) |
+| `OVELIO_DEV_PREVIEW=true` | Enables a developer sandbox only without real engine URLs and outside production. OVELIO and Vercel production flags take precedence. Keep any preview database separate from customer data. |
 
 Preview contacts and other engine sample data stay in memory per instance even with `DATABASE_URL`.
 
