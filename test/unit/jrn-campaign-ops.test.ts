@@ -177,23 +177,24 @@ test('JRN-33 the ledger tracks budget lines and dated expenses, spend against bu
 });
 
 test('JRN-34 the calendar lists launches, scheduled launches, planned asset dates and end dates in a range', async () => {
-  const campaign = await approved('JRN-34 calendar', { endsOn: '2026-12-20' });
+  const year = new Date().getUTCFullYear() + 1; // Always schedule in a future December, including across year boundaries.
+  const campaign = await approved('JRN-34 calendar', { endsOn: `${year}-12-20` });
   await campaigns.linkAsset(campaign.id, { type: 'newsletter', id: 'nl-34', label: 'December newsletter' }, ADMIN.id);
-  const reopened = await campaigns.scheduleAsset(campaign.id, 'newsletter', 'nl-34', '2026-12-10T09:00:00.000Z', ADMIN.id);
+  const reopened = await campaigns.scheduleAsset(campaign.id, 'newsletter', 'nl-34', `${year}-12-10T09:00:00.000Z`, ADMIN.id);
   assert.equal(reopened.status, 'draft', 'the link made after approval reopened the draft');
-  assert.equal(reopened.assets[0].scheduledAt, '2026-12-10T09:00:00.000Z');
+  assert.equal(reopened.assets[0].scheduledAt, `${year}-12-10T09:00:00.000Z`);
   await campaigns.transitionCampaign(campaign.id, 'submit', MAYA);
   await campaigns.transitionCampaign(campaign.id, 'approve', ADMIN);
-  await campaigns.transitionCampaign(campaign.id, 'schedule', ADMIN, { launchAt: '2026-12-08T08:30:00.000Z' });
-  const calendar = await ops.campaignCalendar('2026-12-01', '2026-12-31');
+  await campaigns.transitionCampaign(campaign.id, 'schedule', ADMIN, { launchAt: `${year}-12-08T08:30:00.000Z` });
+  const calendar = await ops.campaignCalendar(`${year}-12-01`, `${year}-12-31`);
   const mine = calendar.items.filter(item => item.campaignId === campaign.id);
   assert.deepEqual(mine.map(item => [item.kind, item.at.slice(0, 10), item.label]), [
-    ['scheduled_launch', '2026-12-08', 'Launches: JRN-34 calendar'],
-    ['asset', '2026-12-10', 'Newsletter: December newsletter'],
-    ['end', '2026-12-20', 'Ends: JRN-34 calendar'],
+    ['scheduled_launch', `${year}-12-08`, 'Launches: JRN-34 calendar'],
+    ['asset', `${year}-12-10`, 'Newsletter: December newsletter'],
+    ['end', `${year}-12-20`, 'Ends: JRN-34 calendar'],
   ]);
   assert.deepEqual(calendar.newsletterCampaigns['nl-34'], { id: campaign.id, name: 'JRN-34 calendar' });
-  assert.equal((await ops.campaignCalendar('2027-01-01', '2027-01-31')).items.filter(item => item.campaignId === campaign.id).length, 0);
+  assert.equal((await ops.campaignCalendar(`${year + 1}-01-01`, `${year + 1}-01-31`)).items.filter(item => item.campaignId === campaign.id).length, 0);
 });
 
 test('JRN-35 a kit saves a campaign’s structure and a new campaign gets fresh copies of its designs, pages, forms and workflows', async () => {
