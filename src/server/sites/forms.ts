@@ -1,7 +1,7 @@
 // OVELIO-native forms (Lane 3): definitions, server-side validation of submitted values and the submissions list.
 import { z } from 'zod';
 import type { User } from '@/contracts';
-import type { FormDetail, FormField, FormSettings, FormSubmissionRow, FormSummary } from '@/contracts/sites';
+import type { ChoiceResults, FormDetail, FormField, FormSettings, FormSubmissionRow, FormSummary } from '@/contracts/sites';
 import { contactFieldTargets, formStepCount, ruleMatches } from '@/contracts/sites';
 import { AppError } from '../config';
 import { db } from '../db';
@@ -40,6 +40,7 @@ export const fieldSchema = z.object({
     value: z.string().max(200).optional(),
   })).max(5).optional(),
   skipIfKnown: z.boolean().optional(),
+  quiz: z.object({ correct: z.string().trim().min(1, 'Choose a correct answer.').max(200), points: z.number().int().min(1).max(1000) }).optional(),
 });
 
 export const settingsSchema = z.object({
@@ -53,6 +54,7 @@ export const settingsSchema = z.object({
   confirmationDesignId: z.uuid().nullable(),
   notifyUserId: z.uuid().nullable(),
   steps: z.array(z.object({ title: z.string().trim().max(80) })).max(10),
+  showQuizScore: z.boolean(),
 }).partial();
 
 export const formInput = z.object({
@@ -69,6 +71,11 @@ function checkDefinition(fields: FormField[], settings: Partial<FormSettings>) {
     if (keys.has(field.key)) throw new AppError(400, `Two fields use the key “${field.key}”. Each field needs its own key.`);
     keys.add(field.key);
     if (['select', 'radio', 'checkboxes'].includes(field.type) && !field.options?.length) throw new AppError(400, `Add at least one option to “${field.label}”.`);
+    if (field.quiz) {
+      if (!['select', 'radio'].includes(field.type)) throw new AppError(400, 'Score only single-choice or dropdown questions.');
+      if (!field.options?.includes(field.quiz.correct)) throw new AppError(400, `Choose a listed answer as the correct option for “${field.label}”.`);
+      if (new Set(field.options).size !== field.options.length || field.options.length < 2) throw new AppError(400, `Give “${field.label}” at least two distinct answers without duplicates.`);
+    }
   }
   const stepCount = formStepCount(settings);
   for (const [index, field] of fields.entries()) {
@@ -261,6 +268,7 @@ type SubmissionDbRow = {
   id: string; created_at: Date; status: FormSubmissionRow['status']; error_detail: string; contact_id: string | null; field_values: Answers;
   page_id: string | null; page_name: string | null; funnel_id: string | null; variant: string | null; utm: FormSubmissionRow['utm']; page_url: string;
   consent_given: boolean; email_status: string | null; email_detail: string;
+  quiz_score: number | null; quiz_possible: number | null;
 };
 
 export async function listSubmissions(formId: string, options: { page?: number; limit?: number; status?: string } = {}) {
@@ -280,8 +288,34 @@ export async function listSubmissions(formId: string, options: { page?: number; 
     id: row.id, createdAt: iso(row.created_at)!, status: row.status, errorDetail: row.error_detail, contactId: row.contact_id ? Number(row.contact_id) : null,
     email: String(row.field_values?.[emailKey] ?? ''), values: row.field_values ?? {}, pageId: row.page_id, pageName: row.page_name, funnelId: row.funnel_id,
     variant: row.variant, utm: row.utm ?? {}, pageUrl: row.page_url, consentGiven: row.consent_given, emailStatus: row.email_status, emailDetail: row.email_detail,
+    quiz: row.quiz_score != null && row.quiz_possible != null ? { score: row.quiz_score, possible: row.quiz_possible } : null,
   }));
   return { items, total: Number(total.rows[0].count), page: options.page ?? 1, limit, fields: form.fields.map(field => ({ key: field.key, label: field.label })) };
+}
+
+/** One vote per accepted submission per option. Report only choices in the current definition. */
+export async function choiceResults(formId: string): Promise<ChoiceResults> {
+  const form = await requireForm(formId);
+  const fields = form.fields.filter(field => ['select', 'radio', 'checkboxes'].includes(field.type));
+  if (!fields.length) return [];
+  const { rows } = await db.query<{ key: string; choice: string | null; count: number }>(
+    `SELECT answer.key, picked.choice, count(DISTINCT submission.id)::int AS count
+       FROM form_submissions submission
+       CROSS JOIN LATERAL jsonb_each(submission.field_values) answer
+       CROSS JOIN LATERAL jsonb_array_elements_text(
+         CASE WHEN jsonb_typeof(answer.value) = 'array' THEN answer.value ELSE jsonb_build_array(answer.value) END
+       ) AS picked(choice)
+       WHERE submission.form_id = $1 AND submission.status = 'accepted'
+         AND answer.key = ANY($2::text[]) AND picked.choice <> ''
+       GROUP BY GROUPING SETS ((answer.key), (answer.key, picked.choice))`,
+    [form.id, fields.map(field => field.key)],
+  );
+  const totals = new Map(fields.map(field => [field.key, new Map<string | null, number>()]));
+  for (const row of rows) totals.get(row.key)?.set(row.choice, row.count);
+  return fields.map(({ key, label, options }) => ({
+    key, label, answered: totals.get(key)?.get(null) ?? 0,
+    options: (options ?? []).map(option => ({ label: option, selected: totals.get(key)?.get(option) ?? 0 })),
+  }));
 }
 
 const csvCell = (value: unknown) => {
@@ -295,10 +329,12 @@ export async function submissionsCsv(formId: string) {
   const { items, fields } = await listSubmissions(formId, { limit: 5000 });
   const contacts = await getContacts(items.map(item => item.contactId ?? 0).filter(Boolean)).catch(() => new Map());
   const header = ['Submitted at', 'Status', ...fields.map(field => field.label), 'Contact id', 'Contact name', 'Consent', 'Page', 'Variant', 'UTM source', 'UTM medium', 'UTM campaign', 'Page URL', 'Confirmation email', 'Detail'];
+  const graded = items.some(item => item.quiz);
+  if (graded) header.push('Quiz score', 'Possible points');
   const lines = items.map(item => [
     item.createdAt, item.status, ...fields.map(field => item.values[field.key]), item.contactId ?? '', item.contactId ? contacts.get(item.contactId)?.name ?? '' : '',
     item.consentGiven ? 'yes' : 'no', item.pageName ?? '', item.variant ?? '', item.utm.source ?? '', item.utm.medium ?? '', item.utm.campaign ?? '', item.pageUrl,
-    item.emailStatus ?? '', item.errorDetail || item.emailDetail,
+    item.emailStatus ?? '', item.errorDetail || item.emailDetail, ...(graded ? [item.quiz?.score ?? '', item.quiz?.possible ?? ''] : []),
   ].map(csvCell).join(','));
   return [header.map(csvCell).join(','), ...lines].join('\r\n') + '\r\n';
 }

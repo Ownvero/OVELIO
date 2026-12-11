@@ -16,7 +16,7 @@ import { publishChecks } from './checks';
 import { sanitizePageCss, sanitizePageHtml } from './sanitize';
 import { renderDocument } from './render';
 import { addDomain, listDomains, removeDomain, updateDomain, verifyDomain } from './domains';
-import { createForm, deleteForm, duplicateForm, formInput, getFormDetail, listForms, listSubmissions, searchForms, submissionsCsv, updateForm } from './forms';
+import { choiceResults, createForm, deleteForm, duplicateForm, formInput, getFormDetail, listForms, listSubmissions, searchForms, submissionsCsv, updateForm } from './forms';
 import { deleteFunnel, funnelStats, getFunnel, listFunnels, pageStats, saveFunnel, searchFunnels } from './funnels';
 import {
   addVariant, createPage, deletePage, deleteRedirect, deleteVariant, listPublications, restorePublication, designFor, draftPreview, duplicatePage, getPage, listPages, listVersions, loadDesign,
@@ -228,6 +228,7 @@ export const sitesModule: LaneModule = {
     route('PATCH', path('forms/:id'), async ({ params, request, user }) => updateForm(params[0], await readBody(request, formInput.partial()), user), 'marketer'),
     route('DELETE', path('forms/:id'), async ({ params, user }) => deleteForm(params[0], user), 'marketer'),
     route('POST', path('forms/:id/duplicate'), async ({ params, user }) => duplicateForm(params[0], user), 'marketer'),
+    route('GET', path('forms/:id/results'), async ({ params }) => ({ items: await choiceResults(params[0]) }), 'marketer'),
     route('GET', path('forms/:id/submissions'), async ({ params, query }) => listSubmissions(params[0], {
       page: z.coerce.number().int().min(1).max(100000).parse(query.get('page') ?? 1), status: query.get('status') ?? undefined,
     }), 'marketer'),

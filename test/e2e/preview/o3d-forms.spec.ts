@@ -51,3 +51,39 @@ test('O3D-13 required multi-choice rules, step navigation and correction work at
   expect(items[0].contactId).toBeTruthy();
   expect(guard.problems()).toEqual([]);
 });
+
+test('O3D-17 publish a scored quiz, submit as a guest and inspect the saved result', async ({ page, browser, baseURL, guard }) => {
+  await page.goto('/sites/forms?create=form');
+  const dialog = page.getByRole('dialog');
+  const name = `O3D time quiz ${unique()}`;
+  await dialog.getByRole('textbox', { name: /Form name/ }).fill(name);
+  await dialog.getByRole('combobox', { name: /Start with/ }).or(dialog.getByRole('button', { name: /^Start with / })).first().click();
+  await page.getByRole('option', { name: /Scored quiz/ }).click();
+  await dialog.getByRole('button', { name: 'Create and edit' }).click();
+  await page.waitForURL(/\/sites\/forms\/[a-f\d-]{36}$/);
+  const id = new URL(page.url()).pathname.split('/').at(-1);
+  await page.getByRole('button', { name: /Edit How many minutes/ }).click();
+  await expect(page.getByText('Correct answer', { exact: true }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Publish form' }).click();
+  await expect(page.getByText(/Published\. Pages using this form/)).toBeVisible();
+  const guest = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 } });
+  try {
+    await guest.goto(`/f/${id}`);
+    await guest.getByRole('radio', { name: '15', exact: true }).check();
+    await guest.getByRole('button', { name: 'Next' }).click();
+    await guest.getByRole('textbox', { name: /Email address/ }).fill(`o3d.score.${unique()}@example.test`);
+    await guest.getByRole('button', { name: 'Get my score' }).click();
+    await expect(guest.getByRole('status')).toContainText('You scored 1 out of 1.');
+  } finally {
+    await guest.close();
+  }
+  await page.reload();
+  await page.getByRole('tab', { name: 'Results' }).click();
+  await expect(page.getByRole('progressbar', { name: '15', exact: true })).toHaveAttribute('value', '1');
+  await expect(page.getByRole('progressbar', { name: '20', exact: true })).toHaveAttribute('value', '0');
+  await page.getByRole('tab', { name: 'Submissions' }).click();
+  await expect(page.getByText('Quiz score 1 / 1')).toBeVisible();
+  await page.getByText('View answers').click();
+  await expect(page.locator('.ov-sites-answers')).toContainText('15');
+  expect(guard.problems()).toEqual([]);
+});

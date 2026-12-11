@@ -4,6 +4,7 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { ContactUpsert, Utm } from '@/contracts/platform';
 import type { SubmitResult } from '@/contracts/sites';
+import { quizMessage, quizScore } from '@/contracts/sites';
 import { AppError } from '../config';
 import { liveChatPageTag } from '../crm/chat';
 import { db, transaction } from '../db';
@@ -288,6 +289,7 @@ export async function submitForm(formId: string, raw: Record<string, unknown>, m
     upsert.evidence = `Form ${form.name} on ${pageUrlValue || 'the hosted form page'} at ${now.toISOString()}`;
   }
 
+  const quiz = quizScore(form.fields, values, new Set(Object.keys(values)));
   const submissionId = randomUUID();
   let contactId: number;
   try {
@@ -315,14 +317,15 @@ export async function submitForm(formId: string, raw: Record<string, unknown>, m
     }
     await client.query(`INSERT INTO identity_links (kind, value, contact_id) VALUES ('form_submission', $1, $2) ON CONFLICT DO NOTHING`, [submissionId, contactId]);
     await client.query(
-      `INSERT INTO form_submissions (id, form_id, contact_id, field_values, page_id, funnel_id, variant, visitor_id, utm, page_url, status, consent_given, campaign_id, ip_hash)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'accepted', $11, $12, $13)`,
-      [submissionId, form.id, contactId, JSON.stringify(values), page?.id ?? null, step?.funnelId ?? null, variant, visitorId, JSON.stringify(utm), pageUrlValue, consentGiven, campaignId, ipHash],
+      `INSERT INTO form_submissions (id, form_id, contact_id, field_values, page_id, funnel_id, variant, visitor_id, utm, page_url, status, consent_given, campaign_id, ip_hash, quiz_score, quiz_possible)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'accepted', $11, $12, $13, $14, $15)`,
+      [submissionId, form.id, contactId, JSON.stringify(values), page?.id ?? null, step?.funnelId ?? null, variant, visitorId, JSON.stringify(utm), pageUrlValue, consentGiven, campaignId, ipHash, quiz?.score ?? null, quiz?.possible ?? null],
     );
     await emitEvent({
       type: 'form.submitted', contactId, entityType: 'form', entityId: form.id, campaignId, utm, visitorId, source: 'sites',
       properties: {
         formName: form.name, pageId: page?.id ?? null, funnelId: step?.funnelId ?? null, fields: values, submissionId, consent: consentGiven,
+        ...(quiz ? { quiz } : {}),
         ...(step && route ? { stepIndex: step.stepIndex, branch: route.branch, nextStep: route.toPosition } : {}),
       },
       idempotencyKey: `form.submitted:${submissionId}`,
@@ -376,7 +379,8 @@ export async function submitForm(formId: string, raw: Record<string, unknown>, m
     const target = pageUrl(route.page, route.page.domain);
     redirect = `${target}${target.includes('?') ? '&' : '?'}fn=${step.funnelId}`;
   }
-  return { status: 200, result: { ok: true, message: settings.successMessage + emailNote, redirect, submissionId } };
+  const scoreMessage = settings.showQuizScore && !redirect ? quizMessage(quiz) : '';
+  return { status: 200, result: { ok: true, message: [settings.successMessage, scoreMessage].filter(Boolean).join(' ') + emailNote, redirect, submissionId } };
 }
 
 /** Parses JSON, urlencoded or multipart bodies into a flat record (repeated keys become arrays). */

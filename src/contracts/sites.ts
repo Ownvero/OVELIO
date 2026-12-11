@@ -160,6 +160,8 @@ export type FormField = {
   showIf?: FieldRule[];
   /** Progressive profiling: left out when a recognised visitor's contact already has this value. */
   skipIfKnown?: boolean;
+  /** Single-choice answer key, visible only in the authenticated form builder. */
+  quiz?: { correct: string; points: number };
 };
 
 export type RuleOperator = 'equals' | 'not_equals' | 'contains' | 'checked' | 'not_checked' | 'not_empty';
@@ -179,6 +181,8 @@ export type FormSettings = {
   notifyUserId: string | null;
   /** Two or more entries make the form multi-step, with a progress bar. */
   steps?: { title: string }[];
+  /** Append the total to the thank-you message when no redirect is in use. */
+  showQuizScore?: boolean;
 };
 
 export type FormSummary = {
@@ -195,6 +199,25 @@ export type FormSummary = {
 export type FormDetail = FormSummary & { fields: FormField[]; settings: FormSettings; pages: { id: string; name: string }[] };
 
 export type SubmissionStatus = 'accepted' | 'spam' | 'error';
+
+export type QuizScore = { score: number; possible: number };
+export type ChoiceResults = { key: string; label: string; answered: number; options: { label: string; selected: number }[] }[];
+
+/** Unanswered optional questions earn zero. Only visible questions contribute to the denominator. */
+export function quizScore(fields: FormField[], answers: AnswerValues, visible: ReadonlySet<string>): QuizScore | null {
+  let score = 0;
+  let possible = 0;
+  for (const { key, quiz } of fields) {
+    if (!quiz || !visible.has(key)) continue;
+    possible += quiz.points;
+    if (answers[key] === quiz.correct) score += quiz.points;
+  }
+  return possible ? { score, possible } : null;
+}
+
+export function quizMessage(result: QuizScore | null) {
+  return result ? `You scored ${result.score} out of ${result.possible}.` : '';
+}
 
 export type FormSubmissionRow = {
   id: string;
@@ -213,6 +236,7 @@ export type FormSubmissionRow = {
   consentGiven: boolean;
   emailStatus: string | null;
   emailDetail: string;
+  quiz: QuizScore | null;
 };
 
 /** Send visitors who answer a step's form in a certain way to another step. The first matching route wins. */
