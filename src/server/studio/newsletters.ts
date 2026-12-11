@@ -27,11 +27,13 @@ import { compileMjml } from './compile';
 import { resolveConditionalBlocks } from './conditions';
 import { toListmonkHtml } from './convert';
 import { createDesign, getDesign, linkDesign } from './designs';
-import { studioMarker } from './sanitize';
+import { combineVariants, hasExperimentLink, variantB } from './newsletter-variants';
+import { studioMarker, studioNewsletterBody, safeListmonkSubject } from './sanitize';
 
 type Row = {
   id: string; name: string; status: NewsletterStatus; step: NewsletterStep; design_id: string | null; design_name: string | null;
   subject: string; preheader: string; from_name: string; reply_to: string; list_ids: number[]; send_mode: 'schedule' | 'now';
+  subject_b: string | null; design_b_id: string | null; approved_html: string | null; approved_html_b: string | null;
   excluded_list_ids: number[]; public_archive: boolean; repeat_weeks: NewsletterDraft['repeatWeeks'];
   next_edition_id: string | null; archived_from: NewsletterStatus | null;
   send_at: Date | null; timezone: string; engine_campaign_id: number | null; launch_key: string | null; approved_at: Date | null;
@@ -54,6 +56,7 @@ function toDraft(row: Row): NewsletterDraft {
   return {
     id: row.id, name: row.name, status: row.status, step: row.step, designId: row.design_id, designName: row.design_name,
     subject: row.subject, preheader: row.preheader, fromName: row.from_name, replyTo: row.reply_to, listIds: (row.list_ids ?? []).map(Number),
+    subjectB: row.subject_b, designBId: row.design_b_id,
     excludedListIds: row.excluded_list_ids.map(Number), publicArchive: row.public_archive, repeatWeeks: row.repeat_weeks,
     nextEditionId: row.next_edition_id, sendMode: row.send_mode, sendAt: iso(row.send_at), timezone: row.timezone, engineCampaignId: row.engine_campaign_id,
     approvedAt: iso(row.approved_at), approvedBy: row.approved_by_name, lastError: row.last_error, version: Number(row.version),
@@ -121,12 +124,12 @@ const liveEngine: Engine = {
     return (found ?? await listmonk.createTemplate({ name: passthroughName, type: 'campaign', body: mailContent('{{ template "content" . }}', true, true) })).id;
   },
   async create(input) {
-    const [{ listmonk }, { approvedCampaign }] = await Promise.all([import('../listmonk'), import('../delivery')]);
-    return listmonk.createCampaign(approvedCampaign(input));
+    const { listmonk } = await import('../listmonk');
+    return listmonk.createCampaign(input);
   },
   async update(id, input) {
-    const [{ listmonk }, { approvedCampaign }] = await Promise.all([import('../listmonk'), import('../delivery')]);
-    return listmonk.updateCampaign(id, approvedCampaign(input));
+    const { listmonk } = await import('../listmonk');
+    return listmonk.updateCampaign(id, input);
   },
   async get(id) {
     const { listmonk } = await import('../listmonk');
@@ -227,8 +230,9 @@ export async function patchDraft(id: string, patch: NewsletterDraftPatch, userId
     if (!current) throw new AppError(404, 'That newsletter draft was not found.');
     if (!editable.includes(current.status)) throw new AppError(409, `This newsletter is ${current.status}, so it can no longer be edited. Duplicate it to make changes.`);
     if (Number(current.version) !== patch.version) throw conflict();
-    if (patch.designId) {
-      const design = (await client.query<{ kind: string }>('SELECT kind FROM designs WHERE id = $1', [patch.designId])).rows[0];
+    for (const selected of [patch.designId, patch.designBId]) {
+      if (!selected) continue;
+      const design = (await client.query<{ kind: string }>('SELECT kind FROM designs WHERE id = $1', [selected])).rows[0];
       if (design?.kind !== 'email') throw new AppError(400, 'Choose a whole email design.');
     }
     if (patch.timezone !== undefined && !validTimezone(patch.timezone)) throw new AppError(400, 'Choose a valid time zone.');
@@ -238,6 +242,8 @@ export async function patchDraft(id: string, patch: NewsletterDraftPatch, userId
     set('step', patch.step);
     set('design_id', patch.designId);
     set('subject', patch.subject);
+    set('subject_b', patch.subjectB);
+    set('design_b_id', patch.subjectB === null ? null : patch.designBId);
     set('preheader', patch.preheader);
     set('from_name', patch.fromName?.replace(/[<>"\r\n]/g, '').trim());
     set('reply_to', patch.replyTo?.trim().toLowerCase());
@@ -263,10 +269,10 @@ export async function patchDraft(id: string, patch: NewsletterDraftPatch, userId
 export async function duplicateDraft(id: string, userId: string): Promise<NewsletterDraft> {
   const source = await row(id);
   const created = (await db.query<{ id: string }>(
-    `INSERT INTO newsletter_drafts (name, step, design_id, subject, preheader, from_name, reply_to, list_ids, timezone, created_by, updated_by, excluded_list_ids)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11) RETURNING id`,
+    `INSERT INTO newsletter_drafts (name, step, design_id, subject, preheader, from_name, reply_to, list_ids, timezone, created_by, updated_by, excluded_list_ids, subject_b, design_b_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11, $12, $13) RETURNING id`,
     [`${source.name} (copy)`.slice(0, 120), source.design_id ? 'audience' : 'design', source.design_id, source.subject, source.preheader,
-      source.from_name, source.reply_to, source.list_ids, source.timezone, userId, source.excluded_list_ids])).rows[0];
+      source.from_name, source.reply_to, source.list_ids, source.timezone, userId, source.excluded_list_ids, source.subject_b, source.design_b_id])).rows[0];
   await audit(userId, 'duplicate', 'newsletter_draft', created.id, `${source.name} → copy`);
   return toDraft(await row(created.id));
 }
@@ -335,9 +341,12 @@ async function compiled(draft: NewsletterDraft) {
   return { design, html: result.html, errors: result.errors };
 }
 
-export async function renderDraft(id: string, contactId: number | null): Promise<RenderedPreview> {
-  const draft = await getDraft(id);
-  const { html, design } = await compiled(draft);
+export async function renderDraft(id: string, contactId: number | null, second = false): Promise<RenderedPreview> {
+  const stored = await row(id);
+  const primary = toDraft(stored);
+  const draft = second ? variantB(primary) : primary;
+  const snapshot = second ? stored.approved_html_b : stored.approved_html;
+  const html = snapshot && !editable.includes(draft.status) ? snapshot : (await compiled(draft)).html;
   const contact = contactId ? await getContact(contactId) : null;
   const values = mergeValues(contact, contact?.email ?? 'sample@example.com', await workspaceProfile());
   return {
@@ -345,7 +354,7 @@ export async function renderDraft(id: string, contactId: number | null): Promise
     preheader: renderMergeTags(draft.preheader, values, { html: false }),
     html: renderMergeTags(resolveConditionalBlocks(html, contact), values),
     contact: contact ? { id: contact.id, name: contact.name, email: contact.email, consent: contact.consent, suppressed: contact.suppressed } : null,
-    unknownTags: unknownMergeTags(design.source + draft.subject + draft.preheader),
+    unknownTags: unknownMergeTags(html + draft.subject + draft.preheader),
   };
 }
 
@@ -395,12 +404,7 @@ async function senderState() {
   };
 }
 
-export async function reviewDraft(draft: NewsletterDraft, estimate: (listIds: number[], excluded: number[]) => Promise<AudienceEstimate>, now = Date.now()): Promise<NewsletterReview> {
-  const checks: ReviewCheck[] = [];
-  const add = (check: ReviewCheck) => checks.push(check);
-  const company = await workspaceProfile();
-  const sender = await senderState();
-
+async function checkContent(draft: NewsletterDraft, company: Awaited<ReturnType<typeof workspaceProfile>>, add: (item: ReviewCheck) => void) {
   // Content
   let html = '';
   if (!draft.designId) add({ id: 'design', group: 'Content', label: 'Design', status: 'fail', detail: 'Choose a design for this newsletter.', step: 'design' });
@@ -417,7 +421,9 @@ export async function reviewDraft(draft: NewsletterDraft, estimate: (listIds: nu
   }
   const unknown = unknownMergeTags(draft.subject + ' ' + draft.preheader + ' ' + html);
   if (!draft.subject.trim()) add({ id: 'subject', group: 'Content', label: 'Subject line', status: 'fail', detail: 'Add a subject line.', step: 'audience' });
-  else if (unknown.length) add({ id: 'subject', group: 'Content', label: 'Merge tags', status: 'fail', detail: `Unknown merge tags: ${unknown.slice(0, 4).join(', ')}.`, step: 'audience' });
+  else if (!safeListmonkSubject(toListmonkHtml(draft.subject, { name: company.name, address: company.postalAddress ?? '', website: company.website ?? '' }).html)) {
+    add({ id: 'subject', group: 'Content', label: 'Subject line', status: 'fail', detail: 'Use one line and supported merge tags only.', step: 'audience' });
+  } else if (unknown.length) add({ id: 'subject', group: 'Content', label: 'Merge tags', status: 'fail', detail: `Unknown merge tags: ${unknown.slice(0, 4).join(', ')}.`, step: 'audience' });
   else if (bareTag.test(draft.subject)) add({ id: 'subject', group: 'Content', label: 'Subject line', status: 'warn', detail: 'A merge tag in the subject has no fallback, e.g. {{contact.first_name | there}}; contacts without that field see a gap.', step: 'audience' });
   else add({ id: 'subject', group: 'Content', label: 'Subject line', status: 'pass', detail: `“${draft.subject}”`, step: 'audience' });
   add(draft.preheader.trim()
@@ -460,6 +466,32 @@ export async function reviewDraft(draft: NewsletterDraft, estimate: (listIds: nu
         : { id: 'footer', group: 'Compliance', label: 'Legal footer', status: 'fail', detail: 'Add a footer with your postal address ({{workspace.address}}); the brand footer block includes it.', step: 'design' });
   }
 
+  return html;
+}
+
+async function verifyDraft(draft: NewsletterDraft, estimate: (listIds: number[], excluded: number[]) => Promise<AudienceEstimate>, now = Date.now()) {
+  const checks: ReviewCheck[] = [];
+  const add = (check: ReviewCheck) => checks.push(check);
+  const company = await workspaceProfile();
+  const sender = await senderState();
+
+  const html = await checkContent(draft, company, add);
+  let htmlB: string | null = null;
+  if (draft.subjectB !== null) {
+    const second = variantB(draft);
+    htmlB = await checkContent(second, company, item => add({
+      ...item, id: 'b-' + item.id, label: 'B · ' + item.label, step: item.step === 'design' && draft.designBId ? 'audience' : item.step,
+    }));
+    if (draft.subject.trim() === second.subject.trim() && html === htmlB) {
+      add({ id: 'same', group: 'Content', label: 'Identical variants', status: 'fail', detail: 'Change the second subject or select a different design.', step: 'audience' });
+    }
+    if (!hasExperimentLink(html) || !hasExperimentLink(htmlB)) {
+      add({ id: 'experiment-link', group: 'Content', label: 'Test links', status: 'fail', detail: 'Each version needs a static web link without a fragment to compare clicks.', step: 'audience' });
+    }
+    if (!sender.simulated && !await import('../listmonk').then(({ listmonk }) => listmonk.clickTrackingEnabled()).catch(() => false)) {
+      add({ id: 'tracking', group: 'Content', label: 'Click tracking', status: 'fail', detail: 'Enable click tracking in Listmonk or switch off the A/B test.', step: 'audience' });
+    }
+  }
   // Sender
   add(sender.ready
     ? { id: 'sender', group: 'Sender', label: 'Sender', status: sender.simulated ? 'warn' : 'pass', detail: sender.simulated ? 'Developer preview: the newsletter engine is simulated and nothing is delivered.' : `Sends from ${draft.fromName || sender.name} <${sender.email}>.`, step: 'audience' }
@@ -499,14 +531,20 @@ export async function reviewDraft(draft: NewsletterDraft, estimate: (listIds: nu
     add({ id: 'schedule', group: 'Schedule', label: 'Schedule', status: 'pass', detail: `${when} (${draft.timezone}).`, step: 'send' });
   }
 
-  return {
+  const review: NewsletterReview = {
     checks, blocking: checks.filter(item => item.status === 'fail').length, warnings: checks.filter(item => item.status === 'warn').length,
     sender: { email: sender.email, name: draft.fromName || sender.name, simulated: sender.simulated },
   };
+  return { review, html, htmlB, company };
 }
 
-export async function testDraft(id: string, to: string[], userId: string): Promise<TestSendResult[]> {
-  const draft = await getDraft(id);
+export async function reviewDraft(draft: NewsletterDraft, estimate: (listIds: number[], excluded: number[]) => Promise<AudienceEstimate>, now = Date.now()): Promise<NewsletterReview> {
+  return (await verifyDraft(draft, estimate, now)).review;
+}
+
+export async function testDraft(id: string, to: string[], userId: string, second = false): Promise<TestSendResult[]> {
+  const primary = await getDraft(id);
+  const draft = second ? variantB(primary) : primary;
   const { html } = await compiled(draft);
   if (!draft.subject.trim()) throw new AppError(400, 'Add a subject line before sending a test.');
   const allowed = new Set(await authorisedTestAddresses());
@@ -539,11 +577,10 @@ export async function launchDraft(
   if (!editable.includes(before.status)) throw new AppError(409, `This newsletter is already ${before.status}. It cannot be launched twice; duplicate it to send again.`);
   if (Number(before.version) !== input.version) throw conflict();
   const draft = toDraft(before);
-  const review = await reviewDraft(draft, estimate);
+  const { review, html, htmlB, company } = await verifyDraft(draft, estimate);
   if (review.blocking) {
     throw new AppError(422, `Fix ${review.blocking} check(s) before launching: ${review.checks.filter(item => item.status === 'fail').map(item => item.label).join(', ')}.`);
   }
-  const { html } = await compiled(draft);
 
   // Claim the launch: only one request moves the draft out of draft/failed, and the content is frozen here.
   const claimed = await transaction(async client => {
@@ -554,8 +591,8 @@ export async function launchDraft(
     if (Number(current.version) !== input.version) throw conflict();
     await client.query(
       `UPDATE newsletter_drafts SET status = 'launching', launch_key = $2, approved_subject = $3, approved_preheader = $4, approved_html = $5,
-         approved_at = now(), approved_by = $6, last_error = '', version = version + 1, updated_by = $6, updated_at = now() WHERE id = $1`,
-      [id, input.idempotencyKey, draft.subject, draft.preheader, html, userId]);
+         approved_at = now(), approved_by = $6, approved_html_b = $7, last_error = '', version = version + 1, updated_by = $6, updated_at = now() WHERE id = $1`,
+      [id, input.idempotencyKey, draft.subject, draft.preheader, html, userId, htmlB]);
     await audit(userId, 'launch', 'newsletter_draft', id, `${draft.name}: ${draft.sendMode === 'now' ? 'send now' : `scheduled ${draft.sendAt}`}`, client);
     return current;
   });
@@ -566,7 +603,6 @@ export async function launchDraft(
 
   let campaignId = claimed.engine_campaign_id;
   try {
-    const company = await workspaceProfile();
     const workspace = { name: company.name, address: company.postalAddress ?? '', website: company.website ?? '' };
     const body = toListmonkHtml(html, workspace).html.replace(/<body([^>]*)>/i, `<body$1>${studioMarker}`);
     const subject = toListmonkHtml(draft.subject, workspace).html;
@@ -588,11 +624,21 @@ export async function launchDraft(
       lists = [snapshotId];
       await db.query('UPDATE newsletter_drafts SET snapshot_list_id=$2 WHERE id=$1', [id, snapshotId]);
     }
-    const payload: CampaignInput = {
+    const raw: CampaignInput = {
       name: draft.name, subject, body, listIds: lists, archive: draft.publicArchive, contentType: 'html', templateId: await target.templateId(), tags: ['studio', 'newsletter-draft'],
       ...(sender.email && !sender.simulated ? { fromEmail: draft.fromName ? `${draft.fromName} <${sender.email}>` : sender.email } : {}),
       ...(draft.replyTo ? { replyTo: draft.replyTo } : {}),
     };
+    // Apply the same content and sender policy to each arm before wrapping them. The split expression
+    // is generated by the server and never passes through an allow-list for user-entered templates.
+    const approve = sender.simulated
+      ? (input: CampaignInput) => ({ ...input, body: studioNewsletterBody(input.body) })
+      : (await import('../delivery')).approvedCampaign;
+    const first = approve(raw);
+    const payload = htmlB && draft.subjectB !== null ? combineVariants(id, first, approve({
+      ...raw, subject: toListmonkHtml(draft.subjectB, workspace).html,
+      body: toListmonkHtml(htmlB, workspace).html.replace(/<body([^>]*)>/i, `<body$1>${studioMarker}`),
+    })) : first;
     if (campaignId) await target.update(campaignId, payload);
     else {
       const created = await target.create(payload);

@@ -15,11 +15,17 @@ test('O3C-17 keyboard editing persists exclusions and recurrence while public sh
   await expect(exclude).toBeChecked();
   await expect(page.getByText(/on excluded lists\./).first()).toBeVisible();
   await archive.check();
+  await page.getByRole('checkbox', { name: /^Run an A\/B test/ }).check();
+  await page.getByLabel('Subject B').fill('Alternative headline for readers');
   await expect(page.getByRole('status').filter({ hasText: /Saved/ })).toBeVisible();
   await page.reload();
   await expect(include).toBeChecked();
   await expect(exclude).toBeChecked();
   await expect(archive).toBeChecked();
+  await expect(page.getByLabel('Subject B')).toHaveValue('Alternative headline for readers');
+  await page.getByRole('button', { name: /Continue: Review/ }).click();
+  await page.getByRole('button', { name: 'Preview B', exact: true }).click();
+  await expect(page.locator('.ov-studio-inbox strong')).toHaveText('Alternative headline for readers');
   await page.getByRole('button', { name: /Schedule & send/ }).first().click();
   await page.getByText('One edition only', { exact: true }).first().click();
   await page.getByRole('option', { name: 'Weekly' }).click();

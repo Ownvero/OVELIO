@@ -253,6 +253,9 @@ export type NewsletterDraft = {
   step: NewsletterStep;
   designId: string | null;
   designName: string | null;
+  /** Non-null enables an A/B test. Null designBId uses A's design. */
+  subjectB: string | null;
+  designBId: string | null;
   /** Campaign-specific: never written back to the design, so campaigns sharing a design stay independent. */
   subject: string;
   preheader: string;
@@ -280,7 +283,7 @@ export type NewsletterDraft = {
   sharedWith: number;
 };
 
-export type NewsletterDraftPatch = Partial<Pick<NewsletterDraft, 'name' | 'step' | 'designId' | 'subject' | 'preheader' | 'fromName' | 'replyTo' | 'listIds' | 'excludedListIds' | 'publicArchive' | 'repeatWeeks' | 'sendMode' | 'sendAt' | 'timezone'>> & { version: number };
+export type NewsletterDraftPatch = Partial<Pick<NewsletterDraft, 'name' | 'step' | 'designId' | 'subject' | 'preheader' | 'fromName' | 'replyTo' | 'listIds' | 'excludedListIds' | 'publicArchive' | 'repeatWeeks' | 'subjectB' | 'designBId' | 'sendMode' | 'sendAt' | 'timezone'>> & { version: number };
 
 export type ReviewCheck = {
   id: string;
@@ -293,5 +296,7 @@ export type ReviewCheck = {
 };
 
 export type NewsletterReview = { checks: ReviewCheck[]; blocking: number; warnings: number; sender: { email: string; name: string; simulated: boolean } };
+
+export type NewsletterExperiment = { clicks: { A: number; B: number } | null; reason: string };
 
 export type NewsletterLaunchResult = { draft: NewsletterDraft; campaignId: number | null; duplicate: boolean };

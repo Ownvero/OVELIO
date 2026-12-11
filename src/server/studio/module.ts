@@ -30,6 +30,7 @@ import {
 import {
   authorisedTestAddresses, createDraft, deleteDraft, duplicateDraft, getDraft, launchDraft, listDrafts, patchDraft, renderDraft, reviewDraft, setArchived, testDraft,
 } from './newsletters';
+import { experimentReport } from './newsletter-variants';
 import { studioMarker } from './sanitize';
 
 const uuid = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
@@ -58,6 +59,8 @@ const draftPatch = z.object({
   excludedListIds: z.array(z.number().int().min(1)).max(20).optional(),
   repeatWeeks: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(4)]).optional(),
   publicArchive: z.boolean().optional(),
+  subjectB: z.string().max(200).nullable().optional(),
+  designBId: z.uuid().nullable().optional(),
   sendMode: z.enum(['schedule', 'now']).optional(),
   sendAt: z.iso.datetime({ offset: true }).nullable().optional(),
   timezone: z.string().min(1).max(64).optional(),
@@ -325,12 +328,13 @@ export const studioModule: LaneModule = {
     route('POST', new RegExp(`^studio/newsletters/${uuid}/duplicate$`), async ({ params, user }) => json(await duplicateDraft(params[0], user.id), 201), 'marketer'),
     route('POST', new RegExp(`^studio/newsletters/${uuid}/(archive|unarchive)$`), async ({ params, user }) => setArchived(params[0], params[1] === 'archive', user.id), 'marketer'),
     route('GET', new RegExp(`^studio/newsletters/${uuid}/render$`), async ({ params, query }) =>
-      renderDraft(params[0], query.get('contactId') ? z.coerce.number().int().min(1).parse(query.get('contactId')) : null)),
+      renderDraft(params[0], query.get('contactId') ? z.coerce.number().int().min(1).parse(query.get('contactId')) : null, query.get('variant') === 'B')),
+    route('GET', new RegExp(`^studio/newsletters/${uuid}/experiment$`), async ({ params }) => experimentReport(await getDraft(params[0]))),
     route('GET', new RegExp(`^studio/newsletters/${uuid}/review$`), async ({ params }) => reviewDraft(await getDraft(params[0]), audience), 'marketer'),
     route('POST', new RegExp(`^studio/newsletters/${uuid}/test$`), async ({ params, request, user }) => {
-      const { to } = await readBody(request, z.object({ to: z.array(z.email().max(254)).min(1).max(5) }));
+      const { to, variant } = await readBody(request, z.object({ to: z.array(z.email().max(254)).min(1).max(5), variant: z.enum(['A', 'B']).optional() }));
       await rateLimit('studio:newsletter-test:' + user.id, 20, 60);
-      return { results: await testDraft(params[0], to, user.id) };
+      return { results: await testDraft(params[0], to, user.id, variant === 'B') };
     }, 'marketer'),
     route('POST', new RegExp(`^studio/newsletters/${uuid}/launch$`), async ({ params, request, user }) => {
       const input = await readBody(request, z.object({ version: z.number().int().min(1), idempotencyKey: z.string().min(8).max(80) }));

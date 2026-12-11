@@ -725,6 +725,10 @@ export function createListmonk(options: Options) {
       }
     },
 
+    async clickTrackingEnabled() {
+      return (await settings())['privacy.disable_tracking'] === false;
+    },
+
     async publicArchiveEnabled() {
       return (await settings())['app.enable_public_archive'] === true;
     },

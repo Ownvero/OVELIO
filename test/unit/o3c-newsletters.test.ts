@@ -327,3 +327,62 @@ test('O3C-16 archiving and restoring a failed draft never invents a successful d
   assert.equal((await call<Draft>('POST', path + '/unarchive')).data.status, 'failed');
   assert.equal((await call<Draft>('POST', path + '/unarchive')).data.status, 'failed');
 });
+
+test('O3C-20 both versions pass independent review and launch as one campaign with immutable content', async () => {
+  const { handleDevPreviewConsole } = await import('../../src/server/dev-preview');
+  const draft = await readyDraft('O3C-20 split issue');
+  const path = `studio/newsletters/${draft.id}`;
+  const invalid = await call<Draft>('PATCH', path, { version: draft.version, subjectB: draft.subject });
+  assert.ok((await call<Review>('GET', path + '/review')).data.checks.some(c => c.id === 'same' && c.status === 'fail'));
+  const design = (await call<{ id: string; version: number }>('POST', 'studio/designs', { kind: 'email', templateKey: 'announce-update', name: 'Second edition design' })).data;
+  const edited = await call<Draft>('PATCH', path, { version: invalid.data.version, subjectB: 'Our next issue', designBId: design.id });
+  assert.ok((await call<Review>('GET', path + '/review')).data.checks.some(c => c.id === 'b-placeholders' && c.status === 'fail'));
+  const input = { version: edited.data.version, idempotencyKey: 'o3c-20-split' };
+  assert.equal((await call('POST', path + '/launch', input, editor)).status, 422);
+  const source = '<mjml><mj-body><mj-section><mj-column><mj-text>Second version <a href="https://northfield.test/offer">Claim offer</a></mj-text><mj-text>{{workspace.address}} <a href="{{unsubscribe_url}}">Unsubscribe</a></mj-text></mj-column></mj-section></mj-body></mjml>';
+  const updated = await call<{ design: { version: number } }>('PATCH', 'studio/designs/' + design.id, { version: design.version, source });
+  assert.equal(updated.status, 200, JSON.stringify(updated.data));
+  const preview = await call<{ html: string; subject: string }>('GET', path + '/render?variant=B');
+  assert.equal(preview.data.subject, 'Our next issue');
+  assert.match(preview.data.html, /Second version/);
+  const first = await call<{ campaignId: number }>('POST', path + '/launch', input, editor);
+  assert.equal(first.status, 200, JSON.stringify(first.data));
+  assert.equal((await call<{ campaignId: number }>('POST', path + '/launch', input, editor)).data.campaignId, first.data.campaignId);
+  const parts = ['campaigns', String(first.data.campaignId)];
+  const campaign = await (await handleDevPreviewConsole(new Request('http://preview.local/api/console/' + parts.join('/')), parts)).json();
+  assert.match(campaign.subject, /sha256sum/);
+  assert.ok(campaign.subject.includes(draft.id));
+  assert.ok(campaign.body.includes('#ov-ab-' + draft.id + '-A'));
+  assert.ok(campaign.body.includes('#ov-ab-' + draft.id + '-B'));
+  assert.match(campaign.body, /Second version/);
+  assert.equal((await call<{ clicks: unknown }>('GET', path + '/experiment')).data.clicks, null, 'no synthetic analytics');
+  const changed = await call('PATCH', 'studio/designs/' + design.id, { version: updated.data.design.version, source: source.replace('Second version', 'New content') });
+  assert.equal(changed.status, 200);
+  const approved = await call<{ html: string }>('GET', path + '/render?variant=B');
+  assert.match(approved.data.html, /Second version/);
+  assert.doesNotMatch(approved.data.html, /New content/);
+});
+
+test('O3C-21 allocation is deterministic and click counts only include labelled events for this test', async () => {
+  const { assignment, clickTotals } = await import('../../src/server/studio/newsletter-variants');
+  const id = 'f24f08c0-2206-4a80-b7ef-3e0056e003b8';
+  const assigned = Array.from({ length: 27 }, (_, i) => assignment(id, 'owned' + (2 * i + 3) + '@example.test'));
+  assert.equal(assigned.filter(arm => arm === 'A').length, 10);
+  assert.equal(assigned.filter(arm => arm === 'B').length, 17);
+  assert.equal(assignment(id, 'OWNED3@EXAMPLE.TEST'), assigned[0]);
+  assert.equal(assignment(id, ''), 'A', 'archive has no recipient');
+  assert.deepEqual(clickTotals(id, [
+    { url: 'https://agency.test/#ov-ab-' + id + '-A', count: 2 },
+    { url: 'https://agency.test/x#ov-ab-' + id + '-A', count: 1 },
+    { url: 'https://agency.test/?base=1#ov-ab-' + id + '-B', count: 4 },
+    { url: 'https://agency.test/#ov-ab-different-A', count: 8 },
+    { url: 'https://agency.test/', count: 9 },
+  ]), { A: 3, B: 4 });
+});
+
+test('O3C-22 subject lines accept supported personalisation but reject arbitrary engine instructions or newlines', async () => {
+  const { safeListmonkSubject } = await import('../../src/server/studio/sanitize');
+  assert.equal(safeListmonkSubject('Hello {{ .Subscriber.FirstName | default "there" }}'), true);
+  assert.equal(safeListmonkSubject('Hello {{ if .Subscriber.Email }}'), false);
+  assert.equal(safeListmonkSubject('Hello\r\nNew header'), false);
+});

@@ -16,7 +16,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import type { MailingList } from '@/contracts';
 import type {
-  AudienceEstimate, DesignSummary, EmailTemplateSummary, LinkCheck, NewsletterDraft, NewsletterDraftPatch, NewsletterLaunchResult, NewsletterReview,
+  AudienceEstimate, DesignSummary, EmailTemplateSummary, LinkCheck, NewsletterDraft, NewsletterDraftPatch, NewsletterExperiment, NewsletterLaunchResult, NewsletterReview,
   NewsletterStep, RenderedPreview, SampleContact, TestSendResult,
 } from '@/contracts/studio';
 import { newsletterSteps } from '@/contracts/studio';
@@ -315,6 +315,7 @@ function DesignStep({ draft, locked, change, leave }: {
 function AudienceStep({ draft, locked, change }: { draft: NewsletterDraft; locked: boolean; change: (patch: Editable, immediate?: boolean) => void }) {
   const canEdit = useUser().role !== 'analyst';
   const lists = useResource<MailingList[]>(canEdit ? '/lists' : null);
+  const versions = useResource<{ items: DesignSummary[] }>(draft.subjectB !== null ? '/studio/designs?kind=email' : null);
   const estimate = useResource<AudienceEstimate>(canEdit && draft.listIds.length
     ? `/studio/audience?listIds=${draft.listIds.join(',')}&excludedListIds=${draft.excludedListIds.join(',')}` : null);
   const preview = usePreview();
@@ -361,6 +362,19 @@ function AudienceStep({ draft, locked, change }: { draft: NewsletterDraft; locke
         ].filter(Boolean).join(' ')} />
         : <AsyncState loading={estimate.loading} error={estimate.error} retry={estimate.refresh} />) : <Text type="supporting" color="secondary">No lists chosen yet.</Text>}
     </Panel>
+    <Panel title="A/B test" description="Compare two versions in one send. Assignment is stable for each address and approximately half receive each version.">
+      <CheckboxInput label="Run an A/B test" value={draft.subjectB !== null} isDisabled={locked}
+        description="Compare clicks on static web links. A fragment identifies each version. Links with existing fragments are left unchanged."
+        onChange={value => change({ subjectB: value ? draft.subject : null, designBId: null }, true)} />
+      {draft.subjectB !== null ? <div className="ov-form-grid">
+        <TextInput label="Subject B" value={draft.subjectB} isDisabled={locked} onChange={value => change({ subjectB: value })} isRequired
+          description="Keep the same subject to test content alone." />
+        {versions.data ? <Selector label="Design B" value={draft.designBId ?? 'same'} hasSearch isDisabled={locked}
+          options={[{ value: 'same', label: 'Same as A' }, ...versions.data.items.filter(item => item.id !== draft.designId).map(item => ({ value: item.id, label: item.name }))]}
+          onChange={value => { if (value) change({ designBId: value === 'same' ? null : value }, true); }} />
+          : <AsyncState loading={versions.loading} error={versions.error} retry={versions.refresh} />}
+      </div> : null}
+    </Panel>
     <Panel title="Public web archive">
       <CheckboxInput label="Make this edition public at launch" value={draft.publicArchive} isDisabled={locked}
         description={preview ? 'Preview only. This option is saved without publishing a public page.' : 'Anyone with the link can read it, including while scheduled. The public archive lists it once sending starts.'}
@@ -392,7 +406,9 @@ function ReviewStep({ draft, locked, flush, go }: { draft: NewsletterDraft; lock
   const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [revision, setRevision] = useState(0);
   const review = useResource<NewsletterReview>(locked ? null : `/studio/newsletters/${draft.id}/review?v=${draft.version}&r=${revision}`);
-  const rendered = useResource<RenderedPreview>(draft.designId ? `/studio/newsletters/${draft.id}/render?v=${draft.version}&r=${revision}${contact ? `&contactId=${contact.id}` : ''}` : null);
+  const [variant, setVariant] = useState<'A' | 'B'>('A');
+  const designId = variant === 'B' ? draft.designBId ?? draft.designId : draft.designId;
+  const rendered = useResource<RenderedPreview>(designId ? `/studio/newsletters/${draft.id}/render?variant=${variant}&v=${draft.version}&r=${revision}${contact ? `&contactId=${contact.id}` : ''}` : null);
   const addresses = useResource<{ items: string[] }>(locked ? null : '/studio/newsletters/test-addresses');
   const [to, setTo] = useState<string[]>([]);
   const [results, setResults] = useState<TestSendResult[]>();
@@ -409,6 +425,11 @@ function ReviewStep({ draft, locked, flush, go }: { draft: NewsletterDraft; lock
       </> : <AsyncState loading={review.loading} error={review.error} retry={review.refresh} />}
     </Panel>}
     <Panel title="Preview" description="Personalised for a contact, at desktop or mobile width. Real inbox rendering (Gmail, Outlook, Apple Mail) is checked by sending a test.">
+      {draft.subjectB !== null ? <div className="ov-actions">
+        {(['A', 'B'] as const).map(arm => <Button key={arm} label={`Preview ${arm}`} isDisabled={variant === arm}
+          onClick={() => { setVariant(arm); setResults(undefined); setLinks(undefined); }} />)}
+        <Text type="supporting">Viewing and testing version {variant}</Text>
+      </div> : null}
       <div className="ov-actions ov-actions--between"><ContactPicker value={contact} onChange={setContact} label="Preview as" /><DeviceToggle value={device} onChange={setDevice} /></div>
       {rendered.data ? <>
         <div className="ov-studio-inbox"><strong>{rendered.data.subject || 'No subject yet'}</strong><span>{rendered.data.preheader}</span></div>
@@ -423,10 +444,10 @@ function ReviewStep({ draft, locked, flush, go }: { draft: NewsletterDraft; lock
         <Button icon={<MailCheck size={15} />} label={to.length ? `Send test to ${to.length}` : 'Choose who receives the test'} isDisabled={!to.length} isLoading={tester.busy}
           onClick={() => void tester.run(async () => {
             await flush();
-            setResults((await api<{ results: TestSendResult[] }>(`/studio/newsletters/${draft.id}/test`, 'POST', { to })).results);
+            setResults((await api<{ results: TestSendResult[] }>(`/studio/newsletters/${draft.id}/test`, 'POST', { to, variant })).results);
           })} />
-        {draft.designId ? <Button icon={<Link2 size={15} />} label="Check links" isLoading={linker.busy} onClick={() => void linker.run(async () => {
-          setLinks((await api<{ links: LinkCheck[] }>('/studio/deliverability/links', 'POST', { designId: draft.designId })).links);
+        {designId ? <Button icon={<Link2 size={15} />} label="Check links" isLoading={linker.busy} onClick={() => void linker.run(async () => {
+          setLinks((await api<{ links: LinkCheck[] }>('/studio/deliverability/links', 'POST', { designId })).links);
         })} /> : null}
       </div>
       {results ? <ul className="ov-studio-results" aria-label="Test send results">
@@ -442,6 +463,19 @@ function ReviewStep({ draft, locked, flush, go }: { draft: NewsletterDraft; lock
 }
 
 // ── Step 4: schedule and send ───────────────────────────────────────────────────────────────────────────────────
+
+function ExperimentResults({ draft }: { draft: NewsletterDraft }) {
+  const report = useResource<NewsletterExperiment>(`/studio/newsletters/${draft.id}/experiment`);
+  return <Panel title="A/B link clicks" action={<Button size="sm" icon={<RefreshCw size={14} />} label="Refresh clicks" onClick={report.refresh} />}>
+    {report.data ? <>
+      {report.data.clicks ? <div className="ov-form-grid">
+        <Text><strong>A · {number(report.data.clicks.A)}</strong> · {draft.subject}</Text>
+        <Text><strong>B · {number(report.data.clicks.B)}</strong> · {draft.subjectB}</Text>
+      </div> : null}
+      <Text type="supporting">{report.data.reason}</Text>
+    </> : <AsyncState loading={report.loading} error={report.error} retry={report.refresh} />}
+  </Panel>;
+}
 
 function SendStep({ draft, locked, change, flush, go, onLaunched, currentVersion }: {
   draft: NewsletterDraft; locked: boolean; change: (patch: Editable, immediate?: boolean) => void; flush: () => Promise<void>; currentVersion: () => number;
@@ -476,7 +510,7 @@ function SendStep({ draft, locked, change, flush, go, onLaunched, currentVersion
     onLaunched(launched.draft);
   }
 
-  if (locked) return <Panel title={draftStatusLabel[draft.status]}>
+  if (locked) return <div className="ov-stack"><Panel title={draftStatusLabel[draft.status]}>
     <Text>{draft.status === 'scheduled' && draft.sendAt
       ? `Scheduled for ${new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeStyle: 'short', timeZone: draft.timezone }).format(new Date(draft.sendAt))} (${draft.timezone}).`
       : draft.status === 'sending' ? 'The newsletter engine is sending this newsletter now.' : draft.status === 'sent' ? 'This newsletter has been sent.' : `Status: ${draftStatusLabel[draft.status]}.`}</Text>
@@ -487,7 +521,9 @@ function SendStep({ draft, locked, change, flush, go, onLaunched, currentVersion
     {draft.nextEditionId ? <NextLink href={`/marketing/emails/drafts/${draft.nextEditionId}`}>Edit the next edition</NextLink> : null}
     {draft.publicArchive && !preview ? <span>Public sharing was enabled at launch. Check current visibility in delivery and reports. <a href="/archive">Open public archive</a></span> : null}
     {draft.engineCampaignId ? <span><Button icon={<ExternalLink size={15} />} label="Open delivery and reports" href={`/marketing/emails/${draft.engineCampaignId}`} /></span> : null}
-  </Panel>;
+  </Panel>
+    {draft.subjectB !== null && draft.engineCampaignId ? <ExperimentResults draft={draft} /> : null}
+  </div>;
 
   const blocking = review.data?.blocking ?? 0;
   const scheduleLabel = draft.sendMode === 'now' ? 'Send now' : 'Schedule';
@@ -521,6 +557,7 @@ function SendStep({ draft, locked, change, flush, go, onLaunched, currentVersion
           description={blocking ? 'Launch is disabled until every “Must fix” check passes.' : preview ? 'Developer preview: the newsletter engine is simulated, so nothing is delivered.' : 'The newsletter engine sends with tracking and an unsubscribe link; consent and suppression are checked again at delivery.'} />
         {blocking ? <ReviewList review={{ ...review.data, checks: review.data.checks.filter(check => check.status === 'fail') }} go={go} /> : null}
       </> : <AsyncState loading={review.loading} error={review.error} retry={review.refresh} />}
+      {draft.subjectB !== null ? <Text type="supporting">Both versions share one campaign. Each recipient sees one version. {draft.publicArchive ? 'The archive shows A.' : ''}</Text> : null}
       {draft.publicArchive ? <Banner status="warning" title={preview ? 'Public sharing simulated in preview' : 'Public from launch, even while scheduled'} /> : null}
       {draft.excludedListIds.length ? <Text type="supporting" color="secondary">{draft.excludedListIds.length} list(s) excluded. The audience is fixed when you launch.</Text> : null}
       <Feedback error={action.error} />
