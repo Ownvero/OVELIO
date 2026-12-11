@@ -1,0 +1,108 @@
+{
+ "redirects": [
+  {
+   "href": "/campaigns/1",
+   "status": 307,
+   "dest": "/marketing/emails/1",
+   "final": 200
+  },
+  {
+   "href": "/audience/5",
+   "status": 307,
+   "dest": "/crm/contacts/5",
+   "final": 200
+  },
+  {
+   "href": "/audience",
+   "status": 307,
+   "dest": "/crm",
+   "final": 200
+  }
+ ],
+ "states": [
+  {
+   "width": 1440,
+   "height": 900,
+   "state": "Overview",
+   "overflow": false,
+   "issues": []
+  },
+  {
+   "width": 1440,
+   "height": 900,
+   "state": "Became a lead",
+   "overflow": false,
+   "issues": []
+  },
+  {
+   "width": 1440,
+   "height": 900,
+   "state": "Deal created",
+   "overflow": false,
+   "issues": []
+  },
+  {
+   "width": 1440,
+   "height": 900,
+   "state": "Deal won",
+   "overflow": false,
+   "issues": []
+  },
+  {
+   "width": 768,
+   "height": 1024,
+   "state": "Overview",
+   "overflow": false,
+   "issues": []
+  },
+  {
+   "width": 768,
+   "height": 1024,
+   "state": "Became a lead",
+   "overflow": false,
+   "issues": []
+  },
+  {
+   "width": 768,
+   "height": 1024,
+   "state": "Deal created",
+   "overflow": false,
+   "issues": []
+  },
+  {
+   "width": 768,
+   "height": 1024,
+   "state": "Deal won",
+   "overflow": false,
+   "issues": []
+  },
+  {
+   "width": 390,
+   "height": 844,
+   "state": "Overview",
+   "overflow": false,
+   "issues": []
+  },
+  {
+   "width": 390,
+   "height": 844,
+   "state": "Became a lead",
+   "overflow": false,
+   "issues": []
+  },
+  {
+   "width": 390,
+   "height": 844,
+   "state": "Deal created",
+   "overflow": false,
+   "issues": []
+  },
+  {
+   "width": 390,
+   "height": 844,
+   "state": "Deal won",
+   "overflow": false,
+   "issues": []
+  }
+ ]
+}

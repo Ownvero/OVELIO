@@ -9,7 +9,7 @@
 //
 //   node --import tsx scripts/exercise-controls.ts --out docs/release/evidence/ovelio-3/after/exercise.json [--base http://localhost:3206]
 import { mkdir, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import type { Page } from 'playwright';
@@ -64,6 +64,8 @@ async function main() {
   const results: Result[] = [];
   const links = new Map<string, number>();
 
+  await mkdir(path.dirname(out), { recursive: true });
+  const completed: string[] = [];
   const pending = [...routes];
   async function exercise(page: Page) {
     for (let route = pending.shift(); route; route = pending.shift()) {
@@ -90,8 +92,14 @@ async function main() {
         page.on('response', onResponse);
         // Re-resolve the same visible control, including its row occurrence. A substring
         // match can pick a different (even destructive) button after a list mutates.
-        const current = (await controlsOn(page)).find(item =>
+        const resolveControl = async () => (await controlsOn(page)).find(item =>
           item.name === control.name && item.role === control.role && item.index === control.index);
+        // Suspense boundaries can finish after the document and other panels are ready.
+        let current = await resolveControl();
+        for (let attempt = 0; !current && attempt < 8; attempt++) {
+          await page.waitForTimeout(250);
+          current = await resolveControl();
+        }
         const locator = page.locator(selector).nth(current?.position ?? control.position);
         const before = await snapshot(page);
         const expandedBefore = await locator.getAttribute('aria-expanded', { timeout: 800 }).catch(() => null);
@@ -99,6 +107,11 @@ async function main() {
         let detail: string | undefined;
         try {
           if (!current || !current.name) throw new Error('Missing or unnamed after reload');
+          const initial = await locator.evaluate(element => ({
+            active: element.matches('[aria-selected=true],[aria-current=page],[aria-pressed=true],[aria-checked=true]'),
+            disabled: element.matches(':disabled,[aria-disabled=true]'),
+            type: element.getAttribute('type'),
+          }));
           await locator.click({ timeout: 3000 });
           await page.waitForTimeout(500);
           await page.locator('[aria-busy="true"]').first().waitFor({ state: 'hidden', timeout: 5000 });
@@ -109,6 +122,7 @@ async function main() {
           else if (after.url !== before.url) { outcome = 'navigated'; detail = new URL(after.url).pathname; }
           else if (requests) outcome = 'request';
           else if (after.content !== before.content || JSON.stringify(after.selected) !== JSON.stringify(before.selected)) outcome = 'dom-change';
+          else detail = JSON.stringify(initial);
         } catch (error) {
           outcome = 'not clickable';
           detail = error instanceof Error ? error.message.split('\n')[0].slice(0, 160) : String(error);
@@ -118,6 +132,9 @@ async function main() {
         results.push({ route, control: control.name, role: control.role, outcome, detail });
       }
       const summary = results.filter(item => item.route === route).reduce<Record<string, number>>((all, item) => ({ ...all, [item.outcome]: (all[item.outcome] ?? 0) + 1 }), {});
+      completed.push(route);
+      // Synchronous, single-writer checkpoint. A partial file must never look like final acceptance.
+      writeFileSync(out, JSON.stringify({ partial: true, base, routes, completed, results }, null, 1));
       process.stdout.write(`${route} ${JSON.stringify(summary)}\n`);
     }
   }
@@ -126,7 +143,6 @@ async function main() {
   if (pending.length) throw new Error('Incomplete sweep');
   const brokenLinks = [...links].filter(([, status]) => status >= 400 || status === 0).map(([href, status]) => ({ href, status }));
   const totals = results.reduce<Record<string, number>>((all, item) => ({ ...all, [item.outcome]: (all[item.outcome] ?? 0) + 1 }), {});
-  await mkdir(path.dirname(out), { recursive: true });
   await writeFile(out, JSON.stringify({ base, routes, at: new Date().toISOString(), totals, linksChecked: links.size, brokenLinks, results }, null, 1));
   if (totals.error || brokenLinks.length) process.exitCode = 1;
   console.log(JSON.stringify({ totals, linksChecked: links.size, brokenLinks: brokenLinks.length }));

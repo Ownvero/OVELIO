@@ -21,6 +21,25 @@ Local Apple Silicon, Node 22.23.4, npm 10.9.9 and Playwright Chromium. The Linux
 
 The [interaction inventory](interaction-inventory.csv) groups 9,498 visible control instances into 3,160 route, name, role and target combinations. All 168 captures returned 200. No document overflow, page errors or missing names were recorded. The static spec matcher found 42 potential action matches and 3,118 render-only entries. Name matching is a discovery aid and does not prove execution or persistence. [Capture counts](capture.tsv) include each viewport separately.
 
+### Button exercise and follow-up
+
+The [desktop exercise](control-exercise.json) covers all 56 navigation destinations in two runs. After an interruption, the first run contributed only 38 completed routes. A fresh preview covered the other 18. The exercise samples the first three instances of a repeated role and name. It is limited to the button-like selector in [the runner](../../../../scripts/exercise-controls.ts). Links and form fields have separate checks.
+
+| Initial result | Count |
+|---|---:|
+| Dialog, list, menu or expansion | 364 |
+| API request observed | 84 |
+| DOM or selection change | 13 |
+| Navigation | 2 |
+| No effect detected | 26 |
+| Could not click reliably | 20 |
+| Excluded by destructive or external-action name filter | 53 |
+| Total | 562 |
+
+All 46 uncertain cases received [individual follow-ups](control-rechecks.json). The evidence retains the first follow-up failures. Six lead buttons had punctuation spacing in their accessible names and the favourites filter gained a count. The corrected selectors passed. Two lifecycle bars genuinely had no action. The [keyboard regression](../../../../test/e2e/preview/o3f-funnel.spec.ts) now checks all three drawer counts, linked contacts and Escape. BI-05a checks deduplication, secondary contacts and deal timing. The affected nine BI tests, lint, typecheck, production build and the new Playwright journey passed at ccda337. The recheck also confirms search values, switched radio choices, keyboard drag activation and cancellation, clipboard changes, saved favourites and draft navigation.
+
+Of 126 unique internal non-API links, 123 returned 200 directly. The three legacy audience and campaign routes returned 307. Each resolved to the exact expected local destination with status 200. The [targeted state check](axe-funnel-states.json) also visited the funnel and its three open drawers at all three widths. No automated violations or document overflow were reported in 12 states. The default page overlaps the earlier sweep. A response, DOM change or open panel alone cannot establish successful persistence. Neither the 53 exclusions nor every role and nested action has exhaustive coverage.
+
 ## Database and supply chain
 
 [PostgreSQL recovery](postgres-recovery.txt) exercised 44 V2 and 53 candidate migrations, a failed migration with ledger rollback, retry, checksum rejection and restore to a fresh database. The separate PostgreSQL 17.3 server reports an x86_64 Darwin build. This cannot establish native Linux AMD64 support. [Snapshot packaging](snapshot-tests.txt) covers key mismatch, payload substitution, corruption, missing files, overwrite refusal, successful verification and staged file cleanup. These tests are separate from full image recovery.
@@ -55,4 +74,7 @@ done
 node --import tsx scripts/capture-ui.ts --base "$base" --out test-results/capture
 node --import tsx scripts/interaction-inventory.ts test-results/capture/controls.json test-results/inventory.csv
 node --import tsx scripts/exercise-controls.ts --base "$base" --out test-results/exercise.json
+# Start a fresh embedded preview on the same port before these context-sensitive checks.
+node --import tsx test/audit/control-recheck.mjs "$base" test-results/capture/controls.json test-results/recheck.json
+node --import tsx test/audit/funnel-state.mjs "$base" test-results/funnel-states.json
 ```
