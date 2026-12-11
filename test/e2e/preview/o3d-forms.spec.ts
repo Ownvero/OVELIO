@@ -34,7 +34,7 @@ test('O3D-13 required multi-choice rules, step navigation and correction work at
     await next.click();
     const email = guest.getByRole('textbox', { name: 'Email' });
     await expect(email).toBeFocused();
-    await guest.getByRole('button', { name: 'Back' }).click();
+    await guest.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(notes).toHaveValue('Easier scheduling');
     expect(await horizontalOverflow(guest)).toEqual([]);
     await next.click();
@@ -78,10 +78,10 @@ test('O3D-17 publish a scored quiz, submit as a guest and inspect the saved resu
     await guest.close();
   }
   await page.reload();
-  await page.getByRole('tab', { name: 'Results' }).click();
+  await page.getByRole('button', { name: 'Results', exact: true }).click();
   await expect(page.getByRole('progressbar', { name: '15', exact: true })).toHaveAttribute('value', '1');
   await expect(page.getByRole('progressbar', { name: '20', exact: true })).toHaveAttribute('value', '0');
-  await page.getByRole('tab', { name: 'Submissions' }).click();
+  await page.getByRole('button', { name: 'Submissions', exact: true }).click();
   await expect(page.getByText('Quiz score 1 / 1')).toBeVisible();
   await page.getByText('View answers').click();
   await expect(page.locator('.ov-sites-answers')).toContainText('15');

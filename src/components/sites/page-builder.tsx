@@ -269,7 +269,7 @@ export function PageBuilder({ pageId, variant }: { pageId: string; variant: stri
           styleManager: { appendTo: stylesRef.current!, sectors: styleSectors() },
           layerManager: { appendTo: layersRef.current! },
           traitManager: { appendTo: traitsRef.current! },
-          // The Insert panel (builder-sections.tsx) renders the blocks itself: click to insert, or drag via Blocks.startDrag.
+          // The Insert panel (builder-sections.tsx) renders the blocks itself: click or drop into the canvas to insert through the same component model.
           blockManager: { custom: true, blocks: blockDefinitions.map(block => ({ id: block.id, label: block.label, category: block.category, media: block.media, content: block.content, activate: block.activate })) },
           assetManager: {
             custom: {

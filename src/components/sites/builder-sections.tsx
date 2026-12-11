@@ -3,7 +3,7 @@
 // O3D builder tools: the Insert panel (click to insert after the selected section, or drag), the section toolbar
 // (move up/down, duplicate, hide, delete, select section) with keyboard shortcuts, and template placeholder notices.
 import { ArrowDown, ArrowUp, CalendarDays, Copy, Eye, EyeOff, MousePointerSquareDashed, Search, Trash2, TriangleAlert } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Component, Editor } from 'grapesjs';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
@@ -49,12 +49,12 @@ export function placeholderComponents(editor: Editor, kind?: 'required' | 'optio
 }
 
 /** Inserts block content after the selected section (or at the end) and selects it. */
-export function insertContent(editor: Editor, content: BlockDefinition['content'], activate = false) {
+export function insertContent(editor: Editor, content: BlockDefinition['content'], activate = false, position?: { anchor: Component; before: boolean }) {
   const wrapper = editor.getWrapper();
   if (!wrapper) return;
-  const section = topSection(editor, editor.getSelected());
+  const section = position?.anchor ?? topSection(editor, editor.getSelected());
   const parent = section?.parent() ?? wrapper;
-  const at = section ? section.index() + 1 : parent.components().length;
+  const at = section ? section.index() + (position?.before ? 0 : 1) : parent.components().length;
   const added = parent.components().add(content as never, { at });
   const first = (Array.isArray(added) ? added[0] : added) as Component | undefined;
   if (!first) return;
@@ -72,11 +72,37 @@ export function InsertPanel({ editor, ready, onBookingButton }: { editor: Editor
   const q = query.trim().toLowerCase();
   const matches = (label: string, group: string) => !q || `${label} ${group}`.toLowerCase().includes(q);
   const grouped = useMemo(() => blockGroups.map(group => ({ group, items: blockDefinitions.filter(block => (block.group ?? 'Layout') === group) })), []);
+  const activeDrag = useRef<AbortController | null>(null);
+  useEffect(() => () => activeDrag.current?.abort(), [editor]);
   const dragStart = (block: BlockDefinition, event: React.DragEvent) => {
-    const manager = editor?.Blocks;
-    const model = manager?.get(block.id);
-    if (!manager || !model) return;
-    manager.startDrag(model, event.nativeEvent);
+    const canvas = editor?.Canvas.getDocument();
+    if (!editor || !canvas) return;
+    // A native drag crosses into the iframe without the pointer events that
+    // GrapesJS's custom sorter expects. Insert through the same model as a click.
+    activeDrag.current?.abort();
+    const controller = new AbortController();
+    activeDrag.current = controller;
+    const options = { capture: true, signal: controller.signal };
+    const type = 'application/x-ovelio-section';
+    event.dataTransfer.setData(type, block.id);
+    event.dataTransfer.effectAllowed = 'copy';
+    const receive = (drag: DragEvent) => {
+      if (!drag.dataTransfer?.types.includes(type)) return;
+      drag.preventDefault();
+      drag.stopPropagation();
+      drag.dataTransfer.dropEffect = 'copy';
+      if (drag.type !== 'drop') return;
+      controller.abort();
+      // Never insert HTML or arbitrary block identifiers supplied by a drag source.
+      if (drag.dataTransfer.getData(type) !== block.id) return;
+      const anchor = editor.getWrapper()?.components().find((component: Component) => component.getEl()?.contains(drag.target as Node));
+      const rect = anchor?.getEl()?.getBoundingClientRect();
+      insertContent(editor, block.content, block.activate, anchor && rect
+        ? { anchor, before: drag.clientY < rect.top + rect.height / 2 } : undefined);
+    };
+    canvas.addEventListener('dragenter', receive, options);
+    canvas.addEventListener('dragover', receive, options);
+    canvas.addEventListener('drop', receive, options);
   };
   return <div className="ov-stack-sm">
     <Text type="supporting" color="secondary">Click to add after the selected section, or drag onto the page.</Text>
@@ -89,7 +115,7 @@ export function InsertPanel({ editor, ready, onBookingButton }: { editor: Editor
         <Text type="supporting" weight="semibold" color="secondary">{group}</Text>
         <div className="ov-sites-insert-grid">
           {shown.map(block => <button key={block.id} type="button" className="ov-sites-insert-item" draggable={ready} disabled={!ready}
-            onDragStart={event => dragStart(block, event)} onDragEnd={() => editor?.Blocks.endDrag(false)}
+            onDragStart={event => dragStart(block, event)} onDragEnd={() => activeDrag.current?.abort()}
             onClick={() => editor && insertContent(editor, block.content, block.activate)} aria-label={`Add ${block.label}`} title={`Add ${block.label}`}>
             <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: block.media }} />
             <span>{block.label}</span>
