@@ -34,7 +34,7 @@ export function hero(style: LayoutStyle, variant: number, kicker: string, headli
   if (style === 'editorial') {
     return section(column(text(k, { size: 12, color: '[[brand.primary]]', weight: 700, padding: '28px 48px 0', align: 'center' })
       + heading(h, 30, { align: 'center', padding: '8px 48px 8px' })
-      + divider('8px 220px', '[[brand.primary]]')
+      + divider('8px 0', '[[brand.primary]]', '30%')
       + text(i, { size: 16, align: 'center', padding: '8px 56px 24px', lineHeight: '1.75' })));
   }
   if (style === 'minimal') {

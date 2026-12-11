@@ -72,8 +72,8 @@ export function image(src: string, alt: string, options: { width?: number; paddi
   return `<mj-image src="${src}" alt="${alt}"${options.width ? ` width="${options.width}px"` : ''} padding="${options.padding ?? '0'}"${options.href ? ` href="${options.href}"` : ''}${options.radius ? ` border-radius="${options.radius}"` : ''} align="${options.align ?? 'center'}"></mj-image>`;
 }
 
-export function divider(padding = '16px 32px', color = '#e5e7eb') {
-  return `<mj-divider border-color="${color}" border-width="1px" padding="${padding}"></mj-divider>`;
+export function divider(padding = '16px 32px', color = '#e5e7eb', width?: string) {
+  return `<mj-divider border-color="${color}" border-width="1px" padding="${padding}"${width ? ` width="${width}"` : ''}></mj-divider>`;
 }
 
 export function spacer(height = 16) {
