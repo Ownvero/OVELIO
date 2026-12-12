@@ -863,7 +863,22 @@ test('supports multi-action workflows, form triggers, selective publish checks, 
   await api.deleteWorkflow(27);
 });
 
-test('manages assets, landing pages, and webhooks CRUD', async () => {
+test('H04 remote files and hooks require separate, operator-approved HTTPS destinations', async () => {
+  const api = client(async () => { throw new Error('Rejected destinations must never reach the engine'); });
+  for (const url of ['http://mautic/robots.txt', 'https://user:pass@cdn.example.test/file', 'https://localhost/private',
+    'https://127.0.0.1/file', 'https://unapproved.invalid/guide.pdf', 'https://cdn.example.test/guide.pdf?redirect=1']) {
+    await assert.rejects(() => api.createAsset({ title: 'Rejected', remotePath: url }), { name: 'UpstreamError', status: 400 });
+    await assert.rejects(() => api.updateWebhook(1, { webhookUrl: url }), { name: 'UpstreamError', status: 400 });
+  }
+});
+
+test('manages assets, landing pages, and webhooks CRUD', async t => {
+  for (const key of ['OVELIO_MAUTIC_ASSETS', 'OVELIO_MAUTIC_HOOKS']) {
+    const previous = process.env[key];
+    t.after(() => { if (previous === undefined) delete process.env[key]; else process.env[key] = previous; });
+  }
+  process.env.OVELIO_MAUTIC_ASSETS = 'https://cdn.example.test/guide.pdf';
+  process.env.OVELIO_MAUTIC_HOOKS = 'https://hooks.example.test/slack';
   const api = client(async request => {
     const url = new URL(request.url);
     if (url.pathname === '/api/assets') {

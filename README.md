@@ -161,6 +161,7 @@ Preview contacts and other engine sample data stay in memory per instance even w
 | --- | --- |
 | `SMTP_OVELIO_PASSWORD` | Gateway account for OVELIO's own email (sales, sequences, automations, test sends). `deploy/init-env.sh` generates it; add it to an older `.env` or native sends report that the account is missing |
 | `MAILBOX_ENCRYPTION_KEY`, `GOOGLE_CLIENT_ID`/`SECRET`, `MICROSOFT_CLIENT_ID`/`SECRET` | Gmail and Outlook mailbox connections for Sales (OAuth clients registered with each provider) |
+| `OVELIO_MAUTIC_ASSETS`, `OVELIO_MAUTIC_HOOKS` | Separate comma-separated lists of full, canonical, direct HTTPS URLs. No credentials, query strings or fragments. Blank blocks new remote destinations. Review existing engine destinations before upgrade and enforce outbound network restrictions. |
 | `OVELIO_WEBHOOK_ORIGINS` | Approved HTTPS origins for workflow POSTs, comma-separated, no paths or trailing slashes. Required in production. A blank list blocks outbound workflow delivery there. Configure before upgrading and keep network restrictions in place. |
 | `OVELIO_WEBHOOK_ALLOW_PRIVATE` | Local test harness only. Permits literal loopback outside production. |
 | `STRIPE_SECRET_KEY` | Card payments on invoices through Stripe Checkout (use a `sk_test_` key until you go live). Without it, invoices show your bank transfer instructions and payments are recorded by hand |

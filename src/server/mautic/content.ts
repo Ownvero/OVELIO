@@ -10,6 +10,22 @@ import {
 } from './normalize';
 import { requiredText, validHttpUrl, cleanTriggers, stripHash, focusType, focusStyle, focusStyleOptions } from './helpers';
 import type { Client } from './client';
+import { isIP } from 'node:net';
+import { isPublicAddress } from '../outbound';
+
+// Mautic makes the eventual connection. Only an operator can register a complete,
+// trusted endpoint. At deployment also restrict engine DNS, redirects and egress.
+function engineTarget(raw: string, key: 'OVELIO_MAUTIC_ASSETS' | 'OVELIO_MAUTIC_HOOKS') {
+  const url = new URL(validHttpUrl(raw, 'Enter an approved HTTPS destination.'));
+  const host = url.hostname.replace(/^\[|\]$/g, '');
+  const approved = (process.env[key] ?? '').split(',').map(item => item.trim());
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash ||
+    !host.includes('.') || host.endsWith('.localhost') || (isIP(host) && !isPublicAddress(host)) ||
+    !approved.includes(url.href)) {
+    throw new UpstreamError(service, 400, `Use a trusted, direct HTTPS address approved in ${key}.`);
+  }
+  return url.href;
+}
 
 export function contentApi(client: Client) {
   const { focusOrigin, request, list, write, remove, reports } = client;
@@ -20,7 +36,7 @@ export function contentApi(client: Client) {
 
     async createAsset(input: AssetInput): Promise<Asset> {
       const title = requiredText(input.title, 'Enter an asset title.');
-      const remotePath = validHttpUrl(input.remotePath, 'Enter a valid HTTP or HTTPS asset URL.');
+      const remotePath = engineTarget(input.remotePath, 'OVELIO_MAUTIC_ASSETS');
       try {
         return toAsset(await write('/assets/new', 'asset', 'POST', {
           title,
@@ -43,9 +59,13 @@ export function contentApi(client: Client) {
       if (input.description !== undefined) payload.description = input.description;
       if (input.remotePath !== undefined) {
         payload.storageLocation = 'remote';
-        payload.file = validHttpUrl(input.remotePath, 'Enter a valid HTTP or HTTPS asset URL.');
+        payload.file = engineTarget(input.remotePath, 'OVELIO_MAUTIC_ASSETS');
       }
       if (input.published !== undefined) payload.isPublished = input.published;
+      if (input.published && input.remotePath === undefined) {
+        const asset = record((await request(`/assets/${requiredId(id)}`)).asset);
+        if (asset.storageLocation === 'remote') engineTarget(String(asset.remotePath ?? ''), 'OVELIO_MAUTIC_ASSETS');
+      }
       try {
         return toAsset(await write(`/assets/${requiredId(id)}/edit`, 'asset', 'PATCH', payload));
       } catch (error) {
@@ -101,7 +121,7 @@ export function contentApi(client: Client) {
 
     async createWebhook(input: WebhookInput): Promise<Webhook> {
       const name = requiredText(input.name, 'Enter a webhook name.');
-      const webhookUrl = validHttpUrl(input.webhookUrl, 'Enter a valid HTTP or HTTPS webhook URL.');
+      const webhookUrl = engineTarget(input.webhookUrl, 'OVELIO_MAUTIC_HOOKS');
       const triggers = cleanTriggers(input.triggers);
       return toWebhook(await write('/hooks/new', 'hook', 'POST', {
         name,
@@ -116,8 +136,12 @@ export function contentApi(client: Client) {
       const payload: ApiRecord = {};
       if (input.name !== undefined) payload.name = requiredText(input.name, 'Enter a webhook name.');
       if (input.description !== undefined) payload.description = input.description;
-      if (input.webhookUrl !== undefined) payload.webhookUrl = validHttpUrl(input.webhookUrl, 'Enter a valid HTTP or HTTPS webhook URL.');
+      if (input.webhookUrl !== undefined) payload.webhookUrl = engineTarget(input.webhookUrl, 'OVELIO_MAUTIC_HOOKS');
       if (input.triggers !== undefined) payload.triggers = cleanTriggers(input.triggers);
+      if (input.published && input.webhookUrl === undefined) {
+        const hook = record((await request(`/hooks/${requiredId(id)}`)).hook);
+        engineTarget(String(hook.webhookUrl ?? ''), 'OVELIO_MAUTIC_HOOKS');
+      }
       if (input.published !== undefined) payload.isPublished = input.published;
       return toWebhook(await write(`/hooks/${requiredId(id)}/edit`, 'hook', 'PATCH', payload));
     },
