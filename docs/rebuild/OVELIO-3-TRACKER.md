@@ -158,3 +158,29 @@ O3A, O3E and O3F own the common console, data summaries, workflow history, repor
 The final application build is `6fad3d655071f038b8c2d311ef261fce7f7da7d1`. Its 518 unit tests, 23 focused browser checks and 224 viewport scans passed. The preceding full run and focused checks cover the remaining tests. The evidence index records the precise revisions. PostgreSQL verification used 25235d1. The 11 December image and recovery evidence applies only to the earlier image set.
 
 Resume from this branch and review changes after 6fad3d6. Keep the separate project boundary for each client. Run the acceptance order in section 7 on the next image set, starting with high-priority defects C11 and C13–15, image findings C19, and native architecture checks. Preserve the last recovery checkpoint until the replacement is proven. Live-provider approval, human review, independent tenant testing and the owner’s licence decision remain open.
+
+## 9. Daily sales and performance · 12 December 2026
+
+Continue on `codex/ovelio-v3-continuation-20261211`. Application revision `c43c7aefe39c9e1d98bcdbd29f2bc90e36168427`. [Measurements and verification](../release/evidence/performance/README.md) · [Updated inventory](../release/CAPABILITIES.md) · [Release gates](../release/DEFECTS.md)
+
+| Integrated checkpoint | Work |
+|---|---|
+| [c4c4f22351044bf228e6a37edfec7cce32515018](https://github.com/Ownvero/OVELIO/commit/c4c4f22351044bf228e6a37edfec7cce32515018) | O3A-16..18 PERF-02 Review unplanned deals, cover the whole pipeline and prefetch routes on intent |
+| [34587a33fecde910664baf1e2627fac9be62a9e3](https://github.com/Ownvero/OVELIO/commit/34587a33fecde910664baf1e2627fac9be62a9e3) | O3D-25..27 paginate and rank full site libraries and load only visible page previews |
+| [732bf0460affc5b1c2b3615fe51e01189a4d449a](https://github.com/Ownvero/OVELIO/commit/732bf0460affc5b1c2b3615fe51e01189a4d449a) | O3C-26–28 Batch branded previews, unload offscreen documents and match newsletter goals |
+| [9643a037ce8b30fa5a9074088227141df33ea735](https://github.com/Ownvero/OVELIO/commit/9643a037ce8b30fa5a9074088227141df33ea735) | O3B-22 to O3B-24 Add permission-scoped conversation tags and unread inbox filtering |
+| [abbc17de7098e9a31ea1cef8a79b6a0acb0cd02b](https://github.com/Ownvero/OVELIO/commit/abbc17de7098e9a31ea1cef8a79b6a0acb0cd02b) | PERF-03 Apply intent-based navigation to site, inbox and studio links |
+| [9f3f2ab0bd8b3bb8eeff6e9b7c08eb042b3df7c8](https://github.com/Ownvero/OVELIO/commit/9f3f2ab0bd8b3bb8eeff6e9b7c08eb042b3df7c8) | O3A-19 Refresh My work once per review and check pagination, focus and mobile controls |
+| [eba1526d5ded8629e550082c70207e4346707f8b](https://github.com/Ownvero/OVELIO/commit/eba1526d5ded8629e550082c70207e4346707f8b) | O3A-19 PERF-03 Clarify task review on phones and measure first useful results on alternating builds |
+| [cad00aad2fcc47e54be1f96e5336b88329e35090](https://github.com/Ownvero/OVELIO/commit/cad00aad2fcc47e54be1f96e5336b88329e35090) | PERF-03 Keep navigation byte collection native to the Chromium page context |
+| [b084c5c3e1843f48ee697bcb0426a622aa2df8ae](https://github.com/Ownvero/OVELIO/commit/b084c5c3e1843f48ee697bcb0426a622aa2df8ae) | O3A-20 Advance through confirmed follow-ups without rereading each page and handle competing tasks |
+| [feaf577a9aa5c3200567001a394b523d50630008](https://github.com/Ownvero/OVELIO/commit/feaf577a9aa5c3200567001a394b523d50630008) | O3A-20 Check the deal heading separately from the review drawer heading |
+| [110fda90b9b43d2d995f3e175632dbaf4d2bcc77](https://github.com/Ownvero/OVELIO/commit/110fda90b9b43d2d995f3e175632dbaf4d2bcc77) | O3B-25 O3B-26 Match any or all accessible conversation tags before inbox pagination |
+| [6eca254ac181451250854217e61c740ba6ea7849](https://github.com/Ownvero/OVELIO/commit/6eca254ac181451250854217e61c740ba6ea7849) | O3F-12 Require confirmed archiving of preview deals at the end of three journeys |
+| [367920dc61d14e988ff1b2c87f2da04c5277a6e3](https://github.com/Ownvero/OVELIO/commit/367920dc61d14e988ff1b2c87f2da04c5277a6e3) | O3B-27 Show all five inbox view names on phones and retain the selection across breakpoints |
+| [3efc6ca901293647ad75a1778e96e401cd5ceb0b](https://github.com/Ownvero/OVELIO/commit/3efc6ca901293647ad75a1778e96e401cd5ceb0b) | C13 Gate newsletter archives and browser views on completed sends |
+| [c43c7aefe39c9e1d98bcdbd29f2bc90e36168427](https://github.com/Ownvero/OVELIO/commit/c43c7aefe39c9e1d98bcdbd29f2bc90e36168427) | O3B-27 Verify the phone response report through the full-name picker |
+
+The current product register has 62 verified, 31 partial, 17 missing and six externally blocked outcomes across 116 applicable rows. The 540-unit run passed. The 216-test full browser run and later focused runs include 219 distinct passes across builds. Deployment remains on hold.
+
+Fetch the continuation, compare against the application revision above, and keep the current app and Caddy configuration paired. Before expanding the pilot, rerun the section 7 real-engine and recovery sequence on the final images in isolated projects with synthetic data. Repeat C11 under concurrent load and verify C13 at the deployed proxy. Resolve C14–19 and the AMD64 gate. Product priority is a reversible opportunity import that preserves intervening edits, followed by the unified lead and reply workflow, then reusable client configuration after independent isolation acceptance. PR 5 and PR 6 remain separate. Do not promote the preview or publish the code without owner approval.

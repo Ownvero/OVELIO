@@ -1,3 +1,13 @@
+# OVELIO 3.0.0 follow-up and performance update · 12 December 2026
+
+For isolated evaluation. Commercial distribution and stable release remain on hold. [Verification and constraints](evidence/performance/README.md) · [Comparison](COMPARISON.md) · [Feature inventory](CAPABILITIES.md) · [Defects](DEFECTS.md)
+
+* **My work → Review deals** opens a ranked list of owned deals without an open task. Plan a call, email, meeting or follow-up and move to the next deal after confirmation. Ctrl+Enter and ⌘Enter save from the form. The risk preview now considers the whole owned pipeline.
+* **Inbox** adds permission-aware conversation tags and any/all filters. On small screens the view picker shows full names. A shared reader can filter without gaining editing rights.
+* **Marketing** batches branded template previews and adds industry and goal filters to the newsletter picker. **Sites & Forms** searches the whole library, including records beyond 500.
+* **Newsletter archives** require completed sends with a positive messenger handoff count. Update the app and Caddy configuration together. Keep the Listmonk service private. See the [upgrade caveat](../../README.md#known-limitations) before opening traffic.
+* Back up first. Run the normal migration step including `084_crm_conversation_tags.sql`. The database test upgraded 53 applied migrations to 54. No new runtime dependency.
+
 # OVELIO 3.0.0 workspace update · 12 December 2026
 
 All seven workspaces now share a collapsible sidebar, a page menu for long tab rows, mobile creation controls and light and dark themes. [Daily workflows](../../README.md#working-across-pages) cover saved contact searches, linked follow-ups, reusable template favourites, unpublished edits, workflow history, report filters and brand previews.
@@ -11,7 +21,7 @@ All seven workspaces now share a collapsible sidebar, a page menu for long tab r
 This is a development branch. [Release evidence and outstanding gates](evidence/continuation/README.md) and the [capability matrix](CAPABILITIES.md) supersede the older counts below. Owner acceptance and distribution approval remain outstanding.
 
 - **CRM** adds quick creation in My work, import mapping for CSV and first-sheet XLSX values, duplicate handling, owner checks on import runs, and discard before commit. A request for a review uses a workspace link, permission checks, mail consent and an auditable send attempt.
-- **Newsletters** adds list exclusions, a follow-up draft every one, two or four weeks, opt-in public archives, and deterministic subject or design variants with click counts. A scheduled public issue can be read by link. A follow-up draft needs approval.
+- **Newsletters** adds list exclusions, a follow-up draft every one, two or four weeks, opt-in public archives, and deterministic subject or design variants with click counts. The early-access defect recorded here is addressed by C13 in the 12 December update. A follow-up draft needs approval.
 - **Sites** adds survey and quiz starters, conditional field validation, server-side scoring, permissioned results and checks for unreplaced sample content at publish and rollback. Native section dragging now persists through reload.
 - **Automation** adds a versioned exit on an authorised email reply. Already dispatched work cannot be recalled.
 - **Reports** lets users open the actual contacts behind all three lead-to-revenue bars, including secondary contacts and keyboard access.

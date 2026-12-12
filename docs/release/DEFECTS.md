@@ -21,6 +21,12 @@ The [capability register](CAPABILITIES.md) tracks missing product features separ
 | C22 | Large pipelines and busy mailboxes could understate totals in My work. | ef89a43 and 1d64c32 separate aggregate queries from list limits. O3A-11 and O3A-15 cover mixed currencies, more than 500 deals, more than 100 threads, individual receipts and revoked access. |
 | C23 | The spoken form submission link omitted visible text at all four sizes and a narrow sales report table lacked keyboard access. | 25235d1 restores the visible name and makes overflow tables focusable. O3D-23, O3E-21 and [axe results](evidence/experience/axe.json). |
 | C24 | A page name could peek out at the edge of the tab row. | 6fad3d6 keeps both edges clear and tests the active link and every partially visible tab in [all four views](evidence/experience/captures.tsv). The menu retains all pages. |
+| C25 | A low-value deal past its close date could disappear behind 500 healthy, higher-value deals. | c4c4f22, O3A-16 reproduces this with 501 larger deals. The server ranks risks before limiting the preview. |
+| C26 | Searches, rankings and totals for large page and form libraries could silently exclude earlier records. | 34587a3, O3D-25–27 test 503 records, ties, stale pages, URLs and lists without thumbnails. |
+| C27 | Visible links and email thumbnails started dozens of unused background requests. | c4c4f22, 732bf04 and abbc17d. PERF-02 and O3C-26–28 check intent, batching, brand separation, retries and reuse. [Measured effects](evidence/performance/README.md). |
+| C13 | Listmonk accepted a scheduled issue’s archive URL before send. | 3efc6ca checks completion, positive handoff count and publication permissions. The app and proxy must upgrade together. Tested on 254 eligible synthetic issues including historical aliases and access withdrawal. |
+| C28 | The five inbox views became unreadable abbreviations on 390 px screens. | 367920d and c43c7ae use a labelled phone picker. O3B-27, IQ-26 and CHN-10–17 exercise full choices, switching, text messages and the response report. |
+| C29 | Three preview journeys sent an empty body to the deal archive endpoint and ignored the rejected cleanup. | 6eca254 supplies the archive flag and checks success. The corrected journeys passed at the same revision. |
 
 ## Open and release-relevant
 
@@ -28,7 +34,6 @@ The [capability register](CAPABILITIES.md) tracks missing product features separ
 |---|---|---|
 | C11 | High | On V2 a parallel mailbox export returned HTTP 500 in INB-02 and failed its parent INB-01. All four mailbox assertions passed on an isolated retry. No disclosure was observed. Reproduce under concurrent imports and exports with server telemetry on both architectures. A serial result cannot rule out a load issue. |
 | C12 | Medium | The V2 browser exceeded its 90 s suite timeout on the links and pixels view. The timed rollback rerun passed in 29.4 s with a 240 s limit. Profile response latency under representative load. Increasing the runner timeout is not a performance fix. |
-| C13 | High | An opted-in scheduled issue can be read by URL before delivery. Private by default with a warning. Verify post-delivery-only publishing before allowing embargoed archives. |
 | C14 | High | Universal object-level permissions and untrusted author egress controls have not been demonstrated. Close SEC-C03–04 with negative access tests and independent review. |
 | C15 | High | A completed import has no isolated undo. Before widening use, retain field-level changes with consent provenance, detect later edits and test conflict-aware reversal across both engines. |
 | C16 | High | Provider accounts, verified domains, payment test credentials and callback approval are unavailable. Use the [provider register](evidence/ovelio-3/live-providers.md) for consent, delivery, signature, replay and revocation exercises. |

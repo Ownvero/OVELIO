@@ -1,0 +1,540 @@
+{
+  "9f3f2ab": [
+    {
+      "route": "/my-work",
+      "viewport": "desktop",
+      "title": "My work",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 67,
+      "violations": []
+    },
+    {
+      "route": "/crm",
+      "viewport": "desktop",
+      "title": "Contacts",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 188,
+      "violations": []
+    },
+    {
+      "route": "/sales",
+      "viewport": "desktop",
+      "title": "Deals",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 105,
+      "violations": []
+    },
+    {
+      "route": "/sales/inbox",
+      "viewport": "desktop",
+      "title": "Inbox",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 58,
+      "violations": []
+    },
+    {
+      "route": "/marketing/templates",
+      "viewport": "desktop",
+      "title": "Templates",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 229,
+      "violations": []
+    },
+    {
+      "route": "/marketing/emails",
+      "viewport": "desktop",
+      "title": "Newsletters",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 53,
+      "violations": []
+    },
+    {
+      "route": "/sites",
+      "viewport": "desktop",
+      "title": "Landing pages",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 60,
+      "violations": []
+    },
+    {
+      "route": "/sites/forms",
+      "viewport": "desktop",
+      "title": "Forms",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 51,
+      "violations": []
+    },
+    {
+      "route": "/analytics",
+      "viewport": "desktop",
+      "title": "Executive analytics",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 82,
+      "violations": []
+    },
+    {
+      "route": "/my-work",
+      "viewport": "mobile",
+      "title": "My work",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 47,
+      "violations": []
+    },
+    {
+      "route": "/crm",
+      "viewport": "mobile",
+      "title": "Contacts",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 166,
+      "violations": []
+    },
+    {
+      "route": "/sales",
+      "viewport": "mobile",
+      "title": "Deals",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 85,
+      "violations": []
+    },
+    {
+      "route": "/sales/inbox",
+      "viewport": "mobile",
+      "title": "Inbox",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 37,
+      "violations": []
+    },
+    {
+      "route": "/marketing/templates",
+      "viewport": "mobile",
+      "title": "Templates",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 209,
+      "violations": []
+    },
+    {
+      "route": "/marketing/emails",
+      "viewport": "mobile",
+      "title": "Newsletters",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 35,
+      "violations": []
+    },
+    {
+      "route": "/sites",
+      "viewport": "mobile",
+      "title": "Landing pages",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 42,
+      "violations": []
+    },
+    {
+      "route": "/sites/forms",
+      "viewport": "mobile",
+      "title": "Forms",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 32,
+      "violations": []
+    },
+    {
+      "route": "/analytics",
+      "viewport": "mobile",
+      "title": "Executive analytics",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 63,
+      "violations": []
+    },
+    {
+      "route": "/my-work",
+      "viewport": "dark",
+      "title": "My work",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 67,
+      "violations": []
+    },
+    {
+      "route": "/crm",
+      "viewport": "dark",
+      "title": "Contacts",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 188,
+      "violations": []
+    },
+    {
+      "route": "/sales",
+      "viewport": "dark",
+      "title": "Deals",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 105,
+      "violations": []
+    },
+    {
+      "route": "/sales/inbox",
+      "viewport": "dark",
+      "title": "Inbox",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 58,
+      "violations": []
+    },
+    {
+      "route": "/marketing/templates",
+      "viewport": "dark",
+      "title": "Templates",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 229,
+      "violations": []
+    },
+    {
+      "route": "/marketing/emails",
+      "viewport": "dark",
+      "title": "Newsletters",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 53,
+      "violations": []
+    },
+    {
+      "route": "/sites",
+      "viewport": "dark",
+      "title": "Landing pages",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 60,
+      "violations": []
+    },
+    {
+      "route": "/sites/forms",
+      "viewport": "dark",
+      "title": "Forms",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 51,
+      "violations": []
+    },
+    {
+      "route": "/analytics",
+      "viewport": "dark",
+      "title": "Executive analytics",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 82,
+      "violations": []
+    },
+    {
+      "route": "/my-work",
+      "viewport": "tablet",
+      "title": "My work",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 48,
+      "violations": []
+    },
+    {
+      "route": "/crm",
+      "viewport": "tablet",
+      "title": "Contacts",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 170,
+      "violations": []
+    },
+    {
+      "route": "/sales",
+      "viewport": "tablet",
+      "title": "Deals",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 86,
+      "violations": []
+    },
+    {
+      "route": "/sales/inbox",
+      "viewport": "tablet",
+      "title": "Inbox",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 38,
+      "violations": []
+    },
+    {
+      "route": "/marketing/templates",
+      "viewport": "tablet",
+      "title": "Templates",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 209,
+      "violations": []
+    },
+    {
+      "route": "/marketing/emails",
+      "viewport": "tablet",
+      "title": "Newsletters",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 35,
+      "violations": []
+    },
+    {
+      "route": "/sites",
+      "viewport": "tablet",
+      "title": "Landing pages",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 42,
+      "violations": []
+    },
+    {
+      "route": "/sites/forms",
+      "viewport": "tablet",
+      "title": "Forms",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 31,
+      "violations": []
+    },
+    {
+      "route": "/analytics",
+      "viewport": "tablet",
+      "title": "Executive analytics",
+      "status": 200,
+      "errors": [],
+      "overflow": false,
+      "controls": 63,
+      "violations": []
+    }
+  ],
+  "eba1526": [
+    {
+      "name": "desktop",
+      "violations": [],
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "name": "mobile",
+      "violations": [],
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "name": "tablet",
+      "violations": [],
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "name": "dark",
+      "violations": [],
+      "overflow": false,
+      "errors": []
+    }
+  ],
+  "c43c7ae": {
+    "pages": [
+      {
+        "route": "/my-work",
+        "viewport": "desktop",
+        "title": "My work",
+        "status": 200,
+        "errors": [],
+        "overflow": false,
+        "controls": 67,
+        "violations": []
+      },
+      {
+        "route": "/sales/inbox",
+        "viewport": "desktop",
+        "title": "Inbox",
+        "status": 200,
+        "errors": [],
+        "overflow": false,
+        "controls": 58,
+        "violations": []
+      },
+      {
+        "route": "/marketing/emails",
+        "viewport": "desktop",
+        "title": "Newsletters",
+        "status": 200,
+        "errors": [],
+        "overflow": false,
+        "controls": 53,
+        "violations": []
+      },
+      {
+        "route": "/my-work",
+        "viewport": "mobile",
+        "title": "My work",
+        "status": 200,
+        "errors": [],
+        "overflow": false,
+        "controls": 47,
+        "violations": []
+      },
+      {
+        "route": "/sales/inbox",
+        "viewport": "mobile",
+        "title": "Inbox",
+        "status": 200,
+        "errors": [],
+        "overflow": false,
+        "controls": 33,
+        "violations": []
+      },
+      {
+        "route": "/marketing/emails",
+        "viewport": "mobile",
+        "title": "Newsletters",
+        "status": 200,
+        "errors": [],
+        "overflow": false,
+        "controls": 35,
+        "violations": []
+      },
+      {
+        "route": "/my-work",
+        "viewport": "dark",
+        "title": "My work",
+        "status": 200,
+        "errors": [],
+        "overflow": false,
+        "controls": 67,
+        "violations": []
+      },
+      {
+        "route": "/sales/inbox",
+        "viewport": "dark",
+        "title": "Inbox",
+        "status": 200,
+        "errors": [],
+        "overflow": false,
+        "controls": 58,
+        "violations": []
+      },
+      {
+        "route": "/marketing/emails",
+        "viewport": "dark",
+        "title": "Newsletters",
+        "status": 200,
+        "errors": [],
+        "overflow": false,
+        "controls": 53,
+        "violations": []
+      },
+      {
+        "route": "/my-work",
+        "viewport": "tablet",
+        "title": "My work",
+        "status": 200,
+        "errors": [],
+        "overflow": false,
+        "controls": 48,
+        "violations": []
+      },
+      {
+        "route": "/sales/inbox",
+        "viewport": "tablet",
+        "title": "Inbox",
+        "status": 200,
+        "errors": [],
+        "overflow": false,
+        "controls": 38,
+        "violations": []
+      },
+      {
+        "route": "/marketing/emails",
+        "viewport": "tablet",
+        "title": "Newsletters",
+        "status": 200,
+        "errors": [],
+        "overflow": false,
+        "controls": 35,
+        "violations": []
+      }
+    ],
+    "openQueue": [
+      {
+        "name": "desktop",
+        "violations": [],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "name": "mobile",
+        "violations": [],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "name": "tablet",
+        "violations": [],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "name": "dark",
+        "violations": [],
+        "overflow": false,
+        "errors": []
+      }
+    ]
+  }
+}

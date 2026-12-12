@@ -4,6 +4,8 @@
 
 **12 December addendum.** [Workspace verification](evidence/experience/README.md) extends the evidence for the existing rows. The denominator and ratings are unchanged. The latest checks cover daily workflows, navigation and four viewport and theme combinations. Cross-client isolation, every interaction state and independent accessibility acceptance remain open.
 
+**12 December follow-up.** [Performance and follow-up evidence](evidence/performance/README.md) extends A04, B03–04, C06, C09 and G08. E03 changes from PARTIAL to VERIFIED for mailbox conversation tags and filters. E01 remains partial because the other channels still use separate views.
+
 ## How to read the assessment
 
 This inventory groups the supplied A–H brief into testable user outcomes. [Source review and boundary cases](COMPARISON.md) explain the comparison. It uses the [HighLevel feature list](https://www.gohighlevel.com/pricing) and [support catalogue](https://help.gohighlevel.com/support/solutions). It includes requested OVELIO-specific checks such as local self-hosting and fixed library sizes. A pass covers the named local behaviour. It does not establish equivalent depth across every HighLevel option or subscription tier.
@@ -16,14 +18,14 @@ VERIFIED requires a concrete automated acceptance or a recorded local engine che
 | B | 9 | 5 | 1 | 1 | 0 | 16 |
 | C | 9 | 4 | 0 | 1 | 0 | 14 |
 | D | 9 | 3 | 0 | 0 | 0 | 12 |
-| E | 5 | 3 | 3 | 3 | 0 | 14 |
+| E | 6 | 2 | 3 | 3 | 0 | 14 |
 | F | 3 | 5 | 10 | 0 | 2 | 18 |
 | G | 7 | 4 | 1 | 0 | 0 | 12 |
 | H | 4 | 3 | 0 | 2 | 0 | 9 |
-| Product A–G | 61 | 32 | 17 | 6 | 2 | 116 |
-| All checks | 65 | 35 | 17 | 8 | 2 | 125 |
+| Product A–G | 62 | 31 | 17 | 6 | 2 | 116 |
+| All checks | 66 | 34 | 17 | 8 | 2 | 125 |
 
-**Strict local coverage of the scoped product checklist is 61/116 (52.6%).** An exact vendor-wide parity percentage is unestablished. Gaps include multi-client administration, social channels, fulfilment and a substantial part of the learning and membership suite.
+**Strict local coverage of the scoped product checklist is 62/116 (53.4%).** An exact vendor-wide parity percentage is unestablished. Gaps include multi-client administration, social channels, fulfilment and a substantial part of the learning and membership suite.
 
 Follow the service links for the server implementation. Search the IDs in [unit tests](../../test/unit), [browser journeys](../../test/e2e/preview) or [integration tests](../../test/integration). The [test index](evidence/continuation/test-index.tsv) maps named assertions to paths and lines. Tables without an engine prefix use OVELIO PostgreSQL. The [live-provider register](evidence/ovelio-3/live-providers.md) still applies except where newer dated evidence records a local engine result.
 
@@ -34,7 +36,7 @@ Follow the service links for the server implementation. Search the IDs in [unit 
 | A01 | Contact create, edit, reload | VERIFIED | `/crm` | [crm/people](../../src/server/crm/people.ts) | Mautic leads | O3B-12, CRM-12 |
 | A02 | Companies and contact relationships | VERIFIED | `/crm/companies` | [directory](../../src/server/directory.ts) | Mautic companies and associations | O3B-12, CRM-12 |
 | A03 | Lead creation, qualification and conversion | VERIFIED | `/crm/leads` | [crm/leads](../../src/server/crm/leads.ts) | lead_qualifications, deals | O3B-02–05 |
-| A04 | Task and follow-up queue | VERIFIED | `/my-work` | [crm/my-work](../../src/server/crm/my-work.ts) | tasks, deals | O3B-06–07, O3A-11, O3A-13, O3A-15, O3B-20–21 |
+| A04 | Task and follow-up queue | VERIFIED | `/my-work?review=follow-ups` | [my-work](../../src/server/crm/my-work.ts), [follow-ups](../../src/server/crm/follow-ups.ts) | tasks, deals, activities, deal_stage_history | O3B-06–07, O3A-11, O3A-13, O3A-15–20, O3B-20–21 |
 | A05 | Quick add in context | VERIFIED | `/my-work` | [crm/module](../../src/server/crm/module.ts) | Mautic, deals, tasks | O3B-12 |
 | A06 | Custom field editing and import mapping | PARTIAL | `/crm/fields` | [mautic/contacts](../../src/server/mautic/contacts.ts) | Mautic custom fields | AUD-02, O3B-13. Check every field type on the stack |
 | A07 | Tags and lifecycle management | PARTIAL | `/crm/lifecycle` | [routes/audience](../../src/server/routes/audience.ts) | Mautic lead tags and stages | AUD-01, services.test.ts. Bulk lifecycle changes pending |
@@ -68,13 +70,13 @@ Follow the service links for the server implementation. Search the IDs in [unit 
 |---|---|---|---|---|---|---|
 | B01 | Visual email editing and autosave | VERIFIED | `/studio/email/[id]` | [studio/designs](../../src/server/studio/designs.ts) | designs, design_versions | EML-06, UX-11 |
 | B02 | Responsive previews, undo and reusable content | PARTIAL | `/studio/email/[id]` | [studio/designs](../../src/server/studio/designs.ts) | design_versions, studio_brands | EML-06, EML-10. Rendering in email clients unverified |
-| B03 | 313 compiled email templates | VERIFIED | `/marketing/templates` | [studio/compile](../../src/server/studio/compile.ts) | src/templates/email, browser favourites | O3E-03–10, O3E-16, O3C-23–24. Browser render and structural checks |
-| B04 | Saved draft and independent subject | VERIFIED | `/marketing/emails/drafts/[id]` | [studio/newsletters](../../src/server/studio/newsletters.ts) | newsletter_drafts | O3C-01–03, O3C-12, O3C-24–25, O3F-06 |
+| B03 | 313 compiled email templates | VERIFIED | `/marketing/templates` | [studio/compile](../../src/server/studio/compile.ts) | src/templates/email, browser favourites | O3E-03–10, O3E-16, O3C-23–24, O3C-26–27. Browser render and structural checks |
+| B04 | Saved draft and independent subject | VERIFIED | `/marketing/emails/drafts/[id]` | [studio/newsletters](../../src/server/studio/newsletters.ts) | newsletter_drafts | O3C-01–03, O3C-12, O3C-24–25, O3C-28, O3F-06 |
 | B05 | Schedule, sender, Reply-To and launch snapshot | VERIFIED | `/marketing/emails/drafts/[id]` | [studio/newsletters](../../src/server/studio/newsletters.ts) | newsletter_drafts, Listmonk campaigns | O3C-05, O3C-12, O3C-19 |
 | B06 | Clone, archive and restore draft | VERIFIED | `/marketing/emails/drafts/[id]` | [studio/newsletters](../../src/server/studio/newsletters.ts) | newsletter_drafts | O3C-08, O3C-16 |
 | B07 | Exclude lists and freeze membership | VERIFIED | `/marketing/emails` | [listmonk/index](../../src/server/listmonk/index.ts) | newsletter_drafts, Listmonk subscriber_lists | O3C-14, O3C-17–18, listmonk.md |
 | B08 | Recurring editions | PARTIAL | `/marketing/emails/drafts/[id]` | [studio/newsletters](../../src/server/studio/newsletters.ts) | newsletter_drafts.previous_edition_id | O3C-15, O3F-06. Each future draft needs approval, no automatic RSS send |
-| B09 | Opt-in public newsletter archive | VERIFIED | `/archive` | [listmonk/index](../../src/server/listmonk/index.ts) | Listmonk campaigns | O3C-17, listmonk.md. Public links can expose scheduled content |
+| B09 | Opt-in public newsletter archive | VERIFIED | `/archive` | [public-archive](../../src/server/studio/public-archive.ts), [Caddy](../../deploy/Caddyfile) | Listmonk campaign status, send count and archive settings | O3C-17, C13, [local route checks](evidence/performance/README.md). Requires the matching proxy |
 | B10 | Two deterministic subject and content variants | VERIFIED | `/marketing/emails` | [studio/newsletter-variants](../../src/server/studio/newsletter-variants.ts) | newsletter_drafts, Listmonk campaign and link clicks | O3C-20–22, O3F-06, listmonk.md |
 | B11 | Sample cohort, timed winner and automatic remainder | MISSING | — | — | — | Need audience holdback and winner-selection tests |
 | B12 | Consent, suppression and unsubscribe | VERIFIED | `/crm/consent` | [delivery](../../src/server/delivery.ts) | consent_events, suppressions, Listmonk | UX-14, services.test.ts |
@@ -92,10 +94,10 @@ Follow the service links for the server implementation. Search the IDs in [unit 
 | C03 | Publication history and rollback | VERIFIED | `/studio/page/[id]` | [sites/pages](../../src/server/sites/pages.ts) | page_publications | SIT-14, IQ-15, O3D-20 |
 | C04 | Required sample and markup checks | VERIFIED | `/studio/page/[id]` | [sites/checks](../../src/server/sites/checks.ts) | page_publications, template metadata | SIT-02, O3D-19–21. Replacement facts still need author review |
 | C05 | 252 page templates and 152 reusable sections | VERIFIED | `/sites` | [sites/templates](../../src/server/sites/templates.ts) | src/templates/pages, user preferences | O3E-03–10, O3E-16. Browser render and structural checks |
-| C06 | Multi-page website administration | PARTIAL | `/sites` | [sites/pages](../../src/server/sites/pages.ts) | landing_pages, page_redirects | SIT-04. Linked pages, no full shared site tree |
+| C06 | Multi-page website administration | PARTIAL | `/sites` | [sites/pages](../../src/server/sites/pages.ts) | landing_pages, page_redirects | SIT-04, [library](../../src/server/sites/library.ts) O3D-25–27. Linked pages, no full shared site tree |
 | C07 | Funnels, branches and conversion counts | VERIFIED | `/sites/funnels` | [sites/funnels](../../src/server/sites/funnels.ts) | funnels, funnel_steps, events | SIT-07, SIT-15, BI-05, O3D-24 |
 | C08 | Page split testing | VERIFIED | `/sites` | [sites/public](../../src/server/sites/public.ts) | page_variants, events | SIT-08 |
-| C09 | Form capture into CRM and workflow | VERIFIED | `/sites/forms` | [sites/public](../../src/server/sites/public.ts) | form_submissions, Mautic, events | SIT-05, UX-12–13, O3F-05, O3D-23 |
+| C09 | Form capture into CRM and workflow | VERIFIED | `/sites/forms` | [sites/public](../../src/server/sites/public.ts) | form_submissions, Mautic, events | SIT-05, UX-12–13, O3F-05, O3D-23, O3D-26–27 |
 | C10 | Conditional multi-step validation and explicit opt-in | VERIFIED | `/f/[formId]` | [sites/forms](../../src/server/sites/forms.ts) | forms, form_submissions | O3D-10–13 |
 | C11 | Survey results and scored quizzes | VERIFIED | `/sites/forms/[id]` | [sites/forms](../../src/server/sites/forms.ts) | forms, form_submissions.quiz_score | O3D-14–17, O3F-05. Email required, choice grading |
 | C12 | Search metadata, sitemap and redirects | PARTIAL | `/sitemap.xml` | [sites/public](../../src/server/sites/public.ts) | landing_pages, page_redirects | SIT-04, SIT-09. Verify external crawl |
@@ -125,7 +127,7 @@ Follow the service links for the server implementation. Search the IDs in [unit 
 |---|---|---|---|---|---|---|
 | E01 | Conversation triage and message history | PARTIAL | `/sales/inbox` | [crm/inbox](../../src/server/crm/inbox.ts) | crm_mailbox_messages, crm_mailbox_thread_reads | IQ-26, O3A-15. Separate views for text and chat |
 | E02 | Assignment, private notes, saved replies | VERIFIED | `/sales/inbox` | [crm/mailbox-team](../../src/server/crm/mailbox-team.ts) | crm_mailbox_thread_team, crm_mailbox_thread_notes | INB-14–16, IQ-26 |
-| E03 | Thread filtering and conversation tags | PARTIAL | `/sales/inbox` | [crm/mailbox-reader](../../src/server/crm/mailbox-reader.ts) | crm_mailbox_messages | INB-06. Contact tags do not provide full thread tagging |
+| E03 | Thread filtering and conversation tags | VERIFIED | `/sales/inbox` | [inbox](../../src/server/crm/inbox.ts), [mailbox-team](../../src/server/crm/mailbox-team.ts) | crm_mailbox_messages, crm_mailbox_thread_tags | INB-06, O3B-22–27, PostgreSQL restart. Search, unread, status, assignment and any or all selected tags |
 | E04 | Gmail and Microsoft 365 sync and sending | BLOCKED | `/settings/mailboxes` | [crm/mailbox-sync](../../src/server/crm/mailbox-sync.ts) | crm_mailbox_sync_state | INB-10–13. Live OAuth required |
 | E05 | Mailbox sharing, response time and exports | PARTIAL | `/settings/mailboxes` | [mailbox-access](../../src/server/mailbox-access.ts) | crm_mailbox_members | INB-01–04, INB-19–21. Confirm concurrent export |
 | E06 | Live chat, routing and contact association | VERIFIED | `/sales/inbox` | [crm/chat](../../src/server/crm/chat.ts) | chat_conversations, chat_messages | CHN-01–04, v2-crm.spec.ts |
@@ -174,7 +176,7 @@ Follow the service links for the server implementation. Search the IDs in [unit 
 | G05 | Funnel progression and lifecycle contact lists | VERIFIED | `/analytics/funnels` | [insights/funnels](../../src/server/insights/funnels.ts) | events, deals, deal_contacts | BI-05, BI-05a, o3f-funnel.spec.ts, verify-funnel.ts |
 | G06 | Web analytics, links and conversions | PARTIAL | `/analytics/website` | [umami/index](../../src/server/umami/index.ts) | Umami events and sessions | console.spec.ts, services.test.ts. Consent and bot policy need site-specific review |
 | G07 | Exports and CSV formula protection | VERIFIED | `/analytics/reports` | [insights/csv](../../src/server/insights/csv.ts) | events, deals | BI-07 |
-| G08 | Seven workspaces, setup and shortcuts | VERIFIED | `/setup` | [setup](../../src/server/setup.ts) | setup_steps, user_preferences | O3A-01–04, O3A-12, keyboard.spec.ts |
+| G08 | Seven workspaces, setup and shortcuts | VERIFIED | `/setup` | [setup](../../src/server/setup.ts) | setup_steps, user_preferences | O3A-01–04, O3A-12, keyboard.spec.ts, PERF-02–03 |
 | G09 | Desktop, tablet and mobile states | PARTIAL | `/my-work` | [platform/workspace](../../src/server/platform/workspace.ts) | user_preferences | UX-01, O3A-12–14, O3D-22, [224 captures](evidence/experience/captures.tsv). Other states remain unverified |
 | G10 | WCAG 2.2 AA and interaction coverage | PARTIAL | `/overview` | [platform/workspace](../../src/server/platform/workspace.ts) | rendered state | axe-sweep.ts, exercise-controls.ts, control-recheck.mjs. Earlier 168 axe checks and [224 new console checks](evidence/experience/axe.json) clean. Manual assistive technology and UAT pending |
 | G11 | Full catalogue visual quality and editorial review | PARTIAL | `/marketing/templates` | [studio/compile](../../src/server/studio/compile.ts) | src/templates | O3E-03–10, O3E-16. Rendered all 717 items at three widths. Full editorial review pending |
