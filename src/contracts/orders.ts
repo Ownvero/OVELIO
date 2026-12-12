@@ -14,3 +14,7 @@ export type Order = {
 };
 
 export type Orders = { items: Order[]; total: number };
+
+export type DiscussionPost = {
+  id: string; alias: string; bio: string; email: string; course: string; body: string; parent: string | null; createdAt: string;
+};

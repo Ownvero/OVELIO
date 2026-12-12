@@ -9,7 +9,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import type { MediaItem } from '@/contracts';
-import type { Course, Lesson, Order, Orders } from '@/contracts/orders';
+import type { Course, DiscussionPost, Lesson, Order, Orders } from '@/contracts/orders';
 import { priceLine, type Product } from '@/contracts/revenue';
 import { api, date, useAction, useResource } from '../client';
 import { ContactPicker, type RecordOption } from '../crm/common';
@@ -18,7 +18,7 @@ import { useUser } from '../shell';
 import { AsyncState, ConfirmDialog, Empty, Feedback, FormActions, PageHeader, Pager, Panel, Rows, SlideDrawer, StatusBadge, Tabs } from '../ui';
 import { cash } from './common';
 
-const views = ['Orders', 'Courses'] as const;
+const views = ['Orders', 'Courses', 'Discussions'] as const;
 const total = (product: Product) => priceLine({ name: product.name, quantity: 1, unitPrice: product.unitPrice, taxRate: product.taxRate }).total;
 
 export function OrderDesk() {
@@ -44,11 +44,11 @@ function OrdersPage() {
   const create = <Button label={open === 'order' ? 'New order' : 'New course'} icon={<Plus size={16} />} variant="primary"
     isDisabled={!ready || !active.length} onClick={() => setEditing(open)} />;
   return <div className="ov-stack">
-    <PageHeader title="Orders" description="Invoice a customer, fulfil their purchase and manage course access." actions={create} />
+    <PageHeader title="Orders" description="Invoice a customer, fulfil their purchase and manage course access." actions={view === 'Discussions' ? undefined : create} />
     <Tabs label="Order management" items={views} value={view} onChange={setView} />
     {!ready ? <AsyncState loading={products.loading || courses.loading} error={products.error || courses.error} retry={() => { products.refresh(); courses.refresh(); }} /> :
       !active.length ? <Panel><NextLink href="/sales/products">Add a one-time product with a positive price to start.</NextLink></Panel> : null}
-    {view === 'Orders' ? <Panel>
+    {view === 'Discussions' ? <Moderation /> : view === 'Orders' ? <Panel>
       <div className="ov-toolbar">
         <form className="ov-actions" onSubmit={event => { event.preventDefault(); setSearch(query.trim()); setPage(1); }}>
           <TextInput label="Find an order" isLabelHidden value={query} placeholder="Customer, order or invoice" type="search" onChange={setQuery} />
@@ -215,4 +215,45 @@ function OrderDrawer({ order, close, changed }: { order: Order; close: () => voi
     {confirm ? <ConfirmDialog title={labels[confirm] + '?'} description={messages[confirm]} actionLabel={labels[confirm]}
       destructive={confirm !== 'fulfil' && confirm !== 'invite'} busy={action.busy} onConfirm={run} onClose={() => setConfirm(undefined)} /> : null}
   </SlideDrawer>;
+}
+
+function Moderation() {
+  const action = useAction();
+  const [status, setStatus] = useState<'pending' | 'published'>('pending');
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<{ id: string; decision: 'publish' | 'hide' }>();
+  const queue = useResource<{ items: DiscussionPost[]; total: number }>(`/revenue/discussion?status=${status}&page=${page}`);
+  const pending = status === 'pending';
+  const publish = selected?.decision === 'publish';
+  return <Panel title={pending ? 'Awaiting moderation' : 'Published contributions'}
+    description="Check names, profiles and posts for private information. Only members of the same course can see approved posts."
+    action={<Button label={pending ? 'Show published' : 'Show pending'} onClick={() => { setPage(1); setStatus(pending ? 'published' : 'pending'); }} />}>
+    <Feedback error={action.error} />
+    {!queue.data ? <AsyncState loading={queue.loading} error={queue.error} retry={queue.refresh} /> : <>
+      {!queue.data.items.length ? <Empty title={pending ? 'No posts awaiting review' : 'No published posts'} /> : null}
+      <Rows>{queue.data.items.map(post => <li key={post.id}>
+        <span>
+          <strong>{post.course} · {post.alias}</strong>
+          <Text type="supporting" color="secondary">{post.email} · {date(post.createdAt)}</Text>
+          {post.bio ? <Text type="supporting">{post.bio}</Text> : null}
+          {post.parent ? <Text color="secondary">Reply to “{post.parent}”</Text> : null}
+          <Text>{post.body}</Text>
+        </span>
+        <div className="ov-actions">
+          <Button label="Hide" onClick={() => setSelected({ id: post.id, decision: 'hide' })} />
+          {pending ? <Button label="Approve" onClick={() => setSelected({ id: post.id, decision: 'publish' })} /> : null}
+        </div>
+      </li>)}</Rows>
+      <Pager page={page} limit={25} total={queue.data.total} onPage={setPage} />
+    </>}
+    {selected ? <ConfirmDialog title={publish ? 'Approve this contribution?' : 'Hide this contribution?'}
+      description={publish ? 'The profile and post will be visible in this course.' : 'The post and any replies will be removed from the discussion.'}
+      actionLabel={publish ? 'Approve post' : 'Hide post'} busy={action.busy} destructive={!publish} onClose={() => setSelected(undefined)}
+      onConfirm={() => void action.run(async () => {
+        const current = selected;
+        setSelected(undefined);
+        await api(`/revenue/discussion/${current.id}`, 'POST', { decision: current.decision });
+        setPage(1); queue.refresh();
+      })} /> : null}
+  </Panel>;
 }

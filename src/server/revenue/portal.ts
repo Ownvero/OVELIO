@@ -7,6 +7,7 @@ import { transaction, type Sql } from '../db';
 import { isDevPreviewMode, requestOrigin } from '../dev-preview';
 import { audit } from '../events';
 import { escapeHtml as e } from '../sites/render';
+import { addPost, discussion } from './discussion';
 import { portalDigest } from './orders';
 import { shell } from './public';
 import { formatMoney, newToken, tokenPattern, uuid, workspace } from './shared';
@@ -51,7 +52,7 @@ async function lookup(client: Sql, request: Request, edit = false) {
     WHERE session_hash = $1 AND session_expires > now() FOR ${edit ? 'UPDATE' : 'SHARE'}`, [digest])).rows[0];
 }
 
-function lessons(member: Member, course: Enrolment) {
+function lessons(member: Member, course: Enrolment, conversation: string) {
   const next = course.lessons.findIndex((_, i) => !course.passed.includes(i));
   const outline = course.lessons.map((item, i) => {
     const open = item.day <= course.days;
@@ -75,7 +76,7 @@ function lessons(member: Member, course: Enrolment) {
     ${outline}
     ${course.certificate && course.issued ? `<aside class="certificate"><h2>Certificate of completion</h2>
     <strong>${e(member.name)}</strong> completed ${e(course.title)} on ${date(course.issued)}.
-    <p class="fine">Certificate ${course.certificate}</p></aside>` : ''}</section>`;
+    <p class="fine">Certificate ${course.certificate}</p></aside>` : ''}${conversation}</section>`;
 }
 
 function orderSummary(row: OrderRow) {
@@ -114,7 +115,9 @@ export async function memberPage(request: Request) {
     const agreements = await client.query<{ title: string; number: string; accepted_at: Date }>(`SELECT title, number, accepted_at FROM rev_quotes
       WHERE contact_id = $1 AND lower(trim(contact_email)) = $2 AND lower(trim(signer_email)) = $2 AND status = 'accepted'
       ORDER BY accepted_at DESC`, [member.contact_id, member.email]);
-    return { member, orders: orders.rows, courses: courses.rows, appointments: appointments.rows, agreements: agreements.rows };
+    const conversations: string[] = [];
+    for (const c of courses.rows) conversations.push(await discussion(client, member.id, c.id, c.course_id));
+    return { member, conversations, orders: orders.rows, courses: courses.rows, appointments: appointments.rows, agreements: agreements.rows };
   });
   if (!data) return login();
   const { member, courses, orders, agreements, appointments } = data;
@@ -122,7 +125,7 @@ export async function memberPage(request: Request) {
   return page(`<section class="card noprint"><h1>${e(member.name)}</h1>${e(member.email)}
     <form method="post"><button class="secondary" name="action" value="logout">Sign out</button></form></section>
     ${retry ? '<p role="alert" class="notice err">That answer did not match. Read the lesson and try again.</p>' : ''}
-    ${courses.map(c => lessons(member, c)).join('')}
+    ${courses.map((c, i) => lessons(member, c, data.conversations[i])).join('')}
     <section class="card"><h2>Orders and invoices</h2>${orders.map(orderSummary).join('')}</section>
     ${appointments.length ? `<section class="card"><h2>Upcoming appointments</h2>${appointments.map(a => `<p>${e(a.title)} · ${date(a.starts_at)} · ${e(a.status)}</p>`).join('')}</section>` : ''}
     ${agreements.length ? `<section class="card"><h2>Signed agreements</h2>${agreements.map(a => `<p>${e(a.number)} · ${e(a.title)} · ${date(a.accepted_at)}</p>`).join('')}</section>` : ''}`);
@@ -150,12 +153,16 @@ export async function memberAction(request: Request, form: Record<string, string
       await client.query('UPDATE rev_members SET session_hash = NULL, session_expires = NULL WHERE id = $1', [member.id]);
       return 'logout';
     }
-    const input = attempt.parse(form);
+    const orderId = uuid.parse(form.order);
     // Serialize with the posting of refunds before taking the current entitlement snapshot.
     await client.query(`SELECT i.id FROM rev_invoices i JOIN rev_orders o ON o.invoice_id = i.id
-      WHERE o.member_id = $1 AND o.id = $2 FOR SHARE OF i`, [member.id, input.order]);
-    const course = (await client.query<Enrolment>(enrollmentSql + ' AND o.id = $2', [member.id, input.order])).rows[0];
+      WHERE o.member_id = $1 AND o.id = $2 FOR SHARE OF i`, [member.id, orderId]);
+    const course = (await client.query<Enrolment>(enrollmentSql + ' AND o.id = $2', [member.id, orderId])).rows[0];
     if (!course) return 'denied';
+    if (form.action === 'post') {
+      return await addPost(client, member.id, course.course_id, form) ? '#discussion-' + orderId : 'denied';
+    }
+    const input = attempt.parse(form);
     const index = input.lesson;
     const item = course.lessons[index];
     if (!item || item.day > course.days || course.lessons.slice(0, index).some((_, i) => !course.passed.includes(i))) return 'denied';

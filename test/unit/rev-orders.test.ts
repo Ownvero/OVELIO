@@ -160,3 +160,63 @@ test('ORD-05 fulfilment requires payment, refunds block repeat fulfilment and se
   await portal(cookie, { action: 'logout' });
   assert.doesNotMatch(await (await portal(cookie)).text(), new RegExp(order.invoiceNumber));
 });
+
+test('ORD-07 course discussion is private, moderated and closed to revoked members', async () => {
+  const { input } = await setup();
+  const first = await consoleCall<Order>('orders', { ...input, trialDays: 3 });
+  const second = await consoleCall<Order>('orders', { ...input, contactId: other.id, trialDays: 3, requestId: randomUUID() });
+  const writer = await signIn(first);
+  const peer = await signIn(second);
+  const data = { action: 'post', order: first.id, alias: 'Tulip', bio: 'Gardener', body: 'Plant <b>bulbs</b>', request: randomUUID() };
+  assert.equal((await portal(writer, data)).status, 303);
+  assert.equal((await portal(writer, data)).status, 303);
+  assert.doesNotMatch(await (await portal(peer)).text(), /bulbs/);
+  const pending = await consoleCall<{ items: { id: string }[] }>('discussion');
+  assert.equal(pending.items.length, 1);
+  const thread = pending.items[0].id;
+  const reply = { ...data, order: second.id, alias: 'Rose', body: 'After winter?', parent: thread, request: randomUUID() };
+  assert.equal((await portal(peer, reply)).status, 403);
+  const moderate = (id: string, decision: string) => consoleCall('discussion/' + id, { decision });
+  await moderate(thread, 'publish');
+  const visible = await (await portal(peer)).text();
+  assert.match(visible, /Plant &lt;b&gt;bulbs&lt;\/b&gt;/);
+  assert.doesNotMatch(visible, new RegExp(contact.email));
+  assert.equal((await portal(peer, reply)).status, 303);
+  const [child] = (await consoleCall<typeof pending>('discussion')).items;
+  await moderate(child.id, 'publish');
+  assert.match(await (await portal(writer)).text(), /After winter\?/);
+  await consoleCall('orders/' + first.id, { action: 'revoke' });
+  assert.equal((await portal(writer, { ...data, request: randomUUID() })).status, 403);
+  assert.doesNotMatch(await (await portal(writer)).text(), /After winter\?/);
+  await moderate(thread, 'hide');
+  assert.doesNotMatch(await (await portal(peer)).text(), /After winter\?|bulbs/);
+});
+
+test('ORD-08 reuse a hosted checkout until expiry and reconcile an older session after a later checkout', async () => {
+  const { createCheckout, handleStripeEvent } = await import('../../src/server/revenue/stripe');
+  const { input } = await setup();
+  const order = await consoleCall<Order>('orders', input);
+  const savedFetch = globalThis.fetch;
+  const row = (await db.query<import('../../src/server/revenue/shared').InvoiceRow>('SELECT * FROM rev_invoices WHERE id = $1', [order.invoiceId])).rows[0];
+  try {
+    process.env.STRIPE_SECRET_KEY = 'sk_test_fixture';
+    let attempts = 0;
+    globalThis.fetch = async () => {
+      const id = 'cs_' + ++attempts;
+      return Response.json({ id, url: 'https://checkout.stripe.com/pay/' + id, expires_at: Math.floor(Date.now()/1000) + 3600 });
+    };
+    const [one, two] = await Promise.all([createCheckout(row), createCheckout(row)]);
+    assert.equal(one, two);
+    assert.equal(attempts, 1);
+    await db.query("UPDATE rev_checkout_sessions SET expires_at = now() - interval '1 minute' WHERE invoice_id = $1", [row.id]);
+    assert.notEqual(await createCheckout(row), one);
+    const settle = (amount: number) => handleStripeEvent({ id: randomUUID(), type: 'checkout.session.completed', data: { object: {
+      id: 'cs_1', payment_intent: 'pi_replay', currency: 'gbp', payment_status: 'paid', amount_total: amount, metadata: { invoice_id: row.id },
+    } } });
+    assert.match(await settle(2500), /mismatch/);
+    assert.match(await settle(2000), /payment recorded/);
+  } finally {
+    globalThis.fetch = savedFetch;
+    delete process.env.STRIPE_SECRET_KEY;
+  }
+});

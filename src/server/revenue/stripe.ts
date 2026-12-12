@@ -4,7 +4,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { fromMinorUnits, toMinorUnits } from '@/contracts/revenue';
 import { AppError, logError } from '../config';
-import { db, transaction } from '../db';
+import { transaction } from '../db';
 import type { Sql } from '../db';
 import { emitEvent } from '../events';
 import { recordPayment, recordRefund } from './invoices';
@@ -40,25 +40,42 @@ async function stripePost<T>(path: string, params: Record<string, unknown>, idem
 }
 
 /** Creates a Checkout Session for an invoice's outstanding balance and returns its hosted payment page. */
-export async function createCheckout(invoice: InvoiceRow): Promise<string> {
-  const balance = Math.round((Number(invoice.total) - Number(invoice.amount_paid)) * 100) / 100;
-  if (invoice.status !== 'open' || balance <= 0) throw new AppError(409, `${invoice.number} has nothing left to pay.`);
-  const minor = toMinorUnits(balance, invoice.currency);
-  const page = `${origin()}/pay/${invoice.token}`;
-  // Same invoice, balance and hour → Stripe returns the same session instead of a duplicate.
-  const key = `checkout:${invoice.id}:${minor}:${new Date().toISOString().slice(0, 13)}`;
-  const session = await stripePost<{ id: string; url: string }>('checkout/sessions', {
-    mode: 'payment',
-    success_url: `${page}?paid=1`,
-    cancel_url: page,
-    client_reference_id: invoice.id,
-    customer_email: invoice.contact_email || undefined,
-    metadata: { invoice_id: invoice.id, invoice_number: invoice.number },
-    payment_intent_data: { metadata: { invoice_id: invoice.id, invoice_number: invoice.number }, description: `Invoice ${invoice.number}` },
-    line_items: [{ quantity: 1, price_data: { currency: invoice.currency.toLowerCase(), unit_amount: minor, product_data: { name: `Invoice ${invoice.number}${invoice.description ? ` · ${invoice.description}` : ''}`.slice(0, 250) } } }],
-  }, key);
-  await db.query('UPDATE rev_invoices SET stripe_session_id = $2, payment_url = $3, updated_at = now() WHERE id = $1', [invoice.id, session.id, session.url]);
-  return session.url;
+export async function createCheckout(source: InvoiceRow): Promise<string> {
+  return transaction(async client => {
+    const invoice = (await client.query<InvoiceRow>('SELECT * FROM rev_invoices WHERE id = $1 FOR UPDATE', [source.id])).rows[0];
+    if (!invoice || source.token !== invoice.token || !invoice.token) throw new AppError(404, 'Invoice not available.');
+    const balance = Math.round((Number(invoice.total) - Number(invoice.amount_paid)) * 100) / 100;
+    if (invoice.status !== 'open' || balance <= 0) throw new AppError(409, `${invoice.number} has nothing left to pay.`);
+    const minor = toMinorUnits(balance, invoice.currency);
+    const page = `${origin()}/pay/${invoice.token}`;
+    if (fromMinorUnits(minor, invoice.currency) !== balance) throw new AppError(409, 'This amount cannot be represented in the payment currency.');
+    const active = (await client.query<{ url: string; amount_minor: string }>(`SELECT url, amount_minor FROM rev_checkout_sessions
+      WHERE invoice_id = $1 AND settled_at IS NULL AND expires_at > now() ORDER BY expires_at DESC LIMIT 1`, [invoice.id])).rows[0];
+    if (active) {
+      if (minor !== Number(active.amount_minor)) throw new AppError(409, 'The balance changed during checkout. Contact the billing team.');
+      return active.url;
+    }
+    // Keep the same idempotency key across a provider timeout. Only advance after recording an actual session.
+    const key = `checkout:${invoice.id}:${minor}:${invoice.stripe_session_id ?? 'first'}`;
+    const session = await stripePost<{ id: string; url: string; expires_at: number }>('checkout/sessions', {
+      mode: 'payment',
+      success_url: `${page}?paid=1`,
+      cancel_url: page,
+      client_reference_id: invoice.id,
+      customer_email: invoice.contact_email || undefined,
+      metadata: { invoice_id: invoice.id, invoice_number: invoice.number },
+      payment_intent_data: { metadata: { invoice_id: invoice.id, invoice_number: invoice.number }, description: `Invoice ${invoice.number}` },
+      line_items: [{ quantity: 1, price_data: { currency: invoice.currency.toLowerCase(), unit_amount: minor, product_data: { name: `Invoice ${invoice.number}${invoice.description ? ` · ${invoice.description}` : ''}`.slice(0, 250) } } }],
+    }, key);
+    if (!session.id || !session.url || new URL(session.url).origin !== 'https://checkout.stripe.com' ||
+      !Number.isSafeInteger(session.expires_at) || session.expires_at * 1000 <= Date.now()) {
+      throw new AppError(502, 'Stripe did not return a valid hosted checkout.');
+    }
+    await client.query(`INSERT INTO rev_checkout_sessions(id, invoice_id, amount_minor, currency, expires_at, url)
+      VALUES ($1, $2, $3, $4, to_timestamp($5), $6)`, [session.id, invoice.id, minor, invoice.currency, session.expires_at, session.url]);
+    await client.query('UPDATE rev_invoices SET stripe_session_id = $2, payment_url = $3, updated_at = now() WHERE id = $1', [invoice.id, session.id, session.url]);
+    return session.url;
+  });
 }
 
 /** Refunds part or all of a Stripe payment through the API; the refund is recorded straight away. */
@@ -142,9 +159,12 @@ export async function handleStripeEvent(event: StripeEvent): Promise<string> {
         if (!invoice) { outcome = 'no matching invoice'; break; }
         const intent = str(object.payment_intent);
         const currency = str(object.currency).toUpperCase();
+        const checkout = (await client.query<{ amount_minor: string; currency: string; invoice_id: string }>(
+          'SELECT amount_minor, currency, invoice_id FROM rev_checkout_sessions WHERE id = $1', [str(object.id)])).rows[0];
         if (!intent || !str(object.id) || !Number.isSafeInteger(object.amount_total) || Number(object.amount_total) <= 0
           || invoice.currency !== currency || (object.client_reference_id && str(object.client_reference_id) !== invoice.id)
-          || (invoice.stripe_session_id && invoice.stripe_session_id !== str(object.id))) {
+          || (checkout && (checkout.invoice_id !== invoice.id || checkout.currency !== currency || Number(checkout.amount_minor) !== object.amount_total))
+          || (!checkout && invoice.stripe_session_id && invoice.stripe_session_id !== str(object.id))) {
           outcome = 'checkout mismatch, review required'; break;
         }
         await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 97))', [intent]);
@@ -153,6 +173,7 @@ export async function handleStripeEvent(event: StripeEvent): Promise<string> {
           method: 'Stripe Checkout', note: `Stripe ${str(object.id)}`,
         }, client);
         if (result) await client.query('UPDATE rev_invoices SET stripe_payment_intent = $2 WHERE id = $1', [invoice.id, intent]);
+        if (checkout) await client.query('UPDATE rev_checkout_sessions SET settled_at = coalesce(settled_at, now()) WHERE id = $1', [str(object.id)]);
         await reconcileRefund(client, intent);
         outcome = result ? `payment recorded for ${invoice.number}` : 'payment already recorded';
         break;
