@@ -9,7 +9,7 @@ import {
 import type { DragEndEvent, DragOverEvent, DragStartEvent } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ArrowRight, CalendarPlus, Download, Filter, Flame, LayoutGrid, MoreHorizontal, Plus, Rows3, Trophy, XCircle } from 'lucide-react';
+import { ArrowRight, CalendarPlus, Download, Filter, Flame, LayoutGrid, MoreHorizontal, Plus, Rows3, Trophy, Upload, XCircle } from 'lucide-react';
 import NextLink from '@/components/intent-link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
@@ -456,6 +456,7 @@ export function SalesDeals({ initialCreate = false, initialView = 'board' }: { i
           <SegmentedControlItem value="board" label="Board" icon={<LayoutGrid size={14} />} />
           <SegmentedControlItem value="table" label="Table" icon={<Rows3 size={14} />} />
         </SegmentedControl>
+        <Button label="Import deals" icon={<Upload size={15} />} href="/sales/import" as={NextLink} />
         <Button label="Export CSV" icon={<Download size={15} />} isLoading={action.busy}
           onClick={() => void action.run(async () => saveFile(await api<string>(`/sales/deals/export?${filterQuery(filters, current)}`), 'ovelio-deals.csv', 'text/csv'))} />
         <Button label="New deal" variant="primary" icon={<Plus size={16} />} isDisabled={!items.length} onClick={() => setCreating(true)} />

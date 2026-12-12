@@ -2,6 +2,7 @@
 import type { SearchResult } from '@/contracts/platform';
 import { db } from '../db';
 import type { LaneModule } from '../platform/types';
+import { dealImportEndpoints } from './deal-imports';
 import { dealEndpoints } from './deals';
 import { forecastEndpoints } from './forecast';
 import { duplicateEndpoints } from './duplicates';
@@ -46,7 +47,7 @@ export async function searchSales(query: string): Promise<SearchResult[]> {
 
 export const crmModule: LaneModule = {
   name: 'crm',
-  endpoints: [...pipelineEndpoints, ...dealEndpoints, ...taskEndpoints, ...peopleEndpoints, ...forecastEndpoints, ...sequenceEndpoints, ...mailboxEndpoints, ...importEndpoints, ...listEndpoints, ...duplicateEndpoints, ...routingEndpoints, ...chatEndpoints, ...leadEndpoints, ...myWorkEndpoints, ...reviewEndpoints],
+  endpoints: [...pipelineEndpoints, ...dealEndpoints, ...dealImportEndpoints, ...taskEndpoints, ...peopleEndpoints, ...forecastEndpoints, ...sequenceEndpoints, ...mailboxEndpoints, ...importEndpoints, ...listEndpoints, ...duplicateEndpoints, ...routingEndpoints, ...chatEndpoints, ...leadEndpoints, ...myWorkEndpoints, ...reviewEndpoints],
   jobHandlers: {
     [REMINDER_JOB]: runTaskReminder,
     [SEQUENCE_JOB]: runSequenceStep,
