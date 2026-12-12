@@ -52,3 +52,9 @@ The 627ad7c deployment reports PostgreSQL mode. Mixed HTTP reads completed with 
 Initial browser checks found an observed date in the PROSPECTRA receipt looked like a phone number to the server. F18-08 checks origin and calendar validity separately and still refuses phone numbers and paths. The six prospect unit checks pass. Re-run the failing browser journey on the corrected build. The original UX-24 baseline timeout passed integrated at 6.5 s. Eighteen viewport snapshots with automated accessibility checks found no reported violations or overflow. Public access uses its own branded light page. The tablet search hint was shortened after visual inspection.
 
 Seven upstream service images are now pinned to multi-platform indexes. H09 still blocks release. Ordered deployment scripts and operator documents are under review.
+
+## Worker and browser follow-up
+
+* The full integrated unit run passed 592/592 in 322.490 s. Focused prospect checks including F18-08 passed 6/6. A cold preview took over ten seconds on the first write. F18-05 and F18-07 passed together with normal timeouts after the validator fix. ORD-06 and F02/F07 passed on both builds.
+* Under parallel load, newsletter synchronisation missed its 60 s check twice and the production browser import timed out. Removed repeated directory reads from the reconciliation scheduler, left the current suppression checks inside syncContact, and paced complete directory passes separately from suppression polling. Consent and prelaunch tests passed 38/38. The live integration and import retries are recorded in the final evidence.
+* IQ-11 depended on Daniel Patel remaining in a bounded recent sample after prior imports. Create two explicit synthetic recipients with and without the relevant tag. Keep the same assertions and runner timeout.

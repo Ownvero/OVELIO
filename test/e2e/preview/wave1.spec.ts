@@ -281,6 +281,11 @@ test('IQ-10 sequence safety: an email step outside the recipient’s send window
 
 test('IQ-11 email studio: a conditional block renders differently for two contacts in the preview', async ({ page, baseURL, guard }) => {
   const a = api(page.request, baseURL!);
+  // The studio deliberately offers a bounded recent sample. Earlier journeys
+  // can push seed contacts off this page, so use two known, fresh recipients.
+  const sample = unique();
+  await a.send('POST', 'contacts', { email: `iq.vip.${sample}@example.test`, firstName: 'Studio', lastName: 'Member', tags: ['vip'] });
+  await a.send('POST', 'contacts', { email: `iq.other.${sample}@example.test`, firstName: 'Studio', lastName: 'Visitor', tags: [] });
   const vip = ruleToClass({ kind: 'tag', negate: false, value: 'vip' });
   const notVip = ruleToClass({ kind: 'tag', negate: true, value: 'vip' });
   const section = (cls: string, text: string) => `<mj-section css-class="${cls}"><mj-column><mj-text>${text}</mj-text></mj-column></mj-section>`;
@@ -293,10 +298,10 @@ test('IQ-11 email studio: a conditional block renders differently for two contac
   await page.getByRole('button', { name: 'Preview', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Preview' });
   const frame = dialog.frameLocator('iframe[title="Personalised email preview"]');
-  await choose(page, 'Sample contact', /Claire Bennett/, dialog);
+  await choose(page, 'Sample contact', /Studio Member/, dialog);
   await expect(frame.getByText('VIP-ONLY-BLOCK')).toBeVisible();
   await expect(frame.getByText('EVERYONE-ELSE-BLOCK')).toHaveCount(0);
-  await choose(page, 'Sample contact', /Daniel Patel/, dialog);
+  await choose(page, 'Sample contact', /Studio Visitor/, dialog);
   await expect(frame.getByText('EVERYONE-ELSE-BLOCK')).toBeVisible();
   await expect(frame.getByText('VIP-ONLY-BLOCK')).toHaveCount(0);
   await expect(frame.getByText('SHARED-BLOCK')).toBeVisible();
