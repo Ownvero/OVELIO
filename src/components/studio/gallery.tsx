@@ -6,7 +6,7 @@
 // Global Create → Email lands here with ?create=email.
 import { Archive, Copy, Eye, FilePlus2, Mail, PenLine, Search, Send } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';

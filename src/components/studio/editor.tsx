@@ -6,7 +6,7 @@ import {
   ArrowLeft, Blocks, PenLine, Bookmark, Code2, Copy, Eye, History, ImageIcon, Inbox, Layers, MailCheck, Monitor, Redo2, RefreshCw, Save, Send,
   SlidersHorizontal, Smartphone, Undo2,
 } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useEffect, useRef, useState } from 'react';
 import type { Editor } from 'grapesjs';
 import 'grapesjs/dist/css/grapes.min.css';

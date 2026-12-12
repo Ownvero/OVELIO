@@ -4,7 +4,7 @@
 // you go, with four steps: Design → Audience & sender → Review & test → Schedule & send. Leaving and returning resumes
 // where you were; nothing is lost when the browser closes. Launch re-runs every check on the server.
 import { AlertTriangle, ArrowLeft, Check, CircleX, ExternalLink, FilePlus2, LayoutTemplate, Link2, MailCheck, PenLine, RefreshCw, Rocket, Search, Send, Timer } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';

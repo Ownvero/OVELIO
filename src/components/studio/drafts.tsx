@@ -1,7 +1,7 @@
 'use client';
 
 import { LayoutTemplate, Search } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';

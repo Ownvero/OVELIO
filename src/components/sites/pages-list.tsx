@@ -4,7 +4,7 @@
 // (category filter, search, preview) and per-page stats including A/B variants.
 import '@/styles/sites.css';
 import { BarChart3, ExternalLink, Eye, Monitor, MoreHorizontal, Pencil, Plus, Smartphone, Star, Tablet } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';

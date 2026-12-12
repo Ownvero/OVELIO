@@ -4,7 +4,7 @@
 // and trim; "Create drafts" makes every piece as an unpublished draft and links to each one. The request carries an
 // idempotency key per plan, so a retry after a network error never makes a second set.
 import { CheckCircle2, ExternalLink, Layers, Search } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useMemo, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';

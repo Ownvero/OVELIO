@@ -6,7 +6,7 @@
 import 'grapesjs/dist/css/grapes.min.css';
 import '@/styles/sites.css';
 import { ArrowLeft, Eye, History, Monitor, Redo2, Rocket, Settings2, Smartphone, Tablet, Undo2 } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Component, Editor } from 'grapesjs';
