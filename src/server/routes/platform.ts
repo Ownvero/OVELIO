@@ -10,6 +10,7 @@ import { searchCompanies, searchContacts } from '../directory';
 import { listEvents } from '../events';
 import { laneModules } from '../platform/modules';
 import { readBody } from '../http';
+import { workspaceAdminEndpoints } from '../workspace-admin';
 import { chooseSetupStep, setupState } from '../setup';
 import { route } from './shared';
 import type { Entry } from './shared';
@@ -54,6 +55,7 @@ async function globalSearch(query: string, role: Role, user: Parameters<typeof l
 }
 
 export const platformEndpoints: Entry[] = [
+  ...workspaceAdminEndpoints,
   // OVELIO 3.0 first-run setup (O3A-): state from the workspace's real configuration; admins skip, resume or confirm steps.
   route('GET', /^platform\/setup$/, async ({ request, user }) => setupState(user, new URL(request.url).origin), 'admin'),
   route('POST', /^platform\/setup\/([a-z]+)$/, async ({ request, params, user }) => {

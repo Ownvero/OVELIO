@@ -37,6 +37,10 @@ docker compose run --rm -T --no-deps --entrypoint tar listmonk -C /listmonk/uplo
 docker compose exec -T ovelio-db sh -c 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DELETE FROM sessions"' >/dev/null
 # Pre-096 snapshots have no portal credentials. Only run the update after confirming the table exists.
 docker compose exec -T ovelio-db sh -c 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+SELECT to_regclass('public.workspace_invitations') IS NOT NULL AS has_invites \gset
+\if :has_invites
+UPDATE workspace_invitations SET revoked_at=now() WHERE consumed_at IS NULL AND revoked_at IS NULL;
+\endif
 SELECT to_regclass('public.rev_members') IS NOT NULL AS has_portal \gset
 \if :has_portal
 UPDATE rev_members SET code_hash = NULL, code_expires = NULL, session_hash = NULL, session_expires = NULL;

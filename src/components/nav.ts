@@ -110,6 +110,7 @@ export const workspaces: Workspace[] = [
     items: [
       { label: 'Company', href: '/settings', role: 'admin', group: 'Workspace', aliases: ['branding', 'profile'] },
       { label: 'Team', href: '/settings/team', role: 'admin', group: 'Workspace', aliases: ['users', 'roles', 'permissions'] },
+      { label: 'Workspaces', href: '/settings/workspaces', role: 'admin', group: 'Workspace', aliases: ['clients', 'agency', 'invitations', 'snapshots'] },
       { label: 'Mailboxes', href: '/settings/mailboxes', group: 'Connections', aliases: ['gmail', 'outlook', 'email accounts'] },
       { label: 'SMS & WhatsApp', href: '/settings/channels', role: 'admin', group: 'Connections', aliases: ['twilio', 'whatsapp', 'text messages', 'sms'] },
       { label: 'Connections', href: '/settings/connections', role: 'admin', group: 'Connections', aliases: ['smtp', 'dns', 'engines', 'health', 'sending domain'] },
