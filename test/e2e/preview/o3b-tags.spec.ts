@@ -7,7 +7,7 @@ test.skip(!isPreviewRun, 'Isolated embedded preview only');
 
 // No provider account in preview. Exercise browser behaviour with a synthetic inbox as in IQ-26.
 // test/unit/o3b-inbox-tags.test.ts covers the real route handlers, storage and mailbox access.
-async function mailboxFixture(page: Page, canEditTags = true) {
+async function mailboxFixture(page: Page, canEditTags = true, severalThreads = false) {
   const summary: InboxThreadSummary = {
     mailboxId: '4a20b788-a9c1-452b-a615-b9a513abcdf1', threadId: 'abc+/?7', mailboxEmail: 'studio@example.test',
     id: 'message-1', subject: 'Confirm the site visit', snippet: 'Does Friday work?', direction: 'inbound', contactId: 1,
@@ -21,14 +21,20 @@ async function mailboxFixture(page: Page, canEditTags = true) {
   const snapshot: InboxThread = {
     mailboxId: summary.mailboxId, threadId: summary.threadId, messages: [summary], unread: true, canReply: false, readVersion: '1',
   };
+  const threads = severalThreads ? [
+    summary,
+    { ...summary, threadId: 'both', subject: 'Site visit and estimate', tags: ['Site visit', 'Estimate'] },
+    { ...summary, threadId: 'estimate', subject: 'Estimate revision', tags: ['Estimate'] },
+  ] : [summary];
   const edits: unknown[] = [];
   await page.route(/\/api\/console\/sales\/inbox\/(threads|tags|thread|team)(?:\?|$)/, async route => {
     const request = route.request();
     const { pathname, searchParams } = new URL(request.url());
-    if (pathname.endsWith('/tags')) return route.fulfill({ json: { items: [...team.tags, 'Other'] } });
+    if (pathname.endsWith('/tags')) return route.fulfill({ json: { items: [...new Set(threads.flatMap(thread => thread.tags))] } });
     if (pathname.endsWith('/threads')) {
-      const tag = searchParams.get('tag');
-      return route.fulfill({ json: tag && !team.tags.includes(tag) ? [] : [summary] });
+      const tags = searchParams.getAll('tag');
+      const mode = searchParams.get('tagMatch') === 'all' ? 'every' : 'some';
+      return route.fulfill({ json: threads.filter(thread => !tags.length || tags[mode](label => thread.tags.includes(label))) });
     }
     expect(searchParams.get('mailboxId')).toBe(summary.mailboxId);
     expect(searchParams.get('threadId')).toBe(summary.threadId);
@@ -104,6 +110,55 @@ test('O3B-24 a shared reader can filter from a thread tag while editing stays un
   await expect(tags).toContainText('Only the mailbox owner or assignee can edit tags.');
   await expect(tags.getByRole('button')).toHaveCount(0);
   await expect(tags.getByRole('textbox')).toHaveCount(0);
+  expect(edits).toEqual([]);
+  expect(guard.problems()).toEqual([]);
+});
+
+test('O3B-26 phone tag matching only appears for multiple choices and restores the original single-tag request', async ({ page, guard }) => {
+  const edits = await mailboxFixture(page, false, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/sales/inbox?unread=true');
+  await settle(page);
+  const picker = page.getByRole('combobox', { name: /Conversation tag/ })
+    .or(page.getByRole('button', { name: /^Conversation tag/ }));
+  const matching = page.getByRole('group', { name: 'Selected conversation tags', exact: true });
+  const rows = page.getByRole('list', { name: 'Mailbox conversations' }).getByRole('listitem');
+  const requested = () => page.waitForRequest(request => new URL(request.url()).pathname.endsWith('/sales/inbox/threads'));
+  const choose = async (label: string) => {
+    await picker.click();
+    const request = requested();
+    await page.getByRole('option', { name: label, exact: true }).click();
+    return new URL((await request).url()).searchParams;
+  };
+  await expect(rows).toHaveCount(3);
+  await expect(matching).toHaveCount(0);
+  const single = await choose('Site visit');
+  expect([...single.entries()]).toEqual([['unread', 'true'], ['tag', 'Site visit']]);
+  await expect(rows).toHaveCount(2);
+  await expect(matching).toHaveCount(0);
+  const multiple = await choose('Estimate');
+  expect(multiple.getAll('tag')).toEqual(['Site visit', 'Estimate']);
+  expect(multiple.get('tagMatch')).toBe('any');
+  await expect(rows).toHaveCount(3);
+  const any = matching.getByRole('radio', { name: 'Match any' });
+  const all = matching.getByRole('radio', { name: 'Match all' });
+  await expect(any).toBeChecked();
+  const changed = requested();
+  await all.click();
+  const params = new URL((await changed).url()).searchParams;
+  expect(params.get('tagMatch')).toBe('all');
+  expect(params.get('unread')).toBe('true');
+  expect(params.getAll('tag')).toEqual(['Site visit', 'Estimate']);
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('Site visit and estimate');
+  expect(await horizontalOverflow(page)).toEqual([]);
+  const reduced = requested();
+  await matching.getByRole('button', { name: 'Remove Estimate' }).press('Enter');
+  expect(new URL((await reduced).url()).searchParams.toString()).toBe(single.toString());
+  await expect(matching).toHaveCount(0);
+  await expect(rows).toHaveCount(2);
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(rows).toHaveCount(3);
   expect(edits).toEqual([]);
   expect(guard.problems()).toEqual([]);
 });

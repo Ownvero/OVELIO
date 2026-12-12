@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { InboxConversation, InboxThread, InboxThreadMessage, InboxThreadSummary } from '@/contracts/crm';
-import { conversationTagKey, inboxTeamStatuses } from '@/contracts/mailbox-team';
+import { conversationTagKey, inboxTeamStatuses, maxConversationTags } from '@/contracts/mailbox-team';
 import { AppError } from '../config';
 import { db } from '../db';
 import { getContacts } from '../directory';
@@ -74,7 +74,9 @@ function toThreadMessage(row: ThreadMessageRow): InboxThreadMessage {
 const threadFilter = z.object({
   status: z.enum(inboxTeamStatuses).nullable(),
   assignment: z.enum(['mine', 'unassigned']).nullable(),
-  tag: conversationTag.nullish(),
+  tags: z.array(conversationTag).transform(labels => [...new Set(labels.map(conversationTagKey))])
+    .refine(keys => keys.length <= maxConversationTags, `Choose up to ${maxConversationTags} different conversation tags.`),
+  tagMatch: z.enum(['any', 'all']).default('any'),
 });
 
 /** Filter choices come from every readable conversation, including those beyond page one. */
@@ -104,7 +106,17 @@ export async function countUnreadThreads(viewerId: string): Promise<number | nul
   return row.readable ? Number(row.unread) : null;
 }
 
-export async function listThreads(viewerId: string, query: string, unreadOnly: boolean, filters: z.infer<typeof threadFilter>): Promise<InboxThreadSummary[]> {
+type ThreadCriteria = {
+  status: string | null; assignment: string | null;
+  tag?: string | null; tags?: string[]; tagMatch?: string;
+};
+
+export async function listThreads(viewerId: string, query: string, unreadOnly: boolean, input: ThreadCriteria): Promise<InboxThreadSummary[]> {
+  const filters = threadFilter.parse({
+    ...input, tags: input.tag == null ? input.tags ?? [] : [input.tag, ...(input.tags ?? [])],
+  });
+  // Tags are unique per mailbox and thread. Count only the requested distinct keys, before limiting results.
+  const minimumMatches = filters.tagMatch === 'all' ? filters.tags.length : Math.min(1, filters.tags.length);
   const { rows } = await db.query<ThreadMessageRow & {
     mailbox_id: string; mailbox_email: string; thread_key: string; count: string; unread: boolean;
     status: InboxThreadSummary['status']; assignee_name: string | null; tags: string[];
@@ -127,10 +139,10 @@ export async function listThreads(viewerId: string, query: string, unreadOnly: b
      WHERE n = 1 AND matches AND (NOT $3 OR unread)
        AND ($4::text IS NULL OR coalesce(t.status, 'open') = $4)
        AND ($5::text IS NULL OR ($5 = 'mine' AND assigned.id = $1) OR ($5 = 'unassigned' AND assigned.id IS NULL))
-       AND ($6::text IS NULL OR EXISTS (SELECT 1 FROM crm_mailbox_thread_tags tags
-         WHERE tags.mailbox_id = r.mailbox_id AND tags.thread_key = r.thread_key AND tags.tag_key = $6))
+       AND ($7::integer = 0 OR (SELECT count(*) FROM crm_mailbox_thread_tags tags
+         WHERE tags.mailbox_id = r.mailbox_id AND tags.thread_key = r.thread_key AND tags.tag_key = ANY($6::text[])) >= $7)
      ORDER BY r.occurred_at DESC, r.mailbox_id, r.provider_message_id DESC LIMIT 100`,
-    [viewerId, query, unreadOnly, filters.status, filters.assignment, filters.tag ? conversationTagKey(filters.tag) : null]);
+    [viewerId, query, unreadOnly, filters.status, filters.assignment, filters.tags, minimumMatches]);
   return rows.map(row => ({
     ...toThreadMessage(row), mailboxId: row.mailbox_id, mailboxEmail: row.mailbox_email, threadId: row.thread_key, count: Number(row.count),
     unread: row.unread, status: row.status, assigneeName: row.assignee_name, tags: row.tags,
@@ -201,8 +213,9 @@ const providerItemId = z.string().min(1).max(2048);
 export const inboxEndpoints = [
   route('GET', /^sales\/inbox$/, async ({ query, user }) => inbox(user.id, search(query)), 'marketer'),
   route('GET', /^sales\/inbox\/tags$/, async ({ user }) => listTagChoices(user.id), 'marketer'),
-  route('GET', /^sales\/inbox\/threads$/, async ({ query, user }) => listThreads(user.id, search(query), query.get('unread') === 'true',
-    threadFilter.parse({ status: query.get('status'), assignment: query.get('assignment'), tag: query.get('tag') })), 'marketer'),
+  route('GET', /^sales\/inbox\/threads$/, async ({ query, user }) => listThreads(user.id, search(query), query.get('unread') === 'true', {
+    status: query.get('status'), assignment: query.get('assignment'), tags: query.getAll('tag'), tagMatch: query.get('tagMatch') ?? undefined,
+  }), 'marketer'),
   route('GET', /^sales\/inbox\/thread$/, async ({ query, user }) =>
     readThread(user.id, uuid.parse(query.get('mailboxId')), providerThreadId.parse(query.get('threadId'))), 'marketer'),
   route('PATCH', /^sales\/inbox\/thread$/, async ({ query, user, request }) =>

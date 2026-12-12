@@ -14,6 +14,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Heading } from '@astryxdesign/core/Heading';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { MultiSelector } from '@astryxdesign/core/MultiSelector';
+import type { MultiSelectorHandle } from '@astryxdesign/core/MultiSelector';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { Selector } from '@astryxdesign/core/Selector';
@@ -29,7 +30,7 @@ import type {
   PipelineStage, SalesEmailResult, Sequence, SequenceEnrolment, SequenceInput, SequenceStep, TaskType,
 } from '@/contracts/crm';
 import { taskTypeLabels } from '@/contracts/crm';
-import { conversationTagKey, inboxTeamStatusLabels, inboxTeamStatuses } from '@/contracts/mailbox-team';
+import { conversationTagKey, inboxTeamStatusLabels, inboxTeamStatuses, maxConversationTags } from '@/contracts/mailbox-team';
 import { mergeTags } from '@/contracts/merge-tags';
 import { api, message, number, saveFile, useAction, useResource } from '../client';
 import { useUser } from '../shell';
@@ -665,16 +666,19 @@ function InboxThreadDrawer({ thread, onClose, onChanged }: { thread: InboxThread
   </SlideDrawer>;
 }
 
-function MailboxThreads({ query, unreadOnly, status, assignment, tag, onFilterTag, refreshTags, focusFilter }: {
+type TagMatch = 'any' | 'all';
+
+function MailboxThreads({ query, unreadOnly, status, assignment, tags, tagMatch, onFilterTag, refreshTags, focusFilter }: {
   query: string; unreadOnly: boolean; status: string | null; assignment: string | null; focusFilter: () => void;
-  tag: string | null; onFilterTag: (label: string) => void; refreshTags: () => void;
+  tags: string[]; tagMatch: TagMatch; onFilterTag: (label: string) => void; refreshTags: () => void;
 }) {
   const params = new URLSearchParams();
   if (query) params.set('q', query);
   if (unreadOnly) params.set('unread', 'true');
   if (status) params.set('status', status);
   if (assignment) params.set('assignment', assignment);
-  if (tag) params.set('tag', tag);
+  for (const label of tags) params.append('tag', label);
+  if (tags.length > 1) params.set('tagMatch', tagMatch);
   const threads = useResource<InboxThreadSummary[]>(`/sales/inbox/threads${params.size ? `?${params}` : ''}`);
   const [selected, setSelected] = useState<InboxThreadSummary | null>(null);
   return <>
@@ -707,13 +711,13 @@ function MailboxThreads({ query, unreadOnly, status, assignment, tag, onFilterTa
           </li>;
         })}
       </ul>
-    ) : query || status || assignment || tag ? <Empty title="No matching conversations" />
+    ) : query || status || assignment || tags.length ? <Empty title="No matching conversations" />
       : unreadOnly ? <Empty title="No unread conversations" />
       : <Empty title="No mailbox conversations yet" description="Synced email with CRM contacts appears here when you connect a mailbox or a teammate shares one with you." />}
     {selected ? <InboxThreadDrawer key={`${selected.mailboxId}:${selected.threadId}`} thread={selected}
       onChanged={() => { threads.refresh(); refreshTags(); }} onClose={() => {
         setSelected(null);
-        if (unreadOnly || tag || status || assignment) requestAnimationFrame(focusFilter);
+        if (unreadOnly || tags.length || status || assignment) requestAnimationFrame(focusFilter);
       }} /> : null}
   </>;
 }
@@ -727,16 +731,24 @@ export function SalesInbox({ chatId, initiallyUnread = false }: { chatId?: strin
   const [status, setStatus] = useState<string | null>(null);
   const [assignment, setAssignment] = useState<string | null>(null);
   const unreadFilter = useRef<HTMLInputElement>(null);
-  const tagFilter = useRef<HTMLButtonElement>(null);
-  const [tag, setTag] = useState<string | null>(null);
+  const tagFilter = useRef<HTMLElement>(null);
+  const tagPicker = useRef<MultiSelectorHandle>(null);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [tagMatch, setTagMatch] = useState<TagMatch>('any');
   const tags = useResource<{ items: string[] }>(view === 'conversations' ? '/sales/inbox/tags' : null);
-  const tagOptions = (tags.data?.items ?? []).map(label => ({ value: conversationTagKey(label), label }));
-  const selectedTag = tag ? conversationTagKey(tag) : null;
-  // Keep the active criterion clearable even when its final matching tag was just removed.
-  if (tag && selectedTag && !tagOptions.some(option => option.value === selectedTag)) tagOptions.push({ label: tag, value: selectedTag });
-  const focusFilter = () => (tag ? tagFilter.current : unreadFilter.current)?.focus();
+  // Keep active criteria clearable even when the last matching thread was just retagged.
+  const choices = new Map((tags.data?.items ?? []).map(label => [conversationTagKey(label), label]));
+  const selectedKeys = selectedTags.map(conversationTagKey);
+  for (const label of selectedTags) choices.set(conversationTagKey(label), label);
+  const atLimit = selectedTags.length >= maxConversationTags;
+  const tagOptions = Array.from(choices, ([value, label]) => ({ value, label, disabled: atLimit && !selectedKeys.includes(value) }));
+  const applyTags = (labels: string[]) => {
+    setSelectedTags(labels);
+    if (labels.length < 2) setTagMatch('any');
+  };
+  const focusFilter = () => (selectedTags.length ? tagFilter.current : unreadFilter.current)?.focus();
   const clear = () => {
-    setTag(null); setStatus(null); setAssignment(null); setUnreadOnly(false); setSearch(''); setQuery('');
+    applyTags([]); setStatus(null); setAssignment(null); setUnreadOnly(false); setSearch(''); setQuery('');
     unreadFilter.current?.focus();
   };
   return <div className="ov-stack">
@@ -763,15 +775,32 @@ export function SalesInbox({ chatId, initiallyUnread = false }: { chatId?: strin
             options={[{ value: 'any', label: 'Any status' }, ...inboxTeamStatuses.map(value => ({ value, label: inboxTeamStatusLabels[value] }))]} />
           <Selector label="Assignment" size="sm" value={assignment ?? 'any'} onChange={value => setAssignment(value === 'any' ? null : value)}
             options={[{ value: 'any', label: 'Anyone' }, { value: 'mine', label: 'Assigned to me' }, { value: 'unassigned', label: 'Unassigned' }]} />
-          <Selector label="Conversation tag" size="sm" hasClear value={selectedTag} options={tagOptions} ref={tagFilter}
-            placeholder="Any tag" emptyText="No conversation tags yet" isLoading={tags.loading}
-            onChange={value => setTag(tagOptions.find(option => option.value === value)?.label ?? null)} />
-          {tag || status || assignment || unreadOnly || query ? <Button size="sm" label="Clear filters" variant="ghost" onClick={clear} /> : null}
+          <MultiSelector label="Conversation tag" size="sm" hasClear value={selectedKeys} options={tagOptions} ref={tagFilter}
+            handleRef={tagPicker} hasSelectAll={false} hasSearch={tagOptions.length > 8} placeholder="Any tag"
+            formatValue={items => items.length === 1 ? items[0].label : `${items.length} tags`}
+            emptyText="No conversation tags yet" isLoading={tags.loading}
+            onChange={keys => {
+              applyTags(keys.flatMap(key => choices.get(key) ?? []));
+              tagPicker.current?.close();
+            }} />
+          {selectedTags.length || status || assignment || unreadOnly || query ? <Button size="sm" label="Clear filters" variant="ghost" onClick={clear} /> : null}
         </div>
+        {selectedTags.length > 1 ? <div className="ov-actions ov-crm-inbox-tag-match" role="group" aria-label="Selected conversation tags">
+          <SegmentedControl label="How tags match" size="sm" value={tagMatch} onChange={value => setTagMatch(value === 'all' ? 'all' : 'any')}>
+            <SegmentedControlItem value="any" label="Match any" />
+            <SegmentedControlItem value="all" label="Match all" />
+          </SegmentedControl>
+          <div className="ov-tags ov-crm-inbox-tag-list">
+            {selectedTags.map(label => <Token key={label} label={label} onRemove={() => {
+              applyTags(selectedTags.filter(item => item !== label)); tagFilter.current?.focus();
+            }} />)}
+          </div>
+          {atLimit ? <Text type="supporting" color="secondary">Remove a tag to choose another. The limit is {maxConversationTags}.</Text> : null}
+        </div> : null}
         <AsyncState loading={false} error={tags.error} retry={tags.refresh} />
-        <MailboxThreads key={JSON.stringify([unreadOnly, query, status, assignment, tag])} query={query} unreadOnly={unreadOnly}
-          status={status} assignment={assignment} tag={tag} refreshTags={tags.refresh} focusFilter={focusFilter}
-          onFilterTag={label => { setTag(label); tagFilter.current?.focus(); }} />
+        <MailboxThreads key={JSON.stringify([unreadOnly, query, status, assignment, selectedTags, tagMatch])} query={query} unreadOnly={unreadOnly}
+          status={status} assignment={assignment} tags={selectedTags} tagMatch={tagMatch} refreshTags={tags.refresh} focusFilter={focusFilter}
+          onFilterTag={label => { applyTags([label]); tagFilter.current?.focus(); }} />
       </> : view === 'activity' ? <ContactEmailActivity query={query} /> : view === 'chat' ? <LiveChatInbox initialChat={chatId} /> : view === 'texts' ? <ChannelInbox /> : null}
     </Panel>
     {view === 'response' ? <InboxResponseReportPanel /> : null}

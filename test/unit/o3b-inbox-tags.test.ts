@@ -10,7 +10,7 @@ process.env.OVELIO_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 const { db } = await import('../../src/server/db');
 const { inboxTeamEndpoints } = await import('../../src/server/crm/mailbox-team');
-const { countUnreadThreads, inboxEndpoints } = await import('../../src/server/crm/inbox');
+const { countUnreadThreads, inboxEndpoints, listThreads } = await import('../../src/server/crm/inbox');
 
 after(async () => db.close());
 
@@ -36,7 +36,7 @@ type Thread = Awaited<ReturnType<typeof mailbox>>;
 const grant = (ref: Thread, user: User) => db.query(
   'INSERT INTO crm_mailbox_members (mailbox_id, user_id) VALUES ($1, $2)', [ref.mailboxId, user.id]);
 
-async function call<T>(user: User, endpoint: string, params: Record<string, string>, data?: unknown): Promise<T> {
+async function call<T>(user: User, endpoint: string, params: Record<string, string> | URLSearchParams, data?: unknown): Promise<T> {
   const method = data === undefined ? 'GET' : 'PATCH';
   const path = 'sales/inbox/' + endpoint;
   const route = [...inboxEndpoints, ...inboxTeamEndpoints].find(item => item.method === method && item.path.test(path));
@@ -52,7 +52,12 @@ async function call<T>(user: User, endpoint: string, params: Record<string, stri
 const team = (user: User, ref: Thread, data?: InboxTeamPatch) => call<InboxTeam>(user, 'team', ref, data);
 const tag = (user: User, ref: Thread, label: string, action: 'add' | 'remove' = 'add') => team(user, ref, { tag: { label, action } });
 const choices = async (user: User) => (await call<{ items: string[] }>(user, 'tags', {})).items;
-const threads = (user: User, params: Record<string, string> = {}) => call<InboxThreadSummary[]>(user, 'threads', params);
+const threads = (user: User, params: Record<string, string> | URLSearchParams = {}) => call<InboxThreadSummary[]>(user, 'threads', params);
+const matching = (user: User, labels: string[], filters: Record<string, string> = {}) => {
+  const params = new URLSearchParams(filters);
+  for (const label of labels) params.append('tag', label);
+  return threads(user, params);
+};
 
 test('O3B-22 tag changes are persistent, idempotent and isolated by the composite mailbox key', async () => {
   const owner = await actor('tag-owner');
@@ -173,4 +178,57 @@ test('O3B-23 invalid tag names and concurrent additions beyond the limit leave e
   await tag(owner, ref, 'TAG 1');
   assert.equal((await team(owner, ref)).tags.length, maxConversationTags);
   assert.equal((await team(owner, ref)).status, 'open');
+});
+
+test('O3B-25 Match all stays inside one accessible conversation and Match any never returns another mailbox’s tags', async () => {
+  const owner = await actor('multi-owner');
+  const member = await actor('multi-reader');
+  const admin = await actor('multi-admin', 'admin');
+  const first = await mailbox(owner, 'multi-first', true);
+  const second = await mailbox(owner, 'multi-second');
+  const both = await mailbox(owner, 'multi-both');
+  await grant(first, member);
+  await grant(second, member);
+  await tag(owner, first, 'Due soon');
+  await tag(owner, second, 'Site, visit');
+  await tag(owner, both, 'Due soon');
+  await tag(owner, both, 'Site, visit');
+  await tag(owner, both, 'Private');
+  const labels = ['  DUE    soon', 'Site, visit', 'Due soon'];
+  const memberRows = await matching(member, labels, { tagMatch: 'any' });
+  assert.equal(memberRows.length, 2);
+  assert.deepEqual(new Set(memberRows.map(row => row.mailboxId)), new Set([first.mailboxId, second.mailboxId]));
+  assert.deepEqual(await matching(member, labels), memberRows);
+  assert.deepEqual(await matching(member, labels, { tagMatch: 'all' }), [], 'identical provider IDs do not combine tags across mailboxes');
+  assert.deepEqual(await matching(admin, labels), []);
+  assert.deepEqual(await matching(admin, labels, { tagMatch: 'all' }), []);
+  assert.deepEqual((await matching(owner, labels, { tagMatch: 'all' })).map(row => row.mailboxId), [both.mailboxId]);
+  assert.deepEqual(await matching(owner, [...labels, 'unknown'], { tagMatch: 'all' }), []);
+  assert.deepEqual((await matching(member, ['Private', 'DUE soon'])).map(row => row.tags), [['Due soon']]);
+  await grant(both, member);
+  const filters = { tagMatch: 'all', unread: 'true', q: 'Discovery', assignment: 'unassigned', status: 'open' };
+  await db.query(`INSERT INTO crm_mailbox_messages (mailbox_id, provider_message_id, thread_id, direction, subject)
+    SELECT $1, 'newer-' || id, 'newer-' || id, 'inbound', 'Discovery' FROM generate_series(1,101) id`, [both.mailboxId]);
+  assert.equal((await threads(member)).length, 100);
+  assert.deepEqual((await matching(member, labels, filters)).map(row => row.mailboxId), [both.mailboxId]);
+  await call(member, 'thread', both, { read: true });
+  assert.deepEqual(await matching(member, labels, filters), []);
+  await db.query('DELETE FROM crm_mailbox_members WHERE mailbox_id = $1 AND user_id = $2', [both.mailboxId, member.id]);
+  assert.deepEqual(await matching(member, labels, { tagMatch: 'all' }), []);
+  assert.deepEqual(await matching(member, ['Private', 'unknown']), []);
+});
+
+test('O3B-25 repeated parameters accept 12 distinct canonical tags and reject extra or invalid criteria', async () => {
+  const owner = await actor('multi-bound');
+  const ref = await mailbox(owner, 'multi-limits');
+  const labels = Array.from({ length: maxConversationTags }, (_, index) => `Tag ${index}`);
+  for (const label of labels) await tag(owner, ref, label);
+  const all = { tagMatch: 'all' };
+  assert.equal((await matching(owner, [...labels, '  TAG   0  ', 'Tag 0'], all)).length, 1);
+  await assert.rejects(matching(owner, [...labels, 'extra']), ZodError);
+  await assert.rejects(matching(owner, ['Tag 0', ' '], all), ZodError);
+  await assert.rejects(matching(owner, labels, { tagMatch: 'some' }), ZodError);
+  assert.deepEqual(await matching(owner, ['Tag 0'], all), await threads(owner, { tag: 'Tag 0' }));
+  assert.deepEqual(await listThreads(owner.id, '', false, { status: null, assignment: null, tag: 'Tag 0' }), await threads(owner, { tag: 'Tag 0' }));
+  await assert.rejects(listThreads(owner.id, '', false, { status: null, assignment: null, tags: labels, tag: 'extra' }), ZodError);
 });
