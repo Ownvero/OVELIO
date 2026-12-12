@@ -1,30 +1,85 @@
 /* Lane 1 · CRM & Sales. Classes are prefixed ov-crm-. */
 
+/* Keep lookup, owner and stage in reach. Further criteria share the same grid. */
+.ov-crm-directory .ov-panel { gap: 12px; }
+.ov-crm-tools, .ov-crm-main-filters:not([hidden]), .ov-crm-search, .ov-crm-more-filters .ov-filter-row {
+  display: grid; align-items: center; gap: 8px; min-width: 0;
+}
+.ov-crm-tools { grid-template-columns: minmax(0, 1fr) minmax(272px, 36%) minmax(140px, 18%); }
+.ov-crm-main-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ov-crm-search { grid-template-columns: minmax(0, 1fr) auto; }
+.ov-crm-tools form, .ov-crm-tools .astryx-field, .ov-crm-more-filters .astryx-field { min-width: 0; width: 100%; }
+.ov-crm-more-filters .ov-filter-row { grid-template-columns: repeat(auto-fit, minmax(min(184px, 100%), 1fr)); align-items: end; }
+.ov-crm-views > :last-child { margin-inline-start: auto; }
+.ov-crm-directory .ov-filter-bar { padding: 8px 12px; }
+.ov-crm-person { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 0; }
+.ov-crm-person-name, .ov-crm-amount { display: grid; gap: 2px; min-width: 0; }
+.ov-crm-person-name > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ov-crm-person-name a { text-decoration: none; font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
+.ov-crm-person-name a:is(:hover, :focus-visible) { color: var(--color-text-accent); text-decoration: underline; }
+.ov-crm-person-name > span { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+.ov-crm-amount strong, .ov-crm-phone-list strong { color: var(--color-text-accent); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+.ov-crm-directory .astryx-table-cell:has(.ov-crm-amount) { text-align: end; }
+.ov-crm-directory tbody tr:has(input:checked) td { background: var(--color-accent-muted); }
+
+/* On phones each row reveals its chosen fields and inline edits in place. */
+.ov-crm-phone-list { min-width: 0; }
+.ov-crm-phone-list ul, .ov-crm-phone-list dl, .ov-crm-phone-list dd { margin: 0; list-style: none; padding: 0; }
+.ov-crm-phone-list li { padding: 12px 0 8px; border-bottom: 1px solid var(--color-border); }
+[data-ov-density="compact"] .ov-crm-phone-list li { padding: 8px 0 4px; }
+.ov-crm-phone-list > .ov-actions { border-bottom: 1px solid var(--color-border); padding-bottom: 8px; }
+.ov-crm-phone-title { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: center; }
+.ov-crm-phone-list details { margin-inline-start: 28px; font-size: var(--font-size-sm); }
+.ov-crm-phone-list summary { cursor: pointer; padding-block: 8px; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.ov-crm-phone-list summary strong { margin-inline-start: 8px; white-space: nowrap; }
+.ov-crm-phone-list dl { display: grid; gap: 8px; border-inline-start: 2px solid var(--color-border); padding: 8px 0 8px 12px; }
+.ov-crm-phone-list dl > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(140px, 3fr); align-items: center; gap: 8px; }
+.ov-crm-phone-list dt { color: var(--color-text-secondary); }
+.ov-crm-phone-list dd { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 1100px) {
+  .ov-crm-tools { grid-template-columns: minmax(0, 1fr) minmax(140px, 30%); }
+  .ov-crm-search { grid-column: 1 / -1; }
+}
+@media (max-width: 720px) {
+  .ov-crm-tools { grid-template-columns: minmax(0, 1fr); }
+  .ov-crm-directory .ov-page-header .ov-actions { justify-content: space-between; }
+  .ov-crm-directory .ov-crm-views .astryx-field { flex: 1 1 128px; width: auto; min-width: 0; }
+  .ov-crm-person-name > * { white-space: normal; overflow-wrap: anywhere; }
+}
+
 .ov-crm-summary { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 .ov-crm-summary strong { color: var(--color-text-primary); font-variant-numeric: tabular-nums; font-weight: var(--font-weight-semibold); }
 .ov-crm-estimate { font-size: var(--font-size-xs); padding: 1px 6px; border-radius: 999px; background: var(--color-background-muted); color: var(--color-text-secondary); border: 1px dashed var(--color-border-emphasized); white-space: nowrap; }
 
 /* Board */
+.ov-crm-pipeline { gap: 16px; }
+.ov-crm-pipeline .ov-crm-summary { align-items: center; gap: 4px 20px; border-top: 1px solid var(--color-border); padding-top: 12px; }
+.ov-crm-pipeline .ov-crm-summary strong { font-size: var(--font-size-base); }
+.ov-crm-pipeline .ov-crm-summary span:nth-child(2) strong { color: var(--color-text-accent); }
+.ov-crm-stage-jump { display: none; }
 .ov-crm-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(248px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 8px; align-items: start; min-height: 420px; scroll-snap-type: x proximity; }
-.ov-crm-column { display: grid; grid-template-rows: auto 1fr; background: var(--color-background-muted); border: 1px solid var(--color-border); border-radius: var(--radius-container); min-width: 0; max-height: calc(100dvh - 260px); scroll-snap-align: start; }
+.ov-crm-column { display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--color-background-muted); border: 1px solid var(--color-border); border-radius: var(--radius-container); min-width: 0; max-height: max(400px, calc(100dvh - 260px)); scroll-snap-align: start; }
 .ov-crm-column--over { outline: 2px solid var(--color-accent); outline-offset: -2px; }
-.ov-crm-column-head { display: grid; gap: 4px; padding: 12px 12px 10px; border-bottom: 1px solid var(--color-border); position: sticky; top: 0; background: inherit; border-radius: var(--radius-container) var(--radius-container) 0 0; }
+.ov-crm-column-head { display: grid; gap: 8px; padding: 12px; border-bottom: 1px solid var(--color-border); }
 .ov-crm-column-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: var(--font-weight-semibold); }
-.ov-crm-column-title span:last-child { font-weight: var(--font-weight-normal); color: var(--color-text-secondary); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
-.ov-crm-column-meta { display: flex; justify-content: space-between; gap: 8px; font-size: var(--font-size-xs); color: var(--color-text-secondary); font-variant-numeric: tabular-nums; flex-wrap: wrap; }
-.ov-crm-column-meta strong { color: var(--color-text-primary); font-weight: var(--font-weight-semibold); }
-.ov-crm-cards { display: grid; gap: 8px; padding: 10px; overflow-y: auto; align-content: start; min-height: 120px; }
-.ov-crm-card { display: grid; gap: 6px; padding: 10px 12px; background: var(--color-background-surface); border: 1px solid var(--color-border); border-radius: var(--radius-element); box-shadow: 0 1px 2px rgb(0 0 0 / 4%); cursor: grab; touch-action: manipulation; text-align: left; min-width: 0; }
+.ov-crm-column-title h2 { margin: 0; font: inherit; overflow-wrap: anywhere; }
+.ov-crm-column-title span:last-child { font-weight: var(--font-weight-normal); color: var(--color-text-secondary); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ov-crm-column-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; font-size: var(--font-size-sm); color: var(--color-text-secondary); font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+.ov-crm-column-meta strong { color: var(--color-text-accent); font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); }
+.ov-crm-cards { display: grid; gap: 8px; padding: 8px; overflow-y: auto; align-content: start; min-height: 120px; }
+.ov-crm-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px; background: var(--color-background-surface); border: 1px solid var(--color-border); border-radius: var(--radius-element); cursor: grab; touch-action: manipulation; text-align: left; min-width: 0; }
+.ov-crm-card:hover { border-color: var(--color-border-emphasized); }
 .ov-crm-card:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .ov-crm-card--dragging { opacity: .45; }
 .ov-crm-card--overlay { cursor: grabbing; box-shadow: 0 10px 28px rgb(0 0 0 / 18%); transform: rotate(1.5deg); }
 .ov-crm-card-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; min-width: 0; }
-.ov-crm-card-name { font-weight: var(--font-weight-semibold); color: var(--color-text-primary); text-decoration: none; overflow-wrap: anywhere; line-height: 1.3; }
+.ov-crm-card-name { font-weight: var(--font-weight-semibold); color: var(--color-text-primary); text-decoration: none; overflow-wrap: anywhere; line-height: 1.4; }
 .ov-crm-card-name:hover { text-decoration: underline; }
-.ov-crm-card-value { font-variant-numeric: tabular-nums; font-weight: var(--font-weight-medium); }
+.ov-crm-card-balance { display: flex; gap: 4px 8px; align-items: center; flex-wrap: wrap; font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+.ov-crm-card-value { margin-inline-end: auto; font-variant-numeric: tabular-nums; font-weight: var(--font-weight-semibold); font-size: var(--font-size-base); color: var(--color-text-primary); }
 .ov-crm-card-sub { font-size: var(--font-size-sm); color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ov-crm-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: var(--font-size-xs); color: var(--color-text-secondary); }
-.ov-crm-card-foot > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.ov-crm-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: var(--font-size-sm); color: var(--color-text-secondary); flex-wrap: wrap; }
+.ov-crm-card-foot > span { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .ov-crm-overdue { color: var(--color-text-error, #c4321f); font-weight: var(--font-weight-medium); }
 .ov-crm-rot { color: var(--color-text-warning, #a35c00); }
 .ov-crm-empty-col { font-size: var(--font-size-sm); color: var(--color-text-secondary); text-align: center; padding: 18px 8px; border: 1px dashed var(--color-border-emphasized); border-radius: var(--radius-element); }
@@ -35,10 +90,10 @@
 .ov-crm-dropzone--over { background: currentColor; }
 .ov-crm-dropzone--over > span { color: #fff; }
 
-.ov-crm-health { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #1d7a45; flex: none; }
-.ov-crm-health--at_risk { background: #c27803; box-shadow: 0 0 0 3px rgb(194 120 3 / 18%); }
-.ov-crm-next { font-size: var(--font-size-xs); color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ov-crm-next--none { color: var(--color-text-warning, #a35c00); }
+.ov-crm-health { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--color-text-success, #1d7a45); flex: none; }
+.ov-crm-health--at_risk { background: var(--color-text-warning, #a35c00); }
+.ov-crm-next { font-size: var(--font-size-sm); color: var(--color-text-secondary); border-top: 1px solid var(--color-border); padding-top: 8px; overflow-wrap: anywhere; line-height: 1.45; }
+.ov-crm-next > div { margin-inline-start: -8px; }
 
 /* Date filters keep their calendar width; on phones each takes a full row instead of overflowing. */
 .ov-crm-date-filter { display: flex; flex: 0 1 200px; min-width: 180px; }
@@ -111,8 +166,12 @@
   .ov-crm-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {
-  .ov-crm-board { grid-auto-columns: minmax(260px, 84vw); }
+  .ov-crm-stage-jump { display: block; }
+  .ov-crm-board { grid-auto-columns: 90%; }
   .ov-crm-column { max-height: none; }
+  .ov-crm-pipeline .ov-toolbar > .ov-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; min-width: 0; }
+  .ov-crm-pipeline .ov-toolbar > .ov-actions .astryx-field { min-width: 0; width: 100%; }
+  .ov-crm-pipeline .ov-crm-summary { gap: 4px 12px; }
   .ov-crm-stage-row { grid-template-columns: 24px minmax(0, 1fr) 96px; }
   .ov-crm-stage-row > :nth-child(n + 4) { grid-column: 2 / -1; }
   .ov-crm-dropzones { left: 16px; right: 16px; transform: none; }

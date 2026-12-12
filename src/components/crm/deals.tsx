@@ -9,7 +9,7 @@ import {
 import type { DragEndEvent, DragOverEvent, DragStartEvent } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ArrowRight, Download, Filter, Flame, LayoutGrid, MoreHorizontal, Plus, Rows3, Trophy, XCircle } from 'lucide-react';
+import { ArrowRight, CalendarPlus, Download, Filter, Flame, LayoutGrid, MoreHorizontal, Plus, Rows3, Trophy, XCircle } from 'lucide-react';
 import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
@@ -29,6 +29,7 @@ import { useToast } from '@astryxdesign/core/Toast';
 import type { BoardColumn, Deal, DealBoard, DealDetail, DealPage, DealSortKey, Pipeline, SalesFilterOptions } from '@/contracts/crm';
 import type { SavedView } from '@/contracts/platform';
 import { api, message, saveFile, useAction, useResource } from '../client';
+import { useUser } from '../shell';
 import { AsyncState, ConfirmDialog, Empty, Feedback, FilterBar, FormActions, Modal, PageHeader, Pager, Panel, StatusBadge } from '../ui';
 import {
   ActivityLogger, CompanyPicker, ContactPicker, DealDrawer, EmailDrawer, Estimate, Kv, OwnerChip, OwnerSelect, SourceBadge, TaskDrawer, TaskLine,
@@ -53,7 +54,8 @@ type Columns = Record<string, Deal[]>;
 
 type MoveTarget = { id: string; name: string };
 
-function DealCard({ deal, overlay, onClose, moveTargets = [], onMove }: {
+function DealCard({ deal, overlay, onClose, moveTargets = [], onMove, onFollowUp }: {
+  onFollowUp?: (deal: Deal) => void;
   deal: Deal; overlay?: boolean; onClose?: (deal: Deal, outcome: 'won' | 'lost') => void;
   /** Open stages other than the card's own: the keyboard and touch alternative to dragging. */
   moveTargets?: MoveTarget[]; onMove?: (deal: Deal, stageId: string) => void;
@@ -71,6 +73,8 @@ function DealCard({ deal, overlay, onClose, moveTargets = [], onMove }: {
       {onClose && !overlay ? <div onMouseDown={event => event.stopPropagation()} onTouchStart={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
         <DropdownMenu button={{ label: `Actions for ${deal.name}`, isIconOnly: true, icon: <MoreHorizontal size={16} />, variant: 'ghost', size: 'sm' }} hasChevron={false} items={[
           { label: 'Open deal', href: `/sales/deals/${deal.id}` },
+          ...(deal.contactId ? [{ label: 'Open contact', href: `/crm/contacts/${deal.contactId}` }] : []),
+          ...(onFollowUp ? [{ label: 'Schedule follow-up', icon: <CalendarPlus size={16} />, onClick: () => onFollowUp(deal) }] : []),
           ...(onMove && moveTargets.length ? [{ type: 'section' as const, title: 'Move to stage', items: moveTargets.filter(stage => stage.id !== deal.stageId)
             .map(stage => ({ label: stage.name, icon: <ArrowRight size={14} />, onClick: () => onMove(deal, stage.id) })) }] : []),
           { label: 'Mark as won', icon: <Trophy size={14} />, onClick: () => onClose(deal, 'won') },
@@ -78,20 +82,23 @@ function DealCard({ deal, overlay, onClose, moveTargets = [], onMove }: {
         ]} />
       </div> : null}
     </div>
-    <span className="ov-actions" style={{ gap: 6, flexWrap: 'nowrap' }}>
+    {who ? <span className="ov-crm-card-sub" title={who}>{who}</span> : null}
+    <span className="ov-crm-card-balance">
       {deal.health !== 'closed' ? <span className={`ov-crm-health ov-crm-health--${deal.health}`} role="img"
         aria-label={deal.health === 'healthy' ? 'Healthy' : `Needs attention: ${deal.healthReasons.join('; ')}`} title={deal.health === 'healthy' ? 'Healthy' : deal.healthReasons.join('\n')} /> : null}
       <span className="ov-crm-card-value">{money(deal.amount, deal.currency)}</span>
+      {deal.expectedCloseDate ? <span className={deal.overdue ? 'ov-crm-overdue' : undefined} title="Expected close date">{deal.overdue ? 'Overdue · ' : 'Close '}{shortDate(deal.expectedCloseDate)}</span> : null}
     </span>
-    {who ? <span className="ov-crm-card-sub" title={who}>{who}</span> : null}
-    {deal.status === 'open' ? <span className={`ov-crm-next ${deal.nextTask ? '' : 'ov-crm-next--none'}`}>
-      {deal.nextTask ? `Next: ${deal.nextTask.title}${deal.nextTask.dueAt ? ` · ${shortDate(deal.nextTask.dueAt)}` : ''}` : 'No next step planned'}
-      {deal.lastActivityAt ? ` · last touch ${relative(deal.lastActivityAt)}` : ''}
-    </span> : null}
+    {deal.status === 'open' ? <div className="ov-crm-next">
+      {deal.nextTask ? <span>{deal.nextTask.dueAt ? `Due ${shortDate(deal.nextTask.dueAt)} · ` : 'Next · '}{deal.nextTask.title}</span>
+        : onFollowUp ? <div onMouseDown={event => event.stopPropagation()} onTouchStart={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
+          <Button label="Schedule follow-up" variant="ghost" size="sm" icon={<CalendarPlus size={16} />} onClick={() => onFollowUp(deal)} />
+        </div> : <span>No next step planned</span>}
+    </div> : null}
     <div className="ov-crm-card-foot">
       <span>
         {deal.ownerName ? <Avatar name={deal.ownerName} size={20} tooltip={`Owner: ${deal.ownerName}`} /> : <Text type="supporting" color="secondary">Unassigned</Text>}
-        {deal.expectedCloseDate ? <span className={deal.overdue ? 'ov-crm-overdue' : undefined} title="Expected close date">{deal.overdue ? 'Overdue · ' : ''}{shortDate(deal.expectedCloseDate)}</span> : null}
+        {deal.lastActivityAt ? <span title="Last activity">{relative(deal.lastActivityAt)}</span> : null}
       </span>
       <span className={deal.rotting ? 'ov-crm-rot' : undefined} title={deal.rotting ? 'Longer in this stage than its rotting limit' : 'Days in this stage'}>
         {deal.rotting ? <Flame size={12} aria-hidden="true" /> : null}{deal.daysInStage}d in stage
@@ -101,24 +108,25 @@ function DealCard({ deal, overlay, onClose, moveTargets = [], onMove }: {
   </div>;
 }
 
-function Column({ column, deals, currency, onClose, moveTargets, onMove, onCreate }: {
+function Column({ column, deals, currency, onClose, moveTargets, onMove, onCreate, onFollowUp }: {
+  onFollowUp?: (deal: Deal) => void;
   column: BoardColumn; deals: Deal[]; currency: string; onClose: (deal: Deal, outcome: 'won' | 'lost') => void; moveTargets: MoveTarget[]; onMove: (deal: Deal, stageId: string) => void;
   onCreate?: (stageId: string) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: 'column:' + column.stage.id, data: { stageId: column.stage.id } });
   const total = deals.reduce((sum, deal) => sum + deal.amount, 0);
   const weighted = deals.reduce((sum, deal) => sum + deal.weightedAmount, 0);
-  return <section className={`ov-crm-column ${isOver ? 'ov-crm-column--over' : ''}`} aria-label={`${column.stage.name}: ${deals.length} deals`}>
+  return <section id={`stage-${column.stage.id}`} tabIndex={-1} className={`ov-crm-column ${isOver ? 'ov-crm-column--over' : ''}`} aria-label={`${column.stage.name}: ${deals.length} deals`}>
     <header className="ov-crm-column-head">
-      <div className="ov-crm-column-title"><span>{column.stage.name}</span><span>{deals.length}</span></div>
+      <div className="ov-crm-column-title"><h2>{column.stage.name}</h2><span>{deals.length} {deals.length === 1 ? 'deal' : 'deals'}</span></div>
       <div className="ov-crm-column-meta">
-        <span><strong>{money(total, currency, true)}</strong> total</span>
+        <span><strong>{money(total, currency)}</strong> total</span>
         <span title={`Each deal's value × its win probability (stage default ${column.stage.probability}%). An estimate, not revenue.`}>≈ {money(weighted, currency, true)} weighted</span>
       </div>
     </header>
     <div ref={setNodeRef} className="ov-crm-cards">
       <SortableContext items={deals.map(deal => deal.id)} strategy={verticalListSortingStrategy}>
-        {deals.map(deal => <DealCard key={deal.id} deal={deal} onClose={onClose} moveTargets={moveTargets} onMove={onMove} />)}
+        {deals.map(deal => <DealCard key={deal.id} deal={deal} onClose={onClose} moveTargets={moveTargets} onMove={onMove} onFollowUp={onFollowUp} />)}
       </SortableContext>
       {!deals.length ? <div className="ov-crm-empty-col">Drop a deal here</div> : null}
       {onCreate && column.stage.outcome === 'open' ? <Button size="sm" variant="ghost" icon={<Plus size={14} />} label={`Add deal in ${column.stage.name}`}
@@ -136,6 +144,9 @@ function OutcomeZone({ outcome }: { outcome: 'won' | 'lost' }) {
 
 function Board({ board, onChanged, onNotice, onCreate }: { board: DealBoard; onChanged: () => void; onNotice: (text: string) => void; onCreate?: (stageId: string) => void }) {
   const toast = useToast();
+  const canEdit = useUser().role !== 'analyst';
+  const [task, setTask] = useState<TaskDefaults | null>(null);
+  const followUp = (deal: Deal) => setTask(dealFollowUp(deal));
   const initial = useMemo(() => Object.fromEntries(board.columns.map(column => [column.stage.id, column.deals])) as Columns, [board]);
   const [columns, setColumns] = useState<Columns>(initial);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -249,19 +260,34 @@ function Board({ board, onChanged, onNotice, onCreate }: { board: DealBoard; onC
   }
 
   return <>
+    <div className="ov-crm-stage-jump">
+      <Selector label="Jump to stage" isLabelHidden placeholder="Jump to stage" hasClear value={null}
+        options={board.columns.map(({ stage }) => ({ value: stage.id, label: `${stage.name} · ${columns[stage.id]?.length ?? 0}` }))}
+        onChange={stageId => requestAnimationFrame(() => {
+          const stage = document.getElementById(`stage-${stageId}`);
+          stage?.focus({ preventScroll: true });
+          stage?.scrollIntoView({ block: 'nearest', inline: 'start' });
+        })} />
+    </div>
     <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={event => void onDragEnd(event)}
       onDragCancel={() => { setActiveId(null); setColumns(snapshot.current); }}
       accessibility={{ screenReaderInstructions: { draggable: 'To pick up a deal, press space or enter. Use the arrow keys to move it between stages or up and down a column. Press space or enter again to drop it, or escape to cancel.' } }}>
       <div className="ov-crm-board" role="region" aria-label={`${board.pipeline.name} board`}>
         {board.columns.map(column => <Column key={column.stage.id} column={column} deals={columns[column.stage.id] ?? []} currency={board.pipeline.currency}
           onClose={canClose ? (deal, outcome) => outcome === 'lost' ? setLost(deal) : void close(deal, 'won') : () => onNotice('Add Won and Lost stages to this pipeline in Settings › Pipelines first.')}
-          moveTargets={moveTargets} onMove={(deal, stageId) => void moveTo(deal, stageId)} onCreate={onCreate} />)}
+          moveTargets={moveTargets} onMove={(deal, stageId) => void moveTo(deal, stageId)} onCreate={onCreate} onFollowUp={canEdit ? followUp : undefined} />)}
       </div>
       {activeId && canClose ? <div className="ov-crm-dropzones"><OutcomeZone outcome="won" /><OutcomeZone outcome="lost" /></div> : null}
       <DragOverlay>{active ? <DealCard deal={active} overlay /> : null}</DragOverlay>
     </DndContext>
+    {task && canEdit ? <TaskDrawer defaults={task} onClose={() => setTask(null)} onSaved={() => { setTask(null); onChanged(); }} /> : null}
     {lost ? <LostDialog deal={lost} onClose={() => setLost(null)} onConfirm={reason => { setLost(null); void close(lost, 'lost', reason); }} /> : null}
   </>;
+}
+
+function dealFollowUp(deal: Deal) {
+  return followUpDefaults({ title: `Follow up: ${deal.name}`, dealId: deal.id, dealName: deal.name,
+    contactId: deal.contactId, contactName: deal.contactName, companyId: deal.companyId, companyName: deal.companyName });
 }
 
 export function LostDialog({ deal, onClose, onConfirm }: { deal: Deal; onClose: () => void; onConfirm: (reason: string) => void }) {
@@ -421,8 +447,8 @@ export function SalesDeals({ initialCreate = false, initialView = 'board' }: { i
   const totals = board.data?.totals;
   const currency = items.find(item => item.id === current)?.currency ?? 'GBP';
 
-  return <div className="ov-stack ov-wide">
-    <PageHeader title="Deals" description="Every opportunity in your pipelines. Drag cards to move them between stages."
+  return <div className="ov-stack ov-wide ov-crm-pipeline">
+    <PageHeader title="Deals" description={view === 'board' ? 'Drag a deal or use its menu to change stage' : undefined}
       actions={<>
         <Selector label="Pipeline" isLabelHidden width={200} value={current} onChange={value => setPipelineId(value ?? '')}
           options={items.map(item => ({ value: item.id, label: item.name }))} isLoading={pipelines.loading} />
@@ -438,14 +464,16 @@ export function SalesDeals({ initialCreate = false, initialView = 'board' }: { i
     <Feedback error={action.error} notice={notice} />
     <div className="ov-toolbar">
       <form onSubmit={event => { event.preventDefault(); set({ q: search.trim() }); }}>
-        <TextInput label="Search deals" isLabelHidden type="search" startIcon="search" placeholder="Deal, person or company" width={260} value={search} onChange={setSearch} />
+        <TextInput label="Search deals" isLabelHidden type="search" startIcon="search" placeholder="Deal, person or company" width={260} value={search} hasClear enterKeyHint="search"
+          onChange={value => { setSearch(value); if (!value && filters.q) set({ q: '' }); }} />
       </form>
       <div className="ov-actions">
         <Selector label="Owner" isLabelHidden width={170} value={filters.ownerId || 'all'} onChange={value => set({ ownerId: value && value !== 'all' ? value : '' })}
           options={[{ value: 'all', label: 'All owners' }, { value: 'me', label: 'My deals' }, { value: 'none', label: 'Unassigned' }, ...members.map(member => ({ value: member.id, label: member.name }))]} />
         <Selector label="Status" isLabelHidden width={140} value={filters.status || 'open'} onChange={value => set({ status: value || 'open' })}
           options={[{ value: 'open', label: 'Open deals' }, { value: 'won', label: 'Won' }, { value: 'lost', label: 'Lost' }, { value: 'all', label: 'All deals' }]} />
-        <Button label="Filters" icon={<Filter size={15} />} variant={showFilters ? 'secondary' : 'ghost'} onClick={() => setShowFilters(value => !value)} />
+        <Button label={active.length ? `Filters (${active.length})` : 'Filters'} icon={<Filter size={16} />} aria-expanded={showFilters}
+          variant={showFilters ? 'secondary' : 'ghost'} onClick={() => setShowFilters(value => !value)} />
       </div>
     </div>
     {showFilters ? <div className="ov-crm-fields">
@@ -506,7 +534,7 @@ export function DealView({ id }: { id: string }) {
       description={[deal.pipelineName, deal.companyName, deal.sourceLabel !== 'Created by hand' ? deal.sourceLabel : ''].filter(Boolean).join(' · ')}
       actions={<>
         {primary ? <Button label="Email" onClick={() => setEmailTo({ id: primary.contactId, name: primary.name, email: primary.email })} /> : null}
-        <Button label="Schedule follow-up" onClick={() => setTaskDrawer(followUpDefaults({ title: `Follow up: ${deal.name}`, dealId: deal.id, dealName: deal.name, contactId: deal.contactId, contactName: deal.contactName, companyId: deal.companyId, companyName: deal.companyName }))} />
+        <Button label="Schedule follow-up" onClick={() => setTaskDrawer(dealFollowUp(deal))} />
         {deal.status === 'open' ? <>
           <Button label="Mark won" variant="primary" icon={<Trophy size={15} />} isLoading={action.busy} onClick={() => post('close', { outcome: 'won' }, 'Deal marked as won.')} />
           <Button label="Mark lost" variant="destructive" onClick={() => setLost(true)} />
