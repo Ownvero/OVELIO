@@ -97,7 +97,7 @@ test('O3A-20 keyboard saves reuse the confirmed batch, recover from a conflictin
     const result = await first;
     expect(result.status()).toBe(201);
     ids.push((await result.json()).id);
-    await expect(drawer.locator('h2')).toHaveText(before.items[1].name);
+    await expect(drawer.locator('.ov-review-record h2')).toHaveText(before.items[1].name);
     await expect(drawer).toContainText('1 of ' + (before.total - 1));
     expect(reads).toBe(opened);
 
@@ -114,7 +114,7 @@ test('O3A-20 keyboard saves reuse the confirmed batch, recover from a conflictin
     await expect(drawer).toContainText('1 task saved');
     await drawer.getByRole('button', { name: 'Refresh queue' }).click();
     if (before.total === 2) await expect(drawer).toContainText('Every open deal has a next step');
-    else await expect(drawer.locator('h2')).toHaveText(before.items[2].name);
+    else await expect(drawer.locator('.ov-review-record h2')).toHaveText(before.items[2].name);
     expect(reads).toBe(opened + 1);
     if (before.total === 3) {
       const last = submit();
