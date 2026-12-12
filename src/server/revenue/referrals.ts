@@ -8,6 +8,7 @@ import { getContact } from '../directory';
 import { audit } from '../events';
 import { readBody } from '../http';
 import { numberId, page, route } from '../routes/shared';
+import { checkPurchaser } from './privacy';
 import { uuid } from './shared';
 
 const create = z.object({
@@ -90,6 +91,7 @@ export const partnerEndpoints = [
     if (!contact || !z.email().safeParse(contact.email).success) throw new AppError(400, 'Choose a partner with an email address.');
     return transaction(async client => {
       await requireAdmin(client, user.id);
+      await checkPurchaser(client, contact.email);
       const item = (await client.query<Partner>(`INSERT INTO rev_partners(title,contact_id,email,percent,days,created_by)
         VALUES ($1,$2,$3,$4,$5,$6) RETURNING ${partnerFields}`, [input.title, contact.id, contact.email.trim().toLowerCase(), input.percent, input.days, user.id])).rows[0];
       await audit(user.id, 'partner.created', 'partner', item.id, input.title, client);

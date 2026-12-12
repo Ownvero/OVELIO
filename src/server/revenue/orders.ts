@@ -10,6 +10,7 @@ import { readBody } from '../http';
 import { numberId, page, route } from '../routes/shared';
 import { loadProduct } from './catalog';
 import { issueInvoice } from './invoices';
+import { checkPurchaser } from './privacy';
 import { currency, money, newToken, uuid } from './shared';
 
 export const portalDigest = (secret: string) => createHash('sha256').update(secret).digest('hex');
@@ -74,6 +75,7 @@ async function createOrder(input: z.infer<typeof orderInput>, actor: string): Pr
     if (line.total <= 0 || line.total !== input.total || product.currency !== input.currency) throw new AppError(409, 'Reload the catalogue and confirm the current price.');
     const member = (await client.query<{ id: string }>(`INSERT INTO rev_members (contact_id, name, email) VALUES ($1, $2, $3)
       ON CONFLICT (contact_id, email) DO UPDATE SET name = EXCLUDED.name RETURNING id`, [contact.id, contact.name, email])).rows[0];
+    await checkPurchaser(client, email);
     if (input.courseId) {
       const course = (await client.query<{ days: number }>('SELECT days FROM rev_courses WHERE id = $1 AND product_id = $2', [input.courseId, product.id])).rows[0];
       if (!course || input.trialDays > course.days) throw new AppError(400, 'Choose a matching course and keep its trial within the membership term.');
@@ -107,6 +109,7 @@ async function changeOrder(id: string, action: z.infer<typeof update>['action'],
     const current = (await client.query<Order>(orderFields + ' WHERE o.id = $1', [id])).rows[0];
     await audit(actor, 'order.' + action, 'order', id, current.invoiceNumber, client);
     if (action === 'invite' || action === 'signout') {
+      if (action === 'invite') await checkPurchaser(client, current.email);
       const code = action === 'invite' ? newToken() : null;
       await client.query(`UPDATE rev_members SET session_hash = NULL, session_expires = NULL, code_hash = $2,
         code_expires = CASE WHEN $2::text IS NOT NULL THEN now() + interval '1 day' END WHERE id = $1`,

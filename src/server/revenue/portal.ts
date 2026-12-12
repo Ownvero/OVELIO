@@ -9,6 +9,7 @@ import { audit } from '../events';
 import { escapeHtml as e } from '../sites/render';
 import { addPost, discussion } from './discussion';
 import { attribute, referralOffer } from './referrals';
+import { erasurePending } from './privacy';
 import { portalDigest } from './orders';
 import { shell } from './public';
 import { formatMoney, newToken, tokenPattern, uuid, workspace } from './shared';
@@ -49,8 +50,9 @@ function redirect(request: Request, token?: string, result = '') {
 async function lookup(client: Sql, request: Request, edit = false) {
   const digest = session(request);
   if (!digest) return;
-  return (await client.query<Member>(`SELECT id, email, name, contact_id FROM rev_members
+  const member = (await client.query<Member>(`SELECT id, email, name, contact_id FROM rev_members
     WHERE session_hash = $1 AND session_expires > now() FOR ${edit ? 'UPDATE' : 'SHARE'}`, [digest])).rows[0];
+  if (member && !await erasurePending(client, member.email)) return member;
 }
 
 function lessons(member: Member, course: Enrolment, conversation: string) {
@@ -146,9 +148,10 @@ export async function memberAction(request: Request, form: Record<string, string
     const code = form.code?.trim() ?? '';
     const token = newToken();
     const valid = tokenPattern.test(code) && await transaction(async client => {
-      const member = (await client.query<{ id: string }>(`UPDATE rev_members SET code_hash = NULL, code_expires = NULL,
-        session_hash = $2, session_expires = now() + interval '7 days' WHERE code_hash = $1 AND code_expires > now() RETURNING id`,
+      const member = (await client.query<{ id: string; email: string }>(`UPDATE rev_members SET code_hash = NULL, code_expires = NULL,
+        session_hash = $2, session_expires = now() + interval '7 days' WHERE code_hash = $1 AND code_expires > now() RETURNING id, email`,
       [portalDigest(code), portalDigest(token)])).rows[0];
+      if (member && await erasurePending(client, member.email)) return false;
       if (member) await audit(null, 'portal.login', 'member', member.id, '', client);
       return Boolean(member);
     });

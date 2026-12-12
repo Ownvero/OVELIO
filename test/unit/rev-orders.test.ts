@@ -275,3 +275,29 @@ test('ORD-10 expired and disabled referrals cannot earn new commissions', async 
   const otherOrder = await consoleCall<Order>('orders', { ...input, courseId: null, requestId: randomUUID() });
   assert.equal((await portal(cookie, { action: 'refer', order: otherOrder.id, ref })).status, 403);
 });
+
+test('ORD-11 inactive administrators, erasure and stale sessions cannot authorise membership operations', async () => {
+  const { input } = await setup();
+  const order = await consoleCall<Order>('orders', { ...input, trialDays: 1 });
+  const cookie = await signIn(order);
+  const { emailKey } = await import('../../src/server/config');
+  const { recordPayment } = await import('../../src/server/revenue/invoices');
+  await db.query('UPDATE users SET disabled_at = now() WHERE id = $1', [user.id]);
+  try {
+    await assert.rejects(invite(order), /active administrator/);
+    await assert.rejects(recordPayment({ invoiceId: order.invoiceId, provider: 'manual', amount: 20, actorId: user.id }), /administrator/);
+  } finally {
+    await db.query('UPDATE users SET disabled_at = NULL WHERE id = $1', [user.id]);
+  }
+  await db.query("INSERT INTO suppressions (email_key,reason) VALUES ($1,'unsubscribe')", [emailKey(contact.email)]);
+  assert.match(await (await portal(cookie)).text(), /First lesson/, 'Unsubscribing from marketing leaves purchases alone');
+  await db.query("UPDATE suppressions SET reason = 'erasure' WHERE email_key = $1", [emailKey(contact.email)]);
+  assert.doesNotMatch(await (await portal(cookie)).text(), /First lesson/);
+  await assert.rejects(invite(order), /erasure/);
+  await assert.rejects(consoleCall('orders', { ...input, courseId: null, requestId: randomUUID() }), /erasure/);
+  const { retirePortal } = await import('../../src/server/revenue/privacy');
+  await retirePortal(db, contact.id);
+  await retirePortal(db, contact.id, true);
+  await db.query('DELETE FROM suppressions WHERE email_key = $1', [emailKey(contact.email)]);
+  assert.doesNotMatch(await (await portal(cookie)).text(), /First lesson/);
+});

@@ -17,6 +17,7 @@ import { enqueue } from './jobs';
 import type { JobData } from './jobs';
 import { listmonk } from './listmonk';
 import { mautic } from './mautic';
+import { retirePortal } from './revenue/privacy';
 import { UpstreamError } from './upstream';
 
 type Reason = JobData['suppress']['reason'];
@@ -420,6 +421,7 @@ export async function requestErasure(id: number) {
       const state = await saveState(contact, client);
       await suppressKey(state.email_key, 'erasure', 'Erasure requested', client, id);
     }
+    await retirePortal(client, id);
     await enqueue('erase', String(id), { contactId: id }, client);
   });
   await recordActivity('Contact erasure queued', '/audience');
@@ -440,6 +442,7 @@ export async function eraseContact(id: number) {
     const [contact, state] = await Promise.all([missingIsOkay(mautic.contact(id)), getState(id, client)]);
     const subscriber = contact?.email ? await listmonk.findSubscriber(contact.email) : null;
     const subscriberId = subscriber?.id ?? Number(state?.subscriber_id);
+    await retirePortal(client, id, true);
     if (subscriberId) await missingIsOkay(listmonk.deleteSubscriber(subscriberId));
     if (contact) await missingIsOkay(mautic.deleteContact(id));
     await client.query('DELETE FROM contact_import_changes WHERE contact_id = $1 OR email_key = $2', [id, state?.email_key ?? (contact?.email ? emailKey(contact.email) : null)]);
