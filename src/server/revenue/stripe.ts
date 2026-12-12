@@ -32,7 +32,7 @@ async function stripePost<T>(path: string, params: Record<string, unknown>, idem
     method: 'POST',
     headers: { authorization: `Bearer ${config.key}`, 'content-type': 'application/x-www-form-urlencoded', 'idempotency-key': idempotencyKey },
     body: formEncode(params),
-    signal: AbortSignal.timeout(15_000),
+    redirect: 'error', signal: AbortSignal.timeout(15_000),
   });
   const data = await response.json().catch(() => ({})) as T & { error?: { message?: string } };
   if (!response.ok) throw new AppError(502, `Stripe refused the request: ${data.error?.message ?? `HTTP ${response.status}`}`);
@@ -63,10 +63,21 @@ export async function createCheckout(invoice: InvoiceRow): Promise<string> {
 
 /** Refunds part or all of a Stripe payment through the API; the refund is recorded straight away. */
 export async function refundStripePayment(payment: { id: string; provider_ref: string; currency: string }, amount: number, reason: string, actorId: string) {
-  const refund = await stripePost<{ id: string; status: string }>('refunds', {
-    payment_intent: payment.provider_ref, amount: toMinorUnits(amount, payment.currency), metadata: { reason: reason.slice(0, 200) },
-  }, `refund:${payment.id}:${toMinorUnits(amount, payment.currency)}:${Date.now()}`);
-  return recordRefund({ paymentId: payment.id, providerRef: refund.id, amount, reason, actorId });
+  return transaction(async client => {
+    const current = (await client.query<{ amount: string; refunded: string }>(`SELECT amount, refunded FROM rev_payments
+      WHERE id = $1 AND provider = 'stripe' AND provider_ref = $2 FOR UPDATE`, [payment.id, payment.provider_ref])).rows[0];
+    const minor = toMinorUnits(amount, payment.currency);
+    if (!current || minor <= 0 || fromMinorUnits(minor, payment.currency) !== amount ||
+      minor > toMinorUnits(Number(current.amount) - Number(current.refunded), payment.currency)) {
+      throw new AppError(400, 'Choose a valid amount within the remaining refundable balance.');
+    }
+    // Keep the key stable across an uncertain response. Locking also serializes this write with charge.refunded.
+    const refund = await stripePost<{ id: string; status: string }>('refunds', {
+      payment_intent: payment.provider_ref, amount: minor, metadata: { reason: reason.slice(0, 200) },
+    }, `refund:${payment.id}:${current.refunded}:${minor}`);
+    if (!refund.id || refund.status !== 'succeeded') throw new AppError(409, 'Stripe did not confirm this refund. Reconcile the payment before retrying.');
+    return recordRefund({ paymentId: payment.id, providerRef: refund.id, amount, reason, actorId }, client);
+  });
 }
 
 /* ── Webhook ─────────────────────────────────────────────────────────── */
@@ -99,6 +110,23 @@ async function invoiceFor(object: Record<string, unknown>, client: Sql) {
   return rows.rows[0] ?? null;
 }
 
+// Stripe may deliver charge.refunded before checkout.session.completed. Serialize by intent and
+// keep only the highest cumulative total until a matching payment exists.
+async function reconcileRefund(client: Sql, intent: string) {
+  const row = (await client.query<{ id: string; currency: string; refunded: string; amount_minor: string; charge: string; refund_currency: string }>(
+    `SELECT p.id, p.currency, p.refunded, r.amount_minor, r.charge, r.currency AS refund_currency
+     FROM rev_payments p JOIN rev_stripe_refund_queue r ON r.intent = p.provider_ref
+     WHERE p.provider = 'stripe' AND p.provider_ref = $1 FOR UPDATE OF p`, [intent])).rows[0];
+  if (!row) return 'refund awaiting payment';
+  if (row.refund_currency && row.refund_currency !== row.currency) throw new AppError(409, 'Refund currency does not match payment.');
+  const delta = Number(row.amount_minor) - toMinorUnits(Number(row.refunded), row.currency);
+  if (delta > 0) await recordRefund({
+    paymentId: row.id, providerRef: `${row.charge}:${row.amount_minor}`, amount: fromMinorUnits(delta, row.currency), reason: 'Refunded in Stripe',
+  }, client);
+  await client.query('DELETE FROM rev_stripe_refund_queue WHERE intent = $1', [intent]);
+  return delta > 0 ? 'refund recorded' : 'refund already recorded';
+}
+
 /** Applies one verified webhook event. Each Stripe event id is processed once; a failure rolls back so Stripe retries. */
 export async function handleStripeEvent(event: StripeEvent): Promise<string> {
   return transaction(async client => {
@@ -113,12 +141,19 @@ export async function handleStripeEvent(event: StripeEvent): Promise<string> {
         const invoice = await invoiceFor(object, client);
         if (!invoice) { outcome = 'no matching invoice'; break; }
         const intent = str(object.payment_intent);
-        if (intent) await client.query('UPDATE rev_invoices SET stripe_payment_intent = $2 WHERE id = $1', [invoice.id, intent]);
-        const currency = String(object.currency ?? invoice.currency).toUpperCase();
+        const currency = str(object.currency).toUpperCase();
+        if (!intent || !str(object.id) || !Number.isSafeInteger(object.amount_total) || Number(object.amount_total) <= 0
+          || invoice.currency !== currency || (object.client_reference_id && str(object.client_reference_id) !== invoice.id)
+          || (invoice.stripe_session_id && invoice.stripe_session_id !== str(object.id))) {
+          outcome = 'checkout mismatch, review required'; break;
+        }
+        await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 97))', [intent]);
         const result = await recordPayment({
-          invoiceId: invoice.id, provider: 'stripe', providerRef: intent || str(object.id), amount: fromMinorUnits(Number(object.amount_total ?? 0), currency),
+          invoiceId: invoice.id, provider: 'stripe', providerRef: intent, amount: fromMinorUnits(Number(object.amount_total ?? 0), currency),
           method: 'Stripe Checkout', note: `Stripe ${str(object.id)}`,
         }, client);
+        if (result) await client.query('UPDATE rev_invoices SET stripe_payment_intent = $2 WHERE id = $1', [invoice.id, intent]);
+        await reconcileRefund(client, intent);
         outcome = result ? `payment recorded for ${invoice.number}` : 'payment already recorded';
         break;
       }
@@ -137,15 +172,13 @@ export async function handleStripeEvent(event: StripeEvent): Promise<string> {
       }
       case 'charge.refunded': {
         const intent = str(object.payment_intent);
-        const payment = (await client.query<{ id: string; refunded: string; currency: string }>(
-          `SELECT id, refunded, currency FROM rev_payments WHERE provider = 'stripe' AND provider_ref = $1`, [intent])).rows[0];
-        if (!payment) { outcome = 'no matching payment'; break; }
-        // amount_refunded is Stripe's running total; record only what OVELIO has not yet seen (refunds made here are already in).
-        const total = fromMinorUnits(Number(object.amount_refunded ?? 0), payment.currency);
-        const delta = Math.round((total - Number(payment.refunded)) * 100) / 100;
-        if (delta <= 0) { outcome = 'refund already recorded'; break; }
-        await recordRefund({ paymentId: payment.id, providerRef: `${str(object.id)}:${object.amount_refunded}`, amount: delta, reason: 'Refunded in Stripe' }, client);
-        outcome = 'refund recorded';
+        const total = Number(object.amount_refunded);
+        if (!intent || !str(object.id) || !Number.isSafeInteger(total) || total <= 0) { outcome = 'invalid refund'; break; }
+        await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 97))', [intent]);
+        await client.query(`INSERT INTO rev_stripe_refund_queue (intent, charge, amount_minor, currency) VALUES ($1, $2, $3, $4)
+          ON CONFLICT (intent) DO UPDATE SET amount_minor = greatest(rev_stripe_refund_queue.amount_minor, EXCLUDED.amount_minor)`,
+        [intent, str(object.id), total, str(object.currency).toUpperCase()]);
+        outcome = await reconcileRefund(client, intent);
         break;
       }
       default: break;

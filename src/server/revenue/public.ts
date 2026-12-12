@@ -16,7 +16,7 @@ const paragraphs = (text: string) => text.split(/\n{2,}/).map(part => part.trim(
 const day = (value: Date | string | null) => value ? String(value instanceof Date ? value.toISOString() : value).slice(0, 10) : null;
 const longDate = (value: string | null) => value ? new Date(value + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
 
-function shell(company: CompanySettings, title: string, body: string, status = 200) {
+export function shell(company: CompanySettings, title: string, body: string, status = 200) {
   const accent = /^#[0-9a-f]{6}$/i.test(company.accent ?? '') ? company.accent : '#2457d6';
   return htmlResponse(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>${e(title)}</title><style>
@@ -41,6 +41,10 @@ button.secondary{background:#fff;color:var(--ink);border:1px solid #cbd5e1}butto
 .notice{padding:14px 16px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;margin-bottom:20px}.notice.err{background:#fef2f2;border-color:#fecaca}
 details{margin-top:12px}summary{cursor:pointer;color:var(--muted)}
 .fine{color:var(--muted);font-size:13px}code{font-size:12px;word-break:break-all}
+.member,header{overflow-wrap:anywhere}.member article+article{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+.member progress{accent-color:var(--accent);display:block;max-width:100%}.member details{border-top:1px solid var(--line);padding:12px 0}
+.member summary{font-weight:600;color:var(--ink)}.member .certificate{border-left:4px solid var(--accent);padding:12px 16px}
+.member input[type=password]{font:inherit;width:100%;max-width:420px;display:block;padding:8px 12px;border:1px solid var(--muted);border-radius:8px}
 @media (max-width:600px){.card{padding:20px}h1{font-size:23px}.table .hide{display:none}}
 @media print{header,form,.noprint{display:none}body{background:#fff}.card{border:0;padding:0}}
 </style></head><body><header><div><strong>${e(company.name || 'OVELIO')}</strong><span>${e(company.website || '')}</span></div></header><main>${body}</main></body></html>`, status);

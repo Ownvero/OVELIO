@@ -35,4 +35,11 @@ docker compose run --rm -T --no-deps --entrypoint tar listmonk -C /listmonk/uplo
 
 # Restoring a snapshot can otherwise revive previously valid browser sessions.
 docker compose exec -T ovelio-db sh -c 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DELETE FROM sessions"' >/dev/null
+# Pre-096 snapshots have no portal credentials. Only run the update after confirming the table exists.
+docker compose exec -T ovelio-db sh -c 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+SELECT to_regclass('public.rev_members') IS NOT NULL AS has_portal \gset
+\if :has_portal
+UPDATE rev_members SET code_hash = NULL, code_expires = NULL, session_hash = NULL, session_expires = NULL;
+\endif
+SQL
 echo 'Restored the databases and engine files. Start Compose and sign in again to verify the restored installation.'

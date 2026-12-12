@@ -9,6 +9,7 @@ import { json, readBody } from '../http';
 import { route } from '../routes/shared';
 import type { Entry } from '../routes/shared';
 import { catalogEndpoints } from './catalog';
+import { orderEndpoints } from './orders';
 import { addDays, issueInvoice, loadInvoice, recordPayment, recordRefund, voidInvoice } from './invoices';
 import { accountingFields, accountingRows, revenueOverview } from './overview';
 import { createQuoteFromDeal, listQuotes, loadQuote, quotePatch, reviseQuote, sendQuote, updateQuote } from './quotes';
@@ -48,6 +49,7 @@ const asOf = (query: URLSearchParams) => query.get('asOf') ? isoDate.parse(query
 
 export const revenueEndpoints: Entry[] = [
   ...catalogEndpoints,
+  ...orderEndpoints,
   /* Proposals */
   route('GET', /^revenue\/quotes$/, async ({ query }) => ({
     items: await listQuotes({ status: query.get('status') || undefined, dealId: query.get('dealId') ? id(query.get('dealId')!) : undefined, q: query.get('q')?.trim().slice(0, 120) || undefined }),

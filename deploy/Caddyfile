@@ -157,7 +157,7 @@ http://127.0.0.1:9900 {
 	# Wave two: proposals (/proposal/), invoices (/pay/), email click redirects (/r/) and booking pages (/book/).
 	# /q/ and /p/ belong to the analytics engine's tracked links above, so OVELIO's public pages never use them.
 	@ovelioPublic {
-		path /sitemap.xml /robots.txt /s/* /f/* /api/public/* /proposal/* /pay/* /r/* /book/*
+		path /sitemap.xml /robots.txt /s/* /f/* /api/public/* /proposal/* /pay/* /portal/* /r/* /book/*
 		not path /api/public/hooks/*
 	}
 	handle @ovelioPublic {

@@ -44,6 +44,7 @@ export const workspaces: Workspace[] = [
       { label: 'Sequences', href: '/sales/sequences', group: 'Sales', aliases: ['cadences', 'outreach', 'follow-up emails'] },
       { label: 'Proposals', href: '/sales/proposals', group: 'Revenue', aliases: ['quotes', 'quotations', 'estimates', 'contracts', 'e-signature'] },
       { label: 'Invoices', href: '/sales/invoices', group: 'Revenue', aliases: ['billing', 'payments', 'stripe', 'refunds'] },
+      { label: 'Orders', href: '/sales/orders', group: 'Revenue', role: 'admin', aliases: ['fulfilment', 'courses', 'memberships', 'customer portal'] },
       { label: 'Revenue', href: '/sales/revenue', group: 'Revenue', aliases: ['cash', 'collected', 'mrr', 'subscriptions', 'recurring revenue'] },
       { label: 'Forecast', href: '/sales/forecast', group: 'Revenue', aliases: ['quota', 'win rate'] },
       { label: 'Products', href: '/sales/products', group: 'Revenue', aliases: ['catalogue', 'catalog', 'services', 'price list', 'tax rates'] },
