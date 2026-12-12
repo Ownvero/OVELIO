@@ -252,6 +252,7 @@ export function CrmContactsList({ initialCreate = false }: { initialCreate?: boo
   const [selected, setSelected] = useState<number[]>([]);
   const [modal, setModal] = useState<'create' | 'import' | 'duplicates' | 'columns' | null>(initialCreate ? 'create' : null);
   const [bulkTag, setBulkTag] = useState('');
+  const [stageResult, setStageResult] = useState<{ warning: boolean; message: string }>();
   const [showFilters, setShowFilters] = useState(false);
   const [task, setTask] = useState<TaskDefaults | null>(null);
   const followUp = (contact: CrmContact) => setTask(followUpDefaults({ contactId: contact.id, contactName: contact.name, title: `Follow up with ${contact.name}` }));
@@ -291,6 +292,11 @@ export function CrmContactsList({ initialCreate = false }: { initialCreate?: boo
   const pageIds = items.map(item => item.id);
   const allSelected = pageIds.length > 0 && pageIds.every(id => selected.includes(id));
   const stageOptions = (stages.data ?? []).map(stage => ({ value: stage.name, label: stage.name }));
+  const editableStages = [{ value: '__none', label: 'No stage' }, ...(stages.data ?? [])
+    .filter(item => item.published).map(stage => ({ value: String(stage.id), label: stage.name }))];
+  const stageId = (contact: CrmContact) => contact.stageId ?? stages.data?.find(item => item.name === contact.stageName)?.id ?? null;
+  const editable = (contact: CrmContact) => user.role === 'admin' || (canEdit && (!contact.ownerId || contact.ownerId === user.id));
+  const canEditSelection = selected.every(id => items.some(row => row.id === id && editable(row)));
   const ownerLabel = (id: string) => id === 'me' ? 'Me' : id === 'none' ? 'Unassigned' : members.find(member => member.id === id)?.name ?? 'Owner';
   const active = [
     ...(filters.q ? [{ key: 'q', label: `Search: ${filters.q}` }] : []),
@@ -303,10 +309,27 @@ export function CrmContactsList({ initialCreate = false }: { initialCreate?: boo
     ...(filters.consent ? [{ key: 'consent', label: `Consent: ${consentTone[filters.consent]?.[0]}` }] : []),
   ];
   const bulk = (task: () => Promise<unknown>, done: string) => void action.run(async () => { await task(); setSelected([]); contacts.refresh(); }, done);
-  const setStage = (ids: number[], stageName: string | null) => async () => {
-    const stage = stages.data?.find(item => item.name === stageName);
-    for (const id of ids) await api(`/contacts/${id}/stage`, 'POST', { stageId: stage?.id ?? null });
-  };
+  const setStage = (ids: number[], value: string) => void action.run(async () => {
+    setStageResult(undefined);
+    const rows = ids.map(id => {
+      const contact = items.find(row => row.id === id);
+      if (!contact || (contact.stageName && !stageId(contact))) throw new Error('Refresh contacts before changing the stage.');
+      return { id, expectedStageId: stageId(contact) };
+    });
+    try {
+      const result = await api<{ updated: number; unchanged: number; conflicts: number[]; unconfirmed: number[] }>(
+        '/crm/contacts/lifecycle', 'POST', { rows, stageId: value === '__none' ? null : Number(value) });
+      const review = [...result.conflicts, ...result.unconfirmed];
+      setSelected(review);
+      setStageResult({
+        warning: review.length > 0,
+        message: `Lifecycle stage · ${result.updated} changed · ${result.unchanged} already at that stage`
+          + (review.length ? ` · ${result.conflicts.length} edited elsewhere · ${result.unconfirmed.length} unconfirmed. Review the selected contacts before retrying.` : ''),
+      });
+    } finally {
+      contacts.refresh();
+    }
+  });
 
   const empty = <Empty title={active.length ? 'No contacts match these filters' : 'No contacts yet'} description={active.length ? undefined : 'Add a contact or import a CSV or XLSX file.'} />;
   const fields = orderColumns(columns, [
@@ -322,8 +345,9 @@ export function CrmContactsList({ initialCreate = false }: { initialCreate?: boo
       value={contact.ownerId} members={members}
       onChange={owner => void action.run(async () => { await api('/crm/owners', 'POST', { object: 'contact', ids: [contact.id], ownerId: owner }); contacts.refresh(); })} /> },
     { key: 'stage', header: 'Lifecycle stage', width: pixel(150), renderCell: (contact: CrmContact) => <Selector label={`Stage of ${contact.name}`} isLabelHidden size="sm" width={138}
-      value={contact.stageName ?? '__none'} options={[{ value: '__none', label: 'No stage' }, ...stageOptions]}
-      onChange={value => void action.run(async () => { await setStage([contact.id], value && value !== '__none' ? value : null)(); contacts.refresh(); })} /> },
+      value={String(stageId(contact) ?? '__none')} options={editableStages}
+      isDisabled={action.busy || !editable(contact) || !stages.data}
+      onChange={value => { if (value) setStage([contact.id], value); }} /> },
     { key: 'points', header: 'Score', width: pixel(70), renderCell: (contact: CrmContact) => contact.points },
     { key: 'tags', header: 'Tags', renderCell: (contact: CrmContact) => contact.tags.length ? <span className="ov-tags">{contact.tags.slice(0, 3).map(tag => <Token key={tag} label={tag} size="sm" />)}
       {contact.tags.length > 3 ? <Text type="supporting" color="secondary">+{contact.tags.length - 3}</Text> : null}</span> : '—' },
@@ -343,7 +367,8 @@ export function CrmContactsList({ initialCreate = false }: { initialCreate?: boo
         <Button label="Import CSV or XLSX" icon={<Upload size={16} />} onClick={() => setModal('import')} />
         <Button label="Add contact" variant="primary" icon={<Plus size={16} />} onClick={() => setModal('create')} />
       </>} />
-    <Feedback error={action.error} />
+    <Feedback error={action.error ?? stages.error} />
+    {stageResult ? <div role="status"><Banner status={stageResult.warning ? 'warning' : 'info'} title={stageResult.message} /></div> : null}
     <Panel>
       <div role="group" aria-label="Search and views" className="ov-crm-tools">
         <div className="ov-crm-search">
@@ -388,15 +413,16 @@ export function CrmContactsList({ initialCreate = false }: { initialCreate?: boo
       <FilterBar items={active} onRemove={key => { set({ [key]: '' } as Partial<ContactFilters>); if (key === 'q') setSearch(''); }} onClear={() => { set(noContactFilters); setSearch(''); }} />
       {selected.length ? <div className="ov-filter-bar" role="region" aria-label="Bulk contact actions">
         <Text weight="semibold">{selected.length} selected</Text>
-        <Selector label="Assign owner" isLabelHidden width={170} placeholder="Assign owner…" value={null as unknown as string}
+        <Selector label="Assign owner" isDisabled={action.busy || !canEditSelection} isLabelHidden width={170} placeholder="Assign owner…" value={null as unknown as string}
           options={[{ value: 'none', label: 'Unassigned' }, ...members.map(member => ({ value: member.id, label: member.name }))]}
           onChange={value => value && bulk(() => api('/crm/owners', 'POST', { object: 'contact', ids: selected, ownerId: value === 'none' ? null : value }), 'Owner assigned.')} />
         <Selector label="Set stage" isLabelHidden width={170} placeholder="Set stage…" value={null as unknown as string}
-          options={[{ value: '__none', label: 'No stage' }, ...stageOptions]}
-          onChange={value => value && bulk(setStage(selected, value === '__none' ? null : value), 'Lifecycle stage updated.')} />
+          options={editableStages} isDisabled={action.busy || !canEditSelection || !stages.data}
+          onChange={value => { if (value) setStage(selected, value); }} />
+        {!canEditSelection ? <Text type="supporting" color="secondary">Select contacts you own or unassigned contacts to edit them.</Text> : null}
         <TextInput label="Tag" isLabelHidden placeholder="Tag" width={130} value={bulkTag} onChange={setBulkTag} />
-        <Button size="sm" label="Add tag" isDisabled={!bulkTag.trim()} onClick={() => bulk(() => api('/contacts/bulk', 'POST', { ids: selected, action: 'add_tag', tag: bulkTag.trim() }), 'Tag added.')} />
-        <Button size="sm" variant="ghost" label="Remove tag" isDisabled={!bulkTag.trim()} onClick={() => bulk(() => api('/contacts/bulk', 'POST', { ids: selected, action: 'remove_tag', tag: bulkTag.trim() }), 'Tag removed.')} />
+        <Button size="sm" label="Add tag" isDisabled={action.busy || !canEditSelection || !bulkTag.trim()} onClick={() => bulk(() => api('/contacts/bulk', 'POST', { ids: selected, action: 'add_tag', tag: bulkTag.trim() }), 'Tag added.')} />
+        <Button size="sm" variant="ghost" label="Remove tag" isDisabled={action.busy || !canEditSelection || !bulkTag.trim()} onClick={() => bulk(() => api('/contacts/bulk', 'POST', { ids: selected, action: 'remove_tag', tag: bulkTag.trim() }), 'Tag removed.')} />
         {user.role !== 'analyst' ? <Button size="sm" label="Add to leads" onClick={() => void action.run(async () => {
           const result = await api<{ added: number; skipped: number }>('/crm/leads', 'POST', { contactIds: selected });
           setSelected([]); contacts.refresh();

@@ -615,23 +615,6 @@ export async function handleDevPreviewConsole(request: Request, segmentsPath: st
       return json(view);
     }
   }
-  if (method === 'POST' && fullPath === 'contacts/bulk') {
-    const body = await readJson<{ ids?: number[]; action?: string; tag?: string; segmentId?: number; points?: number }>(request);
-    let updated = 0;
-    for (const cid of body.ids ?? []) {
-      const c = s.contacts.find(item => item.id === cid);
-      if (!c) continue;
-      if (body.action === 'add_tag' && body.tag) c.tags = [...new Set([...c.tags, body.tag.trim()])];
-      if (body.action === 'remove_tag' && body.tag) c.tags = c.tags.filter(t => t.toLowerCase() !== body.tag!.toLowerCase());
-      if (body.action === 'adjust_points' && typeof body.points === 'number') c.points += body.points;
-      if (body.action === 'add_segment' && body.segmentId) {
-        const seg = s.segments.find(item => item.id === body.segmentId);
-        if (seg && !c.segments.some(x => x.id === seg.id)) c.segments.push(seg);
-      }
-      updated++;
-    }
-    return json({ updated });
-  }
   if (method === 'POST' && fullPath === 'contacts/import') {
     return json({ imported: 1, failed: [] }, 201);
   }
@@ -744,15 +727,6 @@ export async function handleDevPreviewConsole(request: Request, segmentsPath: st
     if (!contact) throw new AppError(404, 'Contact not found.');
     const { delta } = await readJson<{ delta: number }>(request);
     contact.points += Number(delta) || 0;
-    return json(contact);
-  }
-  if ((m = /^contacts\/(\d+)\/stage$/.exec(fullPath)) && method === 'POST') {
-    const contact = s.contacts.find(c => c.id === Number(m![1]));
-    if (!contact) throw new AppError(404, 'Contact not found.');
-    const { stageId } = await readJson<{ stageId: number | null }>(request);
-    const st = stageId ? s.stages.find(x => x.id === stageId) : null;
-    contact.stageId = st?.id ?? null;
-    contact.stageName = st?.name ?? null;
     return json(contact);
   }
   if ((m = /^contacts\/(\d+)\/notes$/.exec(fullPath))) {
@@ -1602,6 +1576,28 @@ export function previewNewsletterSnapshot(include: number[], exclude: number[]):
   const id = s.nextId++;
   for (const person of members) person.mailingListIds = [...(person.mailingListIds ?? []), id];
   return id;
+}
+
+export function devPreviewStages(): Stage[] {
+  return store().stages;
+}
+
+export function devPreviewBulkContacts(body: { ids: number[]; action: string; tag?: string; segmentId?: number; points?: number }) {
+  const s = store();
+  let updated = 0;
+  for (const cid of body.ids ?? []) {
+    const c = s.contacts.find(item => item.id === cid);
+    if (!c) continue;
+    if (body.action === 'add_tag' && body.tag) c.tags = [...new Set([...c.tags, body.tag.trim()])];
+    if (body.action === 'remove_tag' && body.tag) c.tags = c.tags.filter(t => t.toLowerCase() !== body.tag!.toLowerCase());
+    if (body.action === 'adjust_points' && typeof body.points === 'number') c.points += body.points;
+    if (body.action === 'add_segment' && body.segmentId) {
+      const seg = s.segments.find(item => item.id === body.segmentId);
+      if (seg && !c.segments.some(x => x.id === seg.id)) c.segments.push(seg);
+    }
+    updated++;
+  }
+  return { updated };
 }
 
 export function devPreviewContacts(): ContactDetail[] {

@@ -280,3 +280,33 @@ test('A13 undo restores unchanged fields only, preserves withdrawn consent and r
   assert.equal(contact.consent, 'suppressed');
   assert.equal(contact.suppressed, true);
 });
+
+test('A07 lifecycle checks authority before writing, skips concurrent changes, and emits one event per transition', async () => {
+  const { devPreviewUpsertContact } = await import('../../src/server/dev-preview');
+  const first = devPreviewUpsertContact({ email: 'first-stage@example.test' }).contact;
+  const second = devPreviewUpsertContact({ email: 'second-stage@example.test' }).contact;
+  const path = 'crm/contacts/lifecycle';
+  const rows = [first, second].map(row => ({ id: row.id, expectedStageId: null }));
+  const request = { rows, stageId: 2 };
+  const assign = { object: 'contact', ids: [second.id], ownerId: DEV.id };
+  assert.equal(roleOf('POST', path), 'marketer');
+  assert.equal((await call('POST', 'crm/owners', assign)).status, 200);
+  assert.equal((await call('POST', path, request, '', MAYA)).status, 403);
+  assert.equal((await call('POST', 'crm/owners', { ...assign, ownerId: MAYA.id }, '', MAYA)).status, 403);
+  assert.equal((await call('POST', 'contacts/' + second.id + '/stage', { stageId: 2 }, '', MAYA)).status, 403);
+  assert.equal((await call('POST', 'contacts/bulk', { ids: [first.id, second.id], action: 'add_tag', tag: 'private' }, '', MAYA)).status, 403);
+  assert.deepEqual(first.tags, []);
+  assert.equal(first.stageId, null, 'no partial write on a forbidden selection');
+  assert.equal((await call('POST', path, { ...request, stageId: 98765 })).status, 409);
+  assert.equal((await call('POST', 'contacts/' + first.id + '/stage', { stageId: 1 })).status, 200);
+  const outcome = await call('POST', path, request);
+  assert.deepEqual(outcome.body, { updated: 1, unchanged: 0, conflicts: [first.id], unconfirmed: [] });
+  assert.equal(first.stageId, 1);
+  assert.equal(second.stageId, 2);
+  assert.equal(second.stageName, 'Marketing Qualified');
+  assert.deepEqual((await call('POST', path, request)).body, { updated: 0, unchanged: 1, conflicts: [first.id], unconfirmed: [] });
+  const activity = await listEvents({ contactId: second.id, types: ['contact.updated'] });
+  assert.deepEqual(activity.map(item => item.properties.toStageId), [2]);
+  assert.equal((await call('POST', path, { rows: [{ id: second.id, expectedStageId: 2 }], stageId: null })).status, 200);
+  assert.equal(second.stageId, null);
+});

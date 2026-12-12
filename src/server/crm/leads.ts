@@ -307,7 +307,7 @@ export const leadEndpoints: Entry[] = [
     if (input.status === 'disqualified' && !input.disqualifyReason?.trim()) throw new AppError(400, 'Give a reason for disqualifying these leads.');
     const known = (await db.query<{ contact_id: string }>(
       'SELECT contact_id FROM lead_qualifications WHERE contact_id = ANY($1::bigint[])', [input.contactIds])).rows.map(row => Number(row.contact_id));
-    if (input.ownerId !== undefined) await assignOwner('contact', known, input.ownerId, user.id);
+    if (input.ownerId !== undefined) await assignOwner('contact', known, input.ownerId, user);
     if (input.status) for (const id of known) await updateLead(id, { status: input.status, disqualifyReason: input.disqualifyReason }, user.id);
     return { updated: known.length };
   }, 'marketer'),

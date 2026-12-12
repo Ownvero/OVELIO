@@ -3,8 +3,10 @@
 import { z } from 'zod';
 import type { CompanyProfile, ContactProfile, CrmCompany, SalesEmailResult, TeamMember } from '@/contracts/crm';
 import { AppError } from '../config';
-import { db } from '../db';
-import { createCompany, getContact, linkContactToCompany, searchCompanies, searchContacts } from '../directory';
+import { db, transaction } from '../db';
+import type { User } from '@/contracts';
+import { lockEditableRecords } from './record-access';
+import { createCompany, getCompanies, getContact, getContacts, linkContactToCompany, searchCompanies, searchContacts } from '../directory';
 import { audit, emitEvent, listEvents } from '../events';
 import { json, readBody } from '../http';
 import { sendEmail } from '../mailer';
@@ -14,7 +16,7 @@ import { route } from '../routes/shared';
 import type { Entry } from '../routes/shared';
 import { listDeals } from './deals';
 import { companyPeople, engineCompany } from './engine';
-import { activitySelect, assertUser, loadMessages, taskSelect, team, toActivity, uuid } from './shared';
+import { activitySelect, loadMessages, taskSelect, team, toActivity, uuid } from './shared';
 import type { ActivityQueryRow, TaskQueryRow } from './shared';
 import { mapTasks } from './tasks';
 import { buildTimeline } from './timeline';
@@ -26,32 +28,35 @@ export async function ownerOf(object: 'contact' | 'company', id: number): Promis
   return row.rows[0] ?? null;
 }
 
-export async function assignOwner(object: 'contact' | 'company', ids: number[], ownerId: string | null, actorId: string | null) {
-  await assertUser(ownerId);
-  const owner = ownerId ? (await team()).get(ownerId) : null;
-  let changed = 0;
-  for (const id of ids) {
-    const before = await db.query<{ owner_id: string }>('SELECT owner_id FROM record_owners WHERE object = $1 AND record_id = $2', [object, id]);
-    const previous = before.rows[0]?.owner_id ?? null;
-    if (previous === ownerId) continue;
-    if (ownerId) {
-      await db.query(
-        `INSERT INTO record_owners (object, record_id, owner_id) VALUES ($1, $2, $3)
-         ON CONFLICT (object, record_id) DO UPDATE SET owner_id = EXCLUDED.owner_id, updated_at = now()`, [object, id, ownerId],
-      );
-    } else {
-      await db.query('DELETE FROM record_owners WHERE object = $1 AND record_id = $2', [object, id]);
+export async function assignOwner(object: 'contact' | 'company', ids: number[], ownerId: string | null, actor: User) {
+  return transaction(async client => {
+    const owners = await lockEditableRecords(client, actor, object, ids);
+    const owner = ownerId ? (await client.query<TeamMember>('SELECT id, name, email FROM users WHERE id = $1 AND disabled_at IS NULL FOR SHARE', [ownerId])).rows[0] : null;
+    if (ownerId && !owner) throw new AppError(400, 'Choose an active team member.');
+    const known = await (object === 'contact' ? getContacts(ids) : getCompanies(ids));
+    if (known.size !== owners.size) throw new AppError(404, 'A selected record is unavailable.');
+    let changed = 0;
+    for (const [id, previous] of owners) {
+      if (previous === ownerId) continue;
+      if (ownerId) {
+        await client.query(
+          `INSERT INTO record_owners (object, record_id, owner_id) VALUES ($1, $2, $3)
+           ON CONFLICT (object, record_id) DO UPDATE SET owner_id = EXCLUDED.owner_id, updated_at = now()`, [object, id, ownerId],
+        );
+      } else {
+        await client.query('DELETE FROM record_owners WHERE object = $1 AND record_id = $2', [object, id]);
+      }
+      if (object === 'contact') {
+        await emitEvent({
+          type: 'contact.owner_changed', contactId: id, actorId: actor.id, entityType: 'contact', entityId: String(id),
+          properties: { fromOwnerId: previous, ownerId, ownerName: owner?.name ?? '' },
+        }, client);
+      }
+      await audit(actor.id, 'assign_owner', object, String(id), owner ? `Owner: ${owner.name}` : 'Owner removed', client);
+      changed++;
     }
-    if (object === 'contact') {
-      await emitEvent({
-        type: 'contact.owner_changed', contactId: id, actorId, entityType: 'contact', entityId: String(id),
-        properties: { fromOwnerId: previous, ownerId, ownerName: owner?.name ?? '' },
-      });
-    }
-    await audit(actorId, 'assign_owner', object, String(id), owner ? `Owner: ${owner.name}` : 'Owner removed');
-    changed++;
-  }
-  return { updated: changed };
+    return { updated: changed };
+  });
 }
 
 export async function ownersFor(object: 'contact' | 'company', ids: number[]): Promise<Map<number, TeamMember>> {
@@ -163,7 +168,7 @@ export const peopleEndpoints: Entry[] = [
   }, 'marketer'),
   route('POST', /^crm\/owners$/, async ({ request, user }) => {
     const input = await readBody(request, z.object({ object: z.enum(['contact', 'company']), ids: recordIds, ownerId: uuid.nullable() }));
-    return assignOwner(input.object, input.ids, input.ownerId, user.id);
+    return assignOwner(input.object, input.ids, input.ownerId, user);
   }, 'marketer'),
   route('GET', /^crm\/owners$/, async ({ query }) => {
     const object = z.enum(['contact', 'company']).parse(query.get('object'));

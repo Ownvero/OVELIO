@@ -25,7 +25,9 @@ export function eventTitle(event: PlatformEvent): { title: string; detail?: stri
     case 'task.completed': return { title: `Task completed: ${text(p.title)}`, tone: 'success' };
     case 'contact.owner_changed': return { title: 'Owner changed', detail: text(p.ownerName) ? `Now owned by ${text(p.ownerName)}` : 'Owner removed' };
     case 'contact.created': return { title: 'Contact created', detail: text(p.source) || undefined };
-    case 'contact.updated': return { title: 'Contact updated' };
+    case 'contact.updated': return p.field === 'stage'
+      ? { title: 'Lifecycle stage changed', detail: (text(p.fromStageName) || 'No stage') + ' → ' + (text(p.toStageName) || 'No stage') }
+      : { title: 'Contact updated' };
     case 'contact.tagged': return { title: 'Tags changed', detail: Array.isArray(p.tags) ? (p.tags as string[]).join(', ') : undefined };
     case 'company.created': return { title: 'Company created' };
     case 'email.replied': return { title: 'Replied to an email', detail: text(p.subject) || undefined, tone: 'info' };

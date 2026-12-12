@@ -1,28 +1,13 @@
 import type { Contact, ContactInput, ImportUndoSummary, User } from '../contracts';
 import { AppError, emailKey } from './config';
 import { db, type Sql } from './db';
+import { checkOperator, ownsContact } from './crm/record-access';
 
 type Operator = Pick<User, 'id' | 'role'>;
 type Snapshot = Record<string, string | string[]>;
 const fields = ['firstName', 'lastName', 'company', 'phone', 'position', 'city', 'country', 'website'] as const;
 
 export type ImportPosition = { id: string; row: number; actor: Operator };
-
-export async function checkOperator(client: Sql, actor: Operator) {
-  const result = await client.query(
-    `SELECT 1 FROM users WHERE id = $1 AND disabled_at IS NULL AND role = $2 AND role IN ('admin','marketer') FOR SHARE`,
-    [actor.id, actor.role],
-  );
-  if (!result.rows.length) throw new AppError(403, 'You no longer have permission to manage this import.');
-}
-
-export async function ownsContact(client: Sql, actor: Operator, contactId: number) {
-  if (actor.role === 'admin') return true;
-  const row = (await client.query<{ owner_id: string }>(
-    "SELECT owner_id FROM record_owners WHERE object = 'contact' AND record_id = $1 FOR SHARE", [contactId],
-  )).rows[0];
-  return !row || row.owner_id === actor.id;
-}
 
 function readField(contact: Contact | null, key: string) {
   if (key === 'tags') return [...(contact?.tags ?? [])].sort();

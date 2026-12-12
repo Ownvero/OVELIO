@@ -226,6 +226,13 @@ test('extended audience, delivery, automation and analytics capabilities across 
   await api.get('/stages/' + stage.id, 'PATCH', { name: 'MQL Updated ' + tag });
   const staged = await api.get<ContactDetail>('/contacts/' + created.id + '/stage', 'POST', { stageId: stage.id });
   assert.equal(staged.stageId, stage.id);
+  const second = await api.get<Contact>('/contacts', 'POST', { email: 'stage-' + tag + '@example.test' });
+  const stageBatch = { rows: [created, second].map(row => ({ id: row.id, expectedStageId: null })), stageId: stage.id };
+  assert.deepEqual(await api.get('/crm/contacts/lifecycle', 'POST', stageBatch),
+    { updated: 1, unchanged: 1, conflicts: [], unconfirmed: [] }, 'A07 bulk adds the missing stage and preserves the existing assignment');
+  assert.deepEqual(await api.get('/crm/contacts/lifecycle', 'POST', { ...stageBatch, stageId: null }),
+    { updated: 0, unchanged: 0, conflicts: [created.id, second.id], unconfirmed: [] }, 'A07 stale changes are refused');
+  await api.get('/contacts/' + second.id + '/stage', 'POST', { stageId: null });
   await api.get('/contacts/' + created.id + '/stage', 'POST', { stageId: null });
   assert.equal((await api.response('/stages/' + stage.id, 'DELETE')).status, 204);
 

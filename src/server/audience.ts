@@ -4,9 +4,10 @@ import { z } from 'zod';
 import type { Consent, ConsentEvent, Contact, ContactSortKey, ContactView, ContactViewInput, ImportMapping, ImportPreview, ImportRun, ImportStatus, ContactDetail, ContactInput, DncEntry, Subscriber, SuppressionRecord, User } from '../contracts';
 import { recordActivity } from './activity';
 import { audit } from './events';
+import { checkOperator, ownsContact } from './crm/record-access';
 import { devPreviewContacts, isDevPreviewMode } from './dev-preview';
 import {
-  checkOperator, confirmChange, finishChange, ownsContact, pendingChange, previousOutcome, recheckChange,
+  confirmChange, finishChange, pendingChange, previousOutcome, recheckChange,
   reserveChange, restoration, undoCounts, type ImportPosition, type ImportedChange, type PreparedChange,
 } from './contact-import-changes';
 import { AppError, emailKey, logError } from './config';
@@ -328,7 +329,7 @@ export async function bulkUpdateContacts(input: {
   tag?: string;
   segmentId?: number;
   points?: number;
-}) {
+}, client: Sql = db) {
   let updated = 0;
   for (const contactId of input.ids) {
     if (input.action === 'add_tag' && input.tag) {
@@ -343,14 +344,14 @@ export async function bulkUpdateContacts(input: {
       updated++;
     } else if (input.action === 'add_segment' && input.segmentId) {
       await mautic.addToSegment(input.segmentId, contactId);
-      await enqueue('contact_sync', String(contactId), { contactId });
+      await enqueue('contact_sync', String(contactId), { contactId }, client);
       updated++;
     } else if (input.action === 'adjust_points' && input.points) {
       await mautic.adjustPoints(contactId, input.points);
       updated++;
     }
   }
-  await recordActivity(`Bulk contact update applied (${updated})`, '/audience');
+  await client.query('INSERT INTO activity (description, href) VALUES ($1, $2)', [`Bulk contact update applied (${updated})`, '/audience']);
   return { updated };
 }
 

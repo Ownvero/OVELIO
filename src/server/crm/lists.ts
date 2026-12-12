@@ -9,6 +9,7 @@ import { route } from '../routes/shared';
 import type { Entry } from '../routes/shared';
 import { companyPeopleCounts, engineCompanies, engineContactsById, listEngineContacts } from './engine';
 import type { EngineContact } from './engine';
+import { lifecycleEndpoints } from './lifecycle';
 import { ownersFor } from './people';
 import { isoDate, uuid } from './shared';
 
@@ -184,6 +185,7 @@ export async function listCrmCompanies(query: URLSearchParams, user: User): Prom
 const contactSorts = ['createdAt', 'updatedAt', 'lastName', 'email', 'points', 'lastActivity', 'openDealValue'] as const;
 
 export const listEndpoints: Entry[] = [
+  ...lifecycleEndpoints,
   route('GET', /^crm\/contacts$/, async ({ query, user }) => listCrmContacts(readContactFilters(query, user), {
     page: Math.max(1, Number(query.get('page') || 1)), limit: Math.min(Math.max(Number(query.get('limit') || 25), 1), 200),
     sort: z.enum(contactSorts).optional().parse(query.get('sort') || undefined) ?? 'createdAt', dir: query.get('dir') === 'asc' ? 'asc' : 'desc',
