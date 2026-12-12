@@ -53,7 +53,13 @@ async function main() {
       const onConsole = (message: { type(): string; text(): string }) => { if (message.type() === 'error') errors.push('console: ' + message.text().slice(0, 200)); };
       page.on('pageerror', onError);
       page.on('console', onConsole);
-      const response = await visitForAudit(page, base, route);
+      const response = await visitForAudit(page, base, route).catch(async failure => {
+        const busy = await page.locator('[aria-busy="true"]').evaluateAll(items => items.slice(0, 3).map(el => ({
+          tag: el.tagName, label: el.getAttribute('aria-label'), role: el.getAttribute('role'),
+        }))).catch(() => []);
+        console.error(viewport.name, route, JSON.stringify({ errors, busy }));
+        throw failure;
+      });
       const actual = await page.locator('html').getAttribute('data-theme');
       if (actual !== (viewport.name === 'dark' ? 'dark' : 'light')) throw new Error(`Unexpected theme on ${route}: ${actual}`);
       const title = (await page.locator('h1').first().textContent({ timeout: 2000 }).catch(() => '')) ?? '';
@@ -96,6 +102,10 @@ async function main() {
       }));
       if (clippedTab) errors.push('A page tab is cut off or the current page is outside the row');
       inventory.push({ route, viewport: viewport.name, title: title.trim(), status: response?.status() ?? 0, errors, overflow, controls });
+      if (errors.length || overflow || !title.trim()) {
+        console.error(viewport.name, route, JSON.stringify({ errors, overflow, heading: !!title.trim() }));
+        await writeFile(path.join(out, 'controls.json'), JSON.stringify(inventory, null, 1));
+      }
       if (screenshots) {
         const file = path.join(out, 'screens', viewport.name, (route.replace(/^\//, '').replace(/\//g, '__') || 'root') + '.png');
         await mkdir(path.dirname(file), { recursive: true });

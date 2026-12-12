@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCheck, CheckCircle2, ExternalLink } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCheck, CheckCircle2 } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { DateTimeInput } from '@astryxdesign/core/DateTimeInput';
 import { Selector } from '@astryxdesign/core/Selector';
@@ -39,7 +39,7 @@ function Review({ deal, save, reload, skip, previous, total, position }: {
         <StatusBadge label={deal.overdue ? 'Past close date' : deal.health === 'at_risk' ? 'At risk' : 'No open task'}
           tone={deal.overdue ? 'error' : deal.health === 'at_risk' ? 'warning' : 'neutral'} />
       </div>
-      <h2><Link href={`/sales/deals/${deal.id}`}>{deal.name} <ExternalLink aria-hidden="true" size={15} /></Link></h2>
+      <h2><Link href={`/sales/deals/${deal.id}`}>{deal.name}</Link></h2>
       <div className="ov-actions">
         <strong>{money(deal.amount, deal.currency)} {deal.currency}</strong>
         {deal.contactId ? <Link href={`/crm/contacts/${deal.contactId}`}>{deal.contactName || 'View contact'}</Link> : null}
@@ -63,7 +63,7 @@ function Review({ deal, save, reload, skip, previous, total, position }: {
       <Button variant="ghost" size="sm" label="Tomorrow" isDisabled={busy} onClick={() => setDue(toLocalInput(morningIn(1)))} />
       <Button variant="ghost" size="sm" label="Next Monday" isDisabled={busy} onClick={() => setDue(toLocalInput(morningIn('next-week')))} />
     </div>
-    <small>Only a task is created. Nothing gets sent to the customer.</small>
+    <small>Saves a task without contacting the customer.</small>
     {action.error ? <div><Feedback error={action.error} /><Button label="Refresh queue" onClick={reload} /></div> : null}
     <div className="ov-review-controls">
       {total > 1 ? <>

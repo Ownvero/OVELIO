@@ -111,7 +111,7 @@ export function dealHealth(row: Pick<DealQueryRow, 'status' | 'rotting_days' | '
   if (row.rotting_days != null && daysInStage > row.rotting_days) reasons.push(`${daysInStage} days in this stage (limit ${row.rotting_days})`);
   if (row.expected_close_date && row.expected_close_date < new Date(now).toISOString().slice(0, 10)) reasons.push('Expected close date has passed');
   const quietSince = lastActivityAt ? Date.parse(lastActivityAt) : new Date(row.created_at).getTime();
-  if (now - quietSince > 14 * 86_400_000) reasons.push(lastActivityAt ? 'No activity for 14 days' : 'No activity logged since it was created');
+  if (now - quietSince > 14 * 86_400_000) reasons.push(lastActivityAt ? 'No activity for over 14 days' : 'No activity logged since it was created');
   return { lastActivityAt, nextTask, health: reasons.length ? 'at_risk' as const : 'healthy' as const, healthReasons: reasons };
 }
 

@@ -112,8 +112,8 @@
 .ov-review { display: grid; gap: 14px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .ov-review-record { background: var(--color-background-muted); border-radius: var(--radius-container); padding: 16px; display: grid; gap: 8px; font-size: var(--font-size-sm); overflow-wrap: anywhere; }
 .ov-review-record h2 { font-size: var(--font-size-lg); margin: 0; line-height: 1.35; letter-spacing: -.015em; }
-.ov-review-record h2 a { color: var(--color-text-primary); text-decoration: none; }
-.ov-review-record h2 a:hover { text-decoration: underline; }
+.ov-review-record h2 a { color: var(--color-text-primary); text-decoration: underline; text-decoration-color: var(--color-text-secondary); }
+.ov-review-record h2 a:hover { color: var(--color-text-accent); text-decoration-color: currentColor; }
 .ov-review-record p { margin: 2px 0 0; padding-top: 10px; border-top: 1px solid var(--color-border); }
 .ov-review-record a, .ov-review-saved a { color: var(--color-text-accent); text-underline-offset: 3px; }
 .ov-review-record .ov-actions strong { font-size: var(--font-size-base); }
