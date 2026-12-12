@@ -2,6 +2,8 @@
 
 **Marketing. Connected.** A self-hosted CRM, sales, marketing and analytics platform: contacts and companies, deal pipelines and tasks, a visual email studio, landing pages and funnels, campaigns and workflow automation, and revenue attribution, in one product with seven workspaces (Home, CRM, Marketing, Sites & Forms, Automation, Reports, Settings).
 
+**12 December update** · [Explore the seven workspaces](#working-across-pages) · [Checks and remaining limits](docs/release/evidence/experience/README.md)
+
 [V3 evidence and release decision](docs/release/evidence/continuation/README.md) · [Capability register](docs/release/CAPABILITIES.md) · [Recovery guide](docs/release/RECOVERY.md)
 
 ## Run locally
@@ -240,6 +242,18 @@ OVELIO 3.0 additions:
 * **Newsletter variants** can vary the subject and optionally the design. Both go through preflight. A hash of the draft ID and normalised address assigns each recipient consistently within a single campaign. Counts may be uneven. Click counts cover tagged static links without existing fragments and can include repeat clicks or scanners. They cannot establish delivery or a winning version.
 * **Automation → Open a flow → Start → Stop on email reply** ends waiting work when an eligible reply is visible to the person who published the version. Publish the change for new enrolments. Existing enrolments keep their version. An action already in progress can still complete.
 * **Reports → Funnels → Lead to revenue** opens the matching contacts from each bar. A person linked to multiple deals counts once. The report uses the first matching lead event in the selected period, excludes archived deals and includes secondary contacts.
+
+### Working across pages
+
+* **Navigation**. Collapse the sidebar to make room for the current task. Open the page menu beside the tabs to reach the whole workspace. Press Ctrl+K or ⌘K to find pages and records. On a phone, use the plus button to create a record and the account menu to change theme.
+* **My work**. Choose **Tasks due** to see overdue tasks and those due today, **New leads** to see your new assignments or **Unread threads** to open the filtered inbox. Click a stage in **My pipeline** to see owned deals in that stage and currency. Plan a follow-up from a deal and find the task under **Next 7 days** if due in the following week. Analysts have read-only access.
+* **CRM**. Contacts keeps your filters, sort and page in the current browser tab for your account. Reload clears bulk selections. Use **Save view** for filters you want to keep. On phones, expand a contact to edit fields or jump to a stage in Deals.
+* **Marketing**. Star a template and reuse it in a newsletter. Favourites and column choices are local to this browser. Use the arrow keys in the template preview to compare designs at the same width. Find unfinished newsletters by subject as well as name.
+* **Sites & Forms**. Bookmark a search, sort order and layout. Filter landing pages by **Unpublished edits** or follow a submission count to that form’s responses. Search and sort apply to the returned set of up to 500 pages or forms for the chosen status.
+* **Automation and Reports**. Open the run history for a workflow or filter for failures. In the executive report, open **Filters** to narrow the results, then follow a metric to the matching records. Use Tab to focus a wide report table and the arrow keys to scroll it.
+* **Settings**. Preview company details and accent colours in light and dark mode. OVELIO adjusts low-contrast console accents for legibility while preserving the stored brand colour.
+
+Pipeline values include all your open, unarchived deals in the default pipeline’s currency, across pipelines. The stage chart shows the default pipeline only. Other currencies are never converted. The dashboard previews 25 tasks due by today, eight upcoming tasks and up to six deals at risk from the 500 largest open deals. An unread total covers every accessible mailbox thread even when only 100 appear in the list.
 
 ### Optional encrypted snapshots
 

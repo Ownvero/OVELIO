@@ -1,4 +1,4 @@
-# Continuation defect register · 11 December 2026
+# Continuation defect register · 12 December 2026
 
 The [capability register](CAPABILITIES.md) tracks missing product features separately. Each open item below needs fresh evidence before closure. Historical DEF-01–06 remain in the [original tracker](../rebuild/OVELIO-3-TRACKER.md#5-defect-register).
 
@@ -18,6 +18,9 @@ The [capability register](CAPABILITIES.md) tracks missing product features separ
 | C10 | The original lock returned one critical and 43 moderate affected entries. | 5f0c122 and 678baa5. Both audits are clean. Track override compatibility and OS findings [separately](security_best_practices_report.md). |
 | C20 | “Deal created” and “Deal won” offered records but did nothing. | ccda337, BI-05a and o3f-funnel.spec.ts. The records and counts share one query for qualifying deals. All three drawers matched the displayed totals on keyboard activation. |
 | C21 | The third browser sign-in stalled after the first V3 stack run reached the configured administrator login budget. | e837be9 reuses one authenticated integration session across the two new checks. The login threshold and browser assertions are unchanged. All three passed on the final build. See [stack checks](evidence/continuation/compose/README.md). |
+| C22 | Large pipelines and busy mailboxes could understate totals in My work. | ef89a43 and 1d64c32 separate aggregate queries from list limits. O3A-11 and O3A-15 cover mixed currencies, more than 500 deals, more than 100 threads, individual receipts and revoked access. |
+| C23 | The spoken form submission link omitted visible text at all four sizes and a narrow sales report table lacked keyboard access. | 25235d1 restores the visible name and makes overflow tables focusable. O3D-23, O3E-21 and [axe results](evidence/experience/axe.json). |
+| C24 | A page name could peek out at the edge of the tab row. | 6fad3d6 keeps both edges clear and tests the active link and every partially visible tab in [all four views](evidence/experience/captures.tsv). The menu retains all pages. |
 
 ## Open and release-relevant
 

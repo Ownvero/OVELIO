@@ -126,7 +126,7 @@ Independent CRM, newsletter and sites worktrees used the existing typed contract
 | [6e0a1e5fa8972fbe7fdfdc93e30126a0a1c6663a](https://github.com/Ownvero/OVELIO/commit/6e0a1e5fa8972fbe7fdfdc93e30126a0a1c6663a) | O3F-09 Record ARM64 component findings, runtime reduction and distribution blockers |
 | [06040a42fa1160f6bc311ccae837b2a057e7cbec](https://github.com/Ownvero/OVELIO/commit/06040a42fa1160f6bc311ccae837b2a057e7cbec) | BI-05b Verify marketer funnel subsets and exact CSV links on the upgraded PostgreSQL stack |
 
-The complete preview suite ran on 3c22b3c. Affected template and report checks ran again after their fixes. The clean final runtime is `ccda337cd47569a2c3baeb94b3f4e7fecca6272d`. Later commits add only verification tooling, test results and documentation. Use [stack evidence](../release/evidence/continuation/compose/README.md), [release decisions](../release/evidence/continuation/README.md), [defects](../release/DEFECTS.md), [recovery procedure](../release/RECOVERY.md) and the [current matrix](../release/CAPABILITIES.md). Section 6 is the earlier checkpoint.
+The complete preview suite ran on 3c22b3c. Affected template and report checks ran again after their fixes. The clean final runtime is `ccda337cd47569a2c3baeb94b3f4e7fecca6272d`. The remaining commits through 9808a73 add only verification tooling, test results and documentation. Section 8 records the next application changes. Use [stack evidence](../release/evidence/continuation/compose/README.md), [release decisions](../release/evidence/continuation/README.md), [defects](../release/DEFECTS.md), [recovery procedure](../release/RECOVERY.md) and the [current matrix](../release/CAPABILITIES.md). Section 6 is the earlier checkpoint.
 
 ### Continuation order
 
@@ -134,3 +134,27 @@ The complete preview suite ran on 3c22b3c. Affected template and report checks r
 2. Reproduce C11–12 at realistic concurrency on both native architectures. Address image findings and C13–15 before exposing untrusted authors or live client data. Rebuild and rerun affected acceptance tests after changes. Retain the disjoint project model until tenant isolation is designed and tested end to end.
 3. Use the product register for unmet outcomes. Prioritise reversible imports, opportunity migration, complete newsletter scheduling and post-send publication, client administration and configuration transport. Verify any new privileged operation for the role, owner, audit history, privacy, restart and rollback paths.
 4. Obtain authorised provider sandboxes, DNS, independent accessibility and customer journey acceptance, and an owner licence decision. Reassess release gates on the exact proposed image set. No release, merge or rollout has been authorised.
+
+## 8. Workspace experience · 12 December 2026
+
+[Application verification](../release/evidence/experience/README.md) · [Current capability register](../release/CAPABILITIES.md) · [Known defects](../release/DEFECTS.md) · [Workflow instructions](../../README.md#working-across-pages)
+
+O3A, O3E and O3F own the common console, data summaries, workflow history, reports and verification. O3B, O3C and O3D integrated separate CRM, newsletter and site changes into `codex/ovelio-v3-continuation-20261211`. All changes use the existing contract and migration ranges. No schema or package changes.
+
+| Checkpoint | Change |
+|---|---|
+| [9808a73a1309d690ccb76e3b1bf8550753fbb3d3](https://github.com/Ownvero/OVELIO/commit/9808a73a1309d690ccb76e3b1bf8550753fbb3d3) | O3F-10 Record clean ARM64 upgrade, restart, encrypted rollback, isolation and scoped release decision |
+| [ef89a4342cbd0fd7f4e036ba907315e5d4b80133](https://github.com/Ownvero/OVELIO/commit/ef89a4342cbd0fd7f4e036ba907315e5d4b80133) | O3A-11 Count all owned pipeline values and filter deal lists by currency |
+| [bf0e6c22a13195c6d264e29c9e918bee90e0c554](https://github.com/Ownvero/OVELIO/commit/bf0e6c22a13195c6d264e29c9e918bee90e0c554) | O3D-22..24 add bookmarkable site views and keep actions visible on narrow screens |
+| [c17effea5400b26d9956800d859cc819f2690293](https://github.com/Ownvero/OVELIO/commit/c17effea5400b26d9956800d859cc819f2690293) | O3B-19 to O3B-21 Keep contact searches and schedule follow-ups from phone and desktop records |
+| [683b8046b9d1ca3889a25e8624cd05b4d0e57bfb](https://github.com/Ownvero/OVELIO/commit/683b8046b9d1ca3889a25e8624cd05b4d0e57bfb) | O3C-23–25 Browse branded email previews, reuse favourites and resume drafts on phones |
+| [89572853a05650531fc57fcad8582f3129adac72](https://github.com/Ownvero/OVELIO/commit/89572853a05650531fc57fcad8582f3129adac72) | O3C-25 O3D-22 Check saved subjects and the visible filter result heading |
+| [1d64c32093c882b0d8b101046091499ebb625259](https://github.com/Ownvero/OVELIO/commit/1d64c32093c882b0d8b101046091499ebb625259) | O3A-15 Count every readable thread and preserve scope on inbox, lead and daily task links |
+| [cc2959f8eeccc10fbe92772841f067ec84f4ced1](https://github.com/Ownvero/OVELIO/commit/cc2959f8eeccc10fbe92772841f067ec84f4ced1) | O3A-12..14 O3E-19..20 Unify the Astryx console and connect daily work, workflow runs and executive reports to records |
+| [25235d1f64ecb9658aca2f9a7bf188a1c123fa2b](https://github.com/Ownvero/OVELIO/commit/25235d1f64ecb9658aca2f9a7bf188a1c123fa2b) | O3F-10 Match spoken submission names, allow keyboard table scrolling and scan dark, tablet and mobile captures |
+| [1a3ef2b12a3e7bd2262c9de49b2530182ac737bf](https://github.com/Ownvero/OVELIO/commit/1a3ef2b12a3e7bd2262c9de49b2530182ac737bf) | O3A-15 Verify revocation against the count before access was granted |
+| [6fad3d655071f038b8c2d311ef261fce7f7da7d1](https://github.com/Ownvero/OVELIO/commit/6fad3d655071f038b8c2d311ef261fce7f7da7d1) | O3A-12 Keep both edges of the tab strip clear and check every visible tab at rest |
+
+The final application build is `6fad3d655071f038b8c2d311ef261fce7f7da7d1`. Its 518 unit tests, 23 focused browser checks and 224 viewport scans passed. The preceding full run and focused checks cover the remaining tests. The evidence index records the precise revisions. PostgreSQL verification used 25235d1. The 11 December image and recovery evidence applies only to the earlier image set.
+
+Resume from this branch and review changes after 6fad3d6. Keep the separate project boundary for each client. Run the acceptance order in section 7 on the next image set, starting with high-priority defects C11 and C13–15, image findings C19, and native architecture checks. Preserve the last recovery checkpoint until the replacement is proven. Live-provider approval, human review, independent tenant testing and the owner’s licence decision remain open.

@@ -2,6 +2,8 @@
 
 **Development evidence. External release and redistribution are on hold.** [Capability register](../../CAPABILITIES.md) · [Competitive and upstream review](../../COMPARISON.md) · [Defects](../../DEFECTS.md) · [Security and distribution](../../security_best_practices_report.md) · [Operator runbook](../../RECOVERY.md) · [Checkpoint log](../../../rebuild/OVELIO-3-TRACKER.md#7-continuation--11-december-2026)
 
+The results here cover the 11 December stack. See [12 December workspace verification](../experience/README.md) for the later application build, browser checks and PostgreSQL restart.
+
 ## Release decision
 
 | Gate | Decision | Basis |

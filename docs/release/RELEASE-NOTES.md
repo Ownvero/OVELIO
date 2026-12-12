@@ -1,3 +1,11 @@
+# OVELIO 3.0.0 workspace update · 12 December 2026
+
+All seven workspaces now share a collapsible sidebar, a page menu for long tab rows, mobile creation controls and light and dark themes. [Daily workflows](../../README.md#working-across-pages) cover saved contact searches, linked follow-ups, reusable template favourites, unpublished edits, workflow history, report filters and brand previews.
+
+**Accuracy fixes.** My work includes all qualifying open deals in the displayed currency and all readable unread conversations. Previously the totals could stop at the limits of the detail lists. Mailbox membership and per-user read receipts apply to the unread count.
+
+**Local evaluation only.** [Verification](evidence/experience/README.md) covers the production build, 518 unit tests, 209 distinct browser checks across runs, four views of all 56 console pages and a PostgreSQL restart. No new dependency, migration or engine version. Repeat the installation, backup and rollback rehearsal on any new release image. The [open defects](DEFECTS.md#open-and-release-relevant) still block distribution and stable release.
+
 # OVELIO 3.0.0 continuation candidate · 11 December 2026
 
 This is a development branch. [Release evidence and outstanding gates](evidence/continuation/README.md) and the [capability matrix](CAPABILITIES.md) supersede the older counts below. Owner acceptance and distribution approval remain outstanding.
