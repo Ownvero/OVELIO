@@ -481,6 +481,7 @@ export function CrmCompaniesList({ initialCreate = false }: { initialCreate?: bo
   return <div className="ov-stack ov-wide">
     <PageHeader title="Companies" description="Accounts, their owners, people and pipeline."
       actions={<>
+        <Button label="Prospects" href="/crm/prospects" as={NextLink} />
         <Button label="Export CSV" icon={<Download size={15} />} isLoading={action.busy} onClick={() => void action.run(async () => {
           const all = await api<CrmCompanyPage>(`/crm/companies?${new URLSearchParams({ ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)), limit: '100' })}`);
           saveFile(Papa.unparse({ fields: ['Company', 'Website', 'Industry', 'City', 'Country', 'Owner', 'People', 'Open deals', 'Open value', 'Won revenue'],

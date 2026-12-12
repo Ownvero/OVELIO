@@ -13,6 +13,7 @@ import { listEndpoints } from './lists';
 import { MAILBOX_SYNC_JOB, mailboxEndpoints, runMailboxSync } from './mailboxes';
 import { peopleEndpoints } from './people';
 import { pipelineEndpoints } from './pipelines';
+import { prospectEndpoints } from './prospects';
 import { chatEndpoints } from './chat';
 import { reviewEndpoints } from './reviews';
 import { routeLead, routingEndpoints } from './routing';
@@ -47,7 +48,7 @@ export async function searchSales(query: string): Promise<SearchResult[]> {
 
 export const crmModule: LaneModule = {
   name: 'crm',
-  endpoints: [...pipelineEndpoints, ...dealEndpoints, ...dealImportEndpoints, ...taskEndpoints, ...peopleEndpoints, ...forecastEndpoints, ...sequenceEndpoints, ...mailboxEndpoints, ...importEndpoints, ...listEndpoints, ...duplicateEndpoints, ...routingEndpoints, ...chatEndpoints, ...leadEndpoints, ...myWorkEndpoints, ...reviewEndpoints],
+  endpoints: [...pipelineEndpoints, ...dealEndpoints, ...dealImportEndpoints, ...taskEndpoints, ...peopleEndpoints, ...prospectEndpoints, ...forecastEndpoints, ...sequenceEndpoints, ...mailboxEndpoints, ...importEndpoints, ...listEndpoints, ...duplicateEndpoints, ...routingEndpoints, ...chatEndpoints, ...leadEndpoints, ...myWorkEndpoints, ...reviewEndpoints],
   jobHandlers: {
     [REMINDER_JOB]: runTaskReminder,
     [SEQUENCE_JOB]: runSequenceStep,
