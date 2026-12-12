@@ -4,145 +4,34 @@
 // layout and search (name, description, tags), and can be starred as favourites on this device. "Create newsletter"
 // opens a new campaign draft from the template; "Edit design" creates a design and opens the studio.
 // Global Create → Email lands here with ?create=email.
-import { Archive, ArrowLeft, ArrowRight, Copy, Eye, FilePlus2, Mail, PenLine, Search, Send, Star } from 'lucide-react';
+import { Archive, Copy, Eye, FilePlus2, Mail, PenLine, Search, Send } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import NextLink from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useMemo, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { Selector } from '@astryxdesign/core/Selector';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import { mergeTags, renderMergeTags } from '@/contracts/merge-tags';
-import type { DesignSummary, EmailTemplateSummary } from '@/contracts/studio';
+import type { DesignSummary, EmailCatalogue } from '@/contracts/studio';
 import { useUser } from '../shell';
 import { api, date, useAction, useResource } from '../client';
-import { StarterKits } from './starter-kits';
+import { Favourite, FavouriteFilter, TemplatePreview, Thumb, useFavourites, usePreviewQueue } from './template-browser';
 import { filterTemplates, type TemplateFilters } from './template-filters';
-import { AsyncState, ConfirmDialog, Empty, Feedback, FormActions, Modal, PageHeader, Tabs } from '../ui';
-import { DeviceToggle, EmailFrame } from './common';
+import { AsyncState, ConfirmDialog, Empty, Feedback, PageHeader, Tabs } from '../ui';
 import '@/styles/studio.css';
 import '@/styles/templates.css';
+
+const StarterKits = dynamic(() => import('./starter-kits').then(module => module.StarterKits), {
+  loading: () => <AsyncState loading />,
+});
 
 const tabs = ['Templates', 'Campaign kits', 'My designs', 'Saved blocks'] as const;
 type Tab = typeof tabs[number];
 const PAGE = 36;
-const favouritesKey = 'ovelio:template-favourites';
-
-/** Favourite template keys, kept in this browser only. Storage may be unavailable (private mode), so every access is
- * guarded and favourites then last for the visit. */
-let memoryFavourites = '[]';
-const favouriteListeners = new Set<() => void>();
-function readFavourites(): string {
-  try { return window.localStorage.getItem(favouritesKey) ?? memoryFavourites; } catch { return memoryFavourites; }
-}
-function subscribeFavourites(listener: () => void) {
-  favouriteListeners.add(listener);
-  window.addEventListener('storage', listener);
-  return () => { favouriteListeners.delete(listener); window.removeEventListener('storage', listener); };
-}
-export function useFavourites() {
-  const raw = useSyncExternalStore(subscribeFavourites, readFavourites, () => '[]');
-  const keys = useMemo(() => {
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : [];
-    } catch { return []; }
-  }, [raw]);
-  function toggle(key: string) {
-    const next = JSON.stringify(keys.includes(key) ? keys.filter(item => item !== key) : [...keys, key]);
-    memoryFavourites = next;
-    try { window.localStorage.setItem(favouritesKey, next); } catch { /* memory only */ }
-    favouriteListeners.forEach(listener => listener());
-  }
-  return { keys, toggle };
-}
-
 /** "hero-split" → "Hero split" for the layout filter. */
 const layoutLabel = (value: string) => (value.charAt(0).toUpperCase() + value.slice(1)).replace(/[-:]/g, ' ');
-
-/** A live thumbnail: the compiled email in a scaled, sandboxed frame, fetched only when the card scrolls into view. */
-export function Thumb({ path, label, onOpen }: { path: string; label: string; onOpen?: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-  const { data, error } = useResource<{ html: string }>(visible ? path : null);
-  useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) { setVisible(true); observer.disconnect(); }
-    }, { rootMargin: '200px' });
-    observer.observe(element);
-    const size = new ResizeObserver(([entry]) => {
-      element.style.setProperty('--ov-thumb-scale', String(entry.contentRect.width / 640));
-    });
-    size.observe(element);
-    return () => { observer.disconnect(); size.disconnect(); };
-  }, []);
-  const body = data ? <iframe title={`Thumbnail of ${label}`} sandbox="" srcDoc={data.html} loading="lazy" tabIndex={-1} aria-hidden="true" />
-    : <span className="ov-studio-thumb-empty" aria-hidden="true" data-status={error ? 'Preview unavailable' : 'Loading preview…'} />;
-  return <div ref={ref} className="ov-studio-thumb-wrap">
-    {onOpen ? <button type="button" className="ov-studio-thumb" onClick={onOpen} aria-label={`Preview ${label}`}>{body}</button> : <div className="ov-studio-thumb">{body}</div>}
-  </div>;
-}
-
-export function FavouriteFilter({ active, count, onToggle }: { active: boolean; count: number; onToggle: () => void }) {
-  return <button type="button" className="ov-studio-chip" aria-pressed={active} onClick={onToggle}>
-    <Star size={16} aria-hidden="true" fill={active ? 'currentColor' : 'none'} /> Favourites{count ? ` (${count})` : ''}
-  </button>;
-}
-
-function Favourite({ item, favourites }: { item: EmailTemplateSummary; favourites: ReturnType<typeof useFavourites> }) {
-  const starred = favourites.keys.includes(item.key);
-  const label = starred ? `Remove ${item.name} from favourites` : `Add ${item.name} to favourites`;
-  return <button type="button" className="ov-tpl-star" aria-pressed={starred} aria-label={label} title={label}
-    onClick={() => favourites.toggle(item.key)}><Star size={16} aria-hidden="true" fill={starred ? 'currentColor' : 'none'} /></button>;
-}
-
-/** Browse matching designs without closing the dialog or resetting the preview width. */
-export function TemplatePreview({ template, items, onBrowse, onClose, children }: {
-  template: EmailTemplateSummary; items: EmailTemplateSummary[]; onBrowse: (key: string) => void; onClose: () => void; children: React.ReactNode;
-}) {
-  const html = useResource<{ html: string }>(`/studio/templates/${template.key}/html`);
-  const brand = useResource<{ name: string }>('/studio/brand');
-  const examples = Object.fromEntries(mergeTags.map(item => [item.tag, item.example]));
-  const sample = (text: string) => renderMergeTags(text, examples, { html: false }).replaceAll('[[brand.name]]', () => brand.data?.name || 'your brand');
-  const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop');
-  const favourites = useFavourites();
-  const index = items.findIndex(item => item.key === template.key);
-  const previous = index > 0 ? items[index - 1] : undefined;
-  const next = items[index + 1];
-  useEffect(() => {
-    const move = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
-        (event.target instanceof Element && event.target.closest('input, textarea, select, [role="radiogroup"], [role="radio"]'))) return;
-      const target = event.key === 'ArrowLeft' ? previous : event.key === 'ArrowRight' ? next : undefined;
-      if (target) { event.preventDefault(); onBrowse(target.key); }
-    };
-    window.addEventListener('keydown', move);
-    return () => window.removeEventListener('keydown', move);
-  }, [next, previous, onBrowse]);
-  return <Modal title={template.name} onClose={onClose} size="wide">
-    <div className="ov-actions ov-actions--between ov-preview-tools">
-      <div className="ov-actions" role="group" aria-label="Browse matching templates">
-        <IconButton label="Previous template" tooltip="Previous template (←)" icon={<ArrowLeft size={16} />} isDisabled={!previous} onClick={() => previous && onBrowse(previous.key)} />
-        <span>{index >= 0 ? `${index + 1} of ${items.length}` : 'Outside results'}</span>
-        <IconButton label="Next template" tooltip="Next template (→)" icon={<ArrowRight size={16} />} isDisabled={!next} onClick={() => next && onBrowse(next.key)} />
-        <Favourite item={template} favourites={favourites} />
-      </div>
-      <DeviceToggle value={device} onChange={setDevice} />
-    </div>
-    <div className="ov-preview-inbox" aria-live="polite" aria-atomic="true">
-      <strong>{sample(template.subject || template.name)}</strong>
-      <span>{sample(template.preheader || template.description)}</span>
-    </div>
-    <div className="ov-preview-window">
-      {html.data ? <EmailFrame html={html.data.html} title={`${template.name} preview`} device={device} fitDesktop /> : <AsyncState loading={html.loading} error={html.error} retry={html.refresh} />}
-    </div>
-    <div className="ov-studio-card-meta">{template.category} · {template.description}</div>
-    <FormActions><Button label="Close" onClick={onClose} />{children}</FormActions>
-  </Modal>;
-}
 
 const tabIds = { Templates: '', 'Campaign kits': 'kits', 'My designs': 'designs', 'Saved blocks': 'blocks' };
 const defaults: TemplateFilters = { industry: 'all', useCase: 'all', layout: 'all', query: '', favouritesOnly: false, marketingOnly: false };
@@ -171,6 +60,7 @@ export function TemplateGallery() {
   const sort = params.get('sort') === 'name' ? 'name' : 'catalogue';
   const [limit, setLimit] = useState(PAGE);
   const favourites = useFavourites();
+  const queue = usePreviewQueue();
   const [designQuery, setDesignQuery] = useState('');
   const previewKey = params.get('template');
   function setPreviewKey(key: string) {
@@ -188,7 +78,7 @@ export function TemplateGallery() {
     });
   }
   const creating = params.get('create') === 'email';
-  const templates = useResource<{ items: EmailTemplateSummary[]; industries: { key: string; label: string }[]; useCases?: { key: string; label: string }[] }>('/studio/templates');
+  const templates = useResource<EmailCatalogue>(tab === 'Templates' || tab === 'Campaign kits' ? '/studio/templates' : null);
   const designs = useResource<{ items: DesignSummary[] }>(tab === 'My designs' ? `/studio/designs?kind=email&q=${encodeURIComponent(designQuery)}` : null);
   const blocks = useResource<{ items: DesignSummary[] }>(tab === 'Saved blocks' ? '/studio/designs?kind=email_block' : null);
   const action = useAction();
@@ -262,7 +152,7 @@ export function TemplateGallery() {
       : shown.length ? <>
         <div className="ov-studio-gallery">
           {shown.map(item => <article key={item.key} className="ov-studio-card">
-              <Thumb path={`/studio/templates/${item.key}/html`} label={item.name} onOpen={() => setPreviewKey(item.key)} />
+              <Thumb queue={queue} templateKey={item.key} label={item.name} onOpen={() => setPreviewKey(item.key)} />
               <div className="ov-studio-card-body">
                 <span className="ov-tpl-title-row">
                   <span className="ov-studio-card-title">{item.name}</span>
@@ -318,7 +208,7 @@ export function TemplateGallery() {
         </article>)}
       </div> : <Empty title="No saved blocks yet" description="In the studio, select a section and choose Save as block to reuse it in every email." />) : null}
 
-    {previewing ? <TemplatePreview template={previewing} items={matching} onBrowse={setPreviewKey} onClose={() => setPreviewKey('')}>
+    {previewing ? <TemplatePreview queue={queue} template={previewing} items={matching} onBrowse={setPreviewKey} onClose={() => setPreviewKey('')}>
       <Feedback error={action.error} />
       {canEdit ? <Button icon={<PenLine size={16} />} label="Edit design" isLoading={action.busy} onClick={() => startFrom(previewing.key)} /> : null}
       {canEdit && previewing.marketing ? <Button variant="primary" icon={<Mail size={16} />} label="Create newsletter" onClick={() => createNewsletter(previewing.key)} /> : null}

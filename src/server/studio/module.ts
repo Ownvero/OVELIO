@@ -4,7 +4,7 @@ import type { User } from '@/contracts';
 import type { SearchResult } from '@/contracts/platform';
 import { mergeTags, renderMergeTags, unknownMergeTags } from '@/contracts/merge-tags';
 import type {
-  AudienceEstimate, DeliverabilityCheck, Design, DesignStatus, EmailTemplateSummary, EngineExport, RenderedPreview, SampleContact, SentMessage, StoredMessage, TestSendResult,
+  AudienceEstimate, DeliverabilityCheck, Design, DesignStatus, EmailCatalogue, EngineExport, RenderedPreview, SampleContact, SentMessage, StoredMessage, TestSendResult,
 } from '@/contracts/studio';
 import { allTemplates, factoryIndustries, factoryUseCases, findTemplate, templateSummary } from '@/templates/email';
 import { rateLimit } from '../auth';
@@ -19,7 +19,8 @@ import type { LaneModule } from '../platform/types';
 import { route } from '../routes/shared';
 import type { Context } from '../routes/shared';
 import { applyBrand, brandInput, createBrand, deleteBrand, getBrand, listBrands, rethemeSource, saveBrand, setDefaultBrand, workspaceProfile } from './brand';
-import { compileMjml, htmlToMjml } from './compile';
+import { htmlToMjml } from './compile';
+import { previewBatch, templateHtml } from './template-previews';
 import { resolveConditionalBlocks } from './conditions';
 import { authenticationChecks, checkLinks, designLinks, reputationChecks } from './deliverability';
 import { fromListmonkHtml, toListmonkHtml, toMauticHtml } from './convert';
@@ -91,7 +92,9 @@ const patchInput = z.object({
 
 const blankEmail = `<mjml lang="en"><mj-body width="600px" background-color="#f3f4f6"><mj-section background-color="#ffffff" padding="24px 0"><mj-column><mj-text font-size="15px" line-height="1.6" color="#111827" padding="8px 32px">Hi {{contact.first_name | there}}, start writing here.</mj-text></mj-column></mj-section><mj-section background-color="#f3f4f6"><mj-column><mj-text font-size="12px" color="#6b7280" align="center" padding="20px 32px">{{workspace.name}} · {{workspace.address}}<br><a href="{{unsubscribe_url}}" style="color:#6b7280">Unsubscribe</a></mj-text></mj-column></mj-section></mj-body></mjml>`;
 
-let templateCache: { brandKey: string; html: Map<string, string> } | undefined;
+const catalogue: EmailCatalogue = {
+  items: allTemplates.map(templateSummary), industries: factoryIndustries, useCases: factoryUseCases,
+};
 
 /** Thumbnails and gallery previews show example values (Ada, your company) instead of raw merge tags. */
 async function withExamples(html: string) {
@@ -99,20 +102,6 @@ async function withExamples(html: string) {
   const values: Record<string, string> = Object.fromEntries(mergeTags.map(tag => [tag.tag, tag.example]));
   Object.assign(values, { 'workspace.name': company.name, 'workspace.address': company.postalAddress || values['workspace.address'], 'workspace.website': company.website || values['workspace.website'], unsubscribe_url: '#' });
   return renderMergeTags(html, values);
-}
-
-async function templateHtml(key: string, brandId?: string | null) {
-  const template = findTemplate(key);
-  if (!template) throw new AppError(404, 'That template was not found.');
-  const brand = await getBrand(db, brandId);
-  const brandKey = JSON.stringify(brand);
-  if (templateCache?.brandKey !== brandKey) templateCache = { brandKey, html: new Map() };
-  const cached = templateCache.html.get(key);
-  if (cached) return cached;
-  const compiled = await compileMjml(applyBrand(template.mjml, brand), { preheader: applyBrand(template.preheader, brand), title: applyBrand(template.subject, brand) });
-  const html = await withExamples(compiled.html);
-  templateCache.html.set(key, html);
-  return html;
 }
 
 async function workspaceValues() {
@@ -442,9 +431,8 @@ export const studioModule: LaneModule = {
       const designId = await findLink(linkEngine.parse(query.get('engine')), z.string().min(1).max(60).parse(query.get('id')));
       return { designId };
     }),
-    route('GET', /^studio\/templates$/, async (): Promise<{ items: EmailTemplateSummary[]; industries: { key: string; label: string }[]; useCases: { key: string; label: string }[] }> => ({
-      items: allTemplates.map(templateSummary), industries: factoryIndustries, useCases: factoryUseCases,
-    })),
+    route('GET', /^studio\/templates$/, async () => catalogue),
+    route('GET', /^studio\/templates\/previews$/, async ({ query, request }) => previewBatch(query.getAll('key'), request.signal)),
     route('GET', /^studio\/templates\/([a-z0-9-]+)\/html$/, async ({ params, query }) => ({ html: await templateHtml(params[0], query.get('brandId') ? z.uuid().parse(query.get('brandId')) : null) })),
     route('GET', /^studio\/brand$/, async () => getBrand()),
     route('PUT', /^studio\/brand$/, async ({ request, user }) => saveBrand(await readBody(request, brandInput), user.id), 'marketer'),

@@ -16,27 +16,19 @@ import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import type { MailingList } from '@/contracts';
 import type {
-  AudienceEstimate, DesignSummary, EmailTemplateSummary, LinkCheck, NewsletterDraft, NewsletterDraftPatch, NewsletterExperiment, NewsletterLaunchResult, NewsletterReview,
+  AudienceEstimate, DesignSummary, EmailCatalogue, EmailTemplateSummary, LinkCheck, NewsletterDraft, NewsletterDraftPatch, NewsletterExperiment, NewsletterLaunchResult, NewsletterReview,
   NewsletterStep, RenderedPreview, SampleContact, TestSendResult,
 } from '@/contracts/studio';
 import { newsletterSteps } from '@/contracts/studio';
 import { api, date, message, number, useAction, useResource } from '../client';
 import { usePreview, useUser } from '../shell';
 import { AsyncState, ConfirmDialog, Empty, Feedback, PageHeader, Panel, StatusBadge } from '../ui';
-import type { Tone } from '../ui';
+import { draftStatusLabel, draftStatusTone, stepLabels } from './newsletter-status';
 import { ContactPicker, DeviceToggle, EmailFrame, SendStatus } from './common';
-import { FavouriteFilter, TemplatePreview, Thumb, useFavourites } from './gallery';
-import { filterTemplates } from './template-filters';
+import { FavouriteFilter, TemplatePreview, Thumb, useFavourites, usePreviewQueue } from './template-browser';
+import { allDraftTemplates, matchDraftTemplates, type DraftSearch } from './template-filters';
 import { commonZones, deviceZone, utcToZoned, zonedToUtc } from './zoned-time';
 import '@/styles/studio.css';
-
-const stepLabels: Record<NewsletterStep, string> = { design: 'Design', audience: 'Audience & sender', review: 'Review & test', send: 'Schedule & send' };
-export const draftStatusLabel: Record<NewsletterDraft['status'], string> = {
-  draft: 'Draft', launching: 'Launching', scheduled: 'Scheduled', sending: 'Sending', sent: 'Sent', failed: 'Launch failed', cancelled: 'Cancelled', archived: 'Archived',
-};
-export const draftStatusTone: Record<NewsletterDraft['status'], Tone> = {
-  draft: 'neutral', launching: 'info', scheduled: 'info', sending: 'success', sent: 'success', failed: 'error', cancelled: 'warning', archived: 'neutral',
-};
 
 /** One key per visit to the send step: a retried or double-clicked launch reuses it, so the server returns the first result. */
 function newLaunchKey() {
@@ -221,26 +213,27 @@ function DesignStep({ draft, locked, change, leave }: {
   draft: NewsletterDraft; locked: boolean; change: (patch: Editable, immediate?: boolean) => void; leave: (href: string) => Promise<void>;
 }) {
   const [source, setSource] = useState<'template' | 'design'>('template');
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('all');
+  const [filters, setFilters] = useState(allDraftTemplates);
   const [shown, setShown] = useState(12);
+  function filter(changes: Partial<DraftSearch>) {
+    setFilters(previous => ({ ...previous, ...changes }));
+    setShown(12);
+  }
   const [choosing, setChoosing] = useState(!draft.designId);
-  const [favouritesOnly, setFavouritesOnly] = useState(false);
   const favourites = useFavourites();
+  const queue = usePreviewQueue();
   const [previewKey, setPreviewKey] = useState('');
   const [designQuery, setDesignQuery] = useState('');
   const selection = useRef<HTMLDivElement>(null);
-  const templates = useResource<{ items: EmailTemplateSummary[] }>(locked || !choosing ? null : '/studio/templates');
+  const templates = useResource<EmailCatalogue>(locked || !choosing || source !== 'template' ? null : '/studio/templates');
   const designs = useResource<{ items: DesignSummary[] }>(locked || !choosing || source !== 'design' ? null : `/studio/designs?kind=email&q=${encodeURIComponent(designQuery)}`);
   const action = useAction();
   const editHref = draft.designId ? `/studio/email/${draft.designId}?returnTo=${encodeURIComponent(`/marketing/emails/drafts/${draft.id}`)}` : '';
 
-  const available = useMemo(() => (templates.data?.items ?? []).filter(item => item.marketing), [templates.data]);
-  const categories = useMemo(() => [...new Set(available.map(item => item.category))].sort(), [available]);
-  const filtered = useMemo(() => filterTemplates(available, {
-    industry: 'all', useCase: 'all', layout: 'all', query, favouritesOnly,
-  }, favourites.keys).filter(item => category === 'all' || item.category === category), [available, query, category, favouritesOnly, favourites.keys]);
-  const preview = available.find(item => item.key === previewKey);
+  const matches = useMemo(() => matchDraftTemplates(templates.data, filters, favourites.keys), [templates.data, filters, favourites.keys]);
+  const filtered = matches.templates;
+  const hasFilters = filters.industry !== 'all' || filters.useCase !== 'all' || filters.category !== 'all' || filters.favouritesOnly || !!filters.query;
+  const preview = templates.data?.items.find(item => item.key === previewKey && item.marketing);
 
   function applyTemplate(item: EmailTemplateSummary) {
     void action.run(async () => {
@@ -287,28 +280,38 @@ function DesignStep({ draft, locked, change, leave }: {
         }, 'Blank design created.')} />
       </div>
       {source === 'template' ? <>
-        <div className="ov-actions">
-          <TextInput label="Search templates" isLabelHidden type="search" placeholder="Search by name, industry or use…" value={query} onChange={value => { setQuery(value); setShown(12); }} startIcon={<Search size={14} />} width={300} />
-          <Selector label="Category" isLabelHidden value={category} width={200} onChange={value => { setCategory(value ?? 'all'); setShown(12); }}
-            options={[{ value: 'all', label: 'All categories' }, ...categories.map(item => ({ value: item, label: item }))]} />
-          <FavouriteFilter active={favouritesOnly} count={favourites.keys.filter(key => available.some(item => item.key === key)).length}
-            onToggle={() => { setFavouritesOnly(!favouritesOnly); setShown(12); }} />
-          {templates.data ? <span className="ov-studio-card-meta" aria-live="polite">{filtered.length} templates</span> : null}
+        <div className="ov-draft-match" role="group" aria-label="Match a newsletter template">
+          <div className="ov-draft-match-fields">
+            <TextInput label="Search templates" isLabelHidden type="search" placeholder="Search by name, subject or tag" value={filters.query}
+              onChange={query => filter({ query })} startIcon={<Search size={16} />} />
+            <Selector label="Campaign goal" isLabelHidden value={filters.useCase} onChange={useCase => filter({ useCase })} options={matches.goals} />
+            <Selector label="Industry" isLabelHidden value={filters.industry} onChange={industry => filter({ industry })} options={matches.industries} />
+            <Selector label="Category" isLabelHidden value={filters.category} onChange={category => filter({ category })} options={matches.categories} />
+          </div>
+          <div className="ov-actions ov-actions--between">
+            <FavouriteFilter active={filters.favouritesOnly} count={matches.favouriteCount}
+              onToggle={() => filter({ favouritesOnly: !filters.favouritesOnly })} />
+            {templates.data ? <div className="ov-actions">
+              <span className="ov-studio-card-meta" aria-live="polite">{filtered.length} {filtered.length === 1 ? 'template' : 'templates'}</span>
+              {hasFilters && filtered.length ? <Button variant="ghost" size="sm" label="Clear filters" onClick={() => filter(allDraftTemplates)} /> : null}
+            </div> : null}
+          </div>
         </div>
         {!templates.data ? <AsyncState loading={templates.loading} error={templates.error} retry={templates.refresh} />
           : filtered.length ? <>
             <div className="ov-studio-choice">
               {filtered.slice(0, shown).map(item => <div key={item.key} className="ov-studio-choice-item">
-                <Thumb path={`/studio/templates/${item.key}/html`} label={item.name} onOpen={() => setPreviewKey(item.key)} />
+                <Thumb queue={queue} templateKey={item.key} label={item.name} onOpen={() => setPreviewKey(item.key)} />
                 <strong>{item.name}</strong>
-                <span className="ov-studio-card-meta">{[item.category, item.industry].filter(Boolean).join(' · ')}</span>
+                <span className="ov-studio-card-meta">{[templates.data?.useCases.find(option => option.key === item.useCase)?.label ?? item.category,
+                  templates.data?.industries.find(option => option.key === item.industry)?.label].filter(Boolean).join(' · ')}</span>
                 <Button size="sm" label={`Use ${item.name}`} isDisabled={action.busy} onClick={() => applyTemplate(item)} />
               </div>)}
             </div>
             {filtered.length > shown ? <span><Button label={`Show more (${number(filtered.length - shown)} more)`} onClick={() => setShown(value => value + 12)} /></span> : null}
-          </> : <Empty title="No templates match" description="Try another word or category."
-            action={<Button label="Clear filters" onClick={() => { setCategory('all'); setQuery(''); setFavouritesOnly(false); }} />} />}
-        {preview ? <TemplatePreview template={preview} items={filtered} onBrowse={setPreviewKey} onClose={() => setPreviewKey('')}>
+          </> : <Empty title="No templates match" description="Try another goal or industry, or clear your search"
+            action={<Button label="Clear filters" onClick={() => filter(allDraftTemplates)} />} />}
+        {preview ? <TemplatePreview queue={queue} template={preview} items={filtered} onBrowse={setPreviewKey} onClose={() => setPreviewKey('')}>
           <Feedback error={action.error} />
           <Button variant="primary" label={`Use ${preview.name}`} isLoading={action.busy} onClick={() => applyTemplate(preview)} />
         </TemplatePreview> : null}
@@ -596,73 +599,4 @@ function SendStep({ draft, locked, change, flush, go, onLaunched, currentVersion
       description={`“${draft.name}” starts sending to everyone eligible on the chosen lists straight away. This cannot be undone.`}
       onClose={() => setConfirming(false)} onConfirm={() => void action.run(async () => { await launch(); setConfirming(false); })} /> : null}
   </div>;
-}
-
-/** Newsletter drafts on the Newsletters page: resume, duplicate, archive or delete. */
-export function DraftsPanel() {
-  const router = useRouter();
-  const canEdit = useUser().role !== 'analyst';
-  const [filter, setFilter] = useState('active');
-  const [search, setSearch] = useState('');
-  const query = new URLSearchParams();
-  if (filter !== 'active') query.set('status', filter);
-  if (search.trim()) query.set('q', search.trim());
-  const drafts = useResource<{ items: NewsletterDraft[] }>(`/studio/newsletters?${query}`);
-  const action = useAction();
-  const [deleting, setDeleting] = useState<NewsletterDraft>();
-  const items = (drafts.data?.items ?? []).filter(item => filter !== 'active' || ['draft', 'failed', 'launching'].includes(item.status));
-  return <Panel title="Newsletter drafts"
-    action={<div className="ov-actions ov-draft-tools">
-      <TextInput label="Search drafts" isLabelHidden type="search" placeholder="Find a draft by name or subject" startIcon={<Search size={16} />}
-        value={search} onChange={value => setSearch(value.slice(0, 120))} width={264} />
-      <Selector label="Show" isLabelHidden value={filter} width={160} onChange={value => setFilter(value ?? 'active')}
-      options={[{ value: 'active', label: 'In progress' }, { value: 'scheduled', label: 'Scheduled' }, { value: 'sent', label: 'Sent' }, { value: 'archived', label: 'Archived' }, { value: 'all', label: 'All drafts' }]} /></div>}>
-    <Feedback error={action.error} notice={action.notice} />
-    {!drafts.data ? <AsyncState loading={drafts.loading} error={drafts.error} retry={drafts.refresh} />
-      : items.length ? <ul className="ov-rows ov-drafts" aria-label="Newsletter drafts">
-        {items.map(item => <li key={item.id}>
-          <span>
-            <NextLink href={`/marketing/emails/drafts/${item.id}`}><strong>{item.name}</strong></NextLink>
-            <Text type="supporting" color="secondary">{item.subject || 'No subject yet'}</Text>
-            <Text type="supporting" color="secondary">Edited {date(item.updatedAt)}{item.updatedBy ? ` by ${item.updatedBy}` : ''}</Text>
-          </span>
-          <div className="ov-draft-status">
-            <StatusBadge label={draftStatusLabel[item.status]} tone={draftStatusTone[item.status]} />
-            {['draft', 'failed'].includes(item.status) ? <span>
-              Step {newsletterSteps.indexOf(item.step) + 1} of {newsletterSteps.length} · {stepLabels[item.step]}
-            </span> : null}
-          </div>
-          <span className="ov-actions">
-            <Button size="sm" label={['draft', 'failed'].includes(item.status) ? `Resume ${item.name}` : `Open ${item.name}`}
-              onClick={() => router.push(`/marketing/emails/drafts/${item.id}`)}>
-              <span>{['draft', 'failed'].includes(item.status) ? 'Resume' : 'Open'}</span>
-            </Button>
-            {canEdit ? <Button size="sm" variant="ghost" label="Duplicate" isDisabled={action.busy} onClick={() => void action.run(async () => {
-              const copy = await api<NewsletterDraft>(`/studio/newsletters/${item.id}/duplicate`, 'POST');
-              router.push(`/marketing/emails/drafts/${copy.id}`);
-            })} /> : null}
-            {canEdit && item.status === 'archived' ? <Button size="sm" variant="ghost" label="Restore" isDisabled={action.busy} onClick={() => void action.run(async () => {
-              await api(`/studio/newsletters/${item.id}/unarchive`, 'POST'); drafts.refresh();
-            }, 'Newsletter restored.')} /> : null}
-            {canEdit && ['draft', 'failed', 'sent', 'cancelled'].includes(item.status) ? <Button size="sm" variant="ghost" label="Archive" isDisabled={action.busy} onClick={() => void action.run(async () => {
-              await api(`/studio/newsletters/${item.id}/archive`, 'POST'); drafts.refresh();
-            }, 'Newsletter archived. Find it under Show › Archived.')} /> : null}
-            {canEdit && !item.engineCampaignId && !item.approvedAt ? <Button size="sm" variant="ghost" label="Delete" onClick={() => setDeleting(item)} /> : null}
-          </span>
-        </li>)}
-      </ul> : search.trim() ? <Empty title="No matching drafts" description="Try another name, subject or status"
-        action={<Button label="Clear draft filters" onClick={() => { setSearch(''); setFilter('active'); }} />} />
-        : <div className="ov-drafts-empty">
-          <div>
-            <strong>{filter === 'active' ? 'No newsletters in progress' : 'Nothing here'}</strong>
-            <span>{canEdit ? 'Start with a template or reuse a saved design' : 'Drafts appear here as your team works'}</span>
-          </div>
-          {canEdit ? <div className="ov-actions">
-            <Button icon={<LayoutTemplate size={16} />} label="Browse templates" href="/marketing/templates?newsletter=1" />
-            <Button variant="ghost" label="My designs" href="/marketing/templates?tab=designs" />
-          </div> : null}
-        </div>}
-    {deleting ? <ConfirmDialog title="Delete draft" description={`Delete “${deleting.name}”? Its design stays in My designs. This cannot be undone.`} actionLabel="Delete" busy={action.busy}
-      onClose={() => setDeleting(undefined)} onConfirm={() => void action.run(async () => { await api(`/studio/newsletters/${deleting.id}`, 'DELETE'); setDeleting(undefined); drafts.refresh(); }, 'Draft deleted.')} /> : null}
-  </Panel>;
 }

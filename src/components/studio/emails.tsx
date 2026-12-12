@@ -17,7 +17,7 @@ import { api, date, number, useAction, useResource } from '../client';
 import { useUser } from '../shell';
 import { AsyncState, ConfirmDialog, Empty, Feedback, PageHeader, Pager, Panel, StatusBadge } from '../ui';
 import type { Tone } from '../ui';
-import { DraftsPanel } from './newsletter';
+import { DraftsPanel } from './drafts';
 import '@/styles/studio.css';
 
 const statusTone: Record<string, Tone> = { finished: 'success', running: 'success', scheduled: 'info', paused: 'warning', cancelled: 'error' };

@@ -110,6 +110,16 @@ export type EmailTemplateSummary = {
   tags?: string[];
 };
 
+export type EmailCatalogue = {
+  items: EmailTemplateSummary[];
+  industries: { key: string; label: string }[];
+  useCases: { key: string; label: string }[];
+};
+
+/** Exact compiled, branded email and the two lines shown above it in a browser preview. */
+export type TemplateSample = Pick<EmailTemplateSummary, 'key' | 'subject' | 'preheader'> & { html: string };
+export const templateBatchSize = 8;
+
 export type SampleContact = { id: number; name: string; email: string; consent: string; suppressed: boolean };
 
 export type RenderedPreview = { subject: string; preheader: string; html: string; contact: SampleContact | null; unknownTags: string[] };
