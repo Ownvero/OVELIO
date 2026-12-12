@@ -70,7 +70,8 @@
 .ov-insights-key--bar { width: 10px; height: 10px; border-radius: 2px; background: var(--ov-chart); }
 .ov-insights-key--muted { width: 10px; height: 10px; border-radius: 2px; background: var(--ov-chart-muted); }
 .ov-insights-key--line { width: 14px; height: 2px; border-radius: 1px; background: var(--ov-insights-previous); }
-.ov-insights-table-wrap { overflow-x: auto; }
+.ov-insights-table-wrap { overflow-x: auto; min-width: 0; }
+.ov-insights-table-wrap:focus-visible { outline: 2px solid var(--color-text-accent); outline-offset: 3px; border-radius: 4px; }
 .ov-insights-table { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
 .ov-insights-table th, .ov-insights-table td { padding: 8px 10px; border-bottom: 1px solid var(--color-border); text-align: right; white-space: nowrap; vertical-align: top; }
 .ov-insights-table th:first-child, .ov-insights-table td:first-child { text-align: left; white-space: normal; }

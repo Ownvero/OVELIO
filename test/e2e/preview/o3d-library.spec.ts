@@ -51,7 +51,9 @@ test('O3D-23 mobile form rows link to submissions and keep filtered results on B
   await page.getByRole('textbox', { name: 'Search forms' }).fill(name);
   const row = page.getByRole('row').filter({ hasText: name });
   await expect(row.getByRole('link', { name: 'Open' })).toBeInViewport();
-  await row.getByRole('link', { name: /View submissions for/ }).click();
+  const results = row.getByRole('link', { name: 'Submissions 0 for ' + name, exact: true });
+  await expect(results).toBeInViewport();
+  await results.click();
   await expect(page).toHaveURL(new RegExp('/sites/forms/' + form.id + '\\?tab=Submissions$'));
   await expect(page.getByRole('heading', { name: 'Submissions', exact: true })).toBeVisible();
   await page.goBack();

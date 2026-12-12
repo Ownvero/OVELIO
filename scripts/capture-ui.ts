@@ -5,13 +5,15 @@
 //   OVELIO_DEV_PREVIEW=true npx next start -p 3206 &
 //   node --import tsx scripts/capture-ui.ts --out docs/release/evidence/ovelio-3/before [--base http://localhost:3206]
 //
+// Add --axe true --viewports desktop,mobile,dark,tablet to scan each capture and include dark desktop.
+// To recheck a changed subset add --only /sites/forms,/analytics/sales and use a separate output directory.
 // The inventory lists what is on screen; it does not claim a control works. Status is assigned in the tracker from
 // named tests and manual checks.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { signInForAudit, visitForAudit } from './preview-audit';
+import { scanConsole, signInForAudit, visitForAudit } from './preview-audit';
 import { workspaces } from '../src/components/nav';
 
 const args = new Map<string, string>();
@@ -19,25 +21,31 @@ for (let index = 2; index < process.argv.length; index += 2) args.set(process.ar
 const base = args.get('base') ?? 'http://localhost:3206';
 const out = args.get('out') ?? 'docs/release/evidence/ovelio-3/capture';
 const only = args.get('viewports')?.split(',');
+const audit = args.get('axe') === 'true';
 const screenshots = args.get('screenshots') !== 'false';
 
 const viewports = [
   { name: 'desktop', width: 1440, height: 900 },
-  { name: 'tablet', width: 768, height: 1024 },
   { name: 'mobile', width: 390, height: 844 },
+  ...(only?.includes('dark') ? [{ name: 'dark', width: 1440, height: 900 }] : []),
+  { name: 'tablet', width: 768, height: 1024 },
 ].filter(item => !only || only.includes(item.name));
 
 const extra = (args.get('routes') ?? '').split(',').filter(Boolean);
-const routes = [...new Set([...workspaces.flatMap(space => [space.href, ...space.items.map(item => item.href)]), ...extra])];
+const requested = args.get('only')?.split(',').filter(Boolean);
+const routes = requested?.length ? [...new Set(requested)] : [...new Set([...workspaces.flatMap(space => [space.href, ...space.items.map(item => item.href)]), ...extra])];
 
 type Control = { role: string; name: string; disabled: boolean; href?: string; tag: string };
 
 async function main() {
   const browser = await chromium.launch(existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {});
   const inventory: { route: string; viewport: string; title: string; status: number; errors: string[]; overflow: boolean; controls: Control[] }[] = [];
+  const reports: { route: string; viewport: string; violations: Awaited<ReturnType<typeof scanConsole>> }[] = [];
+  await mkdir(out, { recursive: true });
   for (const viewport of viewports) {
     const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height }, reducedMotion: 'reduce', colorScheme: 'light' });
     await signInForAudit(context, base);
+    if (viewport.name === 'dark') await context.addCookies([{ name: 'ovelio_theme', value: 'dark', url: base }]);
     const page = await context.newPage();
     for (const route of routes) {
       const errors: string[] = [];
@@ -46,6 +54,8 @@ async function main() {
       page.on('pageerror', onError);
       page.on('console', onConsole);
       const response = await visitForAudit(page, base, route);
+      const actual = await page.locator('html').getAttribute('data-theme');
+      if (actual !== (viewport.name === 'dark' ? 'dark' : 'light')) throw new Error(`Unexpected theme on ${route}: ${actual}`);
       const title = (await page.locator('h1').first().textContent({ timeout: 2000 }).catch(() => '')) ?? '';
       const controls = await page.evaluate(() => {
         const selector = 'a[href], button, input, select, textarea, [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="switch"], [role="checkbox"], [role="radio"], [role="combobox"], [tabindex="0"]';
@@ -74,12 +84,23 @@ async function main() {
         }
         return found;
       });
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1 ||
+        [...document.querySelectorAll('main, [role="main"], .astryx-layout-content')].some(el => el.scrollWidth > el.clientWidth + 1));
       inventory.push({ route, viewport: viewport.name, title: title.trim(), status: response?.status() ?? 0, errors, overflow, controls });
       if (screenshots) {
         const file = path.join(out, 'screens', viewport.name, (route.replace(/^\//, '').replace(/\//g, '__') || 'root') + '.png');
         await mkdir(path.dirname(file), { recursive: true });
         await page.screenshot({ path: file, fullPage: false });
+      }
+      if (audit) {
+        const violations = await scanConsole(page);
+        reports.push({ route, viewport: viewport.name, violations });
+        if (violations.length) {
+          console.error(viewport.name, route, JSON.stringify(violations));
+          process.exitCode = 1;
+        }
+        if (errors.length || overflow || !title.trim()) process.exitCode = 1;
+        await writeFile(path.join(out, 'axe.json'), JSON.stringify(reports, null, 1));
       }
       page.off('pageerror', onError);
       page.off('console', onConsole);

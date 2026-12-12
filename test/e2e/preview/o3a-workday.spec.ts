@@ -151,3 +151,17 @@ test('O3A-15 tasks due opens the same scoped set and the unread URL opens filter
   expect((await threads).ok()).toBe(true);
   expect(guard.problems()).toEqual([]);
 });
+
+test('O3E-21 overflow tables in Sales reports can be scrolled by keyboard on a phone', async ({ page, guard }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/analytics/sales');
+  await settle(page);
+  const region = page.getByRole('region', { name: /^Scroll table by/ }).first();
+  await expect(region).toBeVisible();
+  await region.focus();
+  await expect(region).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => region.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
+  expect(await horizontalOverflow(page)).toEqual([]);
+  expect(guard.problems()).toEqual([]);
+});

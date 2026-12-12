@@ -67,8 +67,8 @@ export function FormsList() {
         { key: 'status', header: 'Status', width: pixel(112), renderCell: item => <LibraryStatus status={item.status} /> },
         { key: 'fieldCount', header: 'Fields', width: pixel(80), align: 'end', renderCell: item => <span><span className="ov-sites-label">Fields</span>{number(item.fieldCount)}</span> },
         { key: 'submissions', header: 'Submissions', width: pixel(120), align: 'end', renderCell: item =>
-          <Link href={`/sites/forms/${item.id}?tab=Submissions`} as={NextLink} aria-label={`View submissions for ${item.name} (${number(item.submissions)})`}>
-            <span className="ov-sites-label">Submissions</span>{number(item.submissions)}</Link> },
+          <Link href={`/sites/forms/${item.id}?tab=Submissions`} as={NextLink} aria-label={`Submissions ${number(item.submissions)} for ${item.name}`}>
+            <span className="ov-sites-label">Submissions </span>{number(item.submissions)}</Link> },
         { key: 'lastSubmissionAt', header: 'Last submission', width: pixel(184), renderCell: item =>
           <span><span className="ov-sites-label">Last submission</span>{date(item.lastSubmissionAt)}</span> },
         { key: 'actions', header: '', width: pixel(96), align: 'end', renderCell: item => <Button size="sm" variant="secondary" label="Open" href={`/sites/forms/${item.id}`} as={NextLink} /> },
