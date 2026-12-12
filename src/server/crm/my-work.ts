@@ -15,8 +15,15 @@ import { mapTasks } from './tasks';
 
 export async function myWork(user: Pick<User, 'id' | 'name'>): Promise<MyWork> {
   const now = Date.now();
-  const [dealRows, priorityRows, upcomingRows, taskCounts, leads, newLeads, pipelines, mailbox, any] = await Promise.all([
-    db.query<DealQueryRow>(`${dealSelect} WHERE d.owner_id = $1 AND d.status = 'open' AND d.archived_at IS NULL ORDER BY d.amount DESC LIMIT 500`, [user.id]),
+  const [dealRows, pipelineRows, priorityRows, upcomingRows, taskCounts, leads, newLeads, pipelines, mailbox, any] = await Promise.all([
+    // Bound the detailed risk preview, never the dashboard totals.
+    db.query<DealQueryRow>(`${dealSelect} WHERE d.owner_id = $1 AND d.status = 'open' AND d.archived_at IS NULL ORDER BY d.amount DESC, d.id LIMIT 500`, [user.id]),
+    db.query<{ stage_id: string; currency: string; count: string; total: string; weighted: string }>(
+      `SELECT d.stage_id, d.currency, count(*) AS count, sum(d.amount) AS total,
+         sum(round(d.amount * coalesce(d.probability, s.probability) / 100, 2)) AS weighted
+       FROM deals d JOIN pipeline_stages s ON s.id = d.stage_id
+       WHERE d.owner_id = $1 AND d.status = 'open' AND d.archived_at IS NULL
+       GROUP BY d.stage_id, d.currency`, [user.id]),
     db.query<TaskQueryRow>(`${taskSelect} WHERE t.assignee_id = $1 AND t.status = 'open' AND t.due_at < date_trunc('day', now()) + interval '1 day'
       ORDER BY t.due_at ASC, t.priority = 'high' DESC LIMIT 25`, [user.id]),
     db.query<TaskQueryRow>(`${taskSelect} WHERE t.assignee_id = $1 AND t.status = 'open' AND t.due_at >= date_trunc('day', now()) + interval '1 day'
@@ -37,11 +44,11 @@ export async function myWork(user: Pick<User, 'id' | 'name'>): Promise<MyWork> {
   const pipeline = pipelines.find(item => item.isDefault) ?? pipelines[0] ?? null;
   // Totals in one currency only: the default pipeline's. Deals in other currencies are not converted.
   const currency = pipeline?.currency ?? deals[0]?.currency ?? 'GBP';
-  const same = deals.filter(deal => deal.currency === currency);
-  const sum = (list: Deal[], key: 'amount' | 'weightedAmount') => Math.round(list.reduce((total, deal) => total + deal[key], 0) * 100) / 100;
+  const same = pipelineRows.rows.filter(row => row.currency === currency);
+  const sum = (key: 'total' | 'weighted') => same.reduce((total, row) => total + Math.round(Number(row[key]) * 100), 0) / 100;
   const stages: MyWorkStage[] = pipeline ? pipeline.stages.filter(stage => stage.outcome === 'open').map(stage => {
-    const inStage = same.filter(deal => deal.stageId === stage.id);
-    return { stageId: stage.id, name: stage.name, count: inStage.length, total: sum(inStage, 'amount'), weighted: sum(inStage, 'weightedAmount') };
+    const row = same.find(item => item.stage_id === stage.id);
+    return { stageId: stage.id, name: stage.name, count: Number(row?.count ?? 0), total: Number(row?.total ?? 0), weighted: Number(row?.weighted ?? 0) };
   }) : [];
   const unreadThreads = mailbox.rows[0]
     ? (await listThreads(user.id, '', true, { status: null, assignment: null })).length
@@ -50,7 +57,9 @@ export async function myWork(user: Pick<User, 'id' | 'name'>): Promise<MyWork> {
     user: { id: user.id, name: user.name },
     currency,
     kpis: {
-      openPipeline: sum(same, 'amount'), weightedPipeline: sum(same, 'weightedAmount'), openDeals: deals.length,
+      openPipeline: sum('total'), weightedPipeline: sum('weighted'),
+      openDeals: pipelineRows.rows.reduce((count, row) => count + Number(row.count), 0),
+      currencyDeals: same.reduce((count, row) => count + Number(row.count), 0),
       tasksToday: Number(taskCounts.rows[0].today), tasksOverdue: Number(taskCounts.rows[0].overdue),
       newLeads: Number(newLeads.rows[0].count), unreadThreads,
     },

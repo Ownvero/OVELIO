@@ -48,6 +48,7 @@ export function readFilters(query: URLSearchParams, user: User): DealFilters {
   const owner = query.get('ownerId') || undefined;
   const status = query.get('status');
   return {
+    currency: query.get('currency') ? currency.parse(query.get('currency')) : undefined,
     pipelineId: query.get('pipelineId') ? uuid.parse(query.get('pipelineId')) : undefined,
     ownerId: owner === 'me' ? user.id : owner === 'none' ? 'none' : owner ? uuid.parse(owner) : undefined,
     status: status === 'won' || status === 'lost' || status === 'all' ? status : status === 'open' ? 'open' : undefined,
@@ -66,6 +67,7 @@ export function readFilters(query: URLSearchParams, user: User): DealFilters {
 export function dealWhere(filters: DealFilters, values: unknown[], options: { archived?: boolean } = {}) {
   const where: string[] = [options.archived ? 'd.archived_at IS NOT NULL' : 'd.archived_at IS NULL'];
   const add = (sql: string, value: unknown) => { values.push(value); where.push(sql.replaceAll('?', '$' + values.length)); };
+  if (filters.currency) add('d.currency = ?', filters.currency);
   if (filters.pipelineId) add('d.pipeline_id = ?', filters.pipelineId);
   if (filters.ownerId === 'none') where.push('d.owner_id IS NULL');
   else if (filters.ownerId) add('d.owner_id = ?', filters.ownerId);

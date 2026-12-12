@@ -212,3 +212,27 @@ test('O3B-14 CRM and legacy import routes enforce the same ownership and markete
   assert.deepEqual(results.map(result => result.status).sort(), [202, 409]);
   assert.equal((await searchContacts('private@example.test')).length, 1);
 });
+
+test('O3A-11 My work sums all owned deals and opens a currency-safe stage list beyond the first 500', async () => {
+  const read = async () => (await call<MyWork>('GET', 'crm/my-work')).body;
+  const before = await read();
+  const stage = before.pipeline!.stages[0];
+  const foreign = before.currency === 'USD' ? 'EUR' : 'USD';
+  await db.query(`INSERT INTO deals (pipeline_id, stage_id, owner_id, name, amount, probability, currency)
+    SELECT $1, $2, $3, 'O3A-11 ' || n, 1.25, 40, CASE WHEN n = 502 THEN $4 ELSE $5 END
+    FROM generate_series(1,502) AS n`, [before.pipeline!.id, stage.stageId, DEV.id, foreign, before.currency]);
+  try {
+    const now = await read();
+    assert.equal(now.kpis.openDeals, before.kpis.openDeals + 502);
+    assert.equal(now.kpis.openPipeline, before.kpis.openPipeline + 626.25);
+    assert.equal(now.kpis.weightedPipeline, before.kpis.weightedPipeline + 250.5);
+    assert.equal(now.pipeline!.stages[0].count, stage.count + 501);
+    const filter = new URLSearchParams({ currency: now.currency, status: 'open', stageId: stage.stageId, ownerId: 'me', limit: '20', page: '25' });
+    const list = await call<import('../../src/contracts/crm').DealPage>('GET', 'sales/deals', undefined, filter.toString());
+    assert.equal(list.body.total, stage.count + 501);
+    assert.equal(list.body.items.length, 20);
+    assert.ok(list.body.items.every(row => row.currency === now.currency && row.ownerId === DEV.id && row.stageId === stage.stageId));
+  } finally {
+    await db.query("DELETE FROM deals WHERE name LIKE 'O3A-11 %' AND owner_id = $1", [DEV.id]);
+  }
+});

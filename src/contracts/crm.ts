@@ -94,6 +94,7 @@ export type Deal = {
 export type DealStatusFilter = 'open' | 'won' | 'lost' | 'all';
 
 export type DealFilters = {
+  currency?: string;
   pipelineId?: string;
   ownerId?: string;
   status?: DealStatusFilter;
@@ -606,6 +607,8 @@ export type MyWork = {
     /** Each open deal's value × its win probability. An estimate, never revenue. */
     weightedPipeline: number;
     openDeals: number;
+    /** Owned open deals in the currency used for the pipeline total. */
+    currencyDeals: number;
     tasksToday: number;
     tasksOverdue: number;
     newLeads: number;
