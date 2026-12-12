@@ -35,3 +35,31 @@ test('F18-05 company research needs permission, imports one CRM company and pres
   expect((await page.request.get('/api/console' + href + '/profile')).ok()).toBe(true);
   expect(guard.problems()).toEqual([]);
 });
+
+test('F18-07 PROSPECTRA file stays local and saving a reviewed company omits all private fields', async ({ page, guard }) => {
+  const domain = 'research-' + unique() + '.example';
+  const privateMarker = 'omit-' + unique();
+  const writes: string[] = [];
+  page.on('request', request => {
+    if (request.method() === 'POST') writes.push(request.postData() || '');
+  });
+  await page.goto('/crm/prospects');
+  await page.getByRole('button', { name: 'PROSPECTRA CSV' }).click();
+  const dialog = page.getByRole('dialog');
+  const fields = ['lead_id', 'company', 'name', 'role', 'website', 'sector', 'source_url', 'record_sources_json', 'company_email'];
+  const row = [privateMarker, 'Research Studio', '', '', 'https://' + domain, 'Design', '',
+    JSON.stringify([{ url: `https://${domain}/${privateMarker}`, date: '2024-03-21' }]), privateMarker + '@example.test'];
+  const csv = fields.join(',') + '\r\n' + row.map(value => '"' + value.replaceAll('"', '""') + '"').join(',');
+  await dialog.locator('input[type="file"]').setInputFiles({ name: 'shortlist.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await expect(dialog).toContainText('1 to review');
+  await dialog.getByRole('button', { name: 'Review', exact: true }).click();
+  await expect(dialog.getByLabel('Company domain')).toHaveValue(domain);
+  await dialog.getByLabel('Permission to store and use this data').fill('Internal research and CRM use approved in writing.');
+  await dialog.getByRole('checkbox').check();
+  await dialog.getByRole('button', { name: 'Add prospect' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('listitem').filter({ hasText: domain })).toContainText('Research Studio');
+  expect(writes.some(body => body.includes(domain))).toBe(true);
+  expect(writes.some(body => body.includes(privateMarker))).toBe(false);
+  expect(guard.problems()).toEqual([]);
+});

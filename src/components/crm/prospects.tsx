@@ -4,10 +4,12 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
+import { FileInput } from '@astryxdesign/core/FileInput';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
+import type { ProspectraCompany, ProspectraReview } from './prospectra-file';
 import NextLink from '@/components/intent-link';
 import { prospectSources, prospectStates, type Prospect, type ProspectPage } from '@/contracts/prospects';
 import { api, date, useAction, useFields, useResource } from '../client';
@@ -17,16 +19,16 @@ import { AsyncState, ConfirmDialog, Empty, Feedback, FormActions, Modal, PageHea
 const sourceOptions = Object.entries(prospectSources).map(([value, label]) => ({ value, label }));
 const statuses = [{ value: 'all', label: 'All statuses' }, ...Object.entries(prospectStates).map(([value, label]) => ({ value, label }))];
 
-function ProspectEditor({ current, onClose, onSave }: {
-  current?: Prospect; onClose: () => void; onSave: () => void;
+function ProspectEditor({ current, imported, onClose, onSave }: {
+  current?: Prospect; imported?: ProspectraCompany; onClose: () => void; onSave: () => void;
 }) {
   const action = useAction();
   const [confirmed, setConfirmed] = useState(false);
   const details = useFields({
-    name: current?.name ?? '', domain: current?.domain ?? '', industry: current?.industry ?? '',
-    city: current?.city ?? '', country: current?.country ?? '', reference: '', rights: '',
+    name: current?.name ?? imported?.name ?? '', domain: current?.domain ?? imported?.domain ?? '', industry: current?.industry ?? imported?.industry ?? '',
+    city: current?.city ?? '', country: current?.country ?? '', reference: imported?.reference ?? '', rights: '',
   });
-  const [source, setSource] = useState<string>(current?.evidence[0].source ?? 'supplied');
+  const [source, setSource] = useState<string>(imported ? 'prospectra' : current?.evidence[0].source ?? 'supplied');
 
   return <Modal title={current ? `Enrich ${current.name}` : 'Add company prospect'} onClose={onClose}>
     <form className="ov-stack-sm" onSubmit={event => {
@@ -41,16 +43,16 @@ function ProspectEditor({ current, onClose, onSave }: {
     }}>
       <Text type="supporting" color="secondary">Record company facts only. Leave out personal details, private links and contact information.</Text>
       {!current ? <>
-        <TextInput label="Company name" isRequired {...details.field('name')} />
-        <TextInput label="Company domain" isRequired description="Enter the domain without https:// or a path." {...details.field('domain')} />
+        <TextInput label="Company name" isReadOnly={!!imported} isRequired {...details.field('name')} />
+        <TextInput label="Company domain" isReadOnly={!!imported} isRequired description="Enter the domain without https:// or a path." {...details.field('domain')} />
       </> : <Text>{current.domain}</Text>}
       <TextInput label="Industry" {...details.field('industry')} />
       <div className="ov-form-grid">
         <TextInput label="City" {...details.field('city')} />
         <TextInput label="Country" {...details.field('country')} />
       </div>
-      <Selector label="Source" value={source} options={sourceOptions} onChange={value => setSource(value || 'supplied')} />
-      <TextInput label="Source reference" description="Use a document reference or public listing." isRequired {...details.field('reference')} />
+      <Selector label="Source" isDisabled={!!imported} value={source} options={sourceOptions} onChange={value => setSource(value || 'supplied')} />
+      <TextInput label="Source reference" isReadOnly={!!imported} description={imported ? "Source origin and observation date from the shortlist." : "Use a document reference or public listing."} isRequired {...details.field('reference')} />
       <TextArea label="Permission to store and use this data" isRequired description="Identify the applicable licence or written permission." {...details.field('rights')} />
       <CheckboxInput label="I checked that this source allows internal research and CRM use." value={confirmed} onChange={value => setConfirmed(value === true)} />
       <Feedback error={action.error} />
@@ -81,6 +83,7 @@ type Decision = { prospect: Prospect; operation: keyof typeof operations };
 
 export function CompanyProspects() {
   const allowed = useUser().role !== 'analyst';
+  const [shortlist, setShortlist] = useState(false);
   const [editor, setEditor] = useState<Prospect | 'new'>();
   const [decision, setDecision] = useState<Decision>();
   const action = useAction();
@@ -107,7 +110,10 @@ export function CompanyProspects() {
   return <div className="ov-stack">
     <PageHeader title="Company prospects" back={{ href: '/crm/companies', label: 'Companies' }}
       description="Keep research private until you choose which companies to add to CRM."
-      actions={<Button label="Add prospect" icon={<Plus size={16} />} variant="primary" onClick={() => setEditor('new')} />} />
+      actions={<>
+        <Button label="PROSPECTRA CSV" onClick={() => setShortlist(true)} />
+        <Button label="Add prospect" icon={<Plus size={16} />} variant="primary" onClick={() => setEditor('new')} />
+      </>} />
     <Panel>
       <form className="ov-toolbar" onSubmit={event => { event.preventDefault(); setPage(1); setQuery(search.values); }}>
         <TextInput label="Name, domain or city" type="search" startIcon="search" width={220} {...search.field('q')} />
@@ -155,10 +161,56 @@ export function CompanyProspects() {
       </> : list.data && Object.values(query).some(Boolean) ? <Empty title="No matching companies" action={<Button label="Clear filters" onClick={reset} />} />
         : list.data ? <Empty title="No prospects yet" description="Add a company, its source and the permission that covers CRM use." /> : null}
     </Panel>
+    {shortlist ? <Shortlist onClose={() => setShortlist(false)} onSave={() => { reset(); list.refresh(); }} /> : null}
     {editor ? <ProspectEditor current={editor === 'new' ? undefined : editor} onClose={() => setEditor(undefined)}
       onSave={() => { setEditor(undefined); reset(); list.refresh(); }} /> : null}
     {decision ? <ConfirmDialog title={`${operations[decision.operation].label} · ${decision.prospect.domain}`}
       description={operations[decision.operation].description} actionLabel={operations[decision.operation].label}
       destructive={decision.operation === 'suppress'} busy={action.busy} onClose={() => setDecision(undefined)} onConfirm={confirm} /> : null}
   </div>;
+}
+
+function Shortlist({ onClose, onSave }: { onClose: () => void; onSave: () => void }) {
+  const [review, setReview] = useState<ProspectraReview>();
+  const [selected, select] = useState<ProspectraCompany>();
+  const [page, setPage] = useState(1);
+  const action = useAction();
+  if (selected && review) return <ProspectEditor imported={selected} onClose={() => select(undefined)} onSave={() => {
+    const items = review.items.filter(item => item.domain !== selected.domain);
+    onSave();
+    if (!items.length) { onClose(); return; }
+    setReview({ ...review, items });
+    setPage(Math.min(page, Math.ceil(items.length / 5)));
+    select(undefined);
+  }} />;
+  return <Modal title="PROSPECTRA shortlist" onClose={onClose}>
+    <div className="ov-stack-sm">
+      <Text>Choose a shortlist export. Review each company and confirm your rights before saving it to Prospects.</Text>
+      <FileInput label="Shortlist CSV" mode="dropzone" value={null} maxSize={2_000_000} accept=".csv"
+        description="Up to 250 rows and 2 MB. The file stays in this browser."
+        isLoading={action.busy} isDisabled={action.busy} onChange={next => {
+          const file = Array.isArray(next) ? next[0] : next;
+          setReview(undefined);
+          setPage(1);
+          if (file) void action.run(async () => {
+            const { parseProspectra } = await import('./prospectra-file');
+            setReview(parseProspectra(await file.text()));
+          });
+        }} />
+      <Feedback error={action.error} />
+      {review ? <>
+        <div role="status">{review.items.length} to review · {review.skipped} skipped</div>
+        <Text type="supporting" color="secondary">We skip person rows, duplicate domains and records without a valid website and dated source. Emails, phones and contact evidence are excluded.</Text>
+        <Rows>{review.items.slice((page - 1) * 5, page * 5).map(item => <li key={item.domain}>
+          <span><Text weight="medium">{item.name}</Text>
+            <Text type="supporting">{item.domain}</Text>
+            <Text type="supporting" color="secondary">{item.reference}</Text>
+          </span>
+          <Button size="sm" label="Review" onClick={() => select(item)} />
+        </li>)}</Rows>
+        <Pager page={page} limit={5} total={review.items.length} onPage={setPage} />
+      </> : null}
+      <FormActions><Button label="Close" onClick={onClose} /></FormActions>
+    </div>
+  </Modal>;
 }

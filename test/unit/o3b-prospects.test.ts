@@ -97,3 +97,25 @@ test('F18-04 an uncertain write permits read-only reconciliation and never retri
   assert.equal((await action(item, 'check')).companyId, actual.id);
   assert.equal((await searchCompanies(item.name)).length, 1);
 });
+
+test('F18-06 PROSPECTRA shortlist keeps only reviewed company facts, dated source origins and no contact data', async () => {
+  const { parseProspectra } = await import('../../src/components/crm/prospectra-file');
+  const { default: Papa } = await import('papaparse');
+  const company = {
+    lead_id: 'private-identifier', company: 'Forest Studio', website: 'https://www.forest.example/team?q=private',
+    name: '', role: '', sector: 'Design', location: 'UK', source_url: 'https://forest.example/private',
+    record_sources_json: JSON.stringify([{ date: '2023-10-04', url: 'https://forest.example/team/private?contact=private', source_ids: ['private'] }]),
+    company_email: 'info@forest.example', company_phone: '+44 7700 900123', contact_evidence_json: 'private',
+  };
+  const csv = '\uFEFF' + Papa.unparse([
+    company, { ...company, name: 'A Person' }, { ...company, record_sources_json: 'broken' },
+    { ...company, website: 'javascript:alert(1)' }, { ...company, role: 'Designer' }, company,
+    { ...company, record_sources_json: JSON.stringify([{ date: '2026-02-29', url: 'https://forest.example' }]) },
+  ]);
+  const result = parseProspectra(csv);
+  assert.deepEqual(result, { skipped: 6, items: [{
+    name: 'Forest Studio', domain: 'forest.example', industry: 'Design', reference: 'https://forest.example · observed 2023-10-04',
+  }] });
+  assert.throws(() => parseProspectra('company,website,name,review_status\nForest,https://forest.example,,accepted'), /shortlist/);
+  assert.throws(() => parseProspectra(Papa.unparse([{ ...company, suppressed: 'yes' }])), /shortlist/);
+});
