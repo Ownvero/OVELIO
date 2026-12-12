@@ -1,5 +1,5 @@
 x-postgres: &postgres
-  image: postgres:17.9-alpine
+  image: postgres:17.9-alpine@sha256:c7526c0f6c3f30260a563d7bcf8ad778effac59a44f8ffa86678c35418338609
   restart: unless-stopped
   healthcheck:
     test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
@@ -111,7 +111,7 @@ x-mautic-env: &mautic-env
   DOCKER_MAUTIC_WORKERS_CONSUME_FAILED: 1
 
 x-mautic: &mautic
-  image: mautic/mautic:7.2.2-apache
+  image: mautic/mautic:7.2.2-apache@sha256:cb5a72a63c855917c2c6eca65cd368b02d8d491bc135d3834e85ba5d575d789c
   init: true
   networks: [integration, mauticdata]
   volumes:
@@ -133,7 +133,7 @@ x-listmonk-env: &listmonk-env
 
 services:
   gateway:
-    image: caddy:2.11.2-alpine
+    image: caddy:2.11.2-alpine@sha256:834468128c7696cec0ceea6172f7d692daf645ae51983ca76e39da54a97c570d
     environment:
       CADDY_SITE: 'http://:80'
     ports:
@@ -237,7 +237,7 @@ services:
       retries: 15
 
   mautic-db:
-    image: mariadb:11.8.5
+    image: mariadb:11.8.5@sha256:345fa26d595e8c7fe298e0c4098ed400356f502458769c8902229b3437d6da2b
     restart: unless-stopped
     environment:
       MARIADB_DATABASE: mautic
@@ -325,7 +325,7 @@ services:
     volumes: [listmonk-data:/var/lib/postgresql/data]
 
   listmonk-init:
-    image: listmonk/listmonk:v6.2.0
+    image: listmonk/listmonk:v6.2.0@sha256:f535d59e14991337a9f2d570273685378ae86b0d7698c3e00da444e3bc205286
     entrypoint: [/bin/sh, /ovelio/listmonk-init.sh]
     environment:
       <<: *listmonk-env
@@ -341,7 +341,7 @@ services:
         condition: service_healthy
 
   listmonk:
-    image: listmonk/listmonk:v6.2.0
+    image: listmonk/listmonk:v6.2.0@sha256:f535d59e14991337a9f2d570273685378ae86b0d7698c3e00da444e3bc205286
     init: true
     restart: unless-stopped
     command: [./listmonk, '--config=']
@@ -370,7 +370,7 @@ services:
     volumes: [umami-data:/var/lib/postgresql/data]
 
   umami:
-    image: umamisoftware/umami:3.5.0
+    image: umamisoftware/umami:3.5.0@sha256:0e7895d368e94b1b1dbd45eae4e2fb093ffbabfe498473579da4d7c7f3fe6c6c
     init: true
     restart: unless-stopped
     environment:
@@ -402,7 +402,7 @@ services:
         condition: service_healthy
 
   mailpit:
-    image: axllent/mailpit:v1.28.4
+    image: axllent/mailpit:v1.28.4@sha256:c6cf0b06eb516a0b80a8a5251f945c131e6beb8396112964404f62856487f5bd
     init: true
     restart: unless-stopped
     ports:
