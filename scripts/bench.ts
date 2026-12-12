@@ -1,7 +1,7 @@
 // PERF-01: representative-volume benchmark of OVELIO's own PostgreSQL code paths.
 //
 //   DATABASE_URL=postgres://… OVELIO_ADMIN_EMAIL=… OVELIO_ADMIN_PASSWORD=… npm run migrate
-//   DATABASE_URL=postgres://… node --import tsx scripts/bench.ts [--scale 1] [--iterations 15]
+//   DATABASE_URL=postgres://… node --import tsx scripts/bench.ts [--scale 1] [--iterations 15] [--audience]
 //
 // Seeds synthetic records (example.test addresses, names prefixed "Bench") into an EMPTY database, then times the
 // application functions behind the CRM board, deal list, forecast, timelines and analytics, and measures write
@@ -19,7 +19,9 @@ const arg = (name: string, fallback: number) => {
 };
 const scale = arg('scale', 1);
 const iterations = arg('iterations', 15);
+const audience = process.argv.includes('--audience');
 const volume = {
+  ...(audience ? { contactStates: 100000, messages: 100000, suppressed: 10000 } : {}),
   users: 25, campaigns: 60,
   deals: Math.round(50_000 * scale), stageMoves: Math.round(150_000 * scale),
   events: Math.round(2_000_000 * scale), activities: Math.round(300_000 * scale), tasks: Math.round(60_000 * scale),
@@ -39,6 +41,12 @@ const { home } = await import('../src/server/insights/home');
 
 const existing = await db.query<{ n: string }>('SELECT count(*) AS n FROM deals');
 if (Number(existing.rows[0].n) > 0) throw new Error('The benchmark only runs on an empty database (deals table is not empty).');
+
+if (audience && (await db.query(`SELECT 1 WHERE EXISTS (SELECT FROM contact_state)
+    OR EXISTS (SELECT FROM messages) OR EXISTS (SELECT FROM suppressions)
+    OR EXISTS (SELECT FROM users OFFSET 1)`)).rowCount) {
+  throw new Error('Use a fresh, isolated benchmark database with only the bootstrap user.');
+}
 
 async function timed(label: string, fn: () => Promise<unknown>) {
   const start = performance.now();
@@ -99,6 +107,18 @@ seedMs.tasks = await timed('tasks', () => db.query(
           now() + ((g % 60) - 30) * interval '1 day', u.ids[1 + g % array_length(u.ids, 1)], 1000000 + g % 100000,
           CASE WHEN g % 3 = 0 THEN now() END
    FROM generate_series(1, $1) g, u`, [volume.tasks]));
+if (audience) {
+  // Local consent projections only. No Mautic identities or external sends.
+  seedMs.audience = await timed('audience', () => db.query(`
+    INSERT INTO contact_state (contact_id,email_key,consent)
+    SELECT g, encode(sha256(convert_to('bench-' || g,'UTF8')), 'hex'), 'opted_in'
+    FROM generate_series(1000000,1099999) g;
+    INSERT INTO suppressions (email_key,reason)
+    SELECT email_key,'unsubscribe' FROM contact_state WHERE contact_id % 10 = 0;
+    INSERT INTO messages (contact_id,category,status,to_email,from_email,subject,html,source)
+    SELECT contact_id, 'sales','not_sent','bench-' || contact_id || '@example.test',
+      'bench@example.test', 'Bench enquiry', '<p>Synthetic message</p>', 'bench' FROM contact_state;`));
+}
 seedMs.analyze = await timed('analyze', () => db.query('ANALYZE'));
 
 // ---- Read latency -------------------------------------------------------------------------------------------------
@@ -138,6 +158,16 @@ const reads: Record<string, ReturnType<typeof stats>> = {
   'insights.attribution (365 days)': await measure(() => attribution(q365)),
   'overview.home': await measure(() => home(user)),
 };
+
+if (audience) {
+  reads['eligible local projections (100k candidates)'] = await measure(async () => {
+    const result = await db.query(`SELECT count(*)::int AS n FROM contact_state c WHERE consent='opted_in'
+      AND NOT EXISTS (SELECT FROM suppressions s WHERE s.email_key = c.email_key)`);
+    if (result.rows[0].n !== 90000) throw new Error('Unexpected audience projection');
+  });
+  reads['messages by contact (indexed, 100k records)'] = await measure(() =>
+    db.query('SELECT * FROM messages WHERE contact_id = $1 ORDER BY created_at DESC LIMIT 50', [1000042]));
+}
 
 // ---- Write throughput -------------------------------------------------------------------------------------------
 async function throughput(count: number, concurrency: number, fn: (i: number) => Promise<unknown>) {

@@ -31,8 +31,10 @@ sql "INSERT INTO users(email,name,role,password_hash) VALUES('owner@example.test
 before=$(sql 'SELECT count(*) FROM schema_migrations')
 owner=$(sql "SELECT id FROM users WHERE email='owner@example.test'")
 snapshot=$(sql 'SELECT md5(string_agg(name || sha256, chr(10) ORDER BY name)) FROM schema_migrations')
+tables() { sql "SELECT md5(string_agg(tablename, chr(10) ORDER BY tablename)) FROM pg_tables WHERE schemaname='public'"; }
+original_tables=$(tables)
 pg_dump -Fc -f "$work/v2.dump"
-echo "V2: $before migrations, two users. Custom-format dump created."
+echo "Source: $before migrations, two users. Custom-format dump created."
 # Run every real upgrade followed by a deliberately failing migration in a private copy.
 printf 'CREATE TABLE rollback_probe (id int); SELECT 1/0;\n' >"$work/v3/migrations/999_failure.sql"
 if run "$work/v3" >"$work/failed.log" 2>&1; then echo 'Expected migration failure' >&2; exit 1; fi
@@ -57,5 +59,5 @@ export PGDATABASE=rollback DATABASE_URL="postgresql://$PGUSER@localhost:$PGPORT/
 run "$work/v2" >"$work/restored.log"
 [ "$(sql 'SELECT md5(string_agg(name || sha256, chr(10) ORDER BY name)) FROM schema_migrations')" = "$snapshot" ]
 [ "$(sql "SELECT id FROM users WHERE email='owner@example.test' AND role='marketer'")" = "$owner" ]
-[ "$(sql "SELECT to_regclass('setup_steps') IS NULL")" = t ]
-echo 'O3F-04 PASS: V2 restored into a fresh database with original checksums, owner ID and role. No V3 tables carried back.'
+[ "$(tables)" = "$original_tables" ]
+echo 'O3F-04 PASS: Source restored into a fresh database with original checksums, owner ID and role. Original table inventory matched.'
