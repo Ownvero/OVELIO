@@ -130,13 +130,17 @@ export async function listSuppressions(): Promise<SuppressionRecord[]> {
   return records;
 }
 
-async function optIn(contact: Contact, state: State, evidence: string, client: PoolClient) {
+async function optIn(contact: Contact, state: State, evidence: string, client: PoolClient, imported = false) {
   if (contact.suppressed || state.consent === 'suppressed' || await isSuppressed(state.email_key, client)) {
     throw new AppError(409, 'This email address is suppressed.');
   }
   let grant: string | undefined;
   if (state.consent !== 'opted_in') {
     await client.query("UPDATE contact_state SET consent = 'opted_in', updated_at = now() WHERE contact_id = $1", [contact.id]);
+  }
+  // A subsequent affirmative grant captured outside the import supersedes
+  // the original one. Re-importing an old file is never fresh evidence.
+  if (!imported || state.consent !== 'opted_in') {
     grant = (await client.query<{ id: string }>(
       `INSERT INTO consent_events (contact_id, email_key, action, evidence) VALUES ($1, $2, 'opted_in', $3) RETURNING id`,
       [contact.id, state.email_key, evidence],
@@ -194,12 +198,13 @@ export async function saveContact(input: ConsentInput, id?: number, options: { p
     }
     const existingId = id ?? found?.id;
     let granted: string | undefined;
+    if (options.plan) options.plan.dispatched = true;
     const contact = existingId ? await mautic.updateContact(existingId, fields) : await mautic.createContact(fields);
     const state = await saveState(contact, client);
     if (state.consent === 'suppressed') {
       await enqueue('suppress', String(contact.id), { contactId: contact.id, reason: 'unsubscribe' }, client);
     } else if (consent === 'opted_in' && evidence) {
-      granted = await optIn(contact, state, evidence.trim(), client);
+      granted = await optIn(contact, state, evidence.trim(), client, options.parallel);
     } else if (state.consent === 'opted_in') {
       await enqueue('contact_sync', String(contact.id), { contactId: contact.id }, client);
     }
@@ -715,7 +720,16 @@ async function importRow(row: Record<string, string>, malformed: boolean, ctx: R
     if (ctx.dryRun) await checkImportedConsent(db, email, input.consent, found);
     else {
       const plan = position && await reserveChange(db, position, found, input);
-      await saveContact(input, undefined, { parallel: true, createOnly: !ctx.updateExisting, plan });
+      try {
+        await saveContact(input, undefined, { parallel: true, createOnly: !ctx.updateExisting, plan });
+      } finally {
+        // A refusal before dispatch is conclusive. Do not retain that person's
+        // preimage or show an ordinary validation error as an uncertain write.
+        if (plan && !plan.dispatched) await db.query(
+          'DELETE FROM contact_import_changes WHERE import_id = $1 AND row_number = $2 AND applied_at IS NULL',
+          [plan.id, plan.row],
+        );
+      }
     }
     return { outcome: found ? 'updated' : 'created', email };
   } catch (error) {

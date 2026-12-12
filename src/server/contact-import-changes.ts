@@ -23,7 +23,7 @@ function snapshot(contact: Contact | null, keys: string[]): Snapshot {
 
 const same = (a: string | string[], b: string | string[]) => JSON.stringify(a) === JSON.stringify(b);
 
-export type PreparedChange = ImportPosition & { contactId: number | null; before: Snapshot };
+export type PreparedChange = ImportPosition & { contactId: number | null; before: Snapshot; dispatched?: boolean };
 
 // Commit this reservation before dispatching to the remote engine. If the worker
 // loses a response, a retry must neither replay nor invent a new preimage.

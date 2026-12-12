@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, mock, test } from 'node:test';
 import type { Contact, ContactInput } from '../../src/contracts';
 import {
-  checkRecipient, createImportDraft, getImport, importIssuesCsv, listImports, runContactImport, startImport,
+  checkRecipient, createImportDraft, getImport, importIssuesCsv, listImports, runContactImport, saveContact, startImport,
   undoImport, undoIssuesCsv,
 } from '../../src/server/audience';
 import { db } from '../../src/server/db';
@@ -109,6 +109,7 @@ test('C15 worker rejects upstream unsubscribes and local withdrawal history befo
     assert.equal(result.errors, 1);
     assert.match(await importIssuesCsv(result.id, operator), /suppressed/);
   }
+  assert.equal((await listImports(operator, 1)).filter(row => row.errors > 0).length, 0);
   blocked.delete(address);
   await db.query("INSERT INTO consent_events (contact_id,email_key,action,evidence) VALUES (111,$1,'unsuppressed','Manual removal')", [emailKey(address)]);
   assert.equal((await run('email,consent\n' + address + ',opted_in')).errors, 1);
@@ -155,4 +156,13 @@ test('C15 unacknowledged remote creates are reported without replay, even after 
   await runContactImport(batch.id);
   assert.equal(writes.length, before + 1);
   assert.match(await importIssuesCsv(batch.id, operator), /needs review/);
+});
+
+test('C15 fresh consent recorded outside the import supersedes the grant being undone', async () => {
+  const email = 'fresh-consent@example.test';
+  const batch = await run('email,consent\n' + email + ',opted_in');
+  await saveContact({ email, consent: 'opted_in', evidence: 'New in-person grant' });
+  const review = await undoImport(batch.id, operator, true);
+  assert.equal(review.withdrawn, 0);
+  assert.equal(await checkRecipient(email), true);
 });
