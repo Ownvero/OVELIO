@@ -117,6 +117,25 @@ export function contactsApi(client: Client) {
       return { items: column ? found : found.sort(sortContacts), total: count, page, limit };
     },
 
+    // Mautic 7.2.2 CommonRepository.php:1669–1684 parses 'in' from a CSV string.
+    // Never expand the caller's authorised set, even if the endpoint ignores its filter.
+    async contactsByIds(ids: number[]): Promise<Contact[]> {
+      const unique = [...new Set(ids.map(requiredId))];
+      const contacts: Contact[] = [];
+      for (let offset = 0; offset < unique.length; offset += maxPage) {
+        const batch = unique.slice(offset, offset + maxPage);
+        const wanted = new Set(batch);
+        const query = conditions(new URLSearchParams({ limit: String(maxPage) }), [['l.id', 'in', batch.join(',')]]);
+        const response = await request(queryPath('/contacts', query));
+        const rows = items(response.contacts).map(toContact);
+        if (rows.length !== total(response) || rows.some(row => !wanted.delete(row.id))) {
+          throw new UpstreamError(service, 502, 'Unexpected contact directory response.');
+        }
+        contacts.push(...rows);
+      }
+      return contacts;
+    },
+
     contact,
 
     // Checks a contact's custom field values against the field definitions without saving anything (used by import dry runs).

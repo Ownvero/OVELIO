@@ -1375,3 +1375,23 @@ test('reads contact linked companies, contact devices, and sends direct email to
   failSend = true;
   await assert.rejects(() => api.sendEmailToContact(4, 17), { name: 'UpstreamError', status: 502 });
 });
+
+test('C11 mailbox enrichment batches authorised contacts and rejects unexpected results', async () => {
+  const requests: string[] = [];
+  const api = client(request => {
+    const query = new URL(request.url).searchParams;
+    assert.equal(query.get('where[0][col]'), 'l.id');
+    assert.equal(query.get('where[0][expr]'), 'in');
+    const ids = query.get('where[0][val]')!;
+    requests.push(ids);
+    const contacts = ids.split(',').map(id => contact(Number(id), id + '@example.test'));
+    if (ids === '8') contacts.push(contact(9, 'private@example.test'));
+    return Response.json({ contacts, total: contacts.length });
+  });
+  const ids = Array.from({ length: 101 }, (_, i) => i + 1);
+  const found = await api.contactsByIds([...ids, 1]);
+  assert.equal(found.length, 101);
+  assert.equal(requests.length, 2);
+  assert.deepEqual(await api.contactsByIds([]), []);
+  await assert.rejects(api.contactsByIds([8]), UpstreamError);
+});

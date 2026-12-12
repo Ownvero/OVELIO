@@ -3,7 +3,7 @@ import type { InboxConversation, InboxThread, InboxThreadMessage, InboxThreadSum
 import { conversationTagKey, inboxTeamStatuses, maxConversationTags } from '@/contracts/mailbox-team';
 import { AppError } from '../config';
 import { db } from '../db';
-import { getContacts } from '../directory';
+import { inboxContacts } from '../directory';
 import { readBody } from '../http';
 import { canReadMailbox, mailboxRecordVisible } from '../mailbox-access';
 import { route } from '../routes/shared';
@@ -11,33 +11,46 @@ import { conversationTag, threadTagLabels } from './mailbox-team';
 import { csvResponse, uuid } from './shared';
 
 type ConversationRow = {
-  contact_id: string; subject: string; body: string; direction: InboxConversation['direction'];
+  mailboxes: string[]; contact_id: string; subject: string; body: string; direction: InboxConversation['direction'];
   at: Date; count: string; source: InboxConversation['source']; email: string | null;
 };
 
 async function inbox(viewerId: string, query: string): Promise<InboxConversation[]> {
   const { rows } = await db.query<ConversationRow>(
     `WITH items AS (
-       SELECT a.contact_id, a.subject, a.body, a.direction, a.occurred_at AS at,
+       SELECT a.mailbox_id, a.contact_id, a.subject, a.body, a.direction, a.occurred_at AS at,
          CASE WHEN a.mailbox_id IS NOT NULL THEN 'mailbox' ELSE 'logged' END AS source, m.to_email AS email,
          a.id
        FROM activities a LEFT JOIN messages m ON m.id = a.message_id
        WHERE a.type = 'email' AND a.contact_id IS NOT NULL AND ${mailboxRecordVisible('a.mailbox_id', '$1')}
        UNION ALL
-       SELECT m.contact_id, m.subject, m.status_reason, 'outbound', m.created_at,
+       SELECT m.mailbox_id, m.contact_id, m.subject, m.status_reason, 'outbound', m.created_at,
          CASE WHEN m.mailbox_id IS NULL THEN 'sent' ELSE 'mailbox' END, m.to_email, m.id
        FROM messages m
        WHERE m.category = 'sales' AND m.contact_id IS NOT NULL AND ${mailboxRecordVisible('m.mailbox_id', '$1')}
          AND NOT EXISTS (SELECT 1 FROM activities a WHERE a.message_id = m.id)
-     ), ranked AS (
-       SELECT *, row_number() OVER (PARTITION BY contact_id ORDER BY at DESC, id DESC) AS n,
-         count(*) OVER (PARTITION BY contact_id) AS count
-       FROM items WHERE strpos(lower(concat_ws(' ', subject, body, email)), lower($2)) > 0
+     ), matched AS (
+       SELECT * FROM items WHERE $2 = '' OR strpos(lower(concat_ws(' ', subject, body, email)), lower($2)) > 0
+     ), latest AS (
+       SELECT DISTINCT ON (contact_id) * FROM matched ORDER BY contact_id, at DESC, id DESC
+     ), totals AS (
+       SELECT contact_id, count(*) AS count, array_agg(DISTINCT mailbox_id) FILTER (WHERE mailbox_id IS NOT NULL) AS mailboxes
+       FROM matched GROUP BY contact_id
      )
-     SELECT contact_id, subject, body, direction, at, count, source, email FROM ranked WHERE n = 1 ORDER BY at DESC, id DESC LIMIT 100`,
+     SELECT mailboxes, contact_id, subject, body, direction, at, count, source, email FROM latest JOIN totals USING (contact_id)
+     ORDER BY at DESC, id DESC LIMIT 100`,
     [viewerId, query],
   );
-  const contacts = await getContacts(rows.map(row => Number(row.contact_id)));
+  const contacts = await inboxContacts(rows.map(row => Number(row.contact_id)));
+  // The directory call can outlive a membership grant. Fail the whole response
+  // rather than disclosing even the count of a thread revoked during the read.
+  const mailboxes = [...new Set(rows.flatMap(row => row.mailboxes ?? []))];
+  const stillAuthorised = await db.query(
+    `SELECT 1 FROM users u WHERE u.id = $1 AND u.disabled_at IS NULL AND u.role IN ('marketer','admin')
+     AND NOT EXISTS (SELECT 1 FROM unnest($2::uuid[]) selected(id)
+                     WHERE NOT ${canReadMailbox('selected.id', '$1')})`, [viewerId, mailboxes],
+  );
+  if (!stillAuthorised.rows.length) throw new AppError(403, 'Inbox access changed. Reload your conversations.');
   return rows.map(row => {
     const contactId = Number(row.contact_id);
     const contact = contacts.get(contactId);
