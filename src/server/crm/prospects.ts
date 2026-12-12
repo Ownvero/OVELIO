@@ -19,10 +19,22 @@ const domain = z.string().trim().toLowerCase().max(253)
   .regex(/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/, 'Enter a domain without a protocol or path.')
   .transform(value => value.replace(/^www\./, ''))
   .refine(value => value.includes('.') && !/\.(local|localhost|internal|lan|home)$/.test(value), 'Use the company’s public domain.');
+// Preserve a genuine dated source receipt. The general phone-number guard also
+// matches ISO dates, so validate the date and the origin as distinct values.
+const sourceReceipt = z.string().max(200).refine(value => {
+  const match = /^(https?:\/\/[^/?#@:\s]+) · observed (\d{4}-\d{2}-\d{2})$/.exec(value);
+  if (!match || !companyText(180).safeParse(match[1]).success) return false;
+  const time = Date.parse(match[2]);
+  if (!Number.isFinite(time) || time > Date.now() || new Date(time).toISOString().slice(0, 10) !== match[2]) return false;
+  try {
+    const url = new URL(match[1]);
+    return url.origin === match[1] && domain.safeParse(url.hostname).success;
+  } catch { return false; }
+}, 'Provide a public source origin with a valid observation date.');
 const details = {
   industry: companyText(100), city: companyText(100), country: companyText(100),
   source: z.enum(['supplied', 'licensed', 'register', 'prospectra']),
-  reference: companyText(200).min(3).refine(value => !/[?#]/.test(value), 'Remove private query parameters and fragments.'),
+  reference: companyText(200).min(3).refine(value => !/[?#]/.test(value), 'Remove private query parameters and fragments.').or(sourceReceipt),
   rights: companyText(500).min(12, 'Describe why storage and CRM use are permitted.'),
   confirmed: z.literal(true, 'Confirm you have permission to store the information.'),
 };

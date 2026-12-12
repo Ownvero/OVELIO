@@ -44,3 +44,11 @@ Each item requires an authorised path and denial tests, persistence across reloa
 - Integrated A07/A13/A14/A30, B13–15, F01–04/07, F10/12–16/18 and C11/C14/D08 changes. Operator notes cover imports, uncertain delivery, portal and commission boundaries. The integrated build at e639f50 compiled, with 229 preview checks running.
 - PostgreSQL 17.12 rehearsed 44 → 62 and 54 → 62 with a failed migration, retry, checksum failure, restart and restore. The first incremental harness assumed setup_steps did not exist in the source. Compare the original table inventory instead. Both rehearsals now pass. Local age envelope negatives passed. [PERF-01](docs/release/evidence/completion/PERF-01.json) measures local projections, not Mautic volume.
 - Captured seven [upstream image indexes](docs/release/evidence/completion/pins.tsv) and both platform manifests. Generated fourteen vulnerability-enabled CycloneDX inventories. Distribution remains blocked.
+
+## Integration corrections
+
+The 627ad7c deployment reports PostgreSQL mode. Mixed HTTP reads completed with 100 successes, ten in flight and five fixtures per analytics type. INB-03 had expected a live session after role change. The revised assertions require a 401 from the revoked session, a 403 after fresh analyst login and another forced login on promotion. All four real mailbox checks then passed.
+
+Initial browser checks found an observed date in the PROSPECTRA receipt looked like a phone number to the server. F18-08 checks origin and calendar validity separately and still refuses phone numbers and paths. The six prospect unit checks pass. Re-run the failing browser journey on the corrected build. The original UX-24 baseline timeout passed integrated at 6.5 s. Eighteen viewport snapshots with automated accessibility checks found no reported violations or overflow. Public access uses its own branded light page. The tablet search hint was shortened after visual inspection.
+
+Seven upstream service images are now pinned to multi-platform indexes. H09 still blocks release. Ordered deployment scripts and operator documents are under review.

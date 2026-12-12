@@ -119,3 +119,13 @@ test('F18-06 PROSPECTRA shortlist keeps only reviewed company facts, dated sourc
   assert.throws(() => parseProspectra('company,website,name,review_status\nForest,https://forest.example,,accepted'), /shortlist/);
   assert.throws(() => parseProspectra(Papa.unparse([{ ...company, suppressed: 'yes' }])), /shortlist/);
 });
+
+test('F18-08 a valid observed date survives the API privacy check without admitting phone numbers or paths', async () => {
+  const sourced = { ...company, source: 'prospectra', domain: 'source.example' };
+  for (const reference of ['+44 7700 900123', 'https://source.example/me · observed 2024-03-21',
+    'https://source.example · observed 2024-02-31', 'https://source.example · observed 2120-01-01']) {
+    await assert.rejects(call('', { ...sourced, reference }), { name: 'ZodError' });
+  }
+  const reference = 'https://source.example · observed 2024-03-21';
+  assert.equal((await call('', { ...sourced, reference })).evidence[0].reference, reference);
+});

@@ -54,13 +54,13 @@ function OrdersPage() {
     {view === 'Partners' ? <Referrals /> : view === 'Discussions' ? <Moderation /> : view === 'Orders' ? <Panel>
       <div className="ov-toolbar">
         <form className="ov-actions" onSubmit={event => { event.preventDefault(); setSearch(query.trim()); setPage(1); }}>
-          <TextInput label="Find an order" isLabelHidden value={query} placeholder="Customer, order or invoice" type="search" onChange={setQuery} />
+          <TextInput label="Find an order" isLabelHidden value={query} placeholder="Name or reference" type="search" onChange={setQuery} />
           <Button label="Find orders" type="submit" />
         </form>
         <Button label="Refresh" variant="ghost" isLoading={orders.loading} onClick={refresh} />
       </div>
       {!orders.data ? <AsyncState loading={orders.loading} error={orders.error} retry={orders.refresh} /> :
-        !orders.data.items.length ? <Empty title={search ? 'No matching orders' : 'No orders yet'} description={search ? 'Try the customer email or invoice number.' : 'Create an order from Products. To sell a course, set up its lessons first.'} /> :
+        !orders.data.items.length ? <Empty title={search ? 'No matching orders' : 'No orders yet'} description={search ? 'Try the customer email or invoice number.' : 'Choose New order to invoice a customer. For a course, create the lessons first.'} /> :
           <Rows>{orders.data.items.map(order => <li key={order.id}>
             <span>
               <button type="button" className="ov-revenue-row-link" onClick={() => setSelected(order)}>{order.number} · {order.customer}</button>
