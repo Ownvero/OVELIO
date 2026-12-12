@@ -211,9 +211,12 @@ test('INB-18 Outlook sends a reply only after Graph confirms the exact CRM recip
 
 test('O3A-15 the unread total covers every thread and respects membership and per-viewer receipts', async () => {
   const { countUnreadThreads } = await import('../../src/server/crm/inbox');
+  const beforeGrant = await countUnreadThreads(member.id);
   const { id } = await mailbox();
   const start = await countUnreadThreads(owner.id);
   const shared = await countUnreadThreads(member.id);
+  assert.equal(shared, beforeGrant ?? 0);
+  assert.notEqual(start, null);
   assert.equal(await countUnreadThreads(outsider.id), null);
   await db.query(
     `INSERT INTO crm_mailbox_messages (mailbox_id, provider_message_id, thread_id, direction, subject)
@@ -228,6 +231,6 @@ test('O3A-15 the unread total covers every thread and respects membership and pe
   assert.equal(await countUnreadThreads(owner.id), start! + 103);
   assert.equal(await countUnreadThreads(member.id), shared! + 104);
   await db.query('DELETE FROM crm_mailbox_members WHERE mailbox_id = $1', [id]);
-  assert.equal(await countUnreadThreads(member.id), shared);
+  assert.equal(await countUnreadThreads(member.id), beforeGrant);
   assert.equal(await countUnreadThreads(outsider.id), null);
 });
