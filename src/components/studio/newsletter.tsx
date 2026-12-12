@@ -404,8 +404,8 @@ function AudienceStep({ draft, locked, change }: { draft: NewsletterDraft; locke
       </div> : null}
     </Panel>
     <Panel title="Public web archive">
-      <CheckboxInput label="Make this edition public at launch" value={draft.publicArchive} isDisabled={locked}
-        description={preview ? 'Preview only. This option is saved without publishing a public page.' : 'Anyone with the link can read it, including while scheduled. The public archive lists it once sending starts.'}
+      <CheckboxInput label="Make this edition public after sending" value={draft.publicArchive} isDisabled={locked}
+        description={preview ? 'Preview only. This option is saved without publishing a public page.' : 'Anyone can read this edition once the newsletter engine finishes and records at least one send.'}
         onChange={value => change({ publicArchive: value }, true)} />
     </Panel>
   </div>;
@@ -547,7 +547,7 @@ function SendStep({ draft, locked, change, flush, go, onLaunched, currentVersion
         ? 'The filtered audience was saved at launch. Consent and suppression are checked again at delivery.'
         : 'Recipients are refreshed from your lists just before sending, and consent and suppression are checked again for each address.'} /> : null}
     {draft.nextEditionId ? <NextLink href={`/marketing/emails/drafts/${draft.nextEditionId}`}>Edit the next edition</NextLink> : null}
-    {draft.publicArchive && !preview ? <span>Public sharing was enabled at launch. Check current visibility in delivery and reports. <a href="/archive">Open public archive</a></span> : null}
+    {draft.publicArchive && !preview ? <span>Public sharing was requested. The archive requires a completed campaign with at least one recorded send. <NextLink prefetch={false} target="_blank" rel="noopener noreferrer" href="/archive">Open public archive</NextLink></span> : null}
     {draft.engineCampaignId ? <span><Button icon={<ExternalLink size={15} />} label="Open delivery and reports" href={`/marketing/emails/${draft.engineCampaignId}`} /></span> : null}
   </Panel>
     {draft.subjectB !== null && draft.engineCampaignId ? <ExperimentResults draft={draft} /> : null}
@@ -586,7 +586,7 @@ function SendStep({ draft, locked, change, flush, go, onLaunched, currentVersion
         {blocking ? <ReviewList review={{ ...review.data, checks: review.data.checks.filter(check => check.status === 'fail') }} go={go} /> : null}
       </> : <AsyncState loading={review.loading} error={review.error} retry={review.refresh} />}
       {draft.subjectB !== null ? <Text type="supporting">Both versions share one campaign. Each recipient sees one version. {draft.publicArchive ? 'The archive shows A.' : ''}</Text> : null}
-      {draft.publicArchive ? <Banner status="warning" title={preview ? 'Public sharing simulated in preview' : 'Public from launch, even while scheduled'} /> : null}
+      {draft.publicArchive ? <Banner status="warning" title={preview ? 'Public sharing simulated in preview' : 'Public after sending finishes and at least one send is recorded'} /> : null}
       {draft.excludedListIds.length ? <Text type="supporting" color="secondary">{draft.excludedListIds.length} list(s) excluded. The audience is fixed when you launch.</Text> : null}
       <Feedback error={action.error} />
       <div className="ov-actions">

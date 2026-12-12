@@ -517,7 +517,7 @@ async function verifyDraft(draft: NewsletterDraft, estimate: (listIds: number[],
   if (draft.publicArchive) {
     const ready = sender.simulated || await import('../listmonk').then(({ listmonk }) => listmonk.publicArchiveEnabled()).catch(() => false);
     add({ id: 'public-archive', group: 'Compliance', label: 'Public web archive', status: ready ? 'warn' : 'fail',
-      detail: ready ? sender.simulated ? 'Preview only. No public page will be published.' : 'Anyone with the archive link can read this edition from launch, including while scheduled.'
+      detail: ready ? sender.simulated ? 'Preview only. No public page will be published.' : 'Anyone can read this edition once the newsletter engine finishes and records at least one send.'
         : 'The public Listmonk archive is disabled or unavailable. Check the engine or turn off public sharing.', step: 'audience' });
   }
 

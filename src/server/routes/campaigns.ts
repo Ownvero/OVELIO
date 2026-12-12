@@ -57,7 +57,7 @@ export const campaignsEndpoints: Entry[] = [
       archiveSlug: z.string().trim().regex(/^[a-z0-9-]*$/i, 'Use letters, numbers and dashes for archive slugs.').max(120).optional(),
     }));
     const updated = await listmonk.updateCampaignArchive(id(context), input);
-    await recordActivity(input.archive ? 'Newsletter published to public archive' : 'Newsletter removed from public archive', `/campaigns/${updated.id}`);
+    await recordActivity(input.archive ? 'Newsletter opted into public archiving after sending' : 'Newsletter removed from public archive', `/campaigns/${updated.id}`);
     return updated;
   }, 'marketer'),
   route('GET', /^campaigns\/(\d+)\/preview$/, async context => new Response(await listmonk.previewCampaign(id(context)), {

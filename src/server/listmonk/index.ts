@@ -729,6 +729,30 @@ export function createListmonk(options: Options) {
       return (await settings())['privacy.disable_tracking'] === false;
     },
 
+    // C13: Listmonk 6.2.0 cmd/campaigns.go:70–109 and cmd/main.go:288. Limit reads to
+    // completed campaigns and omit bodies. The caller also checks the status and actual count.
+    async completedCampaigns(page: number) {
+      return request<NativePage<NativeCampaign>>(`/api/campaigns?status=finished&no_body=true&order_by=created_at&order=DESC&per_page=50&page=${page}`);
+    },
+
+    async archiveCampaign(id: number) {
+      return nativeCampaign(id);
+    },
+
+    // Use only Listmonk's public subject (with the archive merge values), never the internal name.
+    async archiveSubjects(page: number) {
+      const out = await upstream<{ data: NativePage<{ uuid: string; subject: string }> }>(service, options.url ?? '',
+        `/api/public/archive?per_page=20&page=${page}`, { fetch: transport });
+      return out.data;
+    },
+
+    async newsletterWebView(uuid: string, subscriber?: string) {
+      const valid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+      if (!valid.test(uuid) || (subscriber !== undefined && !valid.test(subscriber))) throw new UpstreamError(service, 404);
+      const path = subscriber ? `/campaign/${uuid}/${subscriber}` : `/archive/${uuid}`;
+      return upstreamResponse(service, options.url ?? '', path, { fetch: transport, headers: { Accept: 'text/html' } });
+    },
+
     async publicArchiveEnabled() {
       return (await settings())['app.enable_public_archive'] === true;
     },

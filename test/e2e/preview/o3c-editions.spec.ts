@@ -8,7 +8,7 @@ test('O3C-17 keyboard editing persists exclusions and recurrence while public sh
   await page.waitForURL(/\/marketing\/emails\/drafts\//);
   const include = page.getByRole('checkbox', { name: /^Product & marketing dispatch/ });
   const exclude = page.getByRole('checkbox', { name: /^Exclude Release changelog/ });
-  const archive = page.getByRole('checkbox', { name: /^Make this edition public at launch/ });
+  const archive = page.getByRole('checkbox', { name: /^Make this edition public after sending/ });
   await expect(archive).not.toBeChecked();
   await include.check();
   await exclude.press('Space');
