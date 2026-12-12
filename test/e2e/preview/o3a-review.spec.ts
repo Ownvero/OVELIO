@@ -73,3 +73,62 @@ test('O3A-18 phone review skips without changes, saves one linked task and advan
     expect(removed.ok()).toBe(true);
   }
 });
+
+test('O3A-20 keyboard saves reuse the confirmed batch, recover from a conflicting task and recheck completion', async ({ page, guard, baseURL }) => {
+  const path = '/api/console/crm/my-work/follow-ups';
+  const headers = { origin: new URL(baseURL!).origin };
+  const before = await json<FollowUpPage>(await page.request.get(path));
+  expect(before.items.length).toBeGreaterThan(1);
+  const ids: string[] = [];
+  let reads = 0;
+  page.on('request', request => {
+    if (new URL(request.url()).pathname === path && request.method() === 'GET') reads++;
+  });
+  await page.goto('/my-work?review=follow-ups');
+  const drawer = page.getByRole('dialog');
+  const title = drawer.getByLabel('Task title');
+  const submit = () => page.waitForResponse(res => res.url().endsWith(path) && res.request().method() === 'POST');
+  try {
+    await expect(drawer).toContainText(before.items[0].name);
+    const opened = reads;
+    await title.fill('Review the proposed scope');
+    const first = submit();
+    await title.press('Control+Enter');
+    const result = await first;
+    expect(result.status()).toBe(201);
+    ids.push((await result.json()).id);
+    await expect(drawer.locator('h2')).toHaveText(before.items[1].name);
+    await expect(drawer).toContainText('1 of ' + (before.total - 1));
+    expect(reads).toBe(opened);
+
+    // Another client finished the next record while our first batch was open.
+    const competing = await page.request.post(path, { headers, data: {
+      dealId: before.items[1].id, title: 'Follow up from another tab', type: 'call', dueAt: new Date(Date.now() + 3_600_000).toISOString(),
+    } });
+    expect(competing.status()).toBe(201);
+    ids.push((await competing.json()).id);
+    const second = submit();
+    await title.press('Meta+Enter');
+    expect((await second).status()).toBe(409);
+    await expect(drawer).toContainText('already has an open task');
+    await expect(drawer).toContainText('1 task saved');
+    await drawer.getByRole('button', { name: 'Refresh queue' }).click();
+    if (before.total === 2) await expect(drawer).toContainText('Every open deal has a next step');
+    else await expect(drawer.locator('h2')).toHaveText(before.items[2].name);
+    expect(reads).toBe(opened + 1);
+    if (before.total === 3) {
+      const last = submit();
+      await title.press('Control+Enter');
+      const saved = await last;
+      expect(saved.status()).toBe(201);
+      ids.push((await saved.json()).id);
+      await expect(drawer).toContainText('Every open deal has a next step');
+      expect(reads).toBe(opened + 2);
+    }
+    expect((await json<FollowUpPage>(await page.request.get(path))).total).toBe(before.total - ids.length);
+    // Chromium also reports the explicit conflict above as a resource error.
+    expect(guard.problems().filter(problem => !/status of 409 \(Conflict\).*\/my-work\/follow-ups\)$/.test(problem))).toEqual([]);
+  } finally {
+    for (const id of ids) expect((await page.request.delete('/api/console/sales/tasks/' + id, { headers })).ok()).toBe(true);
+  }
+});

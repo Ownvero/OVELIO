@@ -109,6 +109,8 @@
 .ov-follow-up-banner > svg { color: var(--color-text-accent); flex: none; }
 .ov-follow-up-banner > div { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
 .ov-follow-up-banner > div > span, .ov-review-count, .ov-review-context, .ov-review small { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.ov-review-flow { display: grid; gap: 16px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 640px), (pointer: coarse) { .ov-review-keys { display: none; } }
 .ov-review { display: grid; gap: 14px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .ov-review-record { background: var(--color-background-muted); border-radius: var(--radius-container); padding: 16px; display: grid; gap: 8px; font-size: var(--font-size-sm); overflow-wrap: anywhere; }
 .ov-review-record h2 { font-size: var(--font-size-lg); margin: 0; line-height: 1.35; letter-spacing: -.015em; }
