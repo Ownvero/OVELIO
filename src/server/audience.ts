@@ -73,8 +73,9 @@ async function suppressKey(key: string, reason: Reason, evidence: string, client
   await enqueue('suppress', String(id), { contactId: id, reason }, client);
 }
 
-export async function receiveSuppression(email: string, reason: Reason, evidence: string) {
-  await transaction(client => suppressKey(emailKey(email), reason, evidence, client));
+export async function receiveSuppression(email: string, reason: Reason, evidence: string, client?: PoolClient) {
+  if (client) return suppressKey(emailKey(email), reason, evidence, client);
+  await transaction(sql => suppressKey(emailKey(email), reason, evidence, sql));
 }
 
 export async function manualSuppress(email: string, reason: Reason, evidence: string) {

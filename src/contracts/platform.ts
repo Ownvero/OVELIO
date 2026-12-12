@@ -59,7 +59,7 @@ export const platformEventTypes = [
   'deal.created', 'deal.updated', 'deal.stage_changed', 'deal.won', 'deal.lost',
   'task.created', 'task.completed',
   'activity.logged',
-  'email.sent', 'email.replied', 'email.opened', 'email.clicked', 'email.bounced', 'email.unsubscribed',
+  'email.sent', 'email.replied', 'email.opened', 'email.clicked', 'email.bounced', 'email.unsubscribed', 'email.delivered', 'email.complained',
   'sequence.enrolled', 'sequence.completed', 'sequence.stopped',
   'form.submitted', 'page.viewed', 'page.converted', 'funnel.step_viewed', 'funnel.completed',
   'campaign.launched',

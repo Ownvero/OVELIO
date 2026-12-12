@@ -412,8 +412,8 @@ export function DealDrawer({ pipelines, defaults, onClose, onCreated }: {
 
 /* ── 1:1 email ────────────────────────────────────────────────────────── */
 
-const resultTone: Record<SalesEmailResult['status'], 'success' | 'warning' | 'error'> = { sent: 'success', not_sent: 'warning', blocked: 'error', failed: 'error' };
-const resultTitle: Record<SalesEmailResult['status'], string> = { sent: 'Email sent', not_sent: 'Email not delivered', blocked: 'Email blocked', failed: 'Email failed' };
+const resultTone: Record<SalesEmailResult['status'], 'success' | 'warning' | 'error'> = { sent: 'success', unconfirmed: 'warning', not_sent: 'warning', blocked: 'error', failed: 'error' };
+const resultTitle: Record<SalesEmailResult['status'], string> = { sent: 'Email sent', unconfirmed: 'Awaiting confirmation', not_sent: 'Email not delivered', blocked: 'Email blocked', failed: 'Email failed' };
 
 export function EmailDrawer({ contact, dealId, onClose, onDone }: { contact: { id: number; name: string; email: string }; dealId?: string | null; onClose: () => void; onDone: () => void }) {
   const user = useUser();

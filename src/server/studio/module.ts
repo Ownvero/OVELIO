@@ -29,8 +29,9 @@ import {
   saveDesign, saveVersion, setStatus,
 } from './designs';
 import {
-  authorisedTestAddresses, createDraft, deleteDraft, duplicateDraft, getDraft, launchDraft, listDrafts, patchDraft, renderDraft, reviewDraft, setArchived, testDraft,
+  authorisedTestAddresses, clearUnsentLaunch, createDraft, deleteDraft, duplicateDraft, getDraft, launchDraft, listDrafts, patchDraft, renderDraft, reviewDraft, setArchived, testDraft,
 } from './newsletters';
+import { deliveryReport, reviewHandoff, reviewInput } from './receipts';
 import { experimentReport } from './newsletter-variants';
 import { studioMarker } from './sanitize';
 
@@ -401,16 +402,18 @@ export const studioModule: LaneModule = {
       }
       return { results };
     }, 'marketer'),
-    route('GET', new RegExp(`^studio/designs/${uuid}/messages$`), async ({ params }) => {
+    route('GET', new RegExp(`^studio/designs/${uuid}/messages$`), async ({ params, user }) => {
       const result = await db.query<MessageRow>(
         `SELECT m.id, m.to_email, m.subject, m.status, m.status_reason, m.category, m.created_at, m.sent_at, u.name AS creator
-         FROM messages m LEFT JOIN users u ON u.id = m.created_by WHERE m.design_id = $1 ORDER BY m.created_at DESC LIMIT 50`, [params[0]]);
+         FROM messages m LEFT JOIN users u ON u.id = m.created_by WHERE m.design_id = $1 AND m.category = 'test' AND m.mailbox_id IS NULL AND m.created_by = $2
+           AND EXISTS (SELECT 1 FROM users member WHERE member.id = $2 AND member.disabled_at IS NULL AND member.role IN ('admin','marketer')) ORDER BY m.created_at DESC LIMIT 50`, [params[0], user.id]);
       return { items: result.rows.map(toMessage) };
     }, 'marketer'),
-    route('GET', new RegExp(`^studio/messages/${uuid}$`), async ({ params }): Promise<StoredMessage> => {
+    route('GET', new RegExp(`^studio/messages/${uuid}$`), async ({ params, user }): Promise<StoredMessage> => {
       const row = (await db.query<MessageRow>(
         `SELECT m.id, m.to_email, m.subject, m.status, m.status_reason, m.category, m.created_at, m.sent_at, u.name AS creator, m.html, m.text_body,
-           m.from_email, m.from_name FROM messages m LEFT JOIN users u ON u.id = m.created_by WHERE m.id = $1 AND m.design_id IS NOT NULL`, [params[0]])).rows[0];
+           m.from_email, m.from_name FROM messages m LEFT JOIN users u ON u.id = m.created_by WHERE m.id = $1 AND m.design_id IS NOT NULL AND m.category = 'test' AND m.mailbox_id IS NULL AND m.created_by = $2
+           AND EXISTS (SELECT 1 FROM users member WHERE member.id = $2 AND member.disabled_at IS NULL AND member.role IN ('admin','marketer'))`, [params[0], user.id])).rows[0];
       if (!row) throw new AppError(404, 'That message was not found.');
       return { ...toMessage(row), html: row.html ?? '', text: row.text_body ?? '', fromEmail: row.from_email ?? '', fromName: row.from_name ?? '' };
     }, 'marketer'),
@@ -436,6 +439,17 @@ export const studioModule: LaneModule = {
     route('GET', /^studio\/templates\/([a-z0-9-]+)\/html$/, async ({ params, query }) => ({ html: await templateHtml(params[0], query.get('brandId') ? z.uuid().parse(query.get('brandId')) : null) })),
     route('GET', /^studio\/brand$/, async () => getBrand()),
     route('PUT', /^studio\/brand$/, async ({ request, user }) => saveBrand(await readBody(request, brandInput), user.id), 'marketer'),
+    route('POST', new RegExp(`^studio/deliverability/launches/${uuid}/review$`), async ({ params, request, user }) => {
+      const { version } = await readBody(request, z.strictObject({ version: z.number().int().positive(), confirmedUnsent: z.literal(true) }));
+      return clearUnsentLaunch(params[0], version, user.id);
+    }, 'admin'),
+    route('GET', /^studio\/deliverability\/receipts$/, async ({ query, user }) =>
+      deliveryReport(user.id, z.enum(['pending', 'delivered', 'bounce', 'complaint', 'unsubscribe']).parse(query.get('kind') ?? 'pending'),
+        z.coerce.number().int().min(1).max(100000).parse(query.get('page') ?? 1)), 'admin'),
+    route('POST', new RegExp(`^studio/deliverability/receipts/${uuid}/review$`), async ({ params, request, user }) => {
+      await rateLimit('email-review:' + user.id, 60, 60);
+      return reviewHandoff(user.id, params[0], await readBody(request, reviewInput));
+    }, 'admin'),
     route('GET', /^studio\/deliverability$/, async () => {
       const groups = await Promise.all([authenticationChecks(), reputationChecks(), hygieneChecks()]);
       return { checks: groups.flat(), generatedAt: new Date().toISOString() };

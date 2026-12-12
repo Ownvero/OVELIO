@@ -53,7 +53,7 @@ export function DraftsPanel() {
               onClick={() => router.push(`/marketing/emails/drafts/${item.id}`)}>
               <span>{['draft', 'failed'].includes(item.status) ? 'Resume' : 'Open'}</span>
             </Button>
-            {canEdit ? <Button size="sm" variant="ghost" label="Duplicate" isDisabled={action.busy} onClick={() => void action.run(async () => {
+            {canEdit && item.status !== 'launching' ? <Button size="sm" variant="ghost" label="Duplicate" isDisabled={action.busy} onClick={() => void action.run(async () => {
               const copy = await api<NewsletterDraft>(`/studio/newsletters/${item.id}/duplicate`, 'POST');
               router.push(`/marketing/emails/drafts/${copy.id}`);
             })} /> : null}

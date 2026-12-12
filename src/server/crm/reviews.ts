@@ -59,7 +59,7 @@ async function reviews(contactId: number): Promise<ContactReviews> {
   const problem = !url ? 'An administrator must set a review link for this workspace.'
     : !workspace.postalAddress.trim() ? 'Add the workspace postal address in Settings before sending.'
     : !z.email().safeParse(email).success ? 'Add a valid email address to this contact.'
-    : history[0]?.status === 'unconfirmed' && Date.now() - Date.parse(history[0].createdAt) < 600_000
+    : history[0]?.status === 'unconfirmed'
       ? 'A request is awaiting a result. Refresh to check its status.' : '';
   // Same contact, destination and preceding request produce one key across retries, tabs and team members.
   const requestKey = createHash('sha256').update(JSON.stringify([contactId, email, url, history[0]?.id])).digest('hex');

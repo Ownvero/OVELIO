@@ -13,14 +13,14 @@ import type { CompanySettings } from '@/contracts';
 import type { DirectoryContact } from '@/contracts/platform';
 import { renderMergeTags } from '@/contracts/merge-tags';
 import { AppError, requiredEnv } from './config';
-import { db } from './db';
+import { db, transaction } from './db';
 import { devPreviewCompany, isDevPreviewMode } from './dev-preview';
 import { canEmail, findContactByEmail } from './directory';
-import { emitEvent } from './events';
+import { settleMessage } from './email-delivery';
 import { resolveConditionalBlocks } from './studio/conditions';
 
 export type MessageCategory = 'marketing' | 'sales' | 'transactional' | 'test';
-export type MessageStatus = 'sent' | 'failed' | 'blocked' | 'not_sent';
+export type MessageStatus = 'sent' | 'failed' | 'blocked' | 'not_sent' | 'unconfirmed';
 
 export type SendInput = {
   to: string;
@@ -56,6 +56,7 @@ export function mailTransport(): Transporter | null {
         port: Number(process.env.SMTP_GATEWAY_PORT) || 2525,
         secure: false,
         ignoreTLS: true,
+        connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 60000,
         auth: { user: process.env.SMTP_OVELIO_USERNAME || 'console', pass },
       })
     : null;
@@ -195,13 +196,26 @@ export function htmlToText(html: string) {
 
 type Stored = { id: string; status: MessageStatus; status_reason: string };
 
+async function previous(input: SendInput, subject?: string): Promise<SendResult | null> {
+  const row = (await db.query<Stored & { matches: boolean }>(
+    `SELECT id, status, status_reason, (to_email = $2 AND source = $3 AND created_by IS NOT DISTINCT FROM $4::uuid
+       AND mailbox_id IS NULL) AS matches FROM messages
+     WHERE idempotency_key = $1 OR (status = 'unconfirmed' AND mailbox_id IS NULL AND to_email = $2
+       AND source = $3 AND subject = $5)
+     ORDER BY (idempotency_key = $1) DESC NULLS LAST LIMIT 1`,
+    [input.idempotencyKey ?? null, input.to.trim().toLowerCase(), input.source, input.createdBy ?? null, subject ?? null])).rows[0];
+  if (!row) return null;
+  if (!row.matches) throw new AppError(409, 'This send key belongs to another message.');
+  return { messageId: row.id, status: row.status, reason: row.status_reason, duplicate: true };
+}
+
 async function record(id: string, input: SendInput, rendered: { subject: string; html: string; text: string }, from: { email: string; name: string },
   status: MessageStatus, reason: string, providerId: string | null, contactId: number | null) {
   const result = await db.query<Stored>(
     `INSERT INTO messages (id, category, status, status_reason, to_email, contact_id, from_email, from_name, reply_to, subject, html,
        text_body, campaign_id, design_id, source, provider_message_id, idempotency_key, created_by, sent_at)
      VALUES ($18, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, CASE WHEN $2 = 'sent' THEN now() END)
-     ON CONFLICT (idempotency_key) DO NOTHING
+     ON CONFLICT DO NOTHING
      RETURNING id, status, status_reason`,
     [input.category, status, reason, input.to.trim().toLowerCase(), contactId, from.email, from.name, input.replyTo ?? '',
       rendered.subject, rendered.html, rendered.text, input.campaignId ?? null, input.designId ?? null, input.source,
@@ -215,8 +229,8 @@ export async function sendEmail(input: SendInput): Promise<SendResult> {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw new AppError(400, 'Enter a valid recipient address.');
   if (!input.subject.trim()) throw new AppError(400, 'Add a subject line.');
   if (input.idempotencyKey) {
-    const existing = await db.query<Stored>('SELECT id, status, status_reason FROM messages WHERE idempotency_key = $1', [input.idempotencyKey]);
-    if (existing.rows[0]) return { messageId: existing.rows[0].id, status: existing.rows[0].status, reason: existing.rows[0].status_reason, duplicate: true };
+    const existing = await previous(input);
+    if (existing) return existing;
   }
   const [company, contact, permission] = await Promise.all([workspace(), findContactByEmail(to), canEmail(to)]);
   const values = mergeValues(contact, to, company);
@@ -232,46 +246,54 @@ export async function sendEmail(input: SendInput): Promise<SendResult> {
   const from = { email: (process.env.SMTP_FROM_EMAIL || 'hello@ovelio.test').toLowerCase(), name: input.fromName || process.env.MAIL_FROM_NAME || company.name || 'OVELIO' };
   const contactId = input.contactId ?? contact?.id ?? null;
 
-  const finish = async (status: MessageStatus, reason: string, providerId: string | null = null) => {
-    const stored = await record(messageId, input, rendered, from, status, reason, providerId, contactId);
-    if (!stored) {
-      const again = await db.query<Stored>('SELECT id, status, status_reason FROM messages WHERE idempotency_key = $1', [input.idempotencyKey]);
-      return { messageId: again.rows[0].id, status: again.rows[0].status, reason: again.rows[0].status_reason, duplicate: true };
-    }
-    if (status === 'sent') {
-      await emitEvent({
-        type: 'email.sent', contactId, campaignId: input.campaignId ?? null, entityType: 'message', entityId: stored.id,
-        source: input.source, actorId: input.createdBy ?? null, properties: { category: input.category, subject, designId: input.designId ?? null },
-        idempotencyKey: 'email.sent:' + stored.id,
-      });
-    }
-    return { messageId: stored.id, status, reason, duplicate: false };
-  };
-
-  if (!permission.allowed) return finish('blocked', `Not sent: ${permission.reason ?? 'this address may not be emailed.'}`);
   const transport = mailTransport();
-  if (!transport) return finish('not_sent', notConfiguredReason());
+  const providerId = `<${messageId}@${from.email.split('@').at(-1)}>`;
+  const [status, reason]: [MessageStatus, string] = !permission.allowed
+    ? ['blocked', `Not sent: ${permission.reason ?? 'this address may not be emailed.'}`]
+    : !transport ? ['not_sent', notConfiguredReason()]
+    : ['unconfirmed', 'Awaiting confirmation. Check the relay before sending again.'];
+  const reservation = await record(messageId, input, rendered, from, status, reason, status === 'unconfirmed' ? providerId : null, contactId);
+  if (!reservation) {
+    const existing = await previous(input, subject);
+    if (existing) return existing;
+    throw new AppError(409, 'A matching send just changed. Check its status before sending again.');
+  }
+  if (!transport || status !== 'unconfirmed') return { messageId, status, reason, duplicate: false };
+
+  const finish = async (outcome?: 'sent' | 'failed' | 'blocked', detail = reason): Promise<SendResult> => {
+    const changed = outcome && await transaction(client => settleMessage(client, messageId, outcome, detail));
+    const latest = changed || (await db.query<Stored>('SELECT status, status_reason FROM messages WHERE id = $1', [messageId])).rows[0];
+    return { messageId, status: latest.status, reason: latest.status_reason, duplicate: false };
+  };
+  if (input.createdBy && !(await db.query(
+    "SELECT 1 FROM users WHERE id = $1 AND disabled_at IS NULL AND role IN ('admin','marketer')", [input.createdBy],
+  )).rows.length) return finish('blocked', 'Sender permission is no longer active.');
   try {
     const unsubscribe = values.unsubscribe_url;
-    const info = await transport.sendMail({
+    await transport.sendMail({
+      messageId: providerId,
       from: { address: from.email, name: from.name },
       to,
       replyTo: input.replyTo || undefined,
       subject: rendered.subject,
       html: rendered.html,
       text: rendered.text,
-      headers: input.category === 'marketing' || input.category === 'sales'
-        ? { 'List-Unsubscribe': `<${unsubscribe}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }
-        : undefined,
+      headers: {
+        'X-Ovelio-Delivery-Id': messageId,
+        ...(input.category === 'marketing' || input.category === 'sales'
+          ? { 'List-Unsubscribe': `<${unsubscribe}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : {}),
+      },
     });
-    return finish('sent', 'Accepted by the email gateway.', info.messageId ?? null);
   } catch (error) {
-    const failure = error as { responseCode?: number; response?: string; message?: string };
-    const reason = failure.responseCode === 550
-      ? 'Rejected by the email policy: the recipient has no active consent or is suppressed.'
-      : `Delivery failed: ${(failure.response || failure.message || 'unknown error').slice(0, 200)}`;
-    return finish(failure.responseCode === 550 ? 'blocked' : 'failed', reason);
+    // A 451 from the policy gateway may hide a lost acknowledgement *after* relay acceptance.
+    // Never expose a raw SMTP response (it can contain addresses or credentials).
+    const code = (error as { responseCode?: number }).responseCode;
+    if (code === 550) return finish('blocked', 'Rejected by the email policy or recipient server.');
+    if (code && code >= 500 && code < 600) return finish('failed', `The gateway rejected this email (SMTP ${code}).`);
+    return finish();
   }
+  // Keep database errors outside the transport catch. A retry must see the original reservation.
+  return finish('sent', 'Accepted by the email gateway.');
 }
 
 /** Sends a saved email design (designs.kind = 'email') to one recipient. */

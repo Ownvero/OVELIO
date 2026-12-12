@@ -7,6 +7,7 @@ import { withoutPlaceholders } from '../support/placeholders';
 process.env.OVELIO_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 
+const { AppError } = await import('../../src/server/config');
 const { db } = await import('../../src/server/db');
 const { studioModule } = await import('../../src/server/studio/module');
 const { devPreviewTeam } = await import('../../src/server/dev-preview');
@@ -197,12 +198,12 @@ test('O3C-06 a failed engine call marks the draft failed with the reason; the re
     update: async () => ({ id: 9001 }) as never,
     get: async () => ({ id: 9001, status: 'scheduled' }) as never,
     start: async () => {},
-    schedule: async () => { scheduleCalls++; if (scheduleCalls === 1) throw new Error('Listmonk is unavailable.'); },
+    schedule: async () => { scheduleCalls++; if (scheduleCalls === 1) throw new AppError(409, 'Listmonk rejected this schedule.'); },
   });
   try {
     const failed = await call<{ error: string }>('POST', `studio/newsletters/${draft.id}/launch`, { version: draft.version, idempotencyKey: 'o3c-06-a' });
-    assert.equal(failed.status, 502);
-    assert.match(failed.data.error, /Listmonk is unavailable\. Nothing was sent/);
+    assert.equal(failed.status, 409);
+    assert.match(failed.data.error, /Listmonk rejected this schedule\. Nothing was sent/);
     const state = await call<Draft>('GET', `studio/newsletters/${draft.id}`);
     assert.equal(state.data.status, 'failed');
     assert.equal(state.data.engineCampaignId, 9001);
@@ -385,4 +386,55 @@ test('O3C-22 subject lines accept supported personalisation but reject arbitrary
   assert.equal(safeListmonkSubject('Hello {{ .Subscriber.FirstName | default "there" }}'), true);
   assert.equal(safeListmonkSubject('Hello {{ if .Subscriber.Email }}'), false);
   assert.equal(safeListmonkSubject('Hello\r\nNew header'), false);
+});
+
+test('B14-06 a lost launch response locks editing and duplication until the engine confirms its result', async () => {
+  const draft = await readyDraft('B14-06 Confirmation');
+  const { launchDraft, getDraft, duplicateDraft } = await import('../../src/server/studio/newsletters');
+  const estimate = async () => (await call<import('../../src/contracts/studio').AudienceEstimate>('GET', 'studio/audience?listIds=' + draft.listIds.join(','))).data;
+  let reachable = false;
+  let submissions = 0;
+  setNewsletterEngine({
+    templateId: async () => 1, create: async () => ({ id: 9061 }) as never, update: async () => assert.fail('unexpected update'),
+    get: async () => {
+      if (!reachable) throw new Error('Unreachable');
+      return { id: 9061, status: 'scheduled' } as never;
+    },
+    start: async () => assert.fail('unexpected immediate send'),
+    schedule: async () => { submissions++; throw new Error('Lost connection'); },
+  });
+  try {
+    const input = { version: draft.version, idempotencyKey: 'b14-06-first' };
+    await assert.rejects(launchDraft(draft.id, input, user.id, estimate), /unconfirmed/i);
+    assert.equal((await getDraft(draft.id)).status, 'launching');
+    await assert.rejects(duplicateDraft(draft.id, user.id), { status: 409 });
+    assert.equal((await launchDraft(draft.id, input, user.id, estimate)).duplicate, true);
+    await assert.rejects(launchDraft(draft.id, { ...input, idempotencyKey: 'b14-06-second' }, user.id, estimate), { status: 409 });
+    reachable = true;
+    assert.equal((await getDraft(draft.id)).status, 'scheduled');
+    assert.equal(submissions, 1);
+  } finally { setNewsletterEngine(null); }
+});
+
+test('B14-07 stalled launch release requires current admin, explicit confirmation, age, version and a zero-send unscheduled engine draft', async () => {
+  const draft = await readyDraft('B14-07 review');
+  const path = 'studio/deliverability/launches/' + draft.id + '/review';
+  const body = { version: draft.version, confirmedUnsent: true };
+  await db.query("UPDATE newsletter_drafts SET status='launching', engine_campaign_id=9062 WHERE id=$1", [draft.id]);
+  assert.equal((await call('POST', path, body)).status, 409);
+  await db.query("UPDATE newsletter_drafts SET updated_at=now()-interval '11 minutes' WHERE id=$1", [draft.id]);
+  assert.equal((await call('POST', path, body, editor)).status, 403);
+  assert.equal((await call('POST', path, { ...body, version: draft.version + 1 })).status, 409);
+  let sent = 1;
+  const unexpected = async () => assert.fail('review must not invoke engine writes');
+  setNewsletterEngine({
+    templateId: unexpected, create: unexpected, update: unexpected, start: unexpected, schedule: unexpected,
+    get: async () => ({ id: 9062, status: 'draft', metrics: { sent } }) as never,
+  });
+  try {
+    assert.equal((await call('POST', path, body)).status, 409);
+    sent = 0;
+    assert.equal((await call<Draft>('POST', path, body)).data.status, 'failed');
+    assert.equal((await call('POST', path, body)).status, 409);
+  } finally { setNewsletterEngine(null); }
 });

@@ -422,7 +422,10 @@ export async function campaignPerformance(id: string): Promise<CampaignPerforman
     db.query<{ leads: string; submissions: string; conversions: string }>(
       `SELECT count(DISTINCT contact_id) FILTER (WHERE type = 'form.submitted') AS leads, count(*) FILTER (WHERE type = 'form.submitted') AS submissions,
          count(*) FILTER (WHERE type = 'page.converted') AS conversions FROM events WHERE campaign_id = $1`, [id]),
-    db.query<{ status: string; n: string }>('SELECT status, count(*) AS n FROM messages WHERE campaign_id = $1 GROUP BY status', [id]),
+    db.query<{ status: string; n: string }>(
+      `SELECT status, count(*) AS n FROM messages WHERE campaign_id = $1 AND mailbox_id IS NULL AND category <> 'test' GROUP BY status
+       UNION ALL SELECT 'delivered', count(*) FROM messages m JOIN email_receipts r ON r.message_id = m.id
+       WHERE m.campaign_id = $1 AND m.mailbox_id IS NULL AND m.category <> 'test' AND r.kind = 'delivered'`, [id]),
     db.query<{ status: string; n: string }>('SELECT status, count(*) AS n FROM deals WHERE campaign_id = $1 AND archived_at IS NULL GROUP BY status', [id]),
     db.query<{ currency: string; amount: string }>(`SELECT currency, sum(amount) AS amount FROM deals WHERE campaign_id = $1 AND status = 'won' AND archived_at IS NULL GROUP BY currency`, [id]),
     db.query<{ enrolled: string; completed: string; failed: string }>(
@@ -460,7 +463,9 @@ export async function campaignPerformance(id: string): Promise<CampaignPerforman
     leads,
     formSubmissions: Number(events.rows[0]?.submissions ?? 0),
     conversions: Number(events.rows[0]?.conversions ?? 0),
-    emails: { sent: count(messages.rows, 'sent'), notSent: count(messages.rows, 'not_sent'), blocked: count(messages.rows, 'blocked'), failed: count(messages.rows, 'failed') },
+    emails: {
+      sent: count(messages.rows, 'sent'), delivered: count(messages.rows, 'delivered'), unconfirmed: count(messages.rows, 'unconfirmed'), notSent: count(messages.rows, 'not_sent'), blocked: count(messages.rows, 'blocked'), failed: count(messages.rows, 'failed'),
+    },
     deals: {
       created: deals.rows.reduce((sum, row) => sum + Number(row.n), 0), open: count(deals.rows, 'open'), won: count(deals.rows, 'won'), lost: count(deals.rows, 'lost'), wonRevenue,
     },

@@ -329,7 +329,7 @@ function SequenceEditor({ sequence, onClose, onSaved }: { sequence?: Sequence; o
 }
 
 const runLabel: Record<string, [string, 'success' | 'warning' | 'error' | 'info' | 'neutral']> = {
-  sent: ['Sent', 'success'], not_sent: ['Not delivered', 'warning'], blocked: ['Blocked', 'error'], failed: ['Failed', 'error'], task_created: ['Task created', 'info'], skipped: ['Skipped', 'neutral'],
+  sent: ['Sent', 'success'], unconfirmed: ['Unconfirmed', 'warning'], not_sent: ['Not delivered', 'warning'], blocked: ['Blocked', 'error'], failed: ['Failed', 'error'], task_created: ['Task created', 'info'], skipped: ['Skipped', 'neutral'],
 };
 
 function Enrolments({ sequence, onChanged }: { sequence: Sequence; onChanged: () => void }) {

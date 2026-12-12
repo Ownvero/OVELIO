@@ -124,13 +124,13 @@ export type SampleContact = { id: number; name: string; email: string; consent: 
 
 export type RenderedPreview = { subject: string; preheader: string; html: string; contact: SampleContact | null; unknownTags: string[] };
 
-export type TestSendResult = { to: string; messageId: string | null; status: 'sent' | 'failed' | 'blocked' | 'not_sent' | 'error'; reason: string };
+export type TestSendResult = { to: string; messageId: string | null; status: 'sent' | 'failed' | 'blocked' | 'not_sent' | 'unconfirmed' | 'error'; reason: string };
 
 export type SentMessage = {
   id: string;
   to: string;
   subject: string;
-  status: 'sent' | 'failed' | 'blocked' | 'not_sent';
+  status: 'sent' | 'failed' | 'blocked' | 'not_sent' | 'unconfirmed';
   reason: string;
   category: string;
   createdAt: string;
@@ -310,3 +310,11 @@ export type NewsletterReview = { checks: ReviewCheck[]; blocking: number; warnin
 export type NewsletterExperiment = { clicks: { A: number; B: number } | null; reason: string };
 
 export type NewsletterLaunchResult = { draft: NewsletterDraft; campaignId: number | null; duplicate: boolean };
+
+export type ReceiptKind = 'delivered' | 'bounce' | 'complaint' | 'unsubscribe' | 'pending';
+export type DeliveryReport = {
+  configured: boolean;
+  counts: Record<ReceiptKind, number>;
+  pageSize: number;
+  items: { id: string; engine: string; at: string; reference: string | null }[];
+};

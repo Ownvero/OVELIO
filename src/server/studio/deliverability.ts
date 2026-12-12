@@ -122,7 +122,7 @@ export async function reputationChecks(): Promise<DeliverabilityCheck[]> {
     WHERE created_at > now() - interval '30 days' AND category <> 'test' AND mailbox_id IS NULL GROUP BY status`);
   const counts = Object.fromEntries(native.rows.map(row => [row.status, Number(row.count)]));
   checks.push({ id: 'native', group: 'Reputation', label: 'OVELIO sends (30 days)', status: 'info',
-    value: `${counts.sent ?? 0} accepted`, detail: `${counts.blocked ?? 0} blocked by consent or suppression, ${counts.failed ?? 0} failed, ${counts.not_sent ?? 0} not sent. "Accepted" means the relay took the message; it does not show inbox placement.` });
+    value: `${counts.sent ?? 0} accepted`, detail: `${counts.blocked ?? 0} blocked by consent or suppression, ${counts.failed ?? 0} failed, ${counts.unconfirmed ?? 0} awaiting confirmation, ${counts.not_sent ?? 0} not sent. "Accepted" means the relay took the message; it does not show inbox placement.` });
   return checks;
 }
 

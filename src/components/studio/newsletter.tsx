@@ -177,8 +177,9 @@ export function NewsletterDraftPage({ id }: { id: string }) {
       endContent={<Button size="sm" icon={<RefreshCw size={14} />} label="Load latest" onClick={() => void load()} />} /> : null}
     {state === 'error' ? <Banner status="error" title="Your latest changes are not saved yet" description={saveError}
       endContent={<Button size="sm" label="Try again" onClick={() => void flush().catch(() => undefined)} />} /> : null}
-    {draft.status === 'failed' ? <Banner status="error" title="The last launch did not go through" description={`${draft.lastError} Nothing was sent. Fix the problem, then launch again from Schedule & send.`} /> : null}
-    {locked && canEdit && draft.status !== 'archived' ? <Banner status="info" title={`This newsletter is ${draftStatusLabel[draft.status].toLowerCase()}, so its content is locked`}
+    {draft.status === 'failed' ? <Banner status="error" title="The last launch did not go through" description={draft.lastError} /> : null}
+    {draft.status === 'launching' ? <PendingLaunch draft={draft} load={load} /> : null}
+    {locked && canEdit && draft.status !== 'archived' && draft.status !== 'launching' ? <Banner status="info" title={`This newsletter is ${draftStatusLabel[draft.status].toLowerCase()}, so its content is locked`}
       description={`It was approved${draft.approvedBy ? ` by ${draft.approvedBy}` : ''}${draft.approvedAt ? ` on ${date(draft.approvedAt)}` : ''}; the exact content approved is kept with it. Duplicate it to send an updated version.`} /> : null}
 
     <nav aria-label="Newsletter steps">
@@ -533,16 +534,23 @@ function SendStep({ draft, locked, change, flush, go, onLaunched, currentVersion
 
   async function launch() {
     await flush();
-    const launched = await api<NewsletterLaunchResult>(`/studio/newsletters/${draft.id}/launch`, 'POST', { version: currentVersion(), idempotencyKey: launchKey });
-    setResult(launched);
-    onLaunched(launched.draft);
+    const path = `/studio/newsletters/${draft.id}`;
+    try {
+      const launched = await api<NewsletterLaunchResult>(path + '/launch', 'POST', { version: currentVersion(), idempotencyKey: launchKey });
+      setResult(launched);
+      onLaunched(launched.draft);
+    } catch (error) {
+      const latest = await api<NewsletterDraft>(path).catch(() => null);
+      if (!latest || latest.status === 'draft') throw error;
+      onLaunched(latest);
+    }
   }
 
   if (locked) return <div className="ov-stack"><Panel title={draftStatusLabel[draft.status]}>
     <Text>{draft.status === 'scheduled' && draft.sendAt
       ? `Scheduled for ${new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeStyle: 'short', timeZone: draft.timezone }).format(new Date(draft.sendAt))} (${draft.timezone}).`
       : draft.status === 'sending' ? 'The newsletter engine is sending this newsletter now.' : draft.status === 'sent' ? 'This newsletter has been sent.' : `Status: ${draftStatusLabel[draft.status]}.`}</Text>
-    {result ? <Banner status="success" title={result.duplicate ? 'This launch had already gone through' : draft.sendMode === 'now' ? 'Newsletter launched' : 'Newsletter scheduled'}
+    {result && ['sending', 'scheduled', 'sent'].includes(draft.status) ? <Banner status="success" title={result.duplicate ? 'This launch had already gone through' : draft.sendMode === 'now' ? 'Newsletter launched' : 'Newsletter scheduled'}
       description={preview ? 'Developer preview: the newsletter engine is simulated, so nothing is delivered.' : draft.excludedListIds.length
         ? 'The filtered audience was saved at launch. Consent and suppression are checked again at delivery.'
         : 'Recipients are refreshed from your lists just before sending, and consent and suppression are checked again for each address.'} /> : null}
@@ -599,4 +607,27 @@ function SendStep({ draft, locked, change, flush, go, onLaunched, currentVersion
       description={`“${draft.name}” starts sending to everyone eligible on the chosen lists straight away. This cannot be undone.`}
       onClose={() => setConfirming(false)} onConfirm={() => void action.run(async () => { await launch(); setConfirming(false); })} /> : null}
   </div>;
+}
+
+function PendingLaunch({ draft, load }: { draft: NewsletterDraft; load: () => Promise<void> }) {
+  const [confirm, setConfirm] = useState(false);
+  const { role } = useUser();
+  const action = useAction();
+  return <Panel title="Waiting for launch confirmation"
+    description="The engine may already be sending this issue. Check the campaign report before sending another copy.">
+    <div className="ov-actions">
+      <Button label="Check launch status" onClick={() => void action.run(load)} isLoading={action.busy} />
+      {role === 'admin' ? <Button label="Review unsent launch" onClick={() => setConfirm(true)} /> : null}
+    </div>
+    <Feedback error={action.error} />
+    {confirm ? <ConfirmDialog title="Confirm this newsletter was never sent?" actionLabel="Confirm unsent"
+      description="Check the engine logs first. After ten minutes you can unlock a stalled draft with no recorded sends or schedule. This decision is audited."
+      busy={action.busy} onClose={() => setConfirm(false)} onConfirm={() => {
+        setConfirm(false);
+        void action.run(async () => {
+          await api('/studio/deliverability/launches/' + draft.id + '/review', 'POST', { version: draft.version, confirmedUnsent: true });
+          await load();
+        });
+      }} /> : null}
+  </Panel>;
 }

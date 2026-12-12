@@ -238,7 +238,7 @@ export type MessageSummary = {
   subject: string;
   toEmail: string;
   fromEmail: string;
-  status: 'sent' | 'failed' | 'blocked' | 'not_sent';
+  status: 'sent' | 'failed' | 'blocked' | 'not_sent' | 'unconfirmed';
   statusReason: string;
   category: string;
   source: string;
@@ -339,7 +339,7 @@ export type SalesEmailInput = {
   dealId?: string | null;
 };
 
-export type SalesEmailResult = { status: 'sent' | 'failed' | 'blocked' | 'not_sent'; reason: string; messageId: string | null; via: string };
+export type SalesEmailResult = { status: 'sent' | 'failed' | 'blocked' | 'not_sent' | 'unconfirmed'; reason: string; messageId: string | null; via: string };
 
 /* ── Forecast ─────────────────────────────────────────────────────────── */
 
@@ -411,7 +411,7 @@ export type Sequence = {
 
 export type SequenceInput = { name: string; description?: string; status?: SequenceStatus; steps: Omit<SequenceStep, 'id' | 'position'>[]; sendWindow?: Sequence['sendWindow']; dailyLimit?: number };
 
-export type StepRunStatus = 'sent' | 'blocked' | 'not_sent' | 'failed' | 'task_created' | 'skipped';
+export type StepRunStatus = 'sent' | 'blocked' | 'not_sent' | 'failed' | 'unconfirmed' | 'task_created' | 'skipped';
 
 export type StepRun = { position: number; kind: SequenceStepKind; status: StepRunStatus; reason: string; messageId: string | null; taskId: string | null; ranAt: string };
 

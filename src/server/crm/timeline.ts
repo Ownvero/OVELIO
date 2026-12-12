@@ -33,6 +33,8 @@ export function eventTitle(event: PlatformEvent): { title: string; detail?: stri
     case 'email.replied': return { title: 'Replied to an email', detail: text(p.subject) || undefined, tone: 'info' };
     case 'email.opened': return { title: 'Opened an email', detail: text(p.subject) || undefined };
     case 'email.clicked': return { title: 'Clicked a link in an email', detail: text(p.url) || undefined };
+    case 'email.delivered': return { title: 'Delivery confirmed by provider', tone: 'success' };
+    case 'email.complained': return { title: 'Email complaint received', tone: 'error' };
     case 'email.bounced': return { title: 'Email bounced', detail: text(p.reason) || undefined, tone: 'error' };
     case 'email.unsubscribed': return { title: 'Unsubscribed', tone: 'warning' };
     case 'sequence.enrolled': return { title: `Enrolled in sequence ${text(p.sequenceName)}`.trim() };
@@ -75,6 +77,7 @@ export function eventTitle(event: PlatformEvent): { title: string; detail?: stri
 
 const messageStatus: Record<MessageSummary['status'], { label: string; tone: TimelineItem['tone'] }> = {
   sent: { label: 'Sent', tone: 'success' },
+  unconfirmed: { label: 'Awaiting confirmation', tone: 'warning' },
   not_sent: { label: 'Not delivered', tone: 'warning' },
   blocked: { label: 'Blocked', tone: 'error' },
   failed: { label: 'Failed', tone: 'error' },

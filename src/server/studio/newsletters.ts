@@ -37,7 +37,7 @@ type Row = {
   excluded_list_ids: number[]; public_archive: boolean; repeat_weeks: NewsletterDraft['repeatWeeks'];
   next_edition_id: string | null; archived_from: NewsletterStatus | null;
   send_at: Date | null; timezone: string; engine_campaign_id: number | null; launch_key: string | null; approved_at: Date | null;
-  approved_by_name: string | null; last_error: string; version: number; created_by_name: string | null; updated_by_name: string | null;
+  approved_by: string | null; approved_by_name: string | null; last_error: string; version: number; created_by_name: string | null; updated_by_name: string | null;
   created_at: Date; updated_at: Date; shared_with: number | string;
 };
 
@@ -174,12 +174,21 @@ export async function listDrafts(filter: { status?: string; q?: string } = {}): 
 /** The draft, with its status refreshed from the newsletter engine once it has been launched. */
 export async function getDraft(id: string): Promise<NewsletterDraft> {
   const found = await row(id);
-  if (found.engine_campaign_id && ['scheduled', 'sending'].includes(found.status)) {
+  const interrupted = found.status === 'launching' && (found.last_error || Date.now() - found.updated_at.getTime() >= 600000);
+  if (found.engine_campaign_id && (interrupted || ['scheduled', 'sending'].includes(found.status))) {
     try {
       const campaign = await engine().get(found.engine_campaign_id);
       const next = engineStatus[campaign.status];
       if (next && next !== found.status) {
-        await db.query('UPDATE newsletter_drafts SET status = $2, version = version + 1, updated_at = now() WHERE id = $1', [id, next]);
+        await transaction(async client => {
+          const changed = await client.query(
+            `UPDATE newsletter_drafts SET status = $2, version = version + 1, updated_at = now(), last_error = ''
+             WHERE id = $1 AND version = $3 AND engine_campaign_id = $4 RETURNING id`, [id, next, found.version, campaign.id]);
+          if (changed.rows.length && interrupted) {
+            if (found.approved_by && next !== 'cancelled') await prepareEdition(client, toDraft(found), found.approved_by);
+            await audit(null, 'launch_reconciled', 'newsletter_draft', id, campaign.status, client);
+          }
+        });
         return toDraft(await row(id));
       }
     } catch {
@@ -268,6 +277,7 @@ export async function patchDraft(id: string, patch: NewsletterDraftPatch, userId
 
 export async function duplicateDraft(id: string, userId: string): Promise<NewsletterDraft> {
   const source = await row(id);
+  if (source.status === 'launching') throw new AppError(409, 'Wait for confirmation before duplicating this newsletter.');
   const created = (await db.query<{ id: string }>(
     `INSERT INTO newsletter_drafts (name, step, design_id, subject, preheader, from_name, reply_to, list_ids, timezone, created_by, updated_by, excluded_list_ids, subject_b, design_b_id)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11, $12, $13) RETURNING id`,
@@ -602,6 +612,7 @@ export async function launchDraft(
   }
 
   let campaignId = claimed.engine_campaign_id;
+  let submitting = false;
   try {
     const workspace = { name: company.name, address: company.postalAddress ?? '', website: company.website ?? '' };
     const body = toListmonkHtml(html, workspace).html.replace(/<body([^>]*)>/i, `<body$1>${studioMarker}`);
@@ -646,6 +657,13 @@ export async function launchDraft(
       await db.query('UPDATE newsletter_drafts SET engine_campaign_id = $2 WHERE id = $1', [id, campaignId]);
       if (draft.designId) await linkDesign(draft.designId, { engine: 'listmonk_campaign', engineId: String(campaignId), label: draft.name }).catch(() => undefined);
     }
+    const active = await db.query(
+      `UPDATE newsletter_drafts SET updated_at = now()
+       WHERE id = $1 AND status = 'launching' AND launch_key = $2 AND approved_by = $3
+         AND EXISTS (SELECT 1 FROM users WHERE id = $3 AND disabled_at IS NULL AND role IN ('admin','marketer'))
+       RETURNING id`, [id, input.idempotencyKey, userId]);
+    if (!active.rows.length) throw new AppError(403, 'Your permission to launch newsletters has changed.');
+    submitting = true;
     if (draft.sendMode === 'now') await target.start(campaignId);
     else await target.schedule(campaignId, new Date(draft.sendAt!).toISOString());
     await transaction(async client => {
@@ -653,10 +671,41 @@ export async function launchDraft(
       await prepareEdition(client, draft, userId);
     });
   } catch (error) {
-    const reason = (error as Error).message.slice(0, 500) || 'The newsletter engine did not accept the newsletter.';
-    await db.query(`UPDATE newsletter_drafts SET status = 'failed', last_error = $2, version = version + 1, updated_at = now() WHERE id = $1`, [id, reason]);
+    if (submitting && !(error instanceof AppError && error.status < 500)) {
+      const reason = 'Launch unconfirmed. Check the newsletter engine before sending again.';
+      await db.query(
+        `UPDATE newsletter_drafts SET last_error = $2, updated_at = now(), version = version + 1
+         WHERE id = $1 AND status = 'launching' AND launch_key = $3`, [id, reason, input.idempotencyKey]);
+      await audit(userId, 'launch_unconfirmed', 'newsletter_draft', id, reason);
+      throw new AppError(502, reason);
+    }
+    const reason = error instanceof AppError ? error.message.slice(0, 500) : 'The newsletter engine did not accept the newsletter.';
+    await db.query(`UPDATE newsletter_drafts SET status = 'failed', last_error = $2, version = version + 1, updated_at = now()
+      WHERE id = $1 AND status = 'launching' AND launch_key = $3`, [id, reason, input.idempotencyKey]);
     await audit(userId, 'launch_failed', 'newsletter_draft', id, reason);
     throw new AppError(error instanceof AppError && error.status < 500 ? error.status : 502, `The newsletter was not launched: ${reason} Nothing was sent; fix the problem and launch again.`);
   }
   return { draft: toDraft(await row(id)), campaignId, duplicate: false };
+}
+
+/** Only release a stalled send on explicit administrator review and a fresh empty engine draft. */
+export async function clearUnsentLaunch(id: string, version: number, actorId: string) {
+  return transaction(async client => {
+    const active = await client.query("SELECT 1 FROM users WHERE id = $1 AND disabled_at IS NULL AND role = 'admin' FOR SHARE", [actorId]);
+    if (!active.rows.length) throw new AppError(403, 'An administrator must confirm this launch.');
+    const current = (await client.query<Row>(
+      `SELECT * FROM newsletter_drafts WHERE id = $1 AND version = $2 AND status = 'launching'
+       AND updated_at < now() - interval '10 minutes' FOR UPDATE`, [id, version])).rows[0];
+    if (!current) throw new AppError(409, 'Refresh this draft. A launch can be reviewed after ten minutes.');
+    if (current.engine_campaign_id) {
+      const campaign = await engine().get(current.engine_campaign_id);
+      if (campaign.id !== current.engine_campaign_id || campaign.status !== 'draft' || campaign.metrics.sent !== 0 || campaign.sendAt) {
+        throw new AppError(409, 'The engine has not confirmed an unscheduled draft with zero sends. Check its report.');
+      }
+    }
+    await client.query(`UPDATE newsletter_drafts SET status = 'failed', version = version + 1, updated_at = now(),
+      last_error = 'An administrator confirmed this launch did not send.' WHERE id = $1`, [id]);
+    await audit(actorId, 'launch_reviewed_unsent', 'newsletter_draft', id, 'Administrator checked engine records and confirmed no sends.', client);
+    return toDraft(await row(id, client));
+  });
 }

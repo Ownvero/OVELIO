@@ -1113,7 +1113,7 @@ export type CampaignPerformance = {
   leads: number;
   conversions: number;
   formSubmissions: number;
-  emails: { sent: number; notSent: number; blocked: number; failed: number };
+  emails: { sent: number; delivered: number; unconfirmed: number; notSent: number; blocked: number; failed: number };
   deals: { created: number; open: number; won: number; lost: number; wonRevenue: MoneyTotal[] };
   flows: { enrolled: number; completed: number; failed: number };
   costPerLead: number | null;

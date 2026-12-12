@@ -43,8 +43,8 @@ export function DeviceToggle({ value, onChange }: { value: 'desktop' | 'mobile';
   </SegmentedControl>;
 }
 
-const statusTone: Record<string, Tone> = { sent: 'success', not_sent: 'warning', blocked: 'error', failed: 'error', error: 'error' };
-const statusLabel: Record<string, string> = { sent: 'Sent', not_sent: 'Not delivered', blocked: 'Blocked', failed: 'Failed', error: 'Error' };
+const statusTone: Record<string, Tone> = { sent: 'success', unconfirmed: 'warning', not_sent: 'warning', blocked: 'error', failed: 'error', error: 'error' };
+const statusLabel: Record<string, string> = { sent: 'Sent', unconfirmed: 'Unconfirmed', not_sent: 'Not delivered', blocked: 'Blocked', failed: 'Failed', error: 'Error' };
 
 export function SendStatus({ status }: { status: string }) {
   return <StatusBadge label={statusLabel[status] ?? status} tone={statusTone[status] ?? 'neutral'} />;
@@ -172,7 +172,7 @@ export function SentTestsDrawer({ designId, onClose }: { designId: string; onClo
   const messages = useResource<{ items: SentMessage[] }>(`/studio/designs/${designId}/messages`);
   const [open, setOpen] = useState<string>();
   const stored = useResource<StoredMessage>(open ? `/studio/messages/${open}` : null);
-  return <SlideDrawer title="Sent tests" subtitle="Every test and its result, with the exact message stored" onClose={onClose} width={720}>
+  return <SlideDrawer title="Sent tests" subtitle="Your last 50 tests and their results, with the exact messages stored" onClose={onClose} width={720}>
     {!messages.data ? <AsyncState loading={messages.loading} error={messages.error} retry={messages.refresh} />
       : messages.data.items.length ? <ul className="ov-studio-results">
         {messages.data.items.map(item => <li key={item.id}>

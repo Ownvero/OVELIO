@@ -87,7 +87,7 @@ test('O3B-17 concurrent confirmations claim one send before relay and retries ca
     assert.deepEqual(deliveries, [contact.email]);
     const sent = await view(contact.id);
     assert.deepEqual(sent.history.map(item => item.status), ['sent']);
-    setMailTransport({ sendMail: async () => { throw new Error('Local gateway rejected'); } } as never);
+    setMailTransport({ sendMail: async () => { throw Object.assign(new Error('Local gateway rejected'), { responseCode: 552 }); } } as never);
     await send(contact.id, sent.requestKey);
     assert.deepEqual((await view(contact.id)).history.map(item => item.status), ['failed', 'sent']);
   } finally { setMailTransport(null); }

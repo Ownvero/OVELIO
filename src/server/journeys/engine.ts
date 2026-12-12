@@ -450,7 +450,7 @@ async function emailQuota(ctx: StepContext): Promise<Outcome | null> {
   if (!cap || !ctx.contact) return null;
   const midnight = new Date(utcDay() + 'T00:00:00Z');
   const sent = Number((await db.query<{ n: string }>(
-    `SELECT count(*) AS n FROM messages WHERE contact_id = $1 AND category = 'marketing' AND source LIKE 'flow:%' AND status = 'sent'
+    `SELECT count(*) AS n FROM messages WHERE contact_id = $1 AND category = 'marketing' AND source LIKE 'flow:%' AND status IN ('sent','unconfirmed')
        AND created_at >= $2::timestamptz AND idempotency_key IS DISTINCT FROM $3`,
     [ctx.contact.id, midnight.toISOString(), `flow:${ctx.enrolment.id}:${ctx.seq}`])).rows[0]?.n ?? 0);
   if (sent < cap) return null;
@@ -554,7 +554,7 @@ async function execute(node: FlowNode, ctx: StepContext): Promise<Outcome> {
       }
       const name = String(c.designName || 'the email');
       if (result.status === 'sent') return { status: 'ok', detail: `Sent “${name}” to ${contact!.email}.` };
-      if (result.status === 'failed') throw new StepError(result.reason, false);
+      if (result.status === 'failed' || result.status === 'unconfirmed') throw new StepError(result.reason, false);
       return { status: 'skipped', detail: `${result.status === 'blocked' ? 'Blocked' : 'Not sent'}: ${result.reason.replace(/^Not (sent|delivered): /, '')}` };
     }
     case 'send_sms': case 'send_whatsapp': {
