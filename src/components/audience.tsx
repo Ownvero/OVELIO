@@ -36,6 +36,7 @@ import {
 import type { SelectorOptionType } from '@astryxdesign/core/Selector';
 import { api, date, number, saveFile, useAction, useFields, useResource } from './client';
 import { useUser } from './shell';
+import { ImportHistory, UndoReview } from './crm/import-history';
 import { WorkflowRunLog } from './workflow-run-log';
 import {
   AsyncState, ConfirmDialog, Empty, Feedback, FilterBar, FormActions, Modal,
@@ -321,6 +322,7 @@ export function ImportForm({ onClose, onImported }: { onClose: () => void; onImp
   const [file, setFile] = useState<File>();
   const [evidence, setEvidence] = useState('');
   const [draft, setDraft] = useState<ImportDraft>();
+  const [review, setReview] = useState(false);
   const [mapping, setMapping] = useState<ImportMapping>({});
   const [updateExisting, setUpdateExisting] = useState(false);
   const [pollError, setPollError] = useState<string>();
@@ -354,6 +356,9 @@ export function ImportForm({ onClose, onImported }: { onClose: () => void; onImp
   const emailMapped = Object.values(mapping).includes('email');
   const percent = run?.total ? Math.min(100, Math.round(run.processed / run.total * 100)) : 0;
 
+  if (review) return run ? <UndoReview run={run} onBack={() => setReview(false)} onClose={onClose} onImported={onImported} /> :
+    <ImportHistory onBack={() => setReview(false)} onClose={onClose} onImported={onImported} />;
+
   return <Modal title="Import contacts" onClose={onClose}>
     {!draft ? <form className="ov-stack-sm" onSubmit={event => {
       event.preventDefault();
@@ -378,6 +383,7 @@ export function ImportForm({ onClose, onImported }: { onClose: () => void; onImp
       <TextInput label="Consent evidence" description="Used for opted_in rows without their own evidence. Record the source and date of consent." isOptional value={evidence} onChange={setEvidence} />
       <Feedback error={action.error} />
       <FormActions>
+        <Button label="Import history" variant="ghost" isDisabled={action.busy} onClick={() => setReview(true)} />
         <Button label="Cancel" onClick={onClose} />
         <Button type="submit" variant="primary" label="Continue" isLoading={action.busy} />
       </FormActions>
@@ -393,12 +399,13 @@ export function ImportForm({ onClose, onImported }: { onClose: () => void; onImp
           onChange={value => { setMapping(current => ({ ...current, [item.header]: value ?? 'skip' })); setRun(undefined); }} isDisabled={frozen} /> },
       ]} />
       <Switch label="Update contacts that already exist" description="Off leaves existing contacts untouched and reports them as skipped." value={updateExisting} isDisabled={frozen} onChange={value => { setUpdateExisting(value); setRun(undefined); }} />
-      {!committed && !watching ? <Text type="supporting" color="secondary">Use Dry run to check the changes first. You can discard the upload until you start the import. Imported changes cannot be undone here.</Text> : null}
+      {!committed && !watching ? <Text type="supporting" color="secondary">Use Dry run to check changes first. Undo is available for seven days and keeps new contact addresses, linked records and later edits.</Text> : null}
       {run ? <div className="ov-stack-sm" role="status">
         <Text weight="semibold">{run.dryRun ? 'Dry run' : 'Import'} {run.status === 'done' ? 'finished' : run.status === 'failed' ? 'failed' : `running, ${number(run.processed)} of ${number(run.total)} rows (${percent}%)`}</Text>
         <Text type="supporting" color="secondary">
           {run.dryRun ? 'Would create' : 'Created'} {number(run.created)} · {run.dryRun ? 'would update' : 'updated'} {number(run.updated)} · skipped {number(run.skipped)} · errors {number(run.errors)}
         </Text>
+        {committed && run.created + run.updated > 0 ? <Button label="Review undo" size="sm" onClick={() => setReview(true)} /> : null}
         {issues && run.status === 'done' ? <Button size="sm" label="Download skipped and failed rows" icon={<Download size={14} />}
           onClick={() => void action.run(async () => saveFile(await api<string>(`/crm/imports/${run.id}/issues`), 'ovelio-import-issues.csv', 'text/csv'))} /> : null}
       </div> : null}

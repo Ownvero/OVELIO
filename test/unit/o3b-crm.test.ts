@@ -240,3 +240,43 @@ test('O3A-11 My work sums all owned deals and opens a currency-safe stage list b
     await db.query("DELETE FROM deals WHERE name LIKE 'O3A-11 %' AND owner_id = $1", [DEV.id]);
   }
 });
+
+type UndoSummary = import('../../src/contracts').ImportUndoSummary;
+
+test('A13 undo restores unchanged fields only, preserves withdrawn consent and rejects other uploaders', async () => {
+  const { devPreviewContacts, devPreviewUpsertContact } = await import('../../src/server/dev-preview');
+  const email = 'revert-contact@example.test';
+  const { contact } = devPreviewUpsertContact({ email, firstName: 'Before', company: 'Old', tags: ['existing'] });
+  const csv = 'email,first_name,company,tags,consent,evidence\n' + email + ',Imported,New,extra,opted_in,Signup 2026-01-01';
+  const draft = (await call<ImportDraft>('POST', 'crm/imports', { csv })).body;
+  const path = 'crm/imports/' + draft.run.id;
+  const start = { mapping: draft.preview.mapping, dryRun: false, updateExisting: true };
+  assert.equal((await call<ImportCounts>('POST', path + '/start', start)).body.updated, 1);
+  assert.equal(contact.firstName, 'Imported');
+  contact.company = 'Later edit';
+  contact.consent = 'suppressed';
+  contact.suppressed = true;
+  const undo = path + '/undo';
+  assert.equal(roleOf('POST', undo), 'marketer');
+  assert.equal((await call('POST', undo, {})).status, 400);
+  assert.equal((await call('POST', undo, { confirm: true }, '', MAYA)).status, 404);
+  assert.equal((await call('GET', undo, undefined, '', MAYA)).status, 404);
+  const review = (await call<UndoSummary>('GET', undo)).body;
+  assert.equal(review.pending, 1);
+  assert.equal(JSON.stringify(review).includes('Before'), false);
+  assert.equal(contact.firstName, 'Imported');
+  const results = await Promise.all([call<UndoSummary>('POST', undo, { confirm: true }), call<UndoSummary>('POST', undo, { confirm: true })]);
+  for (const { body, status } of results) {
+    assert.equal(status, 200, JSON.stringify(body));
+    assert.equal(body.pending, 0);
+    assert.equal(body.restoredFields, 2);
+    assert.equal(body.conflicts, 1);
+    assert.deepEqual(body.issues, [{ row: 2, fields: ['company'] }]);
+    assert.equal(body.withdrawn, 0);
+  }
+  assert.equal(devPreviewContacts().find(row => row.id === contact.id)?.firstName, 'Before');
+  assert.equal(contact.company, 'Later edit');
+  assert.deepEqual(contact.tags, ['existing']);
+  assert.equal(contact.consent, 'suppressed');
+  assert.equal(contact.suppressed, true);
+});

@@ -92,3 +92,42 @@ test('O3B-13 XLSX rejects formula cells, previews mapped values, skips duplicate
   expect((await lookup()).items).toMatchObject([{ email, firstName: 'Ada, QA', company: '' }]);
   expect(guard.problems()).toEqual([]);
 });
+
+test('A13 phone import history requires confirmation and keeps a later edit after reload', async ({ page, guard }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const email = 'restore-' + unique() + '@example.test';
+  const fileName = 'undo-' + unique() + '.csv';
+  const read = async () => (await json<{ items: { firstName: string; company: string; email: string }[] }>(
+    await page.request.get('/api/console/crm/contacts?q=' + encodeURIComponent(email)),
+  )).items.find(item => item.email === email);
+  const upload = async (name: string, first: string, company: string) => {
+    const headers = { origin: new URL(page.url()).origin };
+    const response = await json<{ run: { id: string }; preview: { mapping: Record<string, string> } }>(
+      await page.request.post('/api/console/crm/imports', { headers, data: { fileName: name, csv: 'email,first_name,company\n' + email + ',' + first + ',' + company } }),
+    );
+    const result = await page.request.post('/api/console/crm/imports/' + response.run.id + '/start',
+      { headers, data: { dryRun: false, updateExisting: true, mapping: response.preview.mapping } });
+    expect(result.ok()).toBe(true);
+  };
+  await page.goto('/crm');
+  await upload('before.csv', 'Before', 'Original');
+  await upload(fileName, 'Imported', 'Interim');
+  await upload('after.csv', '', 'Later');
+  await page.reload();
+  await page.getByRole('button', { name: 'Import CSV or XLSX', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Import history' }).press('Enter');
+  const history = page.getByRole('dialog', { name: 'Contact import history' });
+  await history.locator('.ov-actions').filter({ hasText: fileName }).getByRole('button', { name: 'Review' }).click();
+  const review = page.getByRole('dialog', { name: 'Review contact import' });
+  const undo = review.getByRole('button', { name: 'Undo eligible changes' });
+  await expect(undo).toBeDisabled();
+  await review.getByRole('checkbox', { name: /cannot be redone/ }).press('Space');
+  await undo.press('Enter');
+  await expect(review.getByText('Review finished')).toBeVisible();
+  await expect(review.getByRole('button', { name: 'Download rows to check' })).toBeVisible();
+  expect(await horizontalOverflow(page)).toEqual([]);
+  await review.getByRole('button', { name: 'Done' }).click();
+  await page.reload();
+  expect(await read()).toMatchObject({ firstName: 'Before', company: 'Later' });
+  expect(guard.problems()).toEqual([]);
+});

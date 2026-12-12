@@ -1616,7 +1616,7 @@ export function devPreviewSuppressed(email: string): boolean {
   const s = store();
   const normalized = email.trim().toLowerCase();
   const contact = s.contacts.find(item => item.email === normalized);
-  return Boolean(contact?.suppressed || contact?.consent === 'suppressed');
+  return Boolean(contact?.suppressed || contact?.consent === 'suppressed' || s.suppressions.some(row => row.email?.toLowerCase() === normalized));
 }
 
 export function devPreviewUpsertContact(input: {

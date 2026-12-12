@@ -3,6 +3,12 @@ import Papa from 'papaparse';
 import { z } from 'zod';
 import type { Consent, ConsentEvent, Contact, ContactSortKey, ContactView, ContactViewInput, ImportMapping, ImportPreview, ImportRun, ImportStatus, ContactDetail, ContactInput, DncEntry, Subscriber, SuppressionRecord, User } from '../contracts';
 import { recordActivity } from './activity';
+import { audit } from './events';
+import { devPreviewContacts, isDevPreviewMode } from './dev-preview';
+import {
+  checkOperator, confirmChange, finishChange, ownsContact, pendingChange, previousOutcome, recheckChange,
+  reserveChange, restoration, undoCounts, type ImportPosition, type ImportedChange, type PreparedChange,
+} from './contact-import-changes';
 import { AppError, emailKey, logError } from './config';
 import { db, transaction } from './db';
 import type { Sql } from './db';
@@ -126,21 +132,37 @@ async function optIn(contact: Contact, state: State, evidence: string, client: P
   if (contact.suppressed || state.consent === 'suppressed' || await isSuppressed(state.email_key, client)) {
     throw new AppError(409, 'This email address is suppressed.');
   }
+  let grant: string | undefined;
   if (state.consent !== 'opted_in') {
     await client.query("UPDATE contact_state SET consent = 'opted_in', updated_at = now() WHERE contact_id = $1", [contact.id]);
-    await client.query(
-      `INSERT INTO consent_events (contact_id, email_key, action, evidence) VALUES ($1, $2, 'opted_in', $3)`,
+    grant = (await client.query<{ id: string }>(
+      `INSERT INTO consent_events (contact_id, email_key, action, evidence) VALUES ($1, $2, 'opted_in', $3) RETURNING id`,
       [contact.id, state.email_key, evidence],
-    );
+    )).rows[0]?.id;
   }
   await enqueue('contact_sync', String(contact.id), { contactId: contact.id }, client);
+  return grant;
+}
+
+async function checkImportedConsent(client: Sql, email: string, consent: ConsentInput['consent'], found: Contact | null) {
+  const key = emailKey(email);
+  const held = (await client.query<{ reason: string }>('SELECT reason FROM suppressions WHERE email_key = $1', [key])).rows[0];
+  if (held?.reason === 'erasure') throw new AppError(409, 'This contact cannot be imported.');
+  if (consent !== 'opted_in') return;
+  if (held || found?.suppressed) throw new AppError(409, 'This email address is suppressed.');
+  const history = (await client.query<{ action: string }>(
+    'SELECT action FROM consent_events WHERE email_key = $1 ORDER BY id DESC LIMIT 1', [key],
+  )).rows[0];
+  // Removal of a DNC marker is not a new grant. Old files must never supply one.
+  if (history && history.action !== 'opted_in') throw new AppError(409, 'Record fresh consent outside the import.');
+  if (nativeSuppressed(await listmonk.findSubscriber(email))) throw new AppError(409, 'This email address is suppressed.');
 }
 
 class ExistingContact extends AppError {}
 
 // Imports share the lock with everything else that reads or writes consent, but each one also holds a lock for its own address,
 // so many imported rows can be written at the same time while any single address is still handled one at a time.
-export async function saveContact(input: ConsentInput, id?: number, options: { parallel?: boolean; createOnly?: boolean } = {}) {
+export async function saveContact(input: ConsentInput, id?: number, options: { parallel?: boolean; createOnly?: boolean; plan?: PreparedChange } = {}) {
   const { consent, evidence, ...fields } = input;
   fields.email = fields.email.trim().toLowerCase();
   if (consent === 'opted_in' && !evidence?.trim()) throw new AppError(400, 'Record where and when the contact consented.');
@@ -152,6 +174,8 @@ export async function saveContact(input: ConsentInput, id?: number, options: { p
       await client.query('SELECT pg_advisory_xact_lock(64337002)');
     }
     const found = await mautic.findContact(fields.email);
+    if (options.plan) await recheckChange(client, options.plan, found);
+    if (options.parallel) await checkImportedConsent(client, fields.email, consent, found);
     if (found && options.createOnly) throw new ExistingContact(409, 'This contact already exists, so it was left as it is.');
     if (found && id && found.id !== id) throw new AppError(409, 'That email address belongs to another contact.');
     if (consent === 'opted_in' && (found?.suppressed || await isSuppressed(emailKey(fields.email), client))) {
@@ -167,15 +191,17 @@ export async function saveContact(input: ConsentInput, id?: number, options: { p
       }
     }
     const existingId = id ?? found?.id;
+    let granted: string | undefined;
     const contact = existingId ? await mautic.updateContact(existingId, fields) : await mautic.createContact(fields);
     const state = await saveState(contact, client);
     if (state.consent === 'suppressed') {
       await enqueue('suppress', String(contact.id), { contactId: contact.id, reason: 'unsubscribe' }, client);
     } else if (consent === 'opted_in' && evidence) {
-      await optIn(contact, state, evidence.trim(), client);
+      granted = await optIn(contact, state, evidence.trim(), client);
     } else if (state.consent === 'opted_in') {
       await enqueue('contact_sync', String(contact.id), { contactId: contact.id }, client);
     }
+    if (options.plan) await confirmChange(client, options.plan, contact, granted);
     return { ...contact, suppressed: contact.suppressed || state.consent === 'suppressed' };
   });
   return value;
@@ -409,6 +435,7 @@ export async function eraseContact(id: number) {
     const subscriberId = subscriber?.id ?? Number(state?.subscriber_id);
     if (subscriberId) await missingIsOkay(listmonk.deleteSubscriber(subscriberId));
     if (contact) await missingIsOkay(mautic.deleteContact(id));
+    await client.query('DELETE FROM contact_import_changes WHERE contact_id = $1 OR email_key = $2', [id, state?.email_key ?? (contact?.email ? emailKey(contact.email) : null)]);
     await client.query('DELETE FROM consent_events WHERE contact_id = $1', [id]);
     await client.query('DELETE FROM contact_state WHERE contact_id = $1', [id]);
   });
@@ -667,7 +694,7 @@ export function importRowInput(row: Record<string, string>, ctx: Pick<RowContext
 }
 
 // Applies every consent and suppression rule the single-contact save applies. A dry run runs the same checks but writes nothing.
-async function importRow(row: Record<string, string>, malformed: boolean, ctx: RowContext): Promise<RowOutcome> {
+async function importRow(row: Record<string, string>, malformed: boolean, ctx: RowContext, position?: ImportPosition): Promise<RowOutcome> {
   let email = (Object.entries(ctx.mapping).find(([, target]) => target === 'email')?.[0] ?? '');
   email = (row[email] ?? '').trim().toLowerCase();
   try {
@@ -675,15 +702,18 @@ async function importRow(row: Record<string, string>, malformed: boolean, ctx: R
     const input = importRowInput(row, ctx);
     email = input.email.trim().toLowerCase();
     if (input.consent === 'opted_in' && !input.evidence?.trim()) throw new AppError(400, 'Record where and when the contact consented.');
+    if (position && !ctx.dryRun) {
+      const completed = await previousOutcome(position.id, position.row);
+      if (completed) return { outcome: completed, email };
+    }
     const found = await mautic.findContact(email);
+    if (position && found && !await ownsContact(db, position.actor, found.id)) throw new AppError(403, 'You cannot change this contact.');
     if (found && !ctx.updateExisting) return { outcome: 'skipped', message: 'This contact already exists, so it was left as it is.', email };
-    if (ctx.dryRun) {
-      if (input.consent === 'opted_in' && (found?.suppressed || await isSuppressed(emailKey(email)))) {
-        throw new AppError(409, 'This email address is suppressed.');
-      }
-      if (input.customFields) await mautic.checkContactFields(input);
-    } else {
-      await saveContact(input, undefined, { parallel: true, createOnly: !ctx.updateExisting });
+    if (input.customFields) await mautic.checkContactFields(input);
+    if (ctx.dryRun) await checkImportedConsent(db, email, input.consent, found);
+    else {
+      const plan = position && await reserveChange(db, position, found, input);
+      await saveContact(input, undefined, { parallel: true, createOnly: !ctx.updateExisting, plan });
     }
     return { outcome: found ? 'updated' : 'created', email };
   } catch (error) {
@@ -699,9 +729,9 @@ async function importRow(row: Record<string, string>, malformed: boolean, ctx: R
 type ImportRow = {
   id: string; file_name: string; status: ImportStatus; dry_run: boolean; csv: string; mapping: ImportMapping; evidence: string | null;
   update_existing: boolean; total: number; processed: number; created: number; updated: number; skipped: number; errors: number;
-  created_at: Date; finished_at: Date | null;
+  created_at: Date; finished_at: Date | null; started_by: string | null;
 };
-const importColumns = `id, file_name, status, dry_run, csv, mapping, evidence, update_existing, total, processed, created, updated, skipped, errors, created_at, finished_at`;
+const importColumns = `id, file_name, status, dry_run, csv, mapping, evidence, update_existing, total, processed, created, updated, skipped, errors, created_at, finished_at, started_by`;
 
 function toImportRun(row: ImportRow): ImportRun {
   return {
@@ -715,8 +745,10 @@ type ImportActor = Pick<User, 'id' | 'role'>;
 
 export async function importRecord(id: string, actor: ImportActor, lock?: Sql) {
   const row = (await (lock ?? db).query<ImportRow>(
-    `SELECT ${importColumns} FROM contact_imports WHERE id = $1 AND (created_by = $2 OR $3)${lock ? ' FOR UPDATE' : ''}`,
-    [id, actor.id, actor.role === 'admin'],
+    `SELECT ${importColumns} FROM contact_imports WHERE id = $1
+      AND EXISTS (SELECT 1 FROM users u WHERE u.id = $2 AND u.disabled_at IS NULL AND u.role = $3
+         AND (u.role = 'admin' OR (u.role = 'marketer' AND created_by = u.id)))${lock ? ' FOR UPDATE' : ''}`,
+    [id, actor.id, actor.role],
   )).rows[0];
   if (!row) throw new AppError(404, 'Import not found.');
   return row;
@@ -730,7 +762,7 @@ export function assertImportReady(record: ImportRow) {
 export async function discardImport(id: string, ownerId: string) {
   await transaction(async client => {
     const record = (await client.query<Pick<ImportRow, 'status' | 'dry_run'>>(
-      'SELECT status, dry_run FROM contact_imports WHERE id = $1 AND created_by = $2 FOR UPDATE', [id, ownerId],
+      'SELECT status, dry_run FROM contact_imports WHERE id = $1 AND created_by = $2 AND EXISTS (SELECT 1 FROM users WHERE id = $2 AND disabled_at IS NULL AND role IN (\'admin\',\'marketer\')) FOR UPDATE', [id, ownerId],
     )).rows[0];
     if (!record) throw new AppError(404, 'Import not found.');
     if (record.status !== 'draft' && !(record.dry_run && ['done', 'failed'].includes(record.status))) {
@@ -751,10 +783,12 @@ export async function createImportDraft(csv: string, fileName: string, userId: s
   const custom = preview ? [] : await customTargets();
   const mapping = suggestImportMapping(parsed.headers, custom);
   const stored = await db.query<ImportRow>(
-    `INSERT INTO contact_imports (file_name, csv, mapping, evidence, total, created_by) VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO contact_imports (file_name, csv, mapping, evidence, total, created_by)
+     SELECT $1, $2, $3, $4, $5, id FROM users WHERE id = $6 AND disabled_at IS NULL AND role IN ('admin','marketer')
      RETURNING ${importColumns}`,
     [fileName.slice(0, 200) || 'contacts.csv', csv, JSON.stringify(mapping), evidence?.trim() || null, parsed.rows.length, userId],
   );
+  if (!stored.rows.length) throw new AppError(403, 'You no longer have permission to import.');
   return {
     run: toImportRun(stored.rows[0]),
     preview: {
@@ -783,8 +817,8 @@ export async function startImport(id: string, input: { mapping: ImportMapping; d
     await client.query('DELETE FROM contact_import_issues WHERE import_id = $1', [id]);
     await client.query(
       `UPDATE contact_imports SET status = 'queued', dry_run = $2, mapping = $3, update_existing = $4, evidence = $5,
-         total = $6, processed = 0, created = 0, updated = 0, skipped = 0, errors = 0, started_at = NULL, finished_at = NULL WHERE id = $1`,
-      [id, input.dryRun, JSON.stringify(input.mapping), input.updateExisting, input.evidence?.trim() || record.evidence, parsed.rows.length],
+         total = $6, processed = 0, created = 0, updated = 0, skipped = 0, errors = 0, started_at = NULL, finished_at = NULL, started_by = $7 WHERE id = $1`,
+      [id, input.dryRun, JSON.stringify(input.mapping), input.updateExisting, input.evidence?.trim() || record.evidence, parsed.rows.length, actor.id],
     );
     await enqueue('contact_import', id + ':0', { importId: id }, client);
   });
@@ -795,10 +829,15 @@ export async function getImport(id: string, actor: ImportActor) {
   return toImportRun(await importRecord(id, actor));
 }
 
-export async function listImports(actor: ImportActor): Promise<ImportRun[]> {
+export async function listImports(actor: ImportActor, historyPage?: number): Promise<ImportRun[]> {
   const result = await db.query<ImportRow>(
     `SELECT id, file_name, status, dry_run, total, processed, created, updated, skipped, errors, created_at, finished_at
-     FROM contact_imports WHERE created_by = $1 OR $2 ORDER BY created_at DESC LIMIT 20`, [actor.id, actor.role === 'admin'],
+     FROM contact_imports WHERE EXISTS (SELECT 1 FROM users u WHERE u.id = $1 AND u.disabled_at IS NULL AND u.role = $2
+       AND (u.role = 'admin' OR (u.role = 'marketer' AND created_by = u.id)))
+       ${historyPage ? `AND NOT dry_run AND status IN ('done','failed') AND finished_at > now() - interval '7 days'
+          AND EXISTS (SELECT 1 FROM contact_import_changes c WHERE c.import_id = contact_imports.id)
+          ORDER BY finished_at DESC, id DESC LIMIT 11 OFFSET $3` : 'ORDER BY created_at DESC LIMIT 20'}`,
+    historyPage ? [actor.id, actor.role, (historyPage - 1) * 10] : [actor.id, actor.role],
   );
   return result.rows.map(toImportRun);
 }
@@ -818,7 +857,18 @@ export async function importIssuesCsv(id: string, actor: ImportActor) {
 export async function runContactImport(id: string, now: () => number = Date.now) {
   const record = (await db.query<ImportRow>(`SELECT ${importColumns} FROM contact_imports WHERE id = $1`, [id])).rows[0];
   if (!record || (record.status !== 'queued' && record.status !== 'running')) return;
-  await db.query("UPDATE contact_imports SET status = 'running', started_at = COALESCE(started_at, now()) WHERE id = $1", [id]);
+  const active = async () => (await db.query<ImportActor>(
+    `SELECT u.id, u.role FROM users u JOIN contact_imports i ON i.started_by = u.id
+      WHERE i.id = $1 AND u.id = $2 AND u.disabled_at IS NULL
+      AND (u.role = 'admin' OR (u.role = 'marketer' AND i.created_by = u.id))`, [id, record.started_by],
+  )).rows[0];
+  const denied = async () => {
+    await db.query(`UPDATE contact_imports SET status = 'failed', finished_at = now(), csv = ''
+      WHERE id = $1 AND status IN ('queued','running')`, [id]);
+  };
+  const actor = await active();
+  if (!actor) return denied();
+  await db.query("UPDATE contact_imports SET status = 'running', started_at = COALESCE(started_at, now()) WHERE id = $1 AND status IN ('queued','running')", [id]);
   const parsed = parseContactCsv(record.csv);
   const custom = await customTargets();
   const ctx: RowContext = { mapping: record.mapping, custom, evidence: record.evidence ?? undefined, updateExisting: record.update_existing, dryRun: record.dry_run };
@@ -829,8 +879,9 @@ export async function runContactImport(id: string, now: () => number = Date.now)
     const end = Math.min(cursor + importBatch, parsed.rows.length);
     const outcomes: RowOutcome[] = new Array(end - cursor);
     for (let at = cursor; at < end; at += importParallel) {
+      if ((await active())?.role !== actor.role) return denied();
       const group = Array.from({ length: Math.min(importParallel, end - at) }, (_, offset) => at + offset);
-      const results = await Promise.all(group.map(index => duplicates.get(index) ?? importRow(parsed.rows[index], parsed.malformed.has(index), ctx)));
+      const results = await Promise.all(group.map(index => duplicates.get(index) ?? importRow(parsed.rows[index], parsed.malformed.has(index), ctx, { id, row: index + 2, actor })));
       results.forEach((result, offset) => { outcomes[group[offset] - cursor] = result; });
     }
     const count = (kind: RowOutcome['outcome']) => outcomes.filter(outcome => outcome.outcome === kind).length;
@@ -846,8 +897,8 @@ export async function runContactImport(id: string, now: () => number = Date.now)
         );
       }
       await client.query(
-        `UPDATE contact_imports SET processed = $2, created = created + $3, updated = updated + $4, skipped = skipped + $5, errors = errors + $6 WHERE id = $1`,
-        [id, end, count('created'), count('updated'), count('skipped'), count('error')],
+        `UPDATE contact_imports SET processed = $2, created = created + $3, updated = updated + $4, skipped = skipped + $5, errors = errors + $6 WHERE id = $1 AND processed = $7 AND status = 'running'`,
+        [id, end, count('created'), count('updated'), count('skipped'), count('error'), cursor],
       );
     });
     cursor = end;
@@ -859,10 +910,111 @@ export async function runContactImport(id: string, now: () => number = Date.now)
   // The upload holds personal data, so a real run drops it; a dry run keeps it for the real run that follows.
   const done = await db.query<{ created: number; updated: number }>(
     `UPDATE contact_imports SET status = 'done', finished_at = now(), csv = CASE WHEN dry_run THEN csv ELSE '' END
-     WHERE id = $1 RETURNING created, updated`, [id],
+     WHERE id = $1 AND status = 'running' RETURNING created, updated`, [id],
   );
   const changed = (done.rows[0]?.created ?? 0) + (done.rows[0]?.updated ?? 0);
   if (changed && !record.dry_run) await recordActivity(`${changed} contact${changed === 1 ? '' : 's'} imported`, '/audience');
+}
+
+// Undo is deliberately one locked row per transaction. A lost response can be
+// retried, and a slow or unavailable engine cannot roll back previous rows.
+async function restoreImportedRow(client: PoolClient, id: string, actor: ImportActor, change: ImportedChange) {
+  const contactId = Number(change.contact_id);
+  const finish = (count: number, conflicts: string[], withdrawn = false) =>
+    finishChange(client, id, actor, change.row_number, count, conflicts, withdrawn);
+  if (!await ownsContact(client, actor, contactId)) return finish(0, ['owner']);
+  const preview = isDevPreviewMode();
+  const sample = preview ? devPreviewContacts().find(item => item.id === contactId) : undefined;
+  const current = preview ? sample : await missingIsOkay(mautic.contact(contactId));
+  if (!current?.email || emailKey(current.email) !== change.email_key) return finish(0, ['identity']);
+  const { patch, conflicts, restoring, verified } = restoration(change, current);
+  let withdrawn = false;
+  if (sample) {
+    if (change.consent_event && sample.consent === 'opted_in' && !sample.suppressed
+      && sample.consentHistory?.length === 1 && sample.consentHistory[0].id === change.consent_event) {
+      sample.suppressed = true;
+      sample.consent = 'suppressed';
+      sample.consentHistory.unshift({ id: 'undo-' + id, action: 'suppressed', evidence: 'Import consent withdrawn', at: new Date().toISOString() });
+      withdrawn = true;
+    }
+    const at = new Date().toISOString();
+    Object.assign(sample, patch, { updatedAt: at });
+    sample.activity.unshift({ type: 'lead.updated', label: 'Contact import reviewed', at });
+  } else {
+    const state = await getState(contactId, client);
+    if (!state || state.email_key !== change.email_key) return finish(0, ['identity']);
+    const held = (await client.query<{ reason: Reason }>('SELECT reason FROM suppressions WHERE email_key = $1', [state.email_key])).rows[0];
+    if (held?.reason === 'erasure') return finish(0, ['erasure']);
+    // An imported permission is withdrawn only while it is the current grant.
+    // Upstream withdrawals take precedence even if the local sweep hasn't run yet.
+    if (state.consent === 'opted_in' && !held) {
+      const upstreamDenied = current.suppressed || nativeSuppressed(await listmonk.findSubscriber(current.email));
+      if (upstreamDenied) {
+        await suppressKey(state.email_key, 'unsubscribe', 'Upstream email preferences', client, contactId);
+      } else if (change.consent_event) {
+        const latest = (await client.query<{ id: string; action: string }>(
+          'SELECT id, action FROM consent_events WHERE contact_id = $1 AND email_key = $2 ORDER BY id DESC LIMIT 1',
+          [contactId, state.email_key],
+        )).rows[0];
+        if (latest?.action === 'opted_in' && latest.id === change.consent_event) {
+          await suppressKey(state.email_key, 'manual', 'Import consent withdrawn: ' + id, client, contactId);
+          withdrawn = true;
+        }
+      } else if (restoring.length) {
+        await enqueue('contact_sync', String(contactId), { contactId }, client);
+      }
+    }
+    if (restoring.length) {
+      // Mautic LeadModel.php:655–680 only changes provided fields. Its adapter
+      // sets overwriteWithBlank when a field was originally empty.
+      const result = await mautic.updateContact(contactId, patch);
+      if (result.id !== contactId || emailKey(result.email) !== change.email_key) throw new AppError(409, 'The contact changed during undo. Review it before continuing.');
+      for (const key of restoring) if (!verified(result, key)) conflicts.push(key);
+    }
+  }
+  return finish(restoring.filter(key => !conflicts.includes(key)).length, conflicts, withdrawn);
+}
+
+export async function undoIssuesCsv(id: string, actor: ImportActor) {
+  await importRecord(id, actor);
+  const issues = await db.query<{ row_number: number; conflicts: string[]; applied_at: Date | null }>(
+    `SELECT row_number, conflicts, applied_at FROM contact_import_changes
+      WHERE import_id = $1 AND (cardinality(conflicts) > 0 OR applied_at IS NULL) ORDER BY row_number`, [id],
+  );
+  return Papa.unparse({
+    fields: ['row', 'review'],
+    data: issues.rows.map(row => [row.row_number, row.applied_at ? row.conflicts.join(', ') : 'Unconfirmed engine write']),
+  }, { escapeFormulae: true });
+}
+
+export async function undoImport(id: string, actor: ImportActor, apply = false) {
+  const check = async (client: PoolClient) => {
+    const run = await importRecord(id, actor, client);
+    await checkOperator(client, actor);
+    if (run.dry_run || !['done', 'failed'].includes(run.status) || !run.finished_at) throw new AppError(409, 'Only finished imports can be reviewed.');
+    if (Date.now() - run.finished_at.getTime() >= 7 * 86400000) throw new AppError(409, 'The seven-day undo period has ended.');
+  };
+  if (apply) {
+    const stop = Date.now() + 8000;
+    for (let i = 0; i < 100 && Date.now() < stop; i++) {
+      const processed = await transaction(async client => {
+        await check(client);
+        await client.query('SELECT pg_advisory_xact_lock(64337002)');
+        const change = await pendingChange(client, id);
+        if (!change) return false;
+        await restoreImportedRow(client, id, actor, change);
+        await audit(actor.id, 'undo_import_row', 'contact_import', id, 'Reviewed source row ' + change.row_number, client);
+        return true;
+      });
+      if (!processed) break;
+    }
+  }
+  return transaction(async client => {
+    await check(client);
+    const result = await undoCounts(client, id);
+    if (!result.pending && !result.reviewed && !result.uncertain) throw new AppError(409, 'No saved changes are available for this import.');
+    return result;
+  });
 }
 
 // Small synchronous import used by tests and scripts; the console uses the background job above.

@@ -76,3 +76,25 @@ test('O3F-06 a newsletter variant and recurrence persist without making a public
   await api.get(path + '/archive', 'POST');
   assert.equal((await api.response(path, 'DELETE')).status, 204);
 });
+
+test('A13 committed contact fields can be restored without overwriting a subsequent edit or unsubscribe', { timeout: 180000 }, async () => {
+  const api = await (primarySession ??= apiClient());
+  const email = 'undo-' + randomUUID() + '@example.test';
+  const contact = await api.get<Contact>('/contacts', 'POST', { email, firstName: 'First', lastName: 'Original' });
+  const draft = await api.get<{ run: ImportRun; preview: ImportPreview }>('/crm/imports', 'POST', {
+    csv: 'email,first_name,last_name,consent\n' + email + ',Imported,Changed,opted_in',
+    fileName: 'undo.csv', evidence: 'Synthetic permission for integration test',
+  });
+  const path = '/crm/imports/' + draft.run.id;
+  await api.get(path + '/start', 'POST', { mapping: draft.preview.mapping, dryRun: false, updateExisting: true });
+  const run = await eventually('committed run', () => api.get<ImportRun>(path),
+    value => value.status === 'done' || value.status === 'failed', 120000);
+  assert.deepEqual([run.updated, run.errors], [1, 0]);
+  const record = '/contacts/' + contact.id;
+  await api.get(record, 'PATCH', { lastName: 'Later' });
+  await api.get(record + '/consent', 'POST', { action: 'suppressed', evidence: 'Synthetic unsubscribe' });
+  const reversed = await api.get<{ conflicts: number; restoredFields: number; pending: number }>(path + '/undo', 'POST', { confirm: true });
+  assert.deepEqual([reversed.conflicts, reversed.restoredFields, reversed.pending], [1, 1, 0]);
+  const saved = await api.get<Contact>(record);
+  assert.deepEqual([saved.firstName, saved.lastName, saved.suppressed], ['First', 'Later', true]);
+});

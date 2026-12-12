@@ -217,6 +217,9 @@ function importDb(csv: string, over: Record<string, unknown> = {}): ImportState 
 
 function importHandler(state: ImportState) {
   return (sql: string, values?: unknown[]) => {
+    if (/SELECT u.id, u.role FROM users u JOIN contact_imports/.test(sql)) return [importer];
+    if (/SELECT 1 FROM users WHERE id/.test(sql)) return [{ one: 1 }];
+    if (/RETURNING revision/.test(sql)) return [{ revision: '1' }];
     if (/UPDATE contact_imports SET processed/.test(sql)) {
       const [, processed, created, updated, skipped, errors] = values as number[];
       Object.assign(state.row, {

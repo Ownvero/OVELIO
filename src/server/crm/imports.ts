@@ -4,14 +4,15 @@ import { z } from 'zod';
 import type { User } from '@/contracts';
 import {
   assertImportReady, checkImportMapping, createImportDraft, discardImport, duplicateImportRows, getImport, importIssuesCsv,
-  importRecord, importRowInput, parseContactCsv, startImport,
+  importRecord, importRowInput, listImports, parseContactCsv, startImport, undoImport, undoIssuesCsv,
 } from '../audience';
 import { AppError } from '../config';
 import { transaction } from '../db';
-import { devPreviewSuppressed, isDevPreviewMode } from '../dev-preview';
-import { findContactByEmail, upsertContact } from '../directory';
+import { devPreviewContacts, devPreviewSuppressed, isDevPreviewMode } from '../dev-preview';
+import { upsertContact } from '../directory';
+import { checkOperator, confirmChange, ownsContact, reserveChange } from '../contact-import-changes';
 import { json, readBody } from '../http';
-import { route } from '../routes/shared';
+import { page, route } from '../routes/shared';
 import type { Entry } from '../routes/shared';
 import { uuid } from './shared';
 
@@ -23,6 +24,8 @@ async function previewRun(id: string, input: z.infer<typeof startInput>, user: U
   await transaction(async client => {
     const current = await importRecord(id, user, client);
     assertImportReady(current);
+    await checkOperator(client, user);
+    await client.query('SELECT pg_advisory_xact_lock(64337002)');
     const parsed = parseContactCsv(current.csv);
     checkImportMapping(input.mapping, parsed.headers, []);
     const duplicates = duplicateImportRows(parsed, input.mapping);
@@ -44,10 +47,19 @@ async function previewRun(id: string, input: z.infer<typeof startInput>, user: U
         const fields = importRowInput(row, { mapping: input.mapping, evidence });
         const consent = fields.consent === 'opted_in' ? fields.consent : undefined;
         if (consent && !fields.evidence) { await issue('error', 'Record where and when the contact consented.'); continue; }
-        const existing = await findContactByEmail(email);
+        const existing = devPreviewContacts().find(item => item.email === email);
+        if (existing && !await ownsContact(client, user, existing.id)) { await issue('error', 'You cannot change this contact.'); continue; }
         if (existing && !input.updateExisting) { await issue('skipped', 'This contact already exists, so it was left as it is.'); continue; }
         if (consent && (existing?.suppressed || devPreviewSuppressed(email))) { await issue('error', 'This email address is suppressed.'); continue; }
-        if (!input.dryRun) await upsertContact({ ...fields, email, consent, source: 'Contact import' });
+        if (consent && existing?.consent === 'unknown' && existing.consentHistory?.length) { await issue('error', 'Record fresh consent outside the import.'); continue; }
+        if (!input.dryRun) {
+          const prior = existing?.consent;
+          const plan = await reserveChange(client, { id, row: index + 2, actor: user }, existing ?? null, fields);
+          const { contact } = await upsertContact({ ...fields, email, consent, source: 'Contact import' });
+          const saved = devPreviewContacts().find(item => item.id === contact.id)!;
+          const granted = prior !== 'opted_in' && saved.consent === 'opted_in' ? saved.consentHistory?.at(-1)?.id : undefined;
+          await confirmChange(client, plan, saved, granted);
+        }
         counts[existing ? 'updated' : 'created']++;
       } catch (error) {
         await issue('error', error instanceof AppError ? error.message : 'Check the email and field lengths.');
@@ -55,14 +67,24 @@ async function previewRun(id: string, input: z.infer<typeof startInput>, user: U
     }
     await client.query(
       `UPDATE contact_imports SET status = 'done', dry_run = $2, mapping = $3, update_existing = $4, processed = total, created = $5, updated = $6,
-         skipped = $7, errors = $8, started_at = now(), finished_at = now(), csv = CASE WHEN $2 THEN csv ELSE '' END WHERE id = $1`,
-      [id, input.dryRun, JSON.stringify(input.mapping), input.updateExisting, counts.created, counts.updated, counts.skipped, counts.errors],
+         skipped = $7, errors = $8, started_by = $9, started_at = now(), finished_at = now(), csv = CASE WHEN $2 THEN csv ELSE '' END WHERE id = $1`,
+      [id, input.dryRun, JSON.stringify(input.mapping), input.updateExisting, counts.created, counts.updated, counts.skipped, counts.errors, user.id],
     );
   });
   return getImport(id, user);
 }
 
 export const importEndpoints: Entry[] = [
+  route('GET', /^crm\/imports$/, async ({ user, query }) => listImports(user, page(query)), 'marketer'),
+  route('GET', /^crm\/imports\/([0-9a-f-]{36})\/undo\/issues$/, async ({ params, user }) =>
+    new Response(await undoIssuesCsv(uuid.parse(params[0]), user), { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'no-store' } }), 'marketer'),
+  route('GET', /^crm\/imports\/([0-9a-f-]{36})\/undo$/, async ({ params, user }) =>
+    undoImport(uuid.parse(params[0]), user), 'marketer'),
+  route('POST', /^crm\/imports\/([0-9a-f-]{36})\/undo$/, async ({ request, params, user }) => {
+    const { confirm } = await readBody(request, z.object({ confirm: z.boolean().optional() }));
+    if (!confirm) throw new AppError(400, 'Confirm the import reversal before proceeding.');
+    return undoImport(uuid.parse(params[0]), user, true);
+  }, 'marketer'),
   route('POST', /^crm\/imports$/, async ({ request, user }) => {
     const body = await readBody(request, z.object({ csv: z.string().min(1).max(25_000_000), fileName: z.string().trim().max(200).optional(), evidence: z.string().trim().max(500).optional() }), 26_000_000);
     return json(await createImportDraft(body.csv, body.fileName ?? 'contacts.csv', user.id, body.evidence, isDevPreviewMode()), 201);
