@@ -6,6 +6,14 @@ test.skip(!isPreviewRun, 'Isolated embedded preview only');
 test('O3A-12 the compact sidebar survives reload, search opens Contacts and phone overflow links work', async ({ page, guard }) => {
   await page.goto('/my-work');
   await settle(page);
+  const cutTabs = () => page.locator('.ov-subnav ul').evaluate(list => {
+    const box = list.getBoundingClientRect();
+    return [...list.querySelectorAll('a')].filter(link => {
+      const tab = link.getBoundingClientRect();
+      const overlap = Math.min(box.right, tab.right) - Math.max(box.left, tab.left);
+      return overlap > 1 && overlap < tab.width - 1;
+    }).map(link => link.innerText);
+  });
   const width = () => page.locator('.ov-sidebar').evaluate(element => element.getBoundingClientRect().width);
   const full = await width();
   await page.getByRole('button', { name: 'Collapse sidebar' }).press('Enter');
@@ -19,6 +27,8 @@ test('O3A-12 the compact sidebar survives reload, search opens Contacts and phon
   await page.keyboard.type('people');
   await search.getByRole('option', { name: /CRM.*Contacts/ }).click();
   await expect(page).toHaveURL(/\/crm$/);
+  await settle(page);
+  await expect.poll(cutTabs).toEqual([]);
   await page.setViewportSize({ width: 390, height: 844 });
   await settle(page);
   await expect(page.getByRole('button', { name: 'Expand sidebar' })).toHaveCount(0);
@@ -31,6 +41,7 @@ test('O3A-12 the compact sidebar survives reload, search opens Contacts and phon
   await page.getByRole('menuitem', { name: 'Invoices' }).click();
   await expect(page).toHaveURL(/\/sales\/invoices$/);
   await expect(page.locator('.ov-subnav [aria-current="page"]')).toBeInViewport({ ratio: .99 });
+  await expect.poll(cutTabs).toEqual([]);
   expect(await horizontalOverflow(page)).toEqual([]);
   expect(guard.problems()).toEqual([]);
 });

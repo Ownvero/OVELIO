@@ -86,6 +86,15 @@ async function main() {
       });
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1 ||
         [...document.querySelectorAll('main, [role="main"], .astryx-layout-content')].some(el => el.scrollWidth > el.clientWidth + 1));
+      const clippedTab = await page.locator('.ov-subnav ul').evaluateAll(lists => lists.some(list => {
+        const box = list.getBoundingClientRect();
+        return [...list.querySelectorAll('a')].some(link => {
+          const tab = link.getBoundingClientRect();
+          const overlap = Math.min(box.right, tab.right) - Math.max(box.left, tab.left);
+          return (overlap > 1 || link.getAttribute('aria-current') === 'page') && overlap < tab.width - 1;
+        });
+      }));
+      if (clippedTab) errors.push('A page tab is cut off or the current page is outside the row');
       inventory.push({ route, viewport: viewport.name, title: title.trim(), status: response?.status() ?? 0, errors, overflow, controls });
       if (screenshots) {
         const file = path.join(out, 'screens', viewport.name, (route.replace(/^\//, '').replace(/\//g, '__') || 'root') + '.png');

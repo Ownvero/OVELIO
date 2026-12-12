@@ -293,8 +293,8 @@ body { background: var(--color-background-body); color: var(--color-text-primary
 
 /* ── OVELIO 3.0 shell (workstream A) ─────────────────────────────────────── */
 /* Workspace sub-navigation: every page of the active workspace as an underlined tab row that scrolls sideways. */
-.ov-subnav { display: flex; min-width: 0; align-items: center; border-bottom: 1px solid var(--color-border); background: var(--color-background-surface); position: sticky; top: 0; z-index: 2; }
-.ov-subnav ul { display: flex; gap: 2px; margin: 0 auto; padding: 0 24px; list-style: none; overflow-x: auto; scrollbar-width: none; width: 100%; min-width: 0; }
+.ov-subnav { display: flex; padding-inline-start: 24px; min-width: 0; align-items: center; border-bottom: 1px solid var(--color-border); background: var(--color-background-surface); position: sticky; top: 0; z-index: 2; }
+.ov-subnav ul { display: flex; gap: 2px; margin: 0 auto 0 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; width: 100%; min-width: 0; }
 .ov-page:has(> .ov-wide) { max-width: none; }
 .ov-subnav ul::-webkit-scrollbar { display: none; }
 .ov-subnav li { display: flex; align-items: stretch; flex-shrink: 0; }
@@ -303,7 +303,7 @@ body { background: var(--color-background-body); color: var(--color-text-primary
 .ov-subnav a:hover { color: var(--color-text-primary); }
 .ov-subnav a[aria-current="page"] { color: var(--color-text-accent); font-weight: 600; border-bottom-color: var(--color-accent); }
 .ov-subnav a:focus-visible { outline-offset: -2px; }
-@media (max-width: 860px) { .ov-subnav ul { padding: 0 12px; } }
+@media (max-width: 860px) { .ov-subnav { padding-inline-start: 12px; } }
 
 /* Side navigation footer: setup progress, workspace identity, shortcuts and sign out. */
 .ov-sidenav-footer { gap: 8px; }

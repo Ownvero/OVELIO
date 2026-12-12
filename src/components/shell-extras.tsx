@@ -25,18 +25,17 @@ export function Subnav({ workspace, leaves, activeHref }: { workspace: Workspace
     const row = list.parentElement;
     // Fit complete labels at rest. The list can still be swiped or tabbed through.
     const measure = () => {
-      const full = row.clientWidth;
+      const full = row.clientWidth - parseFloat(getComputedStyle(row).paddingLeft);
       const tabs = Array.from(list.children) as HTMLElement[];
-      const pad = parseFloat(getComputedStyle(list).paddingLeft);
       const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
       const width = (tab: HTMLElement) => tab.getBoundingClientRect().width + gap;
-      const total = tabs.reduce((sum, tab) => sum + width(tab), 2 * pad - gap);
+      const total = tabs.reduce((sum, tab) => sum + width(tab), -gap);
       const overflow = total > full + 1;
       setOverflow(overflow);
       const available = full - (overflow ? 42 : 0);
       let start = Math.max(0, tabs.findIndex(tab => tab.querySelector('[aria-current="page"]')));
       let end = start;
-      let used = 2 * pad + width(tabs[start]) - gap;
+      let used = width(tabs[start]) - gap;
       while (start && used + width(tabs[start - 1]) <= available) used += width(tabs[--start]);
       while (end < tabs.length - 1 && used + width(tabs[end + 1]) <= available) used += width(tabs[++end]);
       list.style.maxWidth = overflow ? Math.min(available, Math.ceil(used)) + 'px' : '';
