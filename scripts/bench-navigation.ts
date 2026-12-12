@@ -51,8 +51,12 @@ try {
           await page.waitForLoadState('networkidle');
           const resources = await page.evaluate(() => {
             const all = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
-            const bytes = (match: string) => all.filter(r => r.name.includes(match)).reduce((n, r) => n + r.encodedBodySize, 0);
-            return { requests: all.length, jsBytes: bytes('.js'), apiBytes: bytes('/api/'), prefetch: all.filter(r => r.name.includes('_rsc=')).length };
+            return {
+              requests: all.length,
+              jsBytes: all.filter(r => r.name.includes('.js')).reduce((n, r) => n + r.encodedBodySize, 0),
+              apiBytes: all.filter(r => r.name.includes('/api/')).reduce((n, r) => n + r.encodedBodySize, 0),
+              prefetch: all.filter(r => r.name.includes('_rsc=')).length,
+            };
           });
           if (errors.length) throw new Error(errors.join(', '));
           console.log(JSON.stringify({ run, path: route.path, commit: version.commit, readyMs, ...resources }));
