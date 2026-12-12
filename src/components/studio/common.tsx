@@ -2,7 +2,7 @@
 
 // Shared Email Studio pieces: sandboxed email frame, media picker, sample-contact preview, test send and sent tests.
 import { ImageIcon, Link2, MailCheck, Monitor, Smartphone, Upload } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { FileInput } from '@astryxdesign/core/FileInput';
@@ -18,9 +18,21 @@ import type { Tone } from '../ui';
 import '@/styles/studio.css';
 
 /** Renders email HTML in a sandboxed frame: no scripts, no same-origin access. */
-export function EmailFrame({ html, title, device = 'desktop', height = 640 }: { html: string; title: string; device?: 'desktop' | 'mobile'; height?: number }) {
-  return <div className={`ov-studio-frame ov-studio-frame--${device}`}>
-    <iframe title={title} sandbox="allow-popups allow-popups-to-escape-sandbox" referrerPolicy="no-referrer" srcDoc={html} style={{ height }} />
+export function EmailFrame({ html, title, device = 'desktop', height = 640, fitDesktop = false }: { html: string; title: string; device?: 'desktop' | 'mobile'; height?: number; fitDesktop?: boolean }) {
+  const frame = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = frame.current;
+    if (!element || !fitDesktop) return;
+    const size = new ResizeObserver(([{ contentRect }]) => {
+      const scale = device === 'desktop' ? Math.min(1, contentRect.width / 680) : 1;
+      element.style.setProperty('--ov-fit', String(scale || 1));
+      element.style.setProperty('--ov-fit-height', `${contentRect.height / (scale || 1)}px`);
+    });
+    size.observe(element);
+    return () => size.disconnect();
+  }, [fitDesktop, device]);
+  return <div ref={frame} className={`ov-studio-frame ov-studio-frame--${device}`}>
+    <iframe title={title} sandbox="allow-popups allow-popups-to-escape-sandbox" referrerPolicy="no-referrer" srcDoc={html} style={{ height: fitDesktop ? 'var(--ov-fit-height)' : height }} />
   </div>;
 }
 

@@ -5,7 +5,7 @@
 import { Copy, PenLine, Plus, Search, Trash2 } from 'lucide-react';
 import NextLink from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { Selector } from '@astryxdesign/core/Selector';
@@ -33,7 +33,15 @@ function Status({ status }: { status: string }) {
 
 const rate = (part: number | null, whole: number | null) => part == null || !whole ? '—' : `${Math.round((part / whole) * 1000) / 10}%`;
 
+const compactQuery = '(max-width: 1080px)';
+function subscribeToWidth(listener: () => void) {
+  const media = window.matchMedia(compactQuery);
+  media.addEventListener('change', listener);
+  return () => media.removeEventListener('change', listener);
+}
+
 export function EmailsPage() {
+  const compact = useSyncExternalStore(subscribeToWidth, () => window.matchMedia(compactQuery).matches, () => false);
   const router = useRouter();
   const params = useSearchParams();
   const canEdit = useUser().role !== 'analyst';
@@ -54,23 +62,52 @@ export function EmailsPage() {
   if (search) query.set('q', search);
   const campaigns = useResource<Page<Campaign>>(`/campaigns?${query}`);
 
-  return <div className="ov-stack">
-    <PageHeader title="Newsletters" description="Write, review, schedule and report on newsletters. Drafts save as you go."
+  function actions(item: Campaign) {
+    return <span className="ov-actions ov-actions--end">
+      <IconButton size="sm" variant="ghost" label={`Duplicate ${item.name}`} tooltip="Duplicate" icon={<Copy size={15} />} isDisabled={action.busy}
+        onClick={() => void action.run(async () => { await api(`/campaigns/${item.id}/clone`, 'POST'); campaigns.refresh(); }, 'Email duplicated as a new draft.')} />
+      {['draft', 'cancelled', 'finished'].includes(item.status) ? <IconButton size="sm" variant="ghost" label={`Delete ${item.name}`} tooltip="Delete" icon={<Trash2 size={15} />} onClick={() => setDeleting(item)} /> : null}
+    </span>;
+  }
+  const activeFilters = Boolean(search || status !== 'all');
+  const clear = () => { setDraft(''); setPage(1); setSearch(''); setStatus('all'); };
+  return <div className="ov-stack ov-mailings">
+    <PageHeader title="Newsletters" description="Drafts save as you work. Open a newsletter to check delivery and clicks."
       actions={canEdit ? <Button variant="primary" icon={<Plus size={16} />} label="Create newsletter" href="/marketing/emails/new" /> : undefined} />
     <Feedback error={action.error} notice={action.notice} />
     <DraftsPanel />
-    <Panel title="In the newsletter engine" description="Scheduled, sending and sent newsletters with delivery, click and unsubscribe reporting. Opens are approximate: privacy features and security scanners inflate them.">
+    <Panel title="In the newsletter engine" description="Open rates are estimates. Privacy settings and security scans can inflate them.">
       <div className="ov-studio-toolbar">
         <form className="ov-actions" onSubmit={event => { event.preventDefault(); setPage(1); setSearch(draft.trim()); }}>
-          <TextInput label="Search emails" isLabelHidden type="search" placeholder="Search by name or subject…" value={draft} onChange={setDraft} startIcon={<Search size={14} />} width={280} />
+          <TextInput label="Search emails" isLabelHidden type="search" placeholder="Name or subject" value={draft} onChange={setDraft} startIcon={<Search size={14} />} width={280} />
           <Button type="submit" label="Search" />
+          {activeFilters ? <Button variant="ghost" label="Clear filters" onClick={clear} /> : null}
         </form>
         <Selector label="Status" isLabelHidden value={status} onChange={value => { setStatus(value ?? 'all'); setPage(1); }} options={statusOptions} width={180} />
       </div>
       {!campaigns.data ? <AsyncState loading={campaigns.loading} error={campaigns.error} retry={campaigns.refresh} /> : <>
-        <Table data={campaigns.data.items} idKey="id" hasHover
-          emptyState={<Empty title={search || status !== 'all' ? 'No matching newsletters' : 'No newsletters in the engine yet'} description="Newsletters appear here once they are launched from a draft."
-            action={canEdit ? <Button variant="primary" label="Create newsletter" href="/marketing/emails/new" /> : undefined} />}
+        {compact && campaigns.data.items.length ? <ul className="ov-mailing-list" aria-label="Newsletters in the engine">
+          {campaigns.data.items.map(item => <li key={item.id}>
+            <div className="ov-actions ov-actions--between">
+              <Status status={item.status} />
+              <span>{item.sendAt ? date(item.sendAt) : item.status === 'draft' ? 'Not scheduled' : '—'}</span>
+            </div>
+            <div className="ov-cell">
+              <NextLink href={`/marketing/emails/${item.id}`}><strong>{item.name}</strong></NextLink>
+              <Text type="supporting" color="secondary">{item.subject}</Text>
+            </div>
+            <div className="ov-actions ov-actions--between">
+              <dl>
+                <div><dt>Recipients</dt><dd>{number(item.metrics.sent || item.toSend || null)}</dd></div>
+                <div><dt>Opens (approx.)</dt><dd>{rate(item.metrics.opens, item.metrics.sent)}</dd></div>
+                <div><dt>Clicks</dt><dd>{rate(item.metrics.clicks, item.metrics.sent)}</dd></div>
+              </dl>
+              {canEdit ? actions(item) : null}
+            </div>
+          </li>)}
+        </ul> : <Table data={campaigns.data.items} idKey="id" hasHover
+          emptyState={<Empty title={search || status !== 'all' ? 'No matching newsletters' : 'No newsletters in the engine yet'} description={activeFilters ? 'Try another name, subject or status' : 'Newsletters appear here once they are launched from a draft'}
+            action={!activeFilters && canEdit ? <Button variant="primary" label="Create newsletter" href="/marketing/emails/new" /> : undefined} />}
           columns={[
             { key: 'name', header: 'Email', renderCell: item => <span className="ov-cell"><NextLink href={`/marketing/emails/${item.id}`}><strong>{item.name}</strong></NextLink><Text type="supporting" color="secondary">{item.subject}</Text></span> },
             { key: 'status', header: 'Status', width: { type: 'pixel', value: 120 } as const, renderCell: item => <Status status={item.status} /> },
@@ -79,13 +116,9 @@ export function EmailsPage() {
             { key: 'metrics', header: 'Opens (approx.)', width: { type: 'pixel', value: 90 } as const, align: 'end', renderCell: item => <span className="ov-studio-count">{rate(item.metrics.opens, item.metrics.sent)}</span> },
             { key: 'tags', header: 'Clicks', width: { type: 'pixel', value: 90 } as const, align: 'end', renderCell: item => <span className="ov-studio-count">{rate(item.metrics.clicks, item.metrics.sent)}</span> },
             ...(canEdit ? [{
-              key: 'id' as const, header: '', width: { type: 'pixel', value: 96 } as const, align: 'end' as const, renderCell: (item: Campaign) => <span className="ov-actions ov-actions--end">
-                <IconButton size="sm" variant="ghost" label={`Duplicate ${item.name}`} tooltip="Duplicate" icon={<Copy size={15} />} isDisabled={action.busy}
-                  onClick={() => void action.run(async () => { await api(`/campaigns/${item.id}/clone`, 'POST'); campaigns.refresh(); }, 'Email duplicated as a new draft.')} />
-                {['draft', 'cancelled', 'finished'].includes(item.status) ? <IconButton size="sm" variant="ghost" label={`Delete ${item.name}`} tooltip="Delete" icon={<Trash2 size={15} />} onClick={() => setDeleting(item)} /> : null}
-              </span>,
+              key: 'id' as const, header: '', width: { type: 'pixel', value: 96 } as const, align: 'end' as const, renderCell: (item: Campaign) => actions(item),
             }] : []),
-          ]} />
+          ]} />}
         <Pager {...campaigns.data} onPage={setPage} />
       </>}
     </Panel>
