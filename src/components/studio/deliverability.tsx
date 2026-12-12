@@ -10,6 +10,8 @@ import { Text } from '@astryxdesign/core/Text';
 import type { DeliverabilityCheck, DesignSummary, LinkCheck } from '@/contracts/studio';
 import { api, date, useAction, useResource } from '../client';
 import { AsyncState, Empty, Feedback, PageHeader, Panel, StatusBadge } from '../ui';
+import { useUser } from '../shell';
+import { ReceiptPanel } from './receipts';
 import type { Tone } from '../ui';
 import '@/styles/studio.css';
 
@@ -23,6 +25,7 @@ const groupHelp: Record<DeliverabilityCheck['group'], string> = {
 };
 
 export function DeliverabilityPage() {
+  const { role } = useUser();
   const report = useResource<{ checks: DeliverabilityCheck[]; generatedAt: string }>('/studio/deliverability');
   const designs = useResource<{ items: DesignSummary[] }>('/studio/designs?kind=email');
   const [designId, setDesignId] = useState<string | null>(null);
@@ -34,6 +37,7 @@ export function DeliverabilityPage() {
     <PageHeader title="Deliverability" description="What OVELIO can measure about whether your email reaches people."
       actions={<Button icon={<RefreshCw size={15} />} label="Run checks again" onClick={report.refresh} isLoading={report.loading && !!report.data} />} />
     <Banner status="info" title="Measured values only" description="Each check shows a measured value or says why it is unavailable. A relay accepting an email does not mean it reached the inbox, so no inbox rate is shown." />
+    {role === 'admin' ? <ReceiptPanel /> : null}
     {!report.data ? <Panel><AsyncState loading={report.loading} error={report.error} retry={report.refresh} /></Panel> : groups.map(group => <Panel key={group} title={group} description={groupHelp[group]}>
       <ul className="ov-studio-results">
         {report.data!.checks.filter(check => check.group === group).map(check => <li key={check.id}>

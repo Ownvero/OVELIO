@@ -1,14 +1,28 @@
 # OVELIO
 
-**Marketing. Connected.** A self-hosted CRM, sales, marketing and analytics platform: contacts and companies, deal pipelines and tasks, a visual email studio, landing pages and funnels, campaigns and workflow automation, and revenue attribution, in one product with eight workspaces (Overview, CRM, Sales, Marketing, Sites & Forms, Automations, Analytics, Settings).
+**Marketing. Connected.** A self-hosted CRM, sales, marketing and analytics platform: contacts and companies, deal pipelines and tasks, a visual email studio, landing pages and funnels, campaigns and workflow automation, and revenue attribution, in one product with seven workspaces (Home, CRM, Marketing, Sites & Forms, Automation, Reports, Settings).
 
-## Run locally
+**V3 evaluation build · release on hold** · [Evidence](docs/release/evidence/completion/README.md) · [Commercial handover](docs/release/COMMERCIAL-HANDOVER.md) · [Outstanding defects](docs/release/DEFECTS.md)
+
+For a **new local installation** with no existing project, run `sh deploy/install.sh`. Open [Setup](http://localhost:3100/setup) using the generated private administrator credentials in `.env`. Local mail is routed to Mailpit. Keep the candidate isolated. For existing data use the [upgrade and recovery procedure](docs/release/INSTALL.md).
+
+- **CRM** supports [reviewed field recovery, bulk lifecycle changes, mapped opportunity files and sourced company shortlists](docs/release/IMPORTS.md).
+- **CRM → Orders** manages [orders, customer codes, paid courses, moderation and partner reconciliation](docs/release/ORDERS.md). Verify identity before handing out a code.
+- **Settings → Workspaces** manages separate sign-in links, expiring local invitations and pipeline transfer. Each client needs an independent installation. [Operator instructions](docs/release/OPERATIONS.md).
+- **Marketing → Deliverability** includes [held deliveries, relay pacing and signed receipt intake](docs/release/DELIVERY.md). Unknown outcomes require investigation before retrying.
+- Supported browsers can install the web app from HTTPS or localhost. It requires a connection. Browser shortcuts open My work, Contacts or Inbox and use the same authorisation checks. Native clients are outstanding.
+
+**Workspace guide** · [Explore the seven workspaces](#working-across-pages) · [Checks and remaining limits](docs/release/evidence/experience/README.md)
+
+[Earlier V3 evidence](docs/release/evidence/continuation/README.md) · [Capability register](docs/release/CAPABILITIES.md) · [Recovery guide](docs/release/RECOVERY.md)
+
+## Manual local installation
 
 Use Docker Engine with the Docker Compose v2 plugin (v2.24.4 or newer), and OpenSSL.
 
 ```sh
 sh deploy/init-env.sh
-docker compose build app
+OVELIO_COMMIT="$(git rev-parse HEAD)" docker compose build app
 docker compose up -d --wait --wait-timeout 420
 ```
 
@@ -32,9 +46,41 @@ docker compose --env-file .env.client2 -p ovelio-client2 up -d --wait --wait-tim
 | Worker and SMTP policy | Retried, idempotent jobs for contact and segment sync, suppression and erasure, background imports and pre-send refreshes of scheduled newsletters; a sweep that reconciles suppressions across both engines; a consent and suppression check before every relayed email. |
 | Engines | Mautic 7.2.2 holds contacts, custom fields, segments, dynamic filters, tags, stages, companies, categories, lead scoring, notes, forms, assets, landing pages, dynamic web content, popups & bars, reports, webhooks and multi-action journeys. Listmonk 6.2.0 delivers newsletters, public archives, templates, media, bounces and transactional emails. Umami 3.5.0 records website traffic, realtime visitors, expanded metrics, events feed, sessions, heatmaps, saved segments & cohorts, goals, saved funnels, journeys, retention, attribution, revenue, Core Web Vitals, breakdowns, annotations, tracked links and pixels. Each keeps its own database on an isolated network. |
 
-Interface code lives in `src/components`: `ui.tsx` is the shared OVELIO kit over Astryx (panels, metrics, charts, heatmaps, alert dialogs, drawers, filter tokens, progress bars, feedback), `shell.tsx` is the application frame with breadcrumbs and command palette, and each section has one file. Contracts shared by the console and the API are in `src/contracts`.
+Interface code lives in `src/components`: `ui.tsx` is the shared OVELIO kit over Astryx (panels, metrics, charts, heatmaps, alert dialogs, drawers, filter tokens, progress bars, feedback), `shell.tsx` is the application frame with the grouped side navigation, workspace sub-navigation, breadcrumbs, command palette and keyboard shortcuts, and `nav.ts` is the single map of workspaces and pages. Each section has one file. Contracts shared by the console and the API are in `src/contracts`.
 
 ## First workflows
+
+OVELIO 3.0 groups everything into seven workspaces: **Home** (My work, Overview, Get set up), **CRM** (contacts, companies,
+leads, deals, tasks, inbox, calendar, sequences, proposals, invoices, revenue, forecast, products, segments, consent),
+**Marketing** (newsletters, campaigns, templates, lists, brand kit, media, transactional, deliverability), **Sites &
+Forms**, **Automation**, **Reports** and **Settings** (workspace, connections and CRM setup: pipelines, custom fields,
+lifecycle and lead scoring). Every 2.0 address still works. The side navigation shows everyday pages; every page of the
+current workspace is listed in the bar above the page. Press `Ctrl/Cmd+K` or `/` to search, `?` for shortcuts and
+`g` then a letter to jump (for example `g c` Contacts, `g d` Deals, `g n` Newsletters).
+
+1. **Get set up** (Home › Get set up, administrators): seven steps from company details, brand kit, contacts, pipeline,
+   your mailbox and the sending domain to a first newsletter. Each status is read live from the workspace (for example
+   SPF, DKIM and DMARC for the sender domain, or the OAuth settings a mailbox connection needs); non-essential steps can
+   be skipped and resumed.
+2. **My work** is the daily start page: your open pipeline (weighted value labelled as an estimate), overdue and
+   today's tasks with complete and reschedule, leads waiting on you, deals at risk and quick actions.
+3. **Leads** (CRM › Leads): new, working, qualified and disqualified leads from forms, chats, bookings and imports, with
+   source and UTM, owner, score factors, next action and last activity. Disqualifying needs a reason; converting creates
+   a deal or links the open one instead of creating a duplicate.
+4. **Newsletters** (Marketing › Newsletters › Create newsletter): a saved draft walks through Design, Audience & sender,
+   Review & test and Schedule & send, autosaving with conflict detection, so you can leave and resume. Subject and
+   sender belong to the newsletter, not the shared design. Review runs every check again on the server at launch
+   (unsubscribe link, postal address, required template placeholders, links, image descriptions, sender, audience,
+   schedule); a launch is claimed once, and the approved content is snapshotted. Test sends go to workspace members
+   only. In the Email Studio, the **Write** tab edits the email's words, buttons and images as plain fields.
+5. **Landing pages**: choose a template (search, industry, use case, layout, favourites, device preview) or a blank
+   page, insert sections from the Insert panel, reorder them with the section toolbar's up and down buttons, hide,
+   duplicate or save a section for reuse, and publish from the checklist: title and description, social image, forms
+   with consent, links, image descriptions and required placeholders are checked again by the server before a page goes
+   live.
+
+The workflows below are unchanged from 2.0 except where noted.
+
 
 1. Import an Audience CSV (up to 25 MB and 200,000 rows) with `email`, `first_name`, `last_name`, `company`, `phone`, `position`, `city`, `country`, `website`, `tags` and `consent`, plus one column per custom contact field named by its alias (download the starter CSV template inside the Import dialog). Map columns to core or custom fields, run a dry run to see what would be created, updated or skipped, then import in the background with progress and a downloadable list of skipped rows. Use `opted_in` and record where and when permission was obtained for recipients who have given it.
 2. Create dynamic or manual segments, custom contact and company fields (with values editable on each contact and included in exports), tags, lifecycle stages, B2B companies, lead scoring rules and triggers with their actions, and suppressions, sync segments into newsletter mailing lists, and inspect unified contact engagement, bounces and direct email sends.
@@ -106,14 +152,16 @@ Contact erasure removes the audience and subscriber records. Native form results
 
 ### Hosted preview (Vercel)
 
-A Vercel deployment without engine URLs runs the **developer preview**: every screen works on labelled sample data, OVELIO's own records (deals, designs, pages, forms, campaigns, workflows) use real SQL, and engine features (Mautic contacts, Listmonk delivery, Umami tracking) are simulated. Vercel functions cannot host the worker, the SMTP policy gateway or the engines, so production is the Docker Compose stack above.
+`OVELIO_DEV_LOGIN=true` is for a local PostgreSQL development setup only. It signs in as the admin. Use a loopback `APP_ORIGIN`, bind to loopback and leave the flag unset on any shared host. A configured engine or Vercel disables this shortcut.
+
+A non-production Vercel deployment without engine URLs runs the **developer preview**: every screen works on labelled sample data, OVELIO's own records (deals, designs, pages, forms, campaigns, workflows) use real SQL, and engine features (Mautic contacts, Listmonk delivery, Umami tracking) are simulated. Vercel functions cannot host the worker, the SMTP policy gateway or the engines, so production is the Docker Compose stack above.
 
 | Setting | Effect |
 | --- | --- |
 | none | Embedded PGlite database per serverless instance; data resets when an instance restarts |
 | `DATABASE_URL` (Neon, Vercel Postgres; add `?sslmode=require`) | Preview data persists and is shared by every instance. The database migrates and seeds itself on first use |
 | `OVELIO_PREVIEW_DB=embedded` | Selects the ephemeral embedded database in developer preview mode, even when the project inherits a `DATABASE_URL`. Set it in each Vercel environment used for isolated sample data |
-| `OVELIO_DEV_PREVIEW=true` | Forces the preview anywhere (never in `OVELIO_ENV=production`) |
+| `OVELIO_DEV_PREVIEW=true` | Enables a developer sandbox only without real engine URLs and outside production. OVELIO and Vercel production flags take precedence. Keep any preview database separate from customer data. |
 
 Preview contacts and other engine sample data stay in memory per instance even with `DATABASE_URL`.
 
@@ -123,7 +171,9 @@ Preview contacts and other engine sample data stay in memory per instance even w
 | --- | --- |
 | `SMTP_OVELIO_PASSWORD` | Gateway account for OVELIO's own email (sales, sequences, automations, test sends). `deploy/init-env.sh` generates it; add it to an older `.env` or native sends report that the account is missing |
 | `MAILBOX_ENCRYPTION_KEY`, `GOOGLE_CLIENT_ID`/`SECRET`, `MICROSOFT_CLIENT_ID`/`SECRET` | Gmail and Outlook mailbox connections for Sales (OAuth clients registered with each provider) |
-| `OVELIO_WEBHOOK_ALLOW_PRIVATE` | `true` lets workflow webhooks call private network addresses |
+| `OVELIO_MAUTIC_ASSETS`, `OVELIO_MAUTIC_HOOKS` | Separate comma-separated lists of full, canonical, direct HTTPS URLs. No credentials, query strings or fragments. Blank blocks new remote destinations. Review existing engine destinations before upgrade and enforce outbound network restrictions. |
+| `OVELIO_WEBHOOK_ORIGINS` | Approved HTTPS origins for workflow POSTs, comma-separated, no paths or trailing slashes. Required in production. A blank list blocks outbound workflow delivery there. Configure before upgrading and keep network restrictions in place. |
+| `OVELIO_WEBHOOK_ALLOW_PRIVATE` | Local test harness only. Permits literal loopback outside production. |
 | `STRIPE_SECRET_KEY` | Card payments on invoices through Stripe Checkout (use a `sk_test_` key until you go live). Without it, invoices show your bank transfer instructions and payments are recorded by hand |
 | `STRIPE_WEBHOOK_SECRET` | Signing secret of a Stripe webhook pointed at `<APP_ORIGIN>/api/public/stripe/webhook` with `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `payment_intent.payment_failed` and `charge.refunded`. Card payments are only marked paid when Stripe confirms them here |
 | `OVELIO_CLICK_TRACKING` | `false` sends links in OVELIO's own marketing and sales email unchanged. By default they go through signed `/r/` redirects so workflow A/B splits can be judged on clicks |
@@ -147,6 +197,17 @@ npm run test:e2e:preview   # after npm run build: every workspace and the accept
 The integration and browser suites require the local Compose stack and use synthetic addresses. Set `OVELIO_TEST_CHROMIUM` to use an existing Chromium binary instead of installing one. CI also checks restart persistence, a second installation, and a restore into a fresh project. See [Third-party notices](NOTICE.md) before redistributing OVELIO.
 
 ## Known limitations
+
+OVELIO 3.0 additions:
+
+- The Excel importer accepts first-sheet values only. Eligible new imports have seven-day field recovery. Later edits, withdrawals and linked identities are preserved. See [import recovery](docs/release/IMPORTS.md).
+- Newsletter recurrence prepares a draft for approval. The two-way experiment has no automatic winner or remainder send.
+- Public newsletter links require the archive to be enabled globally and on the issue, a regular campaign, a finished send and a positive Listmonk send count. That count records handoff to the messenger. Keep private issues out of the public archive. Individual subscriber web views require completion and subscriber validation but are independent of public opt-in.
+- Upgrade the app and `deploy/Caddyfile` together. Keep Listmonk private. Direct access to the engine bypasses the application’s publication checks. Apply the additive `084_crm_conversation_tags.sql` migration with the normal migrator before resuming traffic. Verify the archive index, a previously published issue and a scheduled issue in isolation. If reverting to an older proxy, block newsletter web views until the guard is restored.
+- Template placeholders (customer quotes, statistics, client logos, prices, dates) must be replaced with real content or
+  removed before a page publishes or a newsletter launches; OVELIO cannot verify that replacement content is true.
+- Live delivery, mailbox, calendar, payment and messaging providers were verified with fixtures and the local Compose
+  stack, not with live customer accounts (see `docs/release/evidence/ovelio-3/`).
 
 - Card payments need `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`; the Checkout, webhook and refund code is unit-tested against Stripe's documented formats with signed sample events, but has not yet run against a live Stripe test account. Accounting systems (Xero, QuickBooks) are fed by the invoice CSV export in their import layout; there is no direct API sync yet.
 - Revenue states are reported per currency and never converted. Proposal acceptance is a simple electronic signature with an evidence record, not a qualified or advanced electronic signature; use a dedicated signing provider where the law or the contract requires one.
@@ -183,3 +244,44 @@ The integration and browser suites require the local Compose stack and use synth
 - SMS and WhatsApp requests, responses and signed webhooks are verified against the providers' documented formats with fixtures (including Twilio's published signature example); no live Twilio or Meta account has been exercised. A message from an unknown number creates a contact with a placeholder `.invalid` email address. A customer writing in on WhatsApp does not count as marketing consent. Replies are sent from the contact record, not from the inbox view. The developer preview never contacts the providers.
 - Website live chat is plain text; the widget polls for replies every four seconds. Calendar change tracking (Google sync tokens and HTTP 410 resync, Microsoft delta links, retry handling) is verified against documented response formats with fixtures and still needs a live consent check with each provider; connections made before 2.0 must be reconnected to grant the read-only free/busy event scope. [Google Events: list scopes](https://developers.google.com/workspace/calendar/api/v3/reference/events/list)
 - Sales sequences send through OVELIO's email gateway with the same consent checks as other email; "business hours" means Monday to Friday, 09:00 to 17:00 UTC. In the developer preview nothing is delivered and each step shows "Not delivered" with the reason.
+
+### V3 continuation workflows
+
+* **My work → Quick add** opens the existing contact, company, deal, task and call forms in place.
+* **CRM → Contacts → Import CSV or XLSX** reads values from the first Excel worksheet locally. Export formulas as values and store phone numbers and dates as text. Limits are 25 MB per file, 12 MB of expanded XML, 50,000 data rows (5,000 in preview), 128 columns and 500,000 cells. Map columns and review the dry run. The first occurrence of a repeated email wins. Existing contacts are left alone by default. Marketers manage their own imports. Admins can manage workspace runs. Discarding an upload or dry run removes its issues. Back up before committing changes to Mautic. Restoring the pre-import backup also rolls back later workspace changes.
+* **Sites & Forms → Forms → New form** offers surveys and scored quizzes. Assign points to single-choice or dropdown questions. Only visible questions count. Show the result on the thank-you screen if desired. Results groups answers against current choices. Submissions and exports retain original scores. Both hosted and embedded forms require email and sync to CRM. Confirmation emails require opt-in on the current submission.
+* **CRM → Contact → Review requests** lets an administrator configure a shared HTTPS review link. Check the destination before saving it. Marketers can request an honest review using the contact’s email consent. History shows the request and mail status. No external rating, review or response is imported.
+* **Marketing → Newsletters** lets you subtract lists from the audience. With exclusions, launch creates a private list of eligible recipients. Later list additions will miss that edition. Consent and suppression checks still apply. Choose **Prepare the next edition** at one, two or four weeks to create a follow-up draft. Review and approve it separately. Public archiving is optional and off by default. An opted-in issue becomes readable after the engine finishes the campaign and records at least one send. Keep confidential content private. These checks require the matching Caddy configuration and a private Listmonk service.
+* **Newsletter variants** can vary the subject and optionally the design. Both go through preflight. A hash of the draft ID and normalised address assigns each recipient consistently within a single campaign. Counts may be uneven. Click counts cover tagged static links without existing fragments and can include repeat clicks or scanners. They cannot establish delivery or a winning version.
+* **Automation → Open a flow → Start → Stop on email reply** ends waiting work when an eligible reply is visible to the person who published the version. Publish the change for new enrolments. Existing enrolments keep their version. An action already in progress can still complete.
+* **Reports → Funnels → Lead to revenue** opens the matching contacts from each bar. A person linked to multiple deals counts once. The report uses the first matching lead event in the selected period, excludes archived deals and includes secondary contacts.
+
+### Working across pages
+
+[Measured performance and test scope](docs/release/evidence/performance/README.md) · [Capability register](docs/release/CAPABILITIES.md) · [Release holds](docs/release/DEFECTS.md)
+
+* **Navigation**. Collapse the sidebar to make room for the current task. Open the page menu beside the tabs to reach the whole workspace. Press Ctrl+K or ⌘K to find pages and records. On a phone, use the plus button to create a record and the account menu to change theme.
+* **My work**. Choose **Tasks due** to see overdue tasks and those due today, **New leads** to see your new assignments or **Unread threads** to open the filtered inbox. Click a stage in **My pipeline** to see owned deals in that stage and currency. Plan a follow-up from a deal and find the task under **Next 7 days** if due in the following week. Analysts have read-only access.
+* **Review deals** in My work, or search for **Follow-up queue** with ⌘K or Ctrl+K. The queue covers your open deals in every currency that have no open task assigned to anyone. Past close dates come first. Pick a due time, choose **Save and next** or press Ctrl+Enter or ⌘Enter. **Skip** leaves the record unchanged. The task links to the deal and its current contact and company. No message goes to the customer. The server checks again at save time. Refresh if a colleague has already planned the next step.
+* **Inbox**. Add up to 12 conversation tags of 40 characters each as the mailbox owner or current assignee. Readers with current mailbox access can filter by tag with unread status, assignment, conversation status and text. With two or more tags, choose **Match any** for at least one, or **Match all** to require all selected tags on the same thread in one mailbox. The API accepts repeated `tag` parameters with `tagMatch=any` (default) or `tagMatch=all`. The inbox shows up to 100 matching threads. Conversation tags are independent of contact labels. On a phone the picker above search changes inbox view.
+* **CRM**. Contacts keeps your filters, sort and page in the current browser tab for your account. Reload clears bulk selections. Use **Save view** for filters you want to keep. On phones, expand a contact to edit fields or jump to a stage in Deals.
+* **Marketing**. Star a template and reuse it in a newsletter. Favourites and column choices are local to this browser. Use the arrow keys in the template preview to compare designs at the same width. Filter designs by industry and campaign goal in a newsletter draft. Find unfinished newsletters by subject as well as name.
+* **Sites & Forms**. Bookmark a search, sort order and layout. Filter landing pages by **Unpublished edits** or follow a submission count to that form’s responses. Search and sort cover every matching record before pagination. Choose 12, 24 or 48 results and share the filtered URL. The list layout skips page thumbnails. API clients that omit the page size still get up to 500 records per response.
+* **Automation and Reports**. Open the run history for a workflow or filter for failures. In the executive report, open **Filters** to narrow the results, then follow a metric to the matching records. Use Tab to focus a wide report table and the arrow keys to scroll it.
+* **Settings**. Preview company details and accent colours in light and dark mode. OVELIO adjusts low-contrast console accents for legibility while preserving the stored brand colour.
+
+Pipeline values include all your open, unarchived deals in the default pipeline’s currency, across pipelines. The stage chart shows the default pipeline only. Other currencies are never converted. The dashboard previews 25 tasks due by today, eight upcoming tasks and up to six deals at risk across all your open deals. Risk uses the close date, stage age and time since the last logged activity. An existing task removes a deal from the follow-up queue even if that deal still shows as at risk. An unread total covers every accessible mailbox thread even when only 100 appear in the list.
+
+### Optional encrypted snapshots
+
+Install [age](https://github.com/FiloSottile/age) on the operator machine. Generate a key with `age-keygen -o /secure/ovelio.key` and keep the identity offline. Set `RECIPIENT` to its public recipient. Use a private encrypted scratch volume with sufficient space for a complete plaintext snapshot. The helper removes staging files on normal exit. Protect the matching environment separately, including account credentials, encryption secrets and the contact HMAC key. Keep a trusted record of which installation and commit produced the backup. Encryption alone does not identify the sender.
+
+```sh
+export TMPDIR=/secure/scratch
+sh deploy/encrypted-backup.sh backup /secure/snapshot-001 "$RECIPIENT"
+sh deploy/encrypted-backup.sh verify /secure/snapshot-001 /secure/ovelio.key
+COMPOSE_PROJECT_NAME=ovelio-recovery sh deploy/encrypted-backup.sh restore /secure/snapshot-001 /secure/ovelio.key
+docker compose -p ovelio-recovery up -d --wait --wait-timeout 600
+```
+
+Recover in a fresh project with the original credentials and image. Keep it isolated from outbound delivery and customer traffic while checking sign-in, records, media and pending jobs. Confirm `/api/health` reports the expected commit and PostgreSQL before returning traffic. To encrypt an existing backup, use `sh deploy/encrypted-backup.sh seal NEW_DIR "$RECIPIENT" OLD_DIR`. This leaves the source intact. Store only verified copies on trusted media. Production uses the same Compose file selection described above.

@@ -1,5 +1,44 @@
 # Performance evidence (PERF-01)
 
+## 12 December candidate measurements
+
+Linux AMD64 was shared with build and browser jobs. Node reported five logical CPUs on an AMD EPYC 9V74 host and 19 GB host memory. The environment quota was four CPUs and 16 GiB. PostgreSQL 17.12 ran over a Unix socket. These results are observations under concurrent workload. They are unsuitable as a latency guarantee or comparison with dedicated hardware.
+
+Run `node --import tsx scripts/bench.ts --scale 0.2 --iterations 10 --audience` only against an isolated, newly migrated database. [Raw measurements](evidence/completion/PERF-01.json) include 100,000 local contact consent projections, 10,000 deals, 100,000 unsent messages, 60 campaigns, 400,000 events, 60,000 activities and 12,000 tasks. Ten thousand suppressions left exactly 90,000 eligible keys on each iteration. Each read had one warm-up and ten timed calls, so p95 equals the maximum.
+
+| Read | p50 ms | p95 ms |
+|---|---:|---:|
+| Default open deal board | 147.5 | 203.8 |
+| One owner’s board | 16.6 | 25.1 |
+| Quarter forecast | 162.4 | 358.5 |
+| Local audience excluding suppressed keys | 23.2 | 32.5 |
+| Indexed messages for one contact | 0.4 | 0.5 |
+| Marketing overview, 90 days | 267.0 | 382.6 |
+
+Eight-way writes completed 5,000 events at 2,012/s and 1,000 each of deal creation at 464/s, moves at 362/s and task creation at 1,573/s. The run finished without a failed assertion. The database occupied 276 MB. This isolates application SQL. It does not measure 100,000 engine identities, a populated shared-mailbox index, full campaign launches, attachment storage or SMTP delivery.
+
+With the synthetic stack, run `node --import tsx scripts/bench-engine-reads.ts --local-fixture`. [100 HTTP reads](evidence/completion/engine-reads.json) across ten simultaneous requests took 7.160 s, approximately 14/s, with no failures. CSV p95 was 345 ms. Links, pixels, link charts and pixel charts had p95 of 1,211, 1,200, 1,236 and 1,053 ms respectively. Five links and five pixels were created and removed. Ordinary traffic and concurrent import latency remain uncharacterised. [C28](DEFECTS.md) records separate job deadlines missed under contention.
+
+## Mautic directory with 100,024 identified contacts
+
+A separate run used the packaged AMD64 app at `c0de032`, PostgreSQL, Mautic 7.2.2 and MariaDB 11.8.5 on the same host. A private copy of the stopped synthetic stack contained 24 identified contacts. A [fixture query](evidence/completion/bench-directory.sql) added 100,000 distinct synthetic identities in one transaction. The final table contained 100,024 distinct addresses. Direct fixture insertion bypassed import jobs, events and consent capture. The contacts had no additional histories. All four networks were internal. No delivery, cron, gateway or background worker was running.
+
+[Authenticated reads](evidence/completion/bench-directory.mjs) used the production console HTTP route, Mautic API and local suppression lookup. One warm-up per group preceded 20 timed reads. The last group repeated the same 20 addresses in batches of four. Timings include response parsing and exclude sign-in. Assertions checked HTTP success, total, page size and unique IDs, plus email equality for the address searches. [All 80 timed reads passed](evidence/completion/bench-directory.json). Nearest-rank p95 is the 19th sorted observation in each group.
+
+| Request | p50 ms | p95 ms | Maximum ms | Reads/s |
+|---|---:|---:|---:|---:|
+| First 25 contacts | 671.3 | 732.1 | 1,026.7 | 1.44 |
+| Page 3,900 of 25 contacts per page | 906.3 | 1,131.2 | 1,258.5 | 1.07 |
+| Search by full email | 1,141.5 | 1,460.3 | 1,475.1 | 0.84 |
+| Four concurrent full email searches | 1,175.9 | 1,234.6 | 1,252.8 | 3.32 |
+
+For reproduction, start only the app, its database, Mautic web and MariaDB on a disposable synthetic clone. Apply the fixture to that clone with the MariaDB client. Confirm 100,000 insertions and 100,024 distinct addresses. From the evidence directory, pipe the reader into the app container with `docker compose exec -T -e VISIBLE_TOTAL=100024 app node --input-type=module - --synthetic-copy <bench-directory.mjs`. Keep the fixture isolated from workers and all outbound channels.
+
+The cold first page took 1,964.4 ms. Profile the Mautic search and count queries before changing pagination or matching semantics. The results do not establish sustained throughput, browser rendering speed, performance with busy histories or concurrent delivery. The 10,000-deal, 100,000-message PostgreSQL workload above ran separately.
+
+## Earlier benchmark
+
+
 `scripts/bench.ts` seeds synthetic records (names prefixed "Bench", `example.test` addresses) into an **empty, migrated**
 PostgreSQL database and times the same server functions the console calls. It refuses to run on a database that holds
 deals. CI repeats it on every push (job `performance`, PostgreSQL 17.9) and prints the JSON in the job summary.

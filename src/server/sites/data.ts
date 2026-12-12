@@ -10,6 +10,8 @@ export type PageRow = {
   published_html: string; published_css: string; published_version: number | null; published_at: Date | null;
   seo_title: string; seo_description: string; og_image_url: string; canonical_url: string; favicon_url: string; noindex: boolean;
   utm_defaults: Utm; ab_enabled: boolean; control_weight: number; created_at: Date; updated_at: Date;
+  /** Added by migration 090 (O3D). */
+  tracking?: 'standard' | 'none';
 };
 
 export type FormRow = {
@@ -81,7 +83,7 @@ export async function domainsById(ids: (string | null)[], client: Sql = db): Pro
 }
 
 /** Where a page is (or will be) published: /s/<slug> on the workspace address, or https://<domain>/<slug>. */
-export function pageUrl(page: Pick<PageRow, 'id' | 'slug' | 'domain_id'>, domain?: DomainRow | null) {
+export function pageUrl(page: Pick<PageRow, 'id' | 'slug' | 'domain_id'>, domain?: Pick<DomainRow, 'hostname' | 'home_page_id'> | null) {
   if (page.domain_id && domain) return domain.home_page_id === page.id ? `https://${domain.hostname}/` : `https://${domain.hostname}/${page.slug}`;
   return `/s/${page.slug}`;
 }

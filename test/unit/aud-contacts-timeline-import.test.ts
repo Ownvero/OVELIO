@@ -199,6 +199,8 @@ test('AUD-09 the detail view still gets the latest events through the same call'
 
 /* ── AUD-10: import ───────────────────────────────────────────────────────── */
 
+const importer = { id: 'u1', role: 'marketer' as const };
+
 type ImportState = {
   row: Record<string, unknown>; issues: Map<number, { outcome: string; email: string; message: string }>; jobs: { key: string }[];
 };
@@ -215,6 +217,9 @@ function importDb(csv: string, over: Record<string, unknown> = {}): ImportState 
 
 function importHandler(state: ImportState) {
   return (sql: string, values?: unknown[]) => {
+    if (/SELECT u.id, u.role FROM users u JOIN contact_imports/.test(sql)) return [importer];
+    if (/SELECT 1 FROM users WHERE id/.test(sql)) return [{ one: 1 }];
+    if (/RETURNING revision/.test(sql)) return [{ revision: '1' }];
     if (/UPDATE contact_imports SET processed/.test(sql)) {
       const [, processed, created, updated, skipped, errors] = values as number[];
       Object.assign(state.row, {
@@ -351,13 +356,13 @@ test('AUD-10 starting a run checks the mapping, queues one job and refuses a sec
   const csv = 'email,name\na@example.test,Ada\n';
   const state = importDb(csv, { status: 'draft' });
   await withImportEngine(state, { existing: new Set(), writes: [] }, async () => {
-    await assert.rejects(startImport('i1', { mapping: { email: 'skip', name: 'firstName' }, dryRun: false, updateExisting: true }), { status: 400 });
-    await assert.rejects(startImport('i1', { mapping: { email: 'email', name: 'email' }, dryRun: false, updateExisting: true }), { status: 400 });
-    const run = await startImport('i1', { mapping: { email: 'email', name: 'firstName' }, dryRun: true, updateExisting: true });
+    await assert.rejects(startImport('i1', { mapping: { email: 'skip', name: 'firstName' }, dryRun: false, updateExisting: true }, importer), { status: 400 });
+    await assert.rejects(startImport('i1', { mapping: { email: 'email', name: 'email' }, dryRun: false, updateExisting: true }, importer), { status: 400 });
+    const run = await startImport('i1', { mapping: { email: 'email', name: 'firstName' }, dryRun: true, updateExisting: true }, importer);
     assert.equal(run.id, 'i1');
     assert.deepEqual(state.jobs, [{ key: 'contact_import:i1:0' }]);
     state.row.status = 'running';
-    await assert.rejects(startImport('i1', { mapping: { email: 'email' }, dryRun: false, updateExisting: true }), { status: 409 });
+    await assert.rejects(startImport('i1', { mapping: { email: 'email' }, dryRun: false, updateExisting: true }, importer), { status: 409 });
   });
 });
 
@@ -365,7 +370,23 @@ test('AUD-10 skipped and failed rows download as a CSV with the reason', async (
   const state = importDb('');
   await withDb(sql => /contact_import_issues/.test(sql)
     ? [{ row_number: 3, outcome: 'error', email: 'bad', message: 'Check the email and field lengths.' }] : [state.row], async () => {
-    const csv = await importIssuesCsv('i1');
+    const csv = await importIssuesCsv('i1', importer);
     assert.equal(csv, 'row,result,email,reason\r\n3,error,bad,Check the email and field lengths.');
+  });
+});
+
+test('O3B-11 duplicate addresses cannot race in the import worker or reappear after a checkpoint', async () => {
+  const csv = ['email,name', 'new@example.test,Ada', 'NEW@example.test,Ignore', ...Array.from({ length: 38 }, (_, i) => 'p' + i + '@example.test,Person'), 'new@example.test,Ignore'].join('\n');
+  const state = importDb(csv, { total: 41 });
+  const engine: Engine = { existing: new Set(), writes: [] };
+  await withImportEngine(state, engine, async () => {
+    let ticks = 0;
+    await runContactImport('i1', () => (++ticks > 2 ? 1e12 : 0));
+    assert.equal(state.row.processed, 40);
+    await runContactImport('i1');
+    assert.deepEqual([state.row.created, state.row.updated, state.row.skipped, state.row.errors], [39, 0, 2, 0]);
+    assert.equal(engine.writes.filter(email => email === 'new@example.test').length, 1);
+    assert.deepEqual([...state.issues.keys()], [3, 42]);
+    assert.match(state.issues.get(42)!.message, /row 2/);
   });
 });

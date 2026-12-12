@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -49,7 +49,7 @@ export function useResource<T>(path: string | null) {
     data: current?.data,
     error: current?.error,
     loading: !!path && current?.revision !== revision,
-    refresh: () => setRevision(value => value + 1),
+    refresh: useCallback(() => setRevision(value => value + 1), []),
   };
 }
 

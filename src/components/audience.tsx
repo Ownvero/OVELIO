@@ -36,10 +36,11 @@ import {
 import type { SelectorOptionType } from '@astryxdesign/core/Selector';
 import { api, date, number, saveFile, useAction, useFields, useResource } from './client';
 import { useUser } from './shell';
+import { ImportHistory, UndoReview } from './crm/import-history';
 import { WorkflowRunLog } from './workflow-run-log';
 import {
   AsyncState, ConfirmDialog, Empty, Feedback, FilterBar, FormActions, Modal,
-  PageHeader, Pager, Panel, Rows, StatusBadge, Tabs,
+  PageHeader, Pager, Panel, Rows, SlideDrawer, StatusBadge, Tabs,
 } from './ui';
 import type { Tone } from './ui';
 
@@ -241,7 +242,8 @@ function showCustomValue(item: CustomField, value: string | undefined) {
   return value;
 }
 
-export function ContactForm({ contact, onDone, onClose }: { contact?: Contact; onDone: (contact: Contact) => void; onClose: () => void }) {
+export function ContactForm({ contact, onDone, onClose, drawer }: { contact?: Contact; onDone: (contact: Contact) => void; onClose: () => void; drawer?: boolean }) {
+  const Frame = drawer ? SlideDrawer : Modal;
   const [optedIn, setOptedIn] = useState(false);
   const action = useAction();
   const { values, field } = useFields({
@@ -261,7 +263,7 @@ export function ContactForm({ contact, onDone, onClose }: { contact?: Contact; o
   const customFields = (definitions.data ?? []).filter(item => item.published && !coreFieldAliases.has(item.alias));
   const [custom, setCustom] = useState<Record<string, string>>({});
   const customValue = (alias: string) => custom[alias] ?? contact?.customFields?.[alias] ?? '';
-  return <Modal title={contact ? 'Edit contact' : 'Add contact'} onClose={onClose} size="large">
+  return <Frame title={contact ? 'Edit contact' : 'Add contact'} onClose={onClose} size="large">
     <form className="ov-stack-sm" onSubmit={event => {
       event.preventDefault();
       void action.run(async () => {
@@ -309,7 +311,7 @@ export function ContactForm({ contact, onDone, onClose }: { contact?: Contact; o
         <Button type="submit" variant="primary" label={contact ? 'Save changes' : 'Add contact'} isLoading={action.busy} />
       </FormActions>
     </form>
-  </Modal>;
+  </Frame>;
 }
 
 type ImportDraft = { run: ImportRun; preview: ImportPreview };
@@ -320,82 +322,103 @@ export function ImportForm({ onClose, onImported }: { onClose: () => void; onImp
   const [file, setFile] = useState<File>();
   const [evidence, setEvidence] = useState('');
   const [draft, setDraft] = useState<ImportDraft>();
+  const [review, setReview] = useState(false);
   const [mapping, setMapping] = useState<ImportMapping>({});
-  const [updateExisting, setUpdateExisting] = useState(true);
+  const [updateExisting, setUpdateExisting] = useState(false);
+  const [pollError, setPollError] = useState<string>();
   const [run, setRun] = useState<ImportRun>();
   const watching = run && (run.status === 'queued' || run.status === 'running') ? run.id : null;
   useEffect(() => {
     if (!watching) return;
+    let active = true;
     const timer = setInterval(() => {
       void api<ImportRun>(`/crm/imports/${watching}`).then(next => {
+        if (!active) return;
+        setPollError(undefined);
         setRun(next);
         if (next.status === 'done' && !next.dryRun) onImported();
-      }).catch(() => undefined);
+      }).catch(() => { if (active) setPollError('Could not refresh import progress. Retrying automatically.'); });
     }, 2000);
-    return () => clearInterval(timer);
+    return () => { active = false; clearInterval(timer); };
   }, [watching, onImported]);
 
   async function start(dryRun: boolean) {
     if (!draft) return;
-    setRun(await api<ImportRun>(`/crm/imports/${draft.run.id}/start`, 'POST', {
+    const next = await api<ImportRun>(`/crm/imports/${draft.run.id}/start`, 'POST', {
       mapping, dryRun, updateExisting, evidence: evidence.trim() || undefined,
-    }));
+    });
+    setRun(next);
+    if (next.status === 'done' && !next.dryRun) onImported();
   }
   const issues = run && run.skipped + run.errors > 0;
+  const committed = run?.status === 'done' && !run.dryRun;
+  const frozen = action.busy || !!watching || committed;
   const emailMapped = Object.values(mapping).includes('email');
   const percent = run?.total ? Math.min(100, Math.round(run.processed / run.total * 100)) : 0;
+
+  if (review) return run ? <UndoReview run={run} onBack={() => setReview(false)} onClose={onClose} onImported={onImported} /> :
+    <ImportHistory onBack={() => setReview(false)} onClose={onClose} onImported={onImported} />;
 
   return <Modal title="Import contacts" onClose={onClose}>
     {!draft ? <form className="ov-stack-sm" onSubmit={event => {
       event.preventDefault();
       void action.run(async () => {
-        if (!file?.size) throw new Error('Choose a CSV file to import.');
-        if (file.size > 25_000_000) throw new Error('Choose a CSV file smaller than 25 MB.');
-        const next = await api<ImportDraft>('/crm/imports', 'POST', { csv: await file.text(), fileName: file.name, evidence: evidence.trim() || undefined });
+        if (!file?.size || !/\.(csv|xlsx)$/i.test(file.name)) throw new Error('Choose a CSV or XLSX file to import.');
+        if (file.size > 25_000_000) throw new Error('Choose a file no larger than 25 MB.');
+        const csv = /\.xlsx$/i.test(file.name)
+          ? await (await import('./crm/contact-workbook')).contactWorkbookCsv(file) : await file.text();
+        const next = await api<ImportDraft>('/crm/imports', 'POST', { csv, fileName: file.name, evidence: evidence.trim() || undefined });
         setDraft(next);
         setMapping(next.preview.mapping);
       });
     }}>
       <div className="ov-actions ov-actions--between">
-        <Text type="supporting" color="secondary">Upload a CSV with a header row and an email column. Large files run in the background; you choose how each column maps in the next step.</Text>
+        <Text type="supporting" color="secondary">Include a header row and an email column. For XLSX, use the first worksheet and paste values only. Format phone numbers and dates as text to keep their formatting.</Text>
         <Button size="sm" label="Download CSV template" icon={<Download size={14} />}
           onClick={() => saveFile(csvTemplate, 'ovelio-contacts-template.csv', 'text/csv')} />
       </div>
-      <Field label="CSV file" inputID="ov-import-file" isRequired>
-        <input id="ov-import-file" className="ov-native-file" type="file" accept=".csv,text/csv" onChange={event => setFile(event.target.files?.[0])} />
+      <Field label="CSV or XLSX file" inputID="ov-import-file" isRequired>
+        <input id="ov-import-file" className="ov-native-file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={action.busy} onChange={event => setFile(event.target.files?.[0])} />
       </Field>
       <TextInput label="Consent evidence" description="Used for opted_in rows without their own evidence. Record the source and date of consent." isOptional value={evidence} onChange={setEvidence} />
       <Feedback error={action.error} />
       <FormActions>
+        <Button label="Import history" variant="ghost" isDisabled={action.busy} onClick={() => setReview(true)} />
         <Button label="Cancel" onClick={onClose} />
         <Button type="submit" variant="primary" label="Continue" isLoading={action.busy} />
       </FormActions>
     </form> : <div className="ov-stack-sm">
-      <Text type="supporting" color="secondary">{number(draft.preview.rowCount)} rows in {draft.run.fileName}. Check which field each column fills.</Text>
+      <Text type="supporting" color="secondary">{number(draft.preview.rowCount)} rows in {draft.run.fileName}. Match each column to a field. Repeated email addresses use the first row only.</Text>
       <Table data={draft.preview.headers.map((header, index) => ({ header, index }))} idKey="header" columns={[
-        { key: 'header', header: 'CSV column', renderCell: item => <span className="ov-cell">
+        { key: 'header', header: 'File column', renderCell: item => <span className="ov-cell">
           <Text weight="semibold">{item.header}</Text>
           <Text type="supporting" color="secondary">{draft.preview.rows.map(row => row[item.index]).filter(Boolean).slice(0, 2).join(', ') || '—'}</Text>
         </span> },
         { key: 'target', header: 'Fills', renderCell: item => <Selector label={`Field for ${item.header}`} isLabelHidden width={230}
           value={mapping[item.header] ?? 'skip'} options={draft.preview.targets}
-          onChange={value => setMapping(current => ({ ...current, [item.header]: value ?? 'skip' }))} isDisabled={!!run && run.status !== 'draft' && !run.dryRun && run.status !== 'done'} /> },
+          onChange={value => { setMapping(current => ({ ...current, [item.header]: value ?? 'skip' })); setRun(undefined); }} isDisabled={frozen} /> },
       ]} />
-      <Switch label="Update contacts that already exist" description="Off leaves existing contacts untouched and reports them as skipped." value={updateExisting} onChange={setUpdateExisting} />
+      <Switch label="Update contacts that already exist" description="Off leaves existing contacts untouched and reports them as skipped." value={updateExisting} isDisabled={frozen} onChange={value => { setUpdateExisting(value); setRun(undefined); }} />
+      {!committed && !watching ? <Text type="supporting" color="secondary">Use Dry run to check changes first. Undo is available for seven days and keeps new contact addresses, linked records and later edits.</Text> : null}
       {run ? <div className="ov-stack-sm" role="status">
         <Text weight="semibold">{run.dryRun ? 'Dry run' : 'Import'} {run.status === 'done' ? 'finished' : run.status === 'failed' ? 'failed' : `running, ${number(run.processed)} of ${number(run.total)} rows (${percent}%)`}</Text>
         <Text type="supporting" color="secondary">
           {run.dryRun ? 'Would create' : 'Created'} {number(run.created)} · {run.dryRun ? 'would update' : 'updated'} {number(run.updated)} · skipped {number(run.skipped)} · errors {number(run.errors)}
         </Text>
+        {committed && run.created + run.updated > 0 ? <Button label="Review undo" size="sm" onClick={() => setReview(true)} /> : null}
         {issues && run.status === 'done' ? <Button size="sm" label="Download skipped and failed rows" icon={<Download size={14} />}
           onClick={() => void action.run(async () => saveFile(await api<string>(`/crm/imports/${run.id}/issues`), 'ovelio-import-issues.csv', 'text/csv'))} /> : null}
       </div> : null}
-      <Feedback error={action.error} />
+      <Feedback error={action.error ?? pollError} />
       <FormActions>
-        <Button label={run?.status === 'done' && !run.dryRun ? 'Close' : 'Cancel'} onClick={onClose} />
-        <Button label="Dry run" isLoading={action.busy} isDisabled={!emailMapped || !!watching}
+        {committed || watching || (run?.status === 'failed' && !run.dryRun) ? <Button label="Close" onClick={onClose} />
+          : <Button label="Discard upload" isDisabled={action.busy} onClick={() => void action.run(async () => {
+            await api(`/crm/imports/${draft.run.id}`, 'DELETE');
+            onClose();
+          }, 'Upload discarded.')} />}
+        <Button label="Dry run" isLoading={action.busy} isDisabled={!emailMapped || frozen}
           onClick={() => void action.run(() => start(true))} />
-        <Button variant="primary" label="Import contacts" isLoading={action.busy} isDisabled={!emailMapped || !!watching || (run?.status === 'done' && !run.dryRun)}
+        <Button variant="primary" label="Import contacts" isLoading={action.busy} isDisabled={!emailMapped || frozen}
           onClick={() => void action.run(() => start(false))} />
       </FormActions>
     </div>}
@@ -803,7 +826,8 @@ const companyIndustries = [
   'Transportation', 'Utilities', 'Other',
 ].map(value => ({ value, label: value }));
 
-export function CompanyForm({ company, onClose, onDone }: { company?: Company; onClose: () => void; onDone: () => void }) {
+export function CompanyForm({ company, onClose, onDone, drawer }: { company?: Company; onClose: () => void; onDone: () => void; drawer?: boolean }) {
+  const Frame = drawer ? SlideDrawer : Modal;
   const action = useAction();
   const [industry, setIndustry] = useState<string | null>(company?.industry || null);
   const { values, field } = useFields({
@@ -813,7 +837,7 @@ export function CompanyForm({ company, onClose, onDone }: { company?: Company; o
     city: company?.city ?? '',
     country: company?.country ?? '',
   });
-  return <Modal title={company ? 'Edit company' : 'Add company'} onClose={onClose} size="large">
+  return <Frame title={company ? 'Edit company' : 'Add company'} onClose={onClose} size="large">
     <form className="ov-stack-sm" onSubmit={event => {
       event.preventDefault();
       void action.run(async () => {
@@ -843,7 +867,7 @@ export function CompanyForm({ company, onClose, onDone }: { company?: Company; o
         <Button type="submit" variant="primary" label={company ? 'Save company' : 'Add company'} isLoading={action.busy} isDisabled={!values.name.trim()} />
       </FormActions>
     </form>
-  </Modal>;
+  </Frame>;
 }
 
 const pointPickers: Record<string, { key: string; label: string; path: string; empty: string } | undefined> = {
@@ -1666,7 +1690,7 @@ export function Audience({ initialTab }: { initialTab?: string }) {
         return <>
           {user.role === 'admin' ? <Button label="Export CSV" icon={<Download size={15} />} isLoading={action.busy}
             onClick={() => void action.run(async () => saveFile(await api<string>('/contacts/export'), 'ovelio-contacts.csv', 'text/csv'))} /> : null}
-          <Button label="Import CSV" icon={<Upload size={15} />} onClick={() => setImportModal(true)} />
+          <Button label="Import CSV or XLSX" icon={<Upload size={15} />} onClick={() => setImportModal(true)} />
           <Button label="Add contact" variant="primary" icon={<Plus size={16} />} onClick={() => setContactModal(true)} />
         </>;
       case 'Segments':
@@ -1769,7 +1793,7 @@ export function Audience({ initialTab }: { initialTab?: string }) {
       {!contacts.data ? <AsyncState loading={contacts.loading} error={contacts.error} retry={contacts.refresh} /> : <>
         <Table data={contacts.data.items} idKey="id" hasHover
           emptyState={<Empty title={filtered ? 'No contacts match these filters' : 'No contacts yet'}
-            description={filtered ? undefined : 'Add a contact or import a CSV to build your audience.'}
+            description={filtered ? undefined : 'Add a contact or import a CSV or XLSX file to build your audience.'}
             action={filtered ? <Button label="Clear filters" onClick={clearContactFilters} /> : undefined} />}
           columns={[
             {

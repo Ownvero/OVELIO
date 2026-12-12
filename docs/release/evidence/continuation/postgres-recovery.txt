@@ -1,0 +1,5 @@
+PostgreSQL 17.3 on x86_64-apple-darwin23.6.0, compiled by Apple clang version 15.0.0 (clang-1500.3.9.4), 64-bit
+V2: 44 migrations, two users. Custom-format dump created.
+Failed upgrade rolled back the failing transaction and its migration ledger entry.
+Candidate: 53 migrations. Retry, checksum rejection, restart and owner relationship passed.
+O3F-04 PASS: V2 restored into a fresh database with original checksums, owner ID and role. No V3 tables carried back.

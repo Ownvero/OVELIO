@@ -3,7 +3,7 @@
 // Campaign operations UI (JRN-30..35): lifecycle and review actions, the review history, the budget and expenditure
 // ledger, the campaign calendar (month grid, list on phones), asset dates and reusable kits.
 import { CalendarClock, ChevronLeft, ChevronRight, Download, Package, Trash2 } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';

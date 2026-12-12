@@ -119,7 +119,18 @@ export function TrendChart({ points, interval, label, yLabel, format, formatAxis
 }
 
 export function ChartTable({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
-  return <div className="ov-insights-table-wrap">
+  const scroll = useRef<HTMLDivElement>(null);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const container = scroll.current;
+    if (!container) return;
+    const observer = new ResizeObserver(() => setWide(container.scrollWidth > container.clientWidth));
+    observer.observe(container);
+    if (container.firstElementChild) observer.observe(container.firstElementChild);
+    return () => observer.disconnect();
+  }, []);
+  return <div className="ov-insights-table-wrap" ref={scroll}
+    tabIndex={wide ? 0 : undefined} role={wide ? 'region' : undefined} aria-label={wide ? 'Scroll table by ' + head[0].toLowerCase() : undefined}>
     <table className="ov-insights-table">
       <thead><tr>{head.map(cell => <th key={cell} scope="col">{cell}</th>)}</tr></thead>
       <tbody>{rows.map((row, index) => <tr key={index}>{row.map((cell, column) => column === 0 ? <th key={column} scope="row">{cell}</th> : <td key={column}>{cell}</td>)}</tr>)}</tbody>
@@ -154,7 +165,7 @@ export function BarList({ rows, empty, legend, max: fixedMax }: { rows: BarRow[]
         <span className="ov-insights-bar-value">{row.display}</span>
       </>;
       return row.onSelect
-        ? <button type="button" key={row.key} className="ov-insights-bar-row ov-insights-bar-row--button" onClick={row.onSelect} aria-label={`${row.label}: ${typeof row.display === 'string' ? row.display : ''}. Show records`}>{body}</button>
+        ? <button type="button" key={row.key} className="ov-insights-bar-row ov-insights-bar-row--button" onClick={row.onSelect}>{body}<span className="ov-visually-hidden">. Show records</span></button>
         : <div key={row.key} className="ov-insights-bar-row">{body}</div>;
     })}
   </div>;

@@ -30,7 +30,7 @@ import type {
 } from '@/contracts';
 import { api, date, number, saveFile, upload, useAction, useFields, useResource } from './client';
 import { EmailMetrics } from './overview';
-import { useUser } from './shell';
+import { usePreview, useUser } from './shell';
 import { EditDesignButton } from './studio/emails';
 import {
   AsyncState, Bars, ConfirmDialog, Distribution, Empty, Feedback, FormActions, Modal, PageHeader, Pager, Panel,
@@ -308,7 +308,7 @@ function CampaignForm({ campaign, onClose, onDone }: {
         <TextInput label="Tags" placeholder="product, monthly" description="Separate tags with commas." isOptional {...field('tags')} />
       </div>
 
-      <Switch label="Include in public archive" description="Store a web-accessible copy after delivery." value={archive} onChange={setArchive} />
+      <Switch label="Include in public archive" description="Publish after the engine finishes and records at least one send." value={archive} onChange={setArchive} />
       <Feedback error={templates.error} />
 
       {contentType === 'html' ? <div className="ov-split">
@@ -1109,6 +1109,13 @@ function DeliveryDialog({ mode, campaign, onClose, onDone }: {
   </Modal>;
 }
 
+function archiveURL(campaign: Campaign, preview: boolean) {
+  if (preview || !campaign.archive || campaign.status !== 'finished' || !(campaign.metrics.sent && campaign.metrics.sent > 0)) return null;
+  const slug = campaign.archiveSlug;
+  const id = slug && slug !== 'latest' && !/^[a-f0-9-]{36}$/i.test(slug) ? slug : campaign.uuid;
+  return id ? `/archive/${encodeURIComponent(id)}` : '/archive';
+}
+
 function CampaignArchivePanel({ campaign, onSaved }: { campaign: Campaign; onSaved: () => void }) {
   const action = useAction();
   const baseArchive = Boolean(campaign.archive);
@@ -1118,8 +1125,8 @@ function CampaignArchivePanel({ campaign, onSaved }: { campaign: Campaign; onSav
   const isCurrentDraft = draft && draft.baseArchive === baseArchive && draft.baseSlug === baseSlug;
   const archive = isCurrentDraft ? draft.archive : baseArchive;
   const archiveSlug = isCurrentDraft ? draft.archiveSlug : baseSlug;
-  const archiveHref = campaign.archiveSlug ? `/archive/${encodeURIComponent(campaign.archiveSlug)}` : '/archive';
-  const archiveLabel = campaign.archiveSlug ? `/archive/${campaign.archiveSlug}` : '/archive';
+  const preview = usePreview();
+  const archiveHref = archiveURL(campaign, preview);
 
   return <Panel
     title="Public web archive"
@@ -1148,7 +1155,7 @@ function CampaignArchivePanel({ campaign, onSaved }: { campaign: Campaign; onSav
     }}>
       <Switch
         label="Publish to public web archive"
-        description="Make this newsletter available on the public web archive page."
+        description="The archive requires a completed campaign with at least one recorded send. Scheduled and paused campaigns stay private."
         value={archive}
         onChange={next => setDraft({ baseArchive, baseSlug, archive: next, archiveSlug })}
       />
@@ -1160,10 +1167,10 @@ function CampaignArchivePanel({ campaign, onSaved }: { campaign: Campaign; onSav
         value={archiveSlug}
         onChange={next => setDraft({ baseArchive, baseSlug, archive, archiveSlug: next })}
       />
-      {campaign.archive ? (
+      {archiveHref ? (
         <div className="ov-actions">
-          <Text type="label" color="secondary">Public link:</Text>
-          <Link as="a" href={archiveHref} isExternalLink>{archiveLabel}</Link>
+          <Text type="label" color="secondary">Archive link</Text>
+          <Link as="a" href={archiveHref} isExternalLink>{archiveHref}</Link>
         </div>
       ) : null}
       <Feedback error={action.error} notice={action.notice} />
@@ -1175,6 +1182,7 @@ function CampaignArchivePanel({ campaign, onSaved }: { campaign: Campaign; onSav
 }
 
 export function CampaignView({ id }: { id: string }) {
+  const preview = usePreview();
   const router = useRouter();
   const user = useUser();
   const canEdit = user.role !== 'analyst';
@@ -1212,8 +1220,7 @@ export function CampaignView({ id }: { id: string }) {
       : analytics.data?.views;
   const seriesLabel = analyticsMetric === 'clicks' ? 'clicks' : analyticsMetric === 'bounces' ? 'bounces' : 'opens';
   const clickedLinks = (analytics.data?.links ?? []).map(item => ({ label: item.url, value: item.count }));
-  const archiveHref = campaign?.archiveSlug ? `/archive/${encodeURIComponent(campaign.archiveSlug)}` : '/archive';
-  const archiveLabel = campaign?.archiveSlug ? `/archive/${campaign.archiveSlug}` : '/archive';
+  const archiveHref = campaign && archiveURL(campaign, preview);
 
   const detailsPanel = campaign ? (
     <Panel title="Newsletter details" action={canEdit && campaign.status === 'draft' ? <Button size="sm" label="Edit newsletter" onClick={() => setModal('edit')} /> : undefined}>
@@ -1233,8 +1240,8 @@ export function CampaignView({ id }: { id: string }) {
         <MetadataListItem label="Public archive">
           {campaign.archive ? (
             <span className="ov-actions">
-              <StatusBadge label="Enabled" tone="success" />
-              <Link as="a" href={archiveHref} isExternalLink>{archiveLabel}</Link>
+              <StatusBadge label={preview ? 'Simulated' : archiveHref ? 'Enabled' : 'Not published'} tone={archiveHref ? 'success' : 'neutral'} />
+              {archiveHref ? <Link as="a" href={archiveHref} isExternalLink>{archiveHref}</Link> : null}
             </span>
           ) : 'Disabled'}
         </MetadataListItem>

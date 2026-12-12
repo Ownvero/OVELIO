@@ -3,7 +3,7 @@
 // Sales › Forecast: weighted pipeline, best case and committed (estimates) against closed won (measured), by month
 // and by owner, with drill-down to the deals behind each row.
 import '@/styles/crm.css';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { NumberInput } from '@astryxdesign/core/NumberInput';

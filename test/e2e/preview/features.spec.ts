@@ -9,7 +9,7 @@ test('UX-20 a compact environment badge replaces the preview banner and explains
   await page.goto('/crm');
   await settle(page);
   await expect(page.getByText('Every record here is demonstration data')).toHaveCount(0);
-  const badge = page.getByRole('button', { name: /Preview environment with sample data/ });
+  const badge = page.getByRole('button', { name: /Preview · sample data/ });
   await expect(badge).toBeVisible();
   await badge.focus();
   await page.keyboard.press('Enter');
@@ -37,7 +37,7 @@ test('UX-21 a won deal notifies its owner through the bell, and Mark all read cl
   await page.getByRole('button', { name: 'Mark all read' }).click();
   await expect(page.getByRole('button', { name: 'Notifications', exact: true })).toBeVisible();
   expect(guard.problems()).toEqual([]);
-  await page.request.post(`/api/console/sales/deals/${deal.id}/archive`, { headers: { origin }, data: {} });
+  expect((await page.request.post(`/api/console/sales/deals/${deal.id}/archive`, { headers: { origin }, data: { archived: true } })).ok()).toBe(true);
 });
 
 test('UX-22 a starred deal is offered in search before typing, and recents follow record pages', async ({ page, baseURL, guard }) => {

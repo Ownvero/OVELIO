@@ -74,13 +74,25 @@ export type PaymentInput = {
   receivedAt?: Date | string; actorId?: string | null;
 };
 
+async function requireOrderAuthority(client: Sql, invoiceId: string, actor?: string | null) {
+  if (!(await client.query('SELECT 1 FROM rev_orders WHERE invoice_id = $1', [invoiceId])).rows.length) return;
+  const allowed = actor && (await client.query("SELECT 1 FROM users WHERE id = $1 AND role = 'admin' AND disabled_at IS NULL FOR SHARE", [actor])).rows.length;
+  if (!allowed) throw new AppError(403, 'An administrator must manage order payments.');
+}
+
 /** Records a payment against an invoice. Returns null when this provider reference was already recorded. */
-export async function recordPayment(input: PaymentInput, client: Sql = db) {
+export async function recordPayment(input: PaymentInput, client: Sql = db): Promise<{ paymentId: string; settled: boolean } | null> {
+  if (client === db) return transaction(tx => recordPayment(input, tx));
+  if (input.provider === 'manual') await requireOrderAuthority(client, input.invoiceId, input.actorId);
   const invoice = (await client.query<InvoiceRow>('SELECT *, NULL::text AS quote_number FROM rev_invoices WHERE id = $1 FOR UPDATE', [input.invoiceId])).rows[0];
   if (!invoice) throw new AppError(404, 'That invoice was not found.');
   if (invoice.status === 'void') throw new AppError(409, `${invoice.number} is void; payments cannot be recorded against it.`);
   const amount = round2(input.amount);
   if (!(amount > 0)) throw new AppError(400, 'Enter an amount above zero.');
+  if (input.provider === 'manual' && amount > round2(Number(invoice.total) - Number(invoice.amount_paid))) {
+    if (input.providerRef && (await client.query('SELECT 1 FROM rev_payments WHERE provider_ref = $1 AND invoice_id = $2', [input.providerRef, invoice.id])).rows.length) return null;
+    throw new AppError(409, 'That amount exceeds the outstanding balance. Refresh the invoice.');
+  }
   const payment = (await client.query<{ id: string }>(
     `INSERT INTO rev_payments (invoice_id, provider, provider_ref, method, amount, currency, note, received_at, recorded_by)
      VALUES ($1, $2, $3, $4, $5, $6, $7, coalesce($8::timestamptz, now()), $9) ON CONFLICT (provider_ref) DO NOTHING RETURNING id`,
@@ -105,12 +117,14 @@ export async function recordPayment(input: PaymentInput, client: Sql = db) {
 }
 
 /** Records a refund of `amount` against a payment. Returns null when this refund reference was already recorded. */
-export async function recordRefund(input: { paymentId: string; providerRef: string; amount: number; reason?: string; actorId?: string | null }, client: Sql = db) {
+export async function recordRefund(input: { paymentId: string; providerRef: string; amount: number; reason?: string; actorId?: string | null }, client: Sql = db): Promise<{ refundId: string } | null> {
+  if (client === db) return transaction(tx => recordRefund(input, tx));
   const payment = (await client.query<{ id: string; invoice_id: string; amount: string; refunded: string; currency: string }>(
     'SELECT id, invoice_id, amount, refunded, currency FROM rev_payments WHERE id = $1 FOR UPDATE', [input.paymentId])).rows[0];
   if (!payment) throw new AppError(404, 'That payment was not found.');
   const amount = round2(input.amount);
   if (!(amount > 0)) throw new AppError(400, 'Enter a refund amount above zero.');
+  if ((await client.query('SELECT 1 FROM rev_refunds WHERE provider_ref = $1', [input.providerRef])).rows.length) return null;
   if (Number(payment.refunded) + amount > Number(payment.amount) + 0.005) throw new AppError(400, 'A refund cannot exceed what was paid.');
   const refund = (await client.query<{ id: string }>(
     `INSERT INTO rev_refunds (payment_id, provider_ref, amount, reason, recorded_by) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (provider_ref) DO NOTHING RETURNING id`,
@@ -129,6 +143,7 @@ export async function recordRefund(input: { paymentId: string; providerRef: stri
 
 export async function voidInvoice(id: string, actorId: string) {
   return transaction(async client => {
+    await requireOrderAuthority(client, id, actorId);
     const invoice = (await client.query<{ status: string; amount_paid: string; number: string }>('SELECT status, amount_paid, number FROM rev_invoices WHERE id = $1 FOR UPDATE', [id])).rows[0];
     if (!invoice) throw new AppError(404, 'That invoice was not found.');
     if (Number(invoice.amount_paid) > 0) throw new AppError(409, `${invoice.number} has payments; refund them instead of voiding the invoice.`);

@@ -6,6 +6,7 @@
 // [shared] commit.
 
 import type { PoolClient } from 'pg';
+import type { DirectoryContact } from '@/contracts/platform';
 import { AppError } from './config';
 import { db, transaction } from './db';
 import type { Sql } from './db';
@@ -89,36 +90,45 @@ export async function createDeal(input: CreateDealInput): Promise<DealRow> {
   ]);
   if (input.contactId && !contact) throw new AppError(404, 'That contact was not found.');
   const company = input.companyId ? companies?.get(input.companyId) : undefined;
-  return transaction(async client => {
-    const pipelineId = input.pipelineId ?? (input.stageId ? (await stage(client, input.stageId)).pipeline_id : await defaultPipelineId(client));
-    const target = input.stageId ? await stage(client, input.stageId) : await firstOpenStage(client, pipelineId);
-    if (target.pipeline_id !== pipelineId) throw new AppError(400, 'That stage belongs to another pipeline.');
-    const pipeline = await client.query<{ currency: string }>('SELECT currency FROM pipelines WHERE id = $1', [pipelineId]);
-    const position = await client.query<{ next: number }>(
-      'SELECT coalesce(min(board_position), 0) - 1 AS next FROM deals WHERE stage_id = $1 AND archived_at IS NULL', [target.id],
-    );
-    const status = target.outcome;
-    const result = await client.query<DealRow>(
-      `INSERT INTO deals (pipeline_id, stage_id, name, amount, currency, probability, status, owner_id, contact_id, company_id,
-         contact_name, contact_email, company_name, campaign_id, source, expected_close_date, closed_at, board_position, custom, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, CASE WHEN $7 <> 'open' THEN now() END, $17, $18, $19)
-       RETURNING *`,
-      [pipelineId, target.id, input.name.trim(), input.amount ?? 0, input.currency || pipeline.rows[0]?.currency || 'GBP',
-        input.probability ?? null, status, input.ownerId ?? input.actorId ?? null, input.contactId ?? null, input.companyId ?? null,
-        contact?.name ?? '', contact?.email ?? '', company?.name ?? contact?.company ?? '', input.campaignId ?? null,
-        input.source ?? '', input.expectedCloseDate ?? null, Number(position.rows[0].next), JSON.stringify(input.custom ?? {}), input.actorId ?? null],
-    );
-    const deal = result.rows[0];
-    await client.query('INSERT INTO deal_stage_history (deal_id, from_stage_id, to_stage_id, changed_by) VALUES ($1, NULL, $2, $3)',
-      [deal.id, target.id, input.actorId ?? null]);
-    await emitEvent({
-      type: 'deal.created', dealId: deal.id, contactId: input.contactId ?? null, companyId: input.companyId ?? null,
-      campaignId: deal.campaign_id, amount: null, currency: deal.currency, actorId: input.actorId ?? null, source: input.source || 'ovelio',
-      properties: { name: deal.name, pipelineId, stageId: target.id, stageName: target.name, value: Number(deal.amount) },
-    }, client);
-    await audit(input.actorId, 'create', 'deal', deal.id, deal.name, client);
-    return deal;
-  });
+  return transaction(client => insertDeal(client, input, contact, company?.name));
+}
+
+/** Imports use an existing, freshly resolved contact inside a reviewed batch transaction.
+ * Historical records keep stage history and audit, without triggering live deal-created journeys. */
+export function insertImportedDeal(client: Sql, input: Pick<CreateDealInput, 'name' | 'amount' | 'currency' | 'stageId' | 'pipelineId' | 'expectedCloseDate' | 'probability'>,
+  contact: DirectoryContact, actorId: string, batchId: string) {
+  return insertDeal(client, { ...input, actorId, contactId: contact.id, source: 'import:' + batchId }, contact, undefined, true);
+}
+
+async function insertDeal(client: Sql, input: CreateDealInput, contact: DirectoryContact | null, companyName?: string, imported = false): Promise<DealRow> {
+  const pipelineId = input.pipelineId ?? (input.stageId ? (await stage(client, input.stageId)).pipeline_id : await defaultPipelineId(client));
+  const target = input.stageId ? await stage(client, input.stageId) : await firstOpenStage(client, pipelineId);
+  if (target.pipeline_id !== pipelineId) throw new AppError(400, 'That stage belongs to another pipeline.');
+  const pipeline = await client.query<{ currency: string }>('SELECT currency FROM pipelines WHERE id = $1', [pipelineId]);
+  const position = await client.query<{ next: number }>(
+    'SELECT coalesce(min(board_position), 0) - 1 AS next FROM deals WHERE stage_id = $1 AND archived_at IS NULL', [target.id],
+  );
+  const status = target.outcome;
+  const result = await client.query<DealRow>(
+    `INSERT INTO deals (pipeline_id, stage_id, name, amount, currency, probability, status, owner_id, contact_id, company_id,
+       contact_name, contact_email, company_name, campaign_id, source, expected_close_date, closed_at, board_position, custom, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, CASE WHEN $7 <> 'open' THEN now() END, $17, $18, $19)
+     RETURNING *`,
+    [pipelineId, target.id, input.name.trim(), input.amount ?? 0, input.currency || pipeline.rows[0]?.currency || 'GBP',
+      input.probability ?? null, status, input.ownerId ?? input.actorId ?? null, input.contactId ?? null, input.companyId ?? null,
+      contact?.name ?? '', contact?.email ?? '', companyName ?? contact?.company ?? '', input.campaignId ?? null,
+      input.source ?? '', input.expectedCloseDate ?? null, Number(position.rows[0].next), JSON.stringify(input.custom ?? {}), input.actorId ?? null],
+  );
+  const deal = result.rows[0];
+  await client.query('INSERT INTO deal_stage_history (deal_id, from_stage_id, to_stage_id, changed_by) VALUES ($1, NULL, $2, $3)',
+    [deal.id, target.id, input.actorId ?? null]);
+  if (!imported) await emitEvent({
+    type: 'deal.created', dealId: deal.id, contactId: input.contactId ?? null, companyId: input.companyId ?? null,
+    campaignId: deal.campaign_id, amount: null, currency: deal.currency, actorId: input.actorId ?? null, source: input.source || 'ovelio',
+    properties: { name: deal.name, pipelineId, stageId: target.id, stageName: target.name, value: Number(deal.amount) },
+  }, client);
+  await audit(input.actorId, 'create', 'deal', deal.id, deal.name, client);
+  return deal;
 }
 
 /**

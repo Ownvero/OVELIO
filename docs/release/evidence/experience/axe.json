@@ -1,0 +1,1122 @@
+[
+ {
+  "route": "/my-work",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/overview",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/setup",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/crm",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/crm/companies",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/crm/leads",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/sales",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/sales/tasks",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/sales/inbox",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/sales/calendar",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/sales/sequences",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/sales/proposals",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/sales/invoices",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/sales/revenue",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/sales/forecast",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/sales/products",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/crm/segments",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/crm/consent",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/marketing/emails",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/marketing",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/marketing/templates",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/marketing/lists",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/marketing/brand",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/marketing/media",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/marketing/transactional",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/marketing/deliverability",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/sites",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/sites/forms",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/sites/funnels",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/sites/domains",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/sites/assets",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/sites/popups",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/sites/dynamic-content",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/automations",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/automations/templates",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/automations/runs",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/automations/emails",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/automations/webhooks",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/automations/categories",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/analytics",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/analytics/sales",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/analytics/marketing",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/analytics/attribution",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/analytics/funnels",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/analytics/website",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/analytics/reports",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/settings",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/settings/team",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/settings/mailboxes",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/settings/channels",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/settings/connections",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/sales/pipelines",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/crm/fields",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/crm/lifecycle",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/crm/scoring",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/settings/privacy",
+  "viewport": "desktop",
+  "violations": []
+ },
+ {
+  "route": "/my-work",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/overview",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/setup",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/crm",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/crm/companies",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/crm/leads",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/sales",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/sales/tasks",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/sales/inbox",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/sales/calendar",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/sales/sequences",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/sales/proposals",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/sales/invoices",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/sales/revenue",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/sales/forecast",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/sales/products",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/crm/segments",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/crm/consent",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/marketing/emails",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/marketing",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/marketing/templates",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/marketing/lists",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/marketing/brand",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/marketing/media",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/marketing/transactional",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/marketing/deliverability",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/sites",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/sites/forms",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/sites/funnels",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/sites/domains",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/sites/assets",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/sites/popups",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/sites/dynamic-content",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/automations",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/automations/templates",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/automations/runs",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/automations/emails",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/automations/webhooks",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/automations/categories",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/analytics",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/analytics/sales",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/analytics/marketing",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/analytics/attribution",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/analytics/funnels",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/analytics/website",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/analytics/reports",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/settings",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/settings/team",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/settings/mailboxes",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/settings/channels",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/settings/connections",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/sales/pipelines",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/crm/fields",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/crm/lifecycle",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/crm/scoring",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/settings/privacy",
+  "viewport": "mobile",
+  "violations": []
+ },
+ {
+  "route": "/my-work",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/overview",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/setup",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/crm",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/crm/companies",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/crm/leads",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/sales",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/sales/tasks",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/sales/inbox",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/sales/calendar",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/sales/sequences",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/sales/proposals",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/sales/invoices",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/sales/revenue",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/sales/forecast",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/sales/products",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/crm/segments",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/crm/consent",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/marketing/emails",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/marketing",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/marketing/templates",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/marketing/lists",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/marketing/brand",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/marketing/media",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/marketing/transactional",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/marketing/deliverability",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/sites",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/sites/forms",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/sites/funnels",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/sites/domains",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/sites/assets",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/sites/popups",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/sites/dynamic-content",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/automations",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/automations/templates",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/automations/runs",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/automations/emails",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/automations/webhooks",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/automations/categories",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/analytics",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/analytics/sales",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/analytics/marketing",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/analytics/attribution",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/analytics/funnels",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/analytics/website",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/analytics/reports",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/settings",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/settings/team",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/settings/mailboxes",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/settings/channels",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/settings/connections",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/sales/pipelines",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/crm/fields",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/crm/lifecycle",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/crm/scoring",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/settings/privacy",
+  "viewport": "dark",
+  "violations": []
+ },
+ {
+  "route": "/my-work",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/overview",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/setup",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/crm",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/crm/companies",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/crm/leads",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/sales",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/sales/tasks",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/sales/inbox",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/sales/calendar",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/sales/sequences",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/sales/proposals",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/sales/invoices",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/sales/revenue",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/sales/forecast",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/sales/products",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/crm/segments",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/crm/consent",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/marketing/emails",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/marketing",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/marketing/templates",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/marketing/lists",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/marketing/brand",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/marketing/media",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/marketing/transactional",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/marketing/deliverability",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/sites",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/sites/forms",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/sites/funnels",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/sites/domains",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/sites/assets",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/sites/popups",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/sites/dynamic-content",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/automations",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/automations/templates",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/automations/runs",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/automations/emails",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/automations/webhooks",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/automations/categories",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/analytics",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/analytics/sales",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/analytics/marketing",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/analytics/attribution",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/analytics/funnels",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/analytics/website",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/analytics/reports",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/settings",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/settings/team",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/settings/mailboxes",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/settings/channels",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/settings/connections",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/sales/pipelines",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/crm/fields",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/crm/lifecycle",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/crm/scoring",
+  "viewport": "tablet",
+  "violations": []
+ },
+ {
+  "route": "/settings/privacy",
+  "viewport": "tablet",
+  "violations": []
+ }
+]

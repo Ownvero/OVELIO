@@ -1,0 +1,3503 @@
+{
+ "signedIn": true,
+ "mode": "developer_preview",
+ "screen": "1440x900",
+ "parts": [
+  {
+   "completed": [
+    "/overview",
+    "/setup",
+    "/my-work",
+    "/crm/companies",
+    "/crm",
+    "/sales",
+    "/sales/tasks",
+    "/crm/leads",
+    "/sales/calendar",
+    "/sales/inbox",
+    "/sales/proposals",
+    "/sales/invoices",
+    "/sales/sequences",
+    "/sales/revenue",
+    "/sales/products",
+    "/sales/forecast",
+    "/crm/consent",
+    "/crm/segments",
+    "/marketing",
+    "/marketing/emails",
+    "/marketing/lists",
+    "/marketing/brand",
+    "/marketing/media",
+    "/marketing/transactional",
+    "/marketing/deliverability",
+    "/sites",
+    "/sites/forms",
+    "/sites/funnels",
+    "/sites/domains",
+    "/sites/assets",
+    "/sites/popups",
+    "/sites/dynamic-content",
+    "/automations",
+    "/automations/templates",
+    "/automations/runs",
+    "/automations/emails",
+    "/automations/webhooks",
+    "/automations/categories"
+   ],
+   "otherResultsExcluded": 52
+  },
+  {
+   "completed": [
+    "/marketing/templates",
+    "/analytics",
+    "/analytics/sales",
+    "/analytics/marketing",
+    "/analytics/attribution",
+    "/analytics/funnels",
+    "/analytics/website",
+    "/analytics/reports",
+    "/settings",
+    "/settings/team",
+    "/settings/mailboxes",
+    "/settings/channels",
+    "/settings/connections",
+    "/sales/pipelines",
+    "/crm/fields",
+    "/crm/lifecycle",
+    "/crm/scoring",
+    "/settings/privacy"
+   ]
+  }
+ ],
+ "totals": {
+  "dialog": 364,
+  "request": 84,
+  "skipped (destructive)": 53,
+  "not clickable": 20,
+  "inert": 26,
+  "dom-change": 13,
+  "navigated": 2
+ },
+ "results": [
+  {
+   "route": "/my-work",
+   "control": "Log a call",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/overview",
+   "control": "About Leads today",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/my-work",
+   "control": "New task",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/setup",
+   "control": "Skip for now",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/my-work",
+   "control": "New deal",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/setup",
+   "control": "Skip for now",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/my-work",
+   "control": "Add company",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/setup",
+   "control": "Skip for now",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/my-work",
+   "control": "Add contact",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/my-work",
+   "control": "Reschedule",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/my-work",
+   "control": "Complete Send the revised content hub proposal",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/crm",
+   "control": "Marketing Qualified",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/my-work",
+   "control": "Reschedule",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm",
+   "control": "Developer Test",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/my-work",
+   "control": "Complete Call Daniel about loyalty platform pricing",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/crm",
+   "control": "Marketing Qualified",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/my-work",
+   "control": "Move all overdue",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/my-work",
+   "control": "About My open pipeline",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm",
+   "control": "Maya Chen",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm",
+   "control": "Subscriber",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/companies",
+   "control": "Developer Test",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm",
+   "control": "Maya Chen",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/companies",
+   "control": "Maya Chen",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm",
+   "control": "Subscriber",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/companies",
+   "control": "Maya Chen",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm",
+   "control": "Developer Test",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/companies",
+   "control": "Developer Test",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm",
+   "control": "No stage",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/companies",
+   "control": "Name A–Z",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm",
+   "control": "Unassigned",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/companies",
+   "control": "Saved views",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/companies",
+   "control": "Any pipeline",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm",
+   "control": "No stage",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/companies",
+   "control": "Any owner",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm",
+   "control": "Unassigned",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm",
+   "control": "No stage",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Chloe Ward",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm",
+   "control": "Unassigned",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Aiden Park",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm",
+   "control": "Any",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Freya Hughes",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm",
+   "control": "Open calendar",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Kemi Adeyemi",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm",
+   "control": "Open calendar",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Priya Nair",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm",
+   "control": "Any",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Rosa Mendes",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm",
+   "control": "Any tag",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Mia Kowalski",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm",
+   "control": "Any stage",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Uma Kapoor",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm",
+   "control": "Any owner",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Alex Turner",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Jonas Berg",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm",
+   "control": "Newest first",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Yara Costa",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Dev Raman",
+   "role": "button",
+   "outcome": "not clickable",
+   "detail": "Missing or unnamed after reload"
+  },
+  {
+   "route": "/crm",
+   "control": "Columns",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Dina Farah",
+   "role": "button",
+   "outcome": "not clickable",
+   "detail": "Missing or unnamed after reload"
+  },
+  {
+   "route": "/crm",
+   "control": "Saved views",
+   "role": "combobox",
+   "outcome": "not clickable",
+   "detail": "locator.click: Timeout 3000ms exceeded."
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Olivia Shaw",
+   "role": "button",
+   "outcome": "not clickable",
+   "detail": "Missing or unnamed after reload"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Grace Liu",
+   "role": "button",
+   "outcome": "not clickable",
+   "detail": "Missing or unnamed after reload"
+  },
+  {
+   "route": "/sales",
+   "control": "Add deal in Negotiation",
+   "role": "button",
+   "outcome": "not clickable",
+   "detail": "Missing or unnamed after reload"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Noah Ellison",
+   "role": "button",
+   "outcome": "not clickable",
+   "detail": "locator.click: Timeout 3000ms exceeded."
+  },
+  {
+   "route": "/sales",
+   "control": "Actions for Bayside Media — Video production bundle",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Tom Whitaker",
+   "role": "button",
+   "outcome": "not clickable",
+   "detail": "Missing or unnamed after reload"
+  },
+  {
+   "route": "/sales",
+   "control": "Actions for Harbourline Retail — Loyalty platform",
+   "role": "button",
+   "outcome": "not clickable",
+   "detail": "Missing or unnamed after reload"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Ethan Cole",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales",
+   "control": "Add deal in Proposal",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Wen Zhou",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales",
+   "control": "Actions for Bayside Media — Content hub",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Bea Lindqvist",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Ben Holloway",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales",
+   "control": "Actions for Northbridge Studio — Website rebuild",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Hamza Iqbal",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales",
+   "control": "Add deal in Qualified",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales",
+   "control": "Actions for Kestrel Digital — Demand generation retainer",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Convert",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales",
+   "control": "Actions for Northbridge Studio — Analytics add-on",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Leo Fischer",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales",
+   "control": "Actions for Sample · Harbourline webinar lead",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales",
+   "control": "Add deal in Lead in",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "New",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales",
+   "control": "Actions for Kestrel Digital — Partner portal",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Unassigned",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales",
+   "control": "Actions for Kestrel Digital — Marketing automation setup",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Convert",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales",
+   "control": "Actions for Harbourline Retail — In-store screens pilot",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Caleb Moore",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales",
+   "control": "Filters",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "New",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales",
+   "control": "Open deals",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Unassigned",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales",
+   "control": "All owners",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Convert",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/tasks",
+   "control": "Reschedule",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Elena Rossi",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/tasks",
+   "control": "Edit",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "New",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/tasks",
+   "control": "Complete Introduce the analytics add-on to Claire",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Unassigned",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/tasks",
+   "control": "Reschedule",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Next action overdue",
+   "role": "switch",
+   "outcome": "request"
+  },
+  {
+   "route": "/sales/tasks",
+   "control": "Edit",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/tasks",
+   "control": "Complete Follow up on the website rebuild proposal",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Any source",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/tasks",
+   "control": "Reschedule",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Any owner",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/tasks",
+   "control": "Edit",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/tasks",
+   "control": "Complete Send the revised content hub proposal",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Saved views",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/inbox",
+   "control": "Anyone",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/calendar",
+   "control": "Create subscription link",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/sales/inbox",
+   "control": "Any status",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/calendar",
+   "control": "Save availability",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/sales/inbox",
+   "control": "Search",
+   "role": "button",
+   "outcome": "inert",
+   "detail": "{\"active\":false,\"disabled\":false,\"type\":\"submit\"}"
+  },
+  {
+   "route": "/sales/calendar",
+   "control": "Use weekday hours",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/inbox",
+   "control": "Unread only",
+   "role": "switch",
+   "outcome": "request"
+  },
+  {
+   "route": "/sales/calendar",
+   "control": "Add hours",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/inbox",
+   "control": "Texts",
+   "role": "radio",
+   "outcome": "request"
+  },
+  {
+   "route": "/sales/calendar",
+   "control": "Time zone UTC",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/inbox",
+   "control": "Live chat",
+   "role": "radio",
+   "outcome": "request"
+  },
+  {
+   "route": "/sales/calendar",
+   "control": "New booking type",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/inbox",
+   "control": "Response",
+   "role": "radio",
+   "outcome": "request"
+  },
+  {
+   "route": "/sales/inbox",
+   "control": "Activity",
+   "role": "radio",
+   "outcome": "request"
+  },
+  {
+   "route": "/sales/calendar",
+   "control": "All hosts",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/inbox",
+   "control": "Threads",
+   "role": "radio",
+   "outcome": "inert",
+   "detail": "{\"active\":true,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/sales/sequences",
+   "control": "Stop",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/sales/sequences",
+   "control": "Pause",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/sales/revenue",
+   "control": "Save settings",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/sales/revenue",
+   "control": "About Recurring (MRR)",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/sequences",
+   "control": "Edit",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/revenue",
+   "control": "About Outstanding",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/revenue",
+   "control": "About Refunded",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/sales/sequences",
+   "control": "New lead follow-up",
+   "role": "button",
+   "outcome": "inert",
+   "detail": "{\"active\":false,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/sales/revenue",
+   "control": "About Collected",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/revenue",
+   "control": "About Invoiced",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/forecast",
+   "control": "Liam Brooks",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/revenue",
+   "control": "About Contracted",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/forecast",
+   "control": "Developer Test",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/revenue",
+   "control": "About Open pipeline",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/forecast",
+   "control": "Maya Chen",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/products",
+   "control": "Archive",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/sales/products",
+   "control": "Archive",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/sales/forecast",
+   "control": "May 2027",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/products",
+   "control": "Website build: 10 pages (sample)",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/forecast",
+   "control": "Apr 2027",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/products",
+   "control": "Marketing automation retainer (sample)",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/forecast",
+   "control": "Mar 2027",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/products",
+   "control": "Growth strategy workshop (sample)",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/products",
+   "control": "Analytics dashboard licence (sample)",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/products",
+   "control": "Show archived",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/sales/forecast",
+   "control": "Feb 2027",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/segments",
+   "control": "Delete Product-qualified leads",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/sales/forecast",
+   "control": "Jan 2027",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/segments",
+   "control": "Edit",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/forecast",
+   "control": "Dec 2026",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/segments",
+   "control": "Sync subscribers",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/sales/forecast",
+   "control": "About Weighted pipeline",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/segments",
+   "control": "Preview",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/segments",
+   "control": "Product-qualified leads",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/segments",
+   "control": "Delete Newsletter subscribers",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/crm/consent",
+   "control": "Clear",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/consent",
+   "control": "Blocklist",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/segments",
+   "control": "Edit",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/emails",
+   "control": "Delete Summer Webinar Invite",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/crm/segments",
+   "control": "Sync subscribers",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/crm/segments",
+   "control": "Preview",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/emails",
+   "control": "Duplicate Summer Webinar Invite",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/emails",
+   "control": "Duplicate Q2 Customer Benchmark Report",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/emails",
+   "control": "Delete Spring Product Dispatch",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/crm/segments",
+   "control": "Newsletter subscribers",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/emails",
+   "control": "Duplicate Spring Product Dispatch",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing",
+   "control": "Calendar",
+   "role": "radio",
+   "outcome": "request"
+  },
+  {
+   "route": "/marketing/emails",
+   "control": "All statuses",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing",
+   "control": "List",
+   "role": "radio",
+   "outcome": "inert",
+   "detail": "{\"active\":true,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/marketing",
+   "control": "All but archived",
+   "role": "combobox",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/marketing/emails",
+   "control": "Search",
+   "role": "button",
+   "outcome": "inert",
+   "detail": "{\"active\":false,\"disabled\":false,\"type\":\"submit\"}"
+  },
+  {
+   "route": "/marketing/emails",
+   "control": "In progress",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/lists",
+   "control": "Delete",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/marketing/lists",
+   "control": "Edit",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/lists",
+   "control": "Delete",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/marketing/lists",
+   "control": "Edit",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/media",
+   "control": "Delete spring-header.svg",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/marketing/media",
+   "control": "Copy URL",
+   "role": "button",
+   "outcome": "inert",
+   "detail": "{\"active\":false,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/marketing/media",
+   "control": "Refresh",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/marketing/transactional",
+   "control": "Transactional Receipt",
+   "role": "combobox",
+   "outcome": "not clickable",
+   "detail": "Missing or unnamed after reload"
+  },
+  {
+   "route": "/marketing/deliverability",
+   "control": "Check links",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/marketing/deliverability",
+   "control": "Order receipt (sample)",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sites",
+   "control": "More actions",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sites",
+   "control": "Stats",
+   "role": "button",
+   "outcome": "not clickable",
+   "detail": "locator.click: Timeout 3000ms exceeded."
+  },
+  {
+   "route": "/sites",
+   "control": "More actions",
+   "role": "button",
+   "outcome": "not clickable",
+   "detail": "Missing or unnamed after reload"
+  },
+  {
+   "route": "/sites",
+   "control": "Stats",
+   "role": "button",
+   "outcome": "not clickable",
+   "detail": "Missing or unnamed after reload"
+  },
+  {
+   "route": "/sites",
+   "control": "More actions",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sites",
+   "control": "Stats",
+   "role": "button",
+   "outcome": "not clickable",
+   "detail": "Missing or unnamed after reload"
+  },
+  {
+   "route": "/sites",
+   "control": "Drafts and published",
+   "role": "combobox",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/sites/forms",
+   "control": "Show archived forms",
+   "role": "switch",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/sites/domains",
+   "control": "Connect a domain",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sites/assets",
+   "control": "Delete 2026 Marketing Benchmark Guide (PDF)",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/sites/assets",
+   "control": "Edit",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sites/assets",
+   "control": "Copy URL",
+   "role": "button",
+   "outcome": "inert",
+   "detail": "{\"active\":false,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/sites/popups",
+   "control": "Delete Spring Benchmark Announcement Bar",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/sites/popups",
+   "control": "Edit",
+   "role": "button",
+   "outcome": "not clickable",
+   "detail": "Missing or unnamed after reload"
+  },
+  {
+   "route": "/sites/popups",
+   "control": "Embed",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sites/dynamic-content",
+   "control": "Delete Homepage Hero Personalisation",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/sites/dynamic-content",
+   "control": "Edit",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sites/dynamic-content",
+   "control": "Embed",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sites/dynamic-content",
+   "control": "Preview",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/automations",
+   "control": "All but archived",
+   "role": "combobox",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/automations",
+   "control": "All engines",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/automations/templates",
+   "control": "Blank workflow",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/automations/templates",
+   "control": "Use template",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/automations/templates",
+   "control": "Use template",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/automations/templates",
+   "control": "Use template",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/automations/runs",
+   "control": "Save email limit",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/automations/runs",
+   "control": "Claire Bennett",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/automations/runs",
+   "control": "Sam Okafor",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/automations/runs",
+   "control": "Daniel Patel",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/automations/runs",
+   "control": "All workflows",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/automations/runs",
+   "control": "All statuses",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/automations/emails",
+   "control": "Delete Follow-up — Day 3",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/automations/emails",
+   "control": "Edit",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/automations/emails",
+   "control": "Preview",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/automations/emails",
+   "control": "Delete Welcome — Day 0",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/automations/emails",
+   "control": "Edit",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/automations/emails",
+   "control": "Preview",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/automations/webhooks",
+   "control": "Delete Data warehouse contact sync",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/automations/webhooks",
+   "control": "Edit",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/automations/webhooks",
+   "control": "New inbound webhook",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/automations/categories",
+   "control": "Delete Lifecycle Onboarding",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/automations/categories",
+   "control": "Edit",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/automations/categories",
+   "control": "Delete Product Launches",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/automations/categories",
+   "control": "Edit",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/automations/categories",
+   "control": "All bundles",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics",
+   "control": "direct1. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Show more (277 left)",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics",
+   "control": "google3. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add SaaS · Promotion to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics",
+   "control": "email6. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview SaaS · Promotion",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics",
+   "control": "Direct or unknown6. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add SaaS · Announcement to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics",
+   "control": "newsletter7. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview SaaS · Announcement",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics",
+   "control": "linkedin12. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add SaaS · Newsletter to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics",
+   "control": "Negotiation2 deals · 75% probability£32k · £24.2k. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview SaaS · Newsletter",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics",
+   "control": "Proposal2 deals · 50% probability£33.5k · £16.8k. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Personal outreach (plain style) to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics",
+   "control": "Qualified3 deals · 25% probability£32k · £8k. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Personal outreach (plain style)",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Meeting recap with next steps to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics",
+   "control": "Lead in3 deals · 10% probability£49.3k · £4.9k. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics",
+   "control": "Show table",
+   "role": "button",
+   "outcome": "inert",
+   "detail": "{\"active\":false,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Meeting recap with next steps",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics",
+   "control": "How Overdue tasks is calculated",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Proposal follow-up to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics",
+   "control": "How Emails sent by OVELIO is calculated",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Proposal follow-up",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add NPS feedback survey to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics",
+   "control": "How Weighted pipeline is calculated",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics",
+   "control": "How Open pipeline is calculated",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview NPS feedback survey",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Renewal reminder to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics",
+   "control": "How Average sales cycle is calculated",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics",
+   "control": "How Average deal size is calculated",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Renewal reminder",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics",
+   "control": "How Win rate is calculated",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Win-back offer to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics",
+   "control": "View records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Win-back offer",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics",
+   "control": "How New deals is calculated",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Review request after purchase to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics",
+   "control": "View records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Review request after purchase",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics",
+   "control": "How Leads is calculated",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Back in stock to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics",
+   "control": "View records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Back in stock",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics",
+   "control": "How Won revenue is calculated",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Abandoned cart to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics",
+   "control": "All sources",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Abandoned cart",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics",
+   "control": "All campaigns",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Shipping confirmation to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics",
+   "control": "Anyone",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Shipping confirmation",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Password reset to favourites",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Password reset",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/analytics",
+   "control": "All pipelines",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Order receipt to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics",
+   "control": "Previous period",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Order receipt",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics",
+   "control": "Last 30 days",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Release notes to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Release notes",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "No close date",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Feature spotlight to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "April 2027",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "March 2027",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Feature spotlight",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Product launch to favourites",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Product launch",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "February 2027",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Demo invitation to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "January 2027",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Demo invitation",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "December 2026",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Report download to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "Campaign",
+   "role": "radio",
+   "outcome": "dom-change"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Report download",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "Source",
+   "role": "radio",
+   "outcome": "dom-change"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "Owner",
+   "role": "radio",
+   "outcome": "inert",
+   "detail": "{\"active\":true,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Customer case study to favourites",
+   "role": "button",
+   "outcome": "not clickable",
+   "detail": "locator.click: Timeout 3000ms exceeded."
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "Negotiation2 deals · 75% probability£32k · £24.2k. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Customer case study",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "Proposal2 deals · 50% probability£33.5k · £16.8k. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Event reminder to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "Qualified3 deals · 25% probability£32k · £8k. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Event reminder",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "Lead in3 deals · 10% probability£49.3k · £4.9k. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Conference invitation to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "Show table",
+   "role": "button",
+   "outcome": "inert",
+   "detail": "{\"active\":false,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Conference invitation",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "How Weighted pipeline is calculated",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "How Open pipeline is calculated",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Webinar invitation to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "How Average sales cycle is calculated",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Webinar invitation",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "How Average deal size is calculated",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Personal check-in — day 7 to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "How Win rate is calculated",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Personal check-in — day 7",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "View records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Getting started tips — day 3 to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "How Deals lost is calculated",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Getting started tips — day 3",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "View records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Welcome — day 1 to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "How Deals won is calculated",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Welcome — day 1",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "View records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "How Won revenue is calculated",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Loyalty reward to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Loyalty reward",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "All sources",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "All campaigns",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Flash sale (48 hours) to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "Anyone",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Flash sale (48 hours)",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "All pipelines",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Seasonal sale to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "Previous period",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Seasonal sale",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "Last 30 days",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Milestone celebration to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "7",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Milestone celebration",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "6",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Policy change notice to favourites",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "12",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Policy change notice",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "Email playbook download (sample)2. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Company update to favourites",
+   "role": "button",
+   "outcome": "dom-change"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "Scaling outbound webinar (sample)2. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Company update",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "Not on a landing page4. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "Sample · Spring launch page10. Show records",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "Sample · Pricing page13. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "Email playbook download (sample) form2. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "Scaling outbound webinar (sample) form23. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Edit design",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "direct1. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Create newsletter",
+   "role": "button",
+   "outcome": "inert",
+   "detail": "{\"active\":false,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "google3. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Weekly roundup to favourites",
+   "role": "button",
+   "outcome": "dom-change"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "email6. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "Direct or unknown6. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Weekly roundup",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "newsletter7. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "linkedin12. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Edit design",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "Q4 renewals push6. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "Spring webinar series7. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Create newsletter",
+   "role": "button",
+   "outcome": "navigated",
+   "detail": "/marketing/emails/new"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "No campaign7. Show records",
+   "role": "button",
+   "outcome": "not clickable",
+   "detail": "locator.click: Timeout 3000ms exceeded."
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "Autumn product launch12. Show records",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Editor's letter to favourites",
+   "role": "button",
+   "outcome": "not clickable",
+   "detail": "locator.click: Timeout 3000ms exceeded."
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Editor's letter",
+   "role": "button",
+   "outcome": "not clickable",
+   "detail": "Missing or unnamed after reload"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "Show table",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "How Emails sent by OVELIO is calculated",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "View records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "How Won revenue is calculated",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Edit design",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "View records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Create newsletter",
+   "role": "button",
+   "outcome": "navigated",
+   "detail": "/marketing/emails/drafts/99d58801-5c80-424a-8fc1-cb1b99b5e11d"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "How New deals is calculated",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Monthly digest to favourites",
+   "role": "button",
+   "outcome": "dom-change"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "View records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "How Leads is calculated",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Monthly digest",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "All sources",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Favourites",
+   "role": "button",
+   "outcome": "not clickable",
+   "detail": "Missing or unnamed after reload"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "All campaigns",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "Anyone",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "All layouts",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "All pipelines",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "All use cases",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "Previous period",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "All industries",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "Last 30 days",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/attribution",
+   "control": "Spring webinar series0.67 deals credited · 6 touchpoints£3,200. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/attribution",
+   "control": "Autumn product launch0.61 deals credited · 2 touchpoints£9,533. Show records",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "4. Completed49 · 18.6%. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/attribution",
+   "control": "Q4 renewals push1.72 deals credited · 4 touchpoints£22,467. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "3. Confirmation51 · 19.3%. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/attribution",
+   "control": "View records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/attribution",
+   "control": "View records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "2. Registration125 · 47.3%. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/attribution",
+   "control": "40/20/40",
+   "role": "radio",
+   "outcome": "dom-change"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "1. Landing page264 · 100.0%. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/attribution",
+   "control": "Linear",
+   "role": "radio",
+   "outcome": "inert",
+   "detail": "{\"active\":true,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "13",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "42",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/attribution",
+   "control": "Last",
+   "role": "radio",
+   "outcome": "dom-change"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "10",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/attribution",
+   "control": "First",
+   "role": "radio",
+   "outcome": "dom-change"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "43",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/attribution",
+   "control": "90 days",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/attribution",
+   "control": "All sources",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "0",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "390",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/attribution",
+   "control": "All campaigns",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "0",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/attribution",
+   "control": "Anyone",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/attribution",
+   "control": "All pipelines",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "540",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "0",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/attribution",
+   "control": "Previous period",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "780",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/attribution",
+   "control": "Last 30 days",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Delete annotation Sent Spring Product Dispatch newsletter",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "3. Deal won1 · 4.3%. Show records",
+   "role": "button",
+   "outcome": "inert",
+   "detail": "{\"active\":false,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Add annotation",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "2. Deal created4 · 17.4%. Show records",
+   "role": "button",
+   "outcome": "inert",
+   "detail": "{\"active\":false,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "google.com",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "1. Became a lead23 · 100.0%. Show records",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "/pricing",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "All sources",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "All campaigns",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "google.com",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "signed_up",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "Previous period",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "Last 30 days",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Search",
+   "role": "button",
+   "outcome": "inert",
+   "detail": "{\"active\":false,\"disabled\":false,\"type\":\"submit\"}"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Refresh recent events",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/reports",
+   "control": "All sources",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/reports",
+   "control": "All campaigns",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "?utm_campaign=spring_dispatch612",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Spring Launch1,480",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/analytics/reports",
+   "control": "Anyone",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Pricing1,940",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/reports",
+   "control": "All pipelines",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "OVELIO — Marketing. Connected.3,820",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/reports",
+   "control": "Previous period",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "/guides890",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/reports",
+   "control": "Last 30 days",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "/1,410",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "/pricing1,620",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/settings",
+   "control": "Save company profile",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "/pricing760",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "/spring-launch1,120",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "/2,940",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/settings/team",
+   "control": "Edit Liam Brooks",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "/guides910",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "/spring-launch1,480",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/settings/team",
+   "control": "Edit Maya Chen",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/settings/team",
+   "control": "Edit Developer Test",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "/pricing1,940",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/settings/team",
+   "control": "Add team member",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "/3,820",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Expanded",
+   "role": "radio",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Compact",
+   "role": "radio",
+   "outcome": "inert",
+   "detail": "{\"active\":true,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/settings/connections",
+   "control": "Save delivery settings",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Refresh metrics",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/settings/connections",
+   "control": "Record the IP address of opt-in confirmations",
+   "role": "switch",
+   "outcome": "dom-change"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Events",
+   "role": "radio",
+   "outcome": "dom-change"
+  },
+  {
+   "route": "/settings/connections",
+   "control": "Anonymous totals",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Unique visitors",
+   "role": "radio",
+   "outcome": "dom-change"
+  },
+  {
+   "route": "/settings/connections",
+   "control": "Limit messages in a sliding window",
+   "role": "switch",
+   "outcome": "dom-change"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Page views",
+   "role": "radio",
+   "outcome": "inert",
+   "detail": "{\"active\":true,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Delete segment UK Newsletter Visitors",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/settings/connections",
+   "control": "Check DNS",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Apply",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/settings/connections",
+   "control": "Check connections",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "UK Newsletter Visitors",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "New cohort",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/pipelines",
+   "control": "New rule",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/pipelines",
+   "control": "Delete Lost",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/sales/pipelines",
+   "control": "Delete Won",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/sales/pipelines",
+   "control": "Delete Negotiation",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/sales/pipelines",
+   "control": "Reorder Negotiation",
+   "role": "button",
+   "outcome": "inert",
+   "detail": "{\"active\":false,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/sales/pipelines",
+   "control": "Delete Proposal",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "New segment",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Refresh saved segments and cohorts",
+   "role": "button",
+   "outcome": "request"
+  },
+  {
+   "route": "/sales/pipelines",
+   "control": "Required fields",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/pipelines",
+   "control": "Reorder Proposal",
+   "role": "button",
+   "outcome": "inert",
+   "detail": "{\"active\":false,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/sales/pipelines",
+   "control": "Delete Qualified",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Cohorts (0)",
+   "role": "radio",
+   "outcome": "dom-change"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Segments (1)",
+   "role": "radio",
+   "outcome": "inert",
+   "detail": "{\"active\":true,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/sales/pipelines",
+   "control": "Required fields",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/pipelines",
+   "control": "Reorder Qualified",
+   "role": "button",
+   "outcome": "inert",
+   "detail": "{\"active\":false,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/sales/pipelines",
+   "control": "Delete Lead in",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Add filter",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/pipelines",
+   "control": "Required fields",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Tracking code",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/pipelines",
+   "control": "Reorder Lead in",
+   "role": "button",
+   "outcome": "inert",
+   "detail": "{\"active\":false,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Dates",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/sales/pipelines",
+   "control": "New business",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Last 30 days",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/fields",
+   "control": "Delete",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Website settings",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/fields",
+   "control": "Edit",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "OVELIO Marketing Site",
+   "role": "combobox",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/fields",
+   "control": "Edit",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/lifecycle",
+   "control": "Delete Customer",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/crm/fields",
+   "control": "Edit",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/lifecycle",
+   "control": "Edit Customer",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/lifecycle",
+   "control": "Delete Marketing Qualified",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/crm/fields",
+   "control": "Company fields",
+   "role": "radio",
+   "outcome": "request"
+  },
+  {
+   "route": "/crm/lifecycle",
+   "control": "Edit Marketing Qualified",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/lifecycle",
+   "control": "Delete Subscriber",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/crm/fields",
+   "control": "Contact fields",
+   "role": "radio",
+   "outcome": "inert",
+   "detail": "{\"active\":true,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/crm/lifecycle",
+   "control": "Edit Subscriber",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/scoring",
+   "control": "Delete Promote to Marketing Qualified",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/crm/lifecycle",
+   "control": "Add stage",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/lifecycle",
+   "control": "Delete tag retail",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/crm/scoring",
+   "control": "Edit",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/lifecycle",
+   "control": "retail",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/lifecycle",
+   "control": "Delete tag newsletter",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/crm/scoring",
+   "control": "Add trigger",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/scoring",
+   "control": "Delete Submit lead capture form",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/crm/lifecycle",
+   "control": "newsletter",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/lifecycle",
+   "control": "Delete tag vip",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/crm/scoring",
+   "control": "Edit",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/scoring",
+   "control": "Delete Download product guide",
+   "role": "button",
+   "outcome": "skipped (destructive)"
+  },
+  {
+   "route": "/crm/lifecycle",
+   "control": "vip",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/scoring",
+   "control": "Edit",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/lifecycle",
+   "control": "Add tag",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/crm/scoring",
+   "control": "Add rule",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/settings/privacy",
+   "control": "Copy code",
+   "role": "button",
+   "outcome": "inert",
+   "detail": "{\"active\":false,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/settings/privacy",
+   "control": "Copy code",
+   "role": "button",
+   "outcome": "inert",
+   "detail": "{\"active\":false,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/settings/privacy",
+   "control": "Copy code",
+   "role": "button",
+   "outcome": "inert",
+   "detail": "{\"active\":false,\"disabled\":false,\"type\":\"button\"}"
+  },
+  {
+   "route": "/settings/privacy",
+   "control": "Prune logs",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/settings/privacy",
+   "control": "Clean up",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/settings/privacy",
+   "control": "Clean up",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/settings/privacy",
+   "control": "Clean up",
+   "role": "button",
+   "outcome": "dialog"
+  },
+  {
+   "route": "/settings/privacy",
+   "control": "Export contacts",
+   "role": "button",
+   "outcome": "request"
+  }
+ ]
+}

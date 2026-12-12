@@ -1,7 +1,7 @@
 'use client';
 
 import { CalendarClock, Copy, ExternalLink, Link2, Package, Plus, Trash2 } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
@@ -312,7 +312,10 @@ export function CampaignWorkspace({ id }: { id: string }) {
       <Metric label="Leads" value={p.leads} hint={`${number(p.formSubmissions)} form submissions`} info="Distinct contacts who submitted a form attributed to this campaign." />
       <Metric label="Conversions" value={p.conversions} info="Landing page conversions attributed to this campaign." />
       <Metric label="Emails sent" value={p.emails.sent + newsletterSent}
-        hint={[hasNewsletters ? `${number(newsletterSent)} in newsletters` : null, `${number(p.emails.sent)} by workflows`, p.emails.notSent + p.emails.blocked ? `${number(p.emails.notSent + p.emails.blocked)} not sent` : null, newsletters.error ? 'newsletter stats unavailable' : null].filter(Boolean).join(' · ')} />
+        hint={[hasNewsletters ? `${number(newsletterSent)} in newsletters` : null, `${number(p.emails.sent)} by workflows`,
+          p.emails.sent ? `${number(p.emails.delivered)} signed workflow delivery receipts` : null,
+          p.emails.unconfirmed ? `${number(p.emails.unconfirmed)} unconfirmed` : null, p.emails.failed ? `${number(p.emails.failed)} failed` : null,
+          p.emails.notSent + p.emails.blocked ? `${number(p.emails.notSent + p.emails.blocked)} not sent` : null, newsletters.error ? 'newsletter stats unavailable' : null].filter(Boolean).join(' · ')} />
       <Metric label="Deals" value={p.deals.created} hint={`${number(p.deals.open)} open · ${number(p.deals.won)} won`} />
       <Metric label="Won revenue" formatted={p.deals.wonRevenue.length ? p.deals.wonRevenue.map(item => money(item.amount, item.currency)).join(' + ') : money(0, data.currency)} />
       <Metric label="Cost per lead" formatted={p.costPerLead != null ? money(p.costPerLead, data.currency) : '—'} hint={p.notes.costPerLead} />

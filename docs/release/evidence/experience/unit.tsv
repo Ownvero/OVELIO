@@ -1,0 +1,519 @@
+number	passing_assertion
+1	ANA-01 operator labels match the 16 Umami operators
+2	ANA-01 dimension segments offer only operators Umami applies
+3	ANA-01 legacy nc reads as dnc and s/ns keep their real meaning
+4	ANA-01 new segments are sent to Umami with dnc, never nc
+5	ANA-04 channel and screen filters are refused, not silently dropped
+6	ANA-04 every supported filter reaches the engine on breakdown and attribution
+7	ANA-04 limits live in one place and match Umami
+8	ANA-08 attribution applies the active filters and returns revenue under the same filters
+9	ANA-08 a lookback window widens the search start but revenue keeps the chosen range
+10	ANA-08 revenue is empty, not an error, when the site records none
+11	ANA-08 revenue by UTM source asks for each top value with an is filter
+12	ANA-10 a new key is shown once and only its hash is stored
+13	ANA-10 missing, wrong and revoked keys are refused with 401
+14	ANA-10 a repeated idempotency key is accepted once
+15	ANA-10 events are forwarded to the collect batch endpoint with a normal user agent and a Unix-seconds timestamp
+16	ANA-10 a failed forward releases its idempotency key so the caller can retry
+17	ANA-10 per-event failures reported by the engine are mapped by index
+18	ANA-10 the per-key rate limit runs before anything is sent
+19	ANA-10 validation rejects a bad website id, a future timestamp, an empty batch and a missing idempotency key
+20	ANA-06 contains filters are encoded as Umami expects
+21	ANA-06 every filterable dimension accepts every operator Umami applies to it
+22	ANA-06 is and is not take several values and a second rule on one dimension gets a numbered key
+23	ANA-06 OR matching sends match=any, segments and cohorts send their ids
+24	ANA-06 request parameters are read back the way Umami reads them
+25	ANA-06 operators Umami cannot apply to a dimension are refused, not sent
+26	ANA-06 clicking a report row makes an is filter that Umami reads as an exact match
+27	ANA-06 filters read as plain sentences
+28	ANA-06 the adapter sends operators, several values, OR and saved ids on every report call
+29	ANA-06 session and event property filters use the spf and epf parameters
+30	ANA-06 property operators and values are checked against the data type
+31	ANA-06 segments save session property filters and refuse names Umami would ignore
+32	ANA-09 a session lists its custom properties with their types
+33	ANA-09 the website lists property keys and values, respecting the active filters
+34	ANA-09 reports can be filtered by a session property
+35	ANA-11 goals match exact values or wildcards and report a conversion rate
+36	ANA-11 link and pixel hit counts follow the selected range
+37	ANA-05 the default snippet carries only the website id
+38	ANA-05 every tracker option becomes the attribute Umami reads
+39	ANA-05 consent mode loads nothing until ovelioConsent.grant() and revoke() disables tracking
+40	ANA-05 saved preferences round-trip and an invalid domain is refused
+41	ANA-07 utm_medium newsletter and email count as Email
+42	ANA-07 fbclid and other click IDs count as Paid, and Email still wins when it comes first
+43	ANA-07 search, social, direct and other referrers get their defaults
+44	ANA-07 rule order decides: the first matching rule wins
+45	ANA-07 the report groups breakdown rows by channel and says it is breakdown-level
+46	ANA-07 rules are stored in order, empty storage means the defaults, and bad rules are refused
+47	X-03 Mautic-origin DNC (its unsubscribe page, bounce handling or a campaign action) ends with Mautic, Listmonk and OVELIO in agreement
+48	X-03 Listmonk blocklist (bounce action or unsubscribe page) ends with Mautic, Listmonk and OVELIO in agreement
+49	X-03 Listmonk list unsubscribe ends with Mautic, Listmonk and OVELIO in agreement
+50	X-03 OVELIO manual suppress ends with Mautic, Listmonk and OVELIO in agreement
+51	X-03 email DNC removal ends with Mautic, Listmonk and OVELIO in agreement
+52	X-03 bounce removal without confirmation is rejected ends with Mautic, Listmonk and OVELIO in agreement
+53	X-03 a removal is not undone by a sweep while an engine still shows the old entry
+54	X-03 an unsubscribe that happens after a removal is taken in again
+55	X-03 a sweep that cannot take the advisory lock does nothing, and each page is bounded
+56	X-03 the bounce action that blocklists without a timestamp is found by the walk by id
+57	X-03 the Mautic change feed finds a new DNC row on the next tick, with its own cursor
+58	X-03 one engine being down does not stop the other lanes or roll back their cursors
+59	AUD-08 an email entry is added through OVELIO with its reason and comment, and shows on the contact
+60	AUD-08 an SMS entry goes straight to Mautic and never touches OVELIO suppressions
+61	AUD-08 removal needs evidence, is audited, does not opt the contact in, and a bounce needs the fixed-address confirmation
+62	AUD-08 an erasure suppression cannot be removed
+63	AUD-08 the six DNC segment filters use Mautic's keys, boolean type and 1/0 values
+64	AUD-08 maintenance drops abandoned draft imports older than 7 days
+65	AUD-03 command searches reach the engine unchanged and plain words are quoted as one phrase
+66	AUD-03 every one of the search commands in the catalogue is accepted
+67	AUD-03 anonymous contacts show only when the search asks for them
+68	AUD-03 any listable column sorts through orderBy and orderByDir, and the engine order is kept
+69	AUD-03 a page larger than 100 is read from the engine in chunks of 100
+70	AUD-03 saved views are stored for the whole team, with unique names
+71	AUD-07 every action type stores the property key its engine subscriber reads
+72	AUD-07 repeatable and the point group are sent and read back
+73	AUD-07 bad properties are refused before anything is sent
+74	AUD-07 changing only the properties of a rule keeps its stored type
+75	AUD-09 the timeline asks for filters, search, order and paging, and returns every event type
+76	AUD-09 the detail view still gets the latest events through the same call
+77	AUD-10 columns are mapped to core and custom fields by name
+78	AUD-10 an upload makes a draft with a preview and a suggested mapping, and writes nothing to the audience
+79	AUD-10 a dry run reports created, updated and skipped rows with reasons without writing
+80	AUD-10 existing contacts are skipped when updates are switched off
+81	AUD-10 opted_in rows keep the evidence and suppression rules
+82	AUD-10 more than 500 rows import in batches and the job queues itself when its time slice ends
+83	AUD-10 starting a run checks the mapping, queues one job and refuses a second while it runs
+84	AUD-10 skipped and failed rows download as a CSV with the reason
+85	O3B-11 duplicate addresses cannot race in the import worker or reappear after a checkpoint
+86	AUD-04 the catalogue offers every Mautic filter family
+87	AUD-04 contact and company fields come from the field definitions, by type
+88	AUD-04 id-based and behaviour filters store the shapes Mautic reads
+89	AUD-04 segment payloads keep the object, type and value Mautic stores
+90	AUD-04 segments made in the Mautic UI read back correctly
+91	AUD-05 there are 24 operators and each field type offers its own table
+92	AUD-05 date fields offer relative-date operators
+93	AUD-05 operators Mautic hides are never offered but still read
+94	AUD-05 the value input follows the operator
+95	AUD-05 relative dates round-trip through the picker
+96	AUD-06 segments list asks for member counts and keeps what the engine reports
+97	AUD-06 there is no REST rebuild, so none is offered
+98	AUD-04 owners and point groups feed the pickers
+99	AUD-01 creating a trigger sends its events with type and properties
+100	AUD-01 every trigger event type is sent with the property keys Mautic reads
+101	AUD-01 an incomplete or unknown trigger event is rejected before it reaches the engine
+102	AUD-01 editing without events leaves them alone, editing with events replaces them with a PUT
+103	AUD-02 custom field values round-trip through create and detail
+104	AUD-02 custom field values are checked against the field definition type
+105	AUD-02 an empty custom value clears the field with overwriteWithBlank and an untouched field is not sent
+106	AUD-02 a required custom field cannot be cleared
+107	AUD-02 the contact form schema accepts custom field values and rejects malformed aliases
+108	AUD-02 CSV import fills custom fields from columns named after their alias
+109	AUD-02 contact export carries a column per custom field alias
+110	AUT-02 a branching campaign round-trips without losing events or ids
+111	AUT-02 an edit that leaves out a saved step is refused unless it was deleted on purpose
+112	AUT-02 validation rejects loops, stray branches, unreachable steps and misplaced decisions
+113	AUT-02 existing linear workflows open in the graph unchanged and keep their ids on save
+114	AUT-02 auto layout places yes paths left of no paths without overlaps
+115	AUT-04 a decision gets a no-path that fires after the wait
+116	AUT-04 activation checks every email and segment across all branches
+117	AUT-03 the catalogue holds all 14 engine conditions as immediate yes/no steps, distinct from decisions
+118	AUT-05 the catalogue holds all 26 engine actions, with a reason for each one a stock install does not register
+119	AUT-03 AUT-05 every available step round-trips through the adapter with its properties unchanged
+120	AUT-03 AUT-05 invalid properties are rejected with readable messages before anything is written
+121	AUT-03 AUT-05 unknown and unavailable engine types survive edits as advanced steps
+122	AUT-03 AUT-05 the update guard still refuses to drop saved steps that were not deleted on purpose
+123	AUT-03 AUT-05 activation checks every referenced record on every branch
+124	AUT-06 the run log joins the REST event log with the activity feed and reads every state
+125	AUT-06 one workflow’s log carries the membership, drops other workflows and handles contacts never added
+126	AUT-06 run states mark executed, scheduled, failed, waiting and pending steps on the graph
+127	AUT-06 the console routes serve the per-contact and per-workflow logs to marketers
+128	AUT-07 every Mautic field type is described with its properties
+129	AUT-07 new field types are sent with the properties Mautic stores
+130	AUT-07 invalid fields are rejected
+131	AUT-07 editing a form keeps field ids, choice values and the submit button, and removes dropped fields
+132	AUT-07 existing forms with unknown plugin field types survive a save
+133	AUT-08 all thirteen Mautic submit actions are described
+134	AUT-08 submit actions are sent with their properties
+135	AUT-08 actions are validated
+136	AUT-08 existing actions are read back, keep their ids on edit and removed ones are deleted
+137	AUT-08 an edit resends the post-submit action so Mautic does not reset it
+138	AUT-01 the editor, route and adapter share one workflow step limit
+139	normalizes valid Auth0 domains and rejects invalid hostnames or paths
+140	creates PKCE S256 login transaction and rejects tampered transaction cookies
+141	verifies RS256 JWKS ID tokens, rejects forged/wrong-nonce/expired tokens, and exchanges auth codes
+142	signs and verifies Auth0 preview sessions and builds federated logout URL
+143	BI-01 summary counts leads, deals, revenue, win rate, cycle and comparison from constructed records
+144	BI-02 sales report: stages, revenue buckets, win rate by source, conversion and forecast
+145	BI-03 campaign table shows cost per lead and ROI only when budget and revenue exist
+146	BI-04 attribution models: weights, exact largest-remainder split and credit summing to won revenue
+147	BI-05 funnels count visitors in step order and report abandonment
+148	BI-05a lifecycle bars drill to the same distinct leads including secondary contacts
+149	BI-06 drill-down lists the deals and leads behind a number with record links
+150	BI-07 CSV exports neutralise formulas and carry the report rows
+151	BI-08 the preview seed is idempotent and only records revenue for real deals
+152	CAL-01 DST gaps produce no slots and durations respect buffers
+153	CAL-02 concurrent booking types sharing a host reserve only one overlapping slot
+154	CAL-03 team bookings rotate hosts, retries are idempotent and public management preserves CRM links
+155	CAL-04 calendar subscriptions are host-scoped and can be revoked
+156	CAL-06 future appointments queue a reminder and completion outcomes are idempotent
+157	CAL-07 only the initiating login can complete a calendar connection and disconnect remains owner-scoped
+158	CAL-08 live provider availability protects listing, reservation and rescheduling within local contention rules
+159	CAL-09 write consent requires a separate OAuth grant and stops independently of availability
+160	CAL-10 busy appointment copies reconcile both providers and survive a lost create response
+161	CAL-11 Google changes start from a bounded window, continue from the sync token and feed availability
+162	CAL-12 Microsoft delta links page, reject foreign continuations and back off on throttling
+163	CAL-13 deleted or moved copies and new overlapping busy events are flagged once and notified
+164	CAL-14 revoking a connection stops its job and purges its checkpoint and cache
+165	CHN-10 provider settings are truthful when absent, store secrets sealed and never return them
+166	CHN-11 SMS needs channel consent with evidence, checked immediately before the provider call
+167	CHN-12 sends return sent, blocked, failed or not_sent with the reason and an idempotency key never sends twice
+168	CHN-13 WhatsApp sends free-form only inside the 24-hour window and otherwise needs an approved template
+169	CHN-14 Twilio webhooks are verified, idempotent, match contacts by phone and honour STOP and START
+170	CHN-14 Twilio signature covers the public URL and the parameters sorted by name
+171	CHN-15 delivery status callbacks update state only from signed provider data and never move backwards
+172	CHN-15 Meta webhooks check X-Hub-Signature-256 over the raw body and answer the verify-token handshake
+173	CHN-16 the contact record shows channel consent, the window and messages, and sends manually through the console
+174	CHN-18 a workflow Send SMS step sends once through the provider with consent and skips with the reason without it
+175	CHN-17 disconnecting a provider stops sends with a truthful reason and stops accepting its webhooks
+176	CHN-14 the Twilio signature matches the worked example in Twilio’s webhook security documentation
+177	CHN-01 the widget is off until an admin enables it for allowed websites
+178	CHN-02 visitors chat with a token, consent needs the ticked box, and timeline events follow the contact
+179	CHN-03 the team lists, assigns, answers and closes chats with response times
+180	CHN-04 chat.started is a workflow trigger and both chat events are platform events
+181	CR-01 contact list filters by owner and stage, shows open deals, and bulk reassignment moves ownership
+182	CR-03 a form lead goes to the next rep in rotation, once, and only when it has no owner
+183	CR-04 cards carry next action, last touch and health; a move into a stage with missing required fields is refused with the reason
+184	CR-05 sequence steps wait for the recipient’s send window and the sender’s daily limit
+185	CR-02 duplicates are detected by email or name and company, and a merge moves every OVELIO record to the survivor
+186	CRM-01 GET sales/pipelines honours the cross-lane contract
+187	CRM-02 board positions fall between neighbours and renumber when the gap closes
+188	CRM-03 dragging a deal to another stage and within a column persists order, totals and history
+189	CRM-04 closing a deal as won records the measured amount; lost keeps the reason
+190	CRM-05 deal edits refresh association snapshots, filters narrow the table and export is CSV
+191	CRM-06 stages: reorder, refuse deleting a stage with deals unless a target is given
+192	CRM-07 a task reminder job marks the task as due and lists it under reminders
+193	CRM-08 forecast separates estimates from measured won revenue and computes win rate
+194	CRM-09 a sequence sends through the mailer with honest status and stops when the contact replies
+195	CRM-10 mailbox tokens are encrypted, OAuth URLs carry state and PKCE, and sync emits email.replied for our threads
+196	CRM-11 preview seed creates two pipelines and sample deals; search finds deals and tasks
+197	INB-05 mailbox connection state belongs to the signed-in owner and reconnect preserves ownership
+198	CRM-12 contact profile: owner change emits an event, 1:1 email reports the mailer status, activities join the timeline
+199	DEL-02 allow-listed merge tags survive sanitising
+200	DEL-02 whitespace variants become one canonical form
+201	DEL-02 Attribs keys are allowed only with safe characters
+202	DEL-02 tags inside href survive scheme filtering
+203	DEL-02 tracked link suffix passes through untouched
+204	DEL-02 disallowed template actions stay escaped
+205	DEL-02 default calls (Mautic and landing pages) still escape every tag
+206	DEL-02 templates keep the content slot and merge tags
+207	DEL-01 blocklisting bounces only blocks the subscribers of the given bounce ids
+208	DEL-04 bounce lists page through every record
+209	DEL-04 analytics export keeps only the requested campaign ids
+210	DEL-04 metrics say why delivered and unsubscribes are unavailable
+211	DEL-04 dashboard totals stay numeric past 100 campaigns
+212	DEL-03 bounce env vars map to provider and mailbox options
+213	DEL-03 settings patch enables listed providers and leaves operator settings alone
+214	DEL-03 configureDelivery sends bounce settings once and then reports no change
+215	DEL-05 throughput values outside Listmonk ranges are rejected
+216	DEL-05 settings read back with Listmonk defaults for missing keys
+217	DEL-05 saving throughput keeps every other setting and reports a pending restart
+218	DEL-05 an invalid value is rejected before anything is sent to Listmonk
+219	DEL-06 tracking modes map to Listmonk privacy flags
+220	DEL-06 the stored flags read back as one tracking mode
+221	DEL-07 one-click POST unsubscribes from the campaign lists only
+222	DEL-07 unsubscribing from everything is an explicit choice
+223	DEL-07 the preferences form forwards only the name and list ids
+224	DEL-07 the POST sent to Listmonk has no blocklist field for a one-click unsubscribe
+225	DEL-07 a failed Listmonk response is reported and not counted
+226	DEL-21 a successful unsubscribe is recorded with its scope
+227	DEL-21 a counting failure does not undo the unsubscribe
+228	DEL-21 campaign metrics carry the recorded unsubscribe count
+229	DEL-21 when counts cannot be read the reason stays visible
+230	DEL-08 every segment member is synced and contacts who left are removed before sending
+231	DEL-08 a campaign on ordinary lists needs no sync
+232	DEL-08 a failed contact sync refuses the start with a clear message
+233	DEL-08 an unpublished segment refuses the start
+234	DEL-08 an unreachable audience service refuses the start
+235	DEL-08 segments over the inline limit start from their last sync and refresh in the background
+236	DEL-22 the refresh stays closed until shortly before send_at
+237	DEL-22 contacts that left the segment are removed from the list before the send
+238	DEL-22 a large segment is refreshed over several slices and resumes from its saved cursor
+239	DEL-22 an unfinished refresh near send_at holds the campaign, then resumes it on time
+240	DEL-22 a refresh that finishes after send_at starts at once and is shown as sent late with the reason
+241	DEL-22 a failed refresh unschedules the campaign and tells the user why
+242	DEL-22 an unpublished segment fails at once without retries
+243	DEL-22 rescheduling mid-refresh starts a new run and the old one stops
+244	DEL-22 registering the same send time again leaves a running refresh alone
+245	DEL-22 cancelling the schedule while a refresh is pending ends it
+246	DEL-22 a send that began before the refresh finished is reported, not hidden
+247	DEL-22 only one worker advances a campaign at a time
+248	DEL-22 repeating a finished job after a restart changes nothing
+249	DEL-22 console state carries the refresh window and reason
+250	DEL-22 Listmonk only puts a held draft with a send time back on the schedule
+251	DEL-22 a contact deleted in Mautic is taken off the list even though syncContact does nothing
+252	DEL-22 a contact whose email changed or has unknown consent is still removed from the list
+253	DEL-22 a mirror-list subscriber with no contact id is stale and removed
+254	DEL-22 a member missed by drifting pages is re-checked, kept and re-synced
+255	DEL-22 a failed removal fails the refresh instead of leaving the subscriber on the list
+256	email sanitization permits the template content slot only in saved templates
+257	developer preview mode is strictly gated off in production and real engine deployments
+258	developer preview console serves interactive data across all six sections
+259	O3F-01 developer flags cannot override a live engine or a production deployment
+260	EML-01 MJML compiles deterministically, keeps merge tags and strips scripts and handlers
+261	EML-02 the sanitiser drops comments that could close early and unsafe styles
+262	EML-03 merge tags convert to Listmonk and Mautic syntax with fallbacks; unknown tags are reported
+263	EML-04 newsletter bodies keep allow-listed Listmonk tags and escape every other template action
+264	EML-05 every gallery template compiles with zero MJML errors, three per category
+265	EML-30 e-commerce, retention and sales templates are distinct, use known merge tags and reach the gallery with thumbnails
+266	EML-06 designs: create from template, autosave with version check, versions, restore, duplicate, archive
+267	EML-07 test sends go through the mailer: consented contacts get the stored rendered message, others are blocked
+268	EML-08 imported HTML keeps its body and styles, and exports convert tags for Listmonk
+269	EML-09 the template factory: every industry × use case compiles with zero errors, passes the sanitiser and is byte-identical across runs
+270	EML-10 several brand kits, one default; switching a design re-themes colours, fonts and buttons
+271	EML-11 conditional content resolves per contact in native sends and the preview, and converts to Listmonk conditionals
+272	EML-12 deliverability: every check is measured or unavailable with a reason, and link checks never reach private addresses
+273	INB-06 Gmail body and download follow the current membership and exact message
+274	INB-07 Outlook reads plain text and downloads a file through its parent message
+275	INB-08 marking a conversation read is per viewer and preserves a late-arriving inbound message
+276	INB-09 owner replies in the same Gmail thread and a retried request sends once
+277	INB-17 a reply arriving before its historical outbound message is reconciled once
+278	INB-18 Outlook sends a reply only after Graph confirms the exact CRM recipient and conversation
+279	O3A-15 the unread total covers every thread and respects membership and per-viewer receipts
+280	INB-22 default routing applies once and rechecks mailbox ownership and active membership
+281	INB-10 Gmail resumes an interrupted backfill and handles paginated, repeated, or expired History
+282	INB-11 Outlook checkpoints each folder, ignores tombstones, and resets one expired folder
+283	INB-12 Outlook validates continuation host and folder before changing the checkpoint
+284	INB-13 a mailbox lease prevents overlapping worker and manual sync
+285	INB-14 assignments and status changes follow explicit thread membership and current assignment
+286	INB-15 internal notes use the composite thread key and access ends with revocation
+287	INB-16 personal saved replies are editable only by their author
+288	INB-19 response aggregates follow current mailbox access without an administrator bypass
+289	INB-20 first recorded incoming date defines the cohort and resolved threads leave the waiting count
+290	INB-21 the incoming sample is capped after access checks and reports its limit
+291	JRN-15 a wait for event resumes on the matching event through the event router, else takes the timeout path once
+292	JRN-16 meeting a goal anywhere skips the remaining steps, records one conversion and reports it; condition goals are checked before each step
+293	JRN-17 nested AND/OR condition groups evaluate, validate and describe; single rules still work
+294	JRN-18 a sub-workflow step enrols the contact in another workflow, with self, cycle and depth protection
+295	JRN-19 schedules compute local run times across daylight saving and enrol the tagged audience once per run key
+296	JRN-20 a daily enrolment limit defers extra contacts to the next free day or skips them with a logged reason
+297	JRN-21 a per-contact daily limit on workflow emails holds or skips extra sends with the reason
+298	JRN-22 a failed run replays from its failed step on the fixed live version, logged and audited
+299	JRN-23 bulk replay replays every failed run of a workflow and reports the ones it could not
+300	JRN-24 the recipe library covers the core journeys with the new steps, and every recipe opens as a valid draft
+301	JRN-30 the lifecycle validates every move on the server and records each one in the audit log
+302	JRN-31 approvals: the requester cannot approve their own request, rejections need a comment, and asset edits after approval reopen the draft
+303	JRN-32 a scheduled launch runs as a platform job at launchAt and emits campaign.launched exactly once
+304	JRN-33 the ledger tracks budget lines and dated expenses, spend against budget, ROI on actual spend and a CSV export
+305	JRN-34 the calendar lists launches, scheduled launches, planned asset dates and end dates in a range
+306	JRN-35 a kit saves a campaign’s structure and a new campaign gets fresh copies of its designs, pages, forms and workflows
+307	JRN-36 a re-triggered campaign send delivers once per campaign asset and recipient, and consent is rechecked at send time
+308	PLT-37 click links are signed: a tampered destination is refused, unsubscribe links stay untouched
+309	JRN-09 split statistics: normal CDF, two-proportion test and the minimum-sample rule
+310	JRN-10 workflow splits are judged on clicks and revenue, never opens, and scanner clicks are excluded
+311	JRN-01 publishing validates the graph: connections, required settings and loops without a wait
+312	JRN-02 a real form.submitted event enrols the contact; tag, wait, email, task and deal run with complete logs; duplicates are ignored
+313	JRN-03 conditions branch, A/B splits are stable, and a flow never re-triggers itself
+314	JRN-04 webhooks are signed, failures retry with back-off and then fail the enrolment with the reason
+315	JRN-05 pause holds scheduled steps, resume continues, and enrolments stay on their version
+316	JRN-06 a dry run evaluates conditions and lists actions without side effects
+317	JRN-13 rollback creates a live snapshot without replacing the draft or moving existing enrolments
+318	JRN-07 deal triggers move the triggering deal without re-triggering, and campaign launch emits once
+319	JRN-08 the preview seed adds labelled campaigns, flows and runs, and search finds them
+320	JRN-11 only signed inbound deliveries enrol the mapped contact and retries finish just once
+321	a post-enrolment reply stops the pinned version once, cancelling pending work without disclosing a message
+322	admin role alone and revoked membership cannot stop runs or expose a private reply
+323	rollback restores opt-in, delayed delivery is caught before the next step and replay cannot affect a later run
+324	revoking a connected mailbox blocks both queued delivery and pre-step checks
+325	subscriber sync uses exact address matches and leaves native opt-outs intact
+326	subscriber reconciliation preserves memberships and never sends an enabled status
+327	a raced subscriber creation adopts the existing mapped identity
+328	campaign creation supplies tracked links, native unsubscribe, and an open pixel
+329	campaign metrics distinguish historic data, tracking disabled, and unknown delivery
+330	scheduling saves the native date before promoting the campaign state
+331	test newsletters reject blocked subscribers before invoking the native send
+332	delivery bootstrap preserves masked secrets and avoids rewriting applied settings
+333	install sample cleanup deletes only the untouched seeded draft
+334	mailing lists support full CRUD with enriched fields and opt-in resend
+335	campaigns support search query, content types, altBody, tags, archive, delete, cancel, and clone
+336	running campaign stats, link analytics, and analytics CSV export work cleanly
+337	templates support campaign and transactional CRUD, default selection, and HTML previews
+338	media library lists array or paginated payloads, uploads multipart FormData, and deletes items
+339	bounces support campaign filtering, safe campaign name mapping, delete, and blocklist
+340	transactional email sends normalized payload to /api/tx
+341	SMTP diagnostic test clears masked password bullets and maintenance endpoints delete cleanly
+342	campaign archive mapping normalizes archiveSlug and updateCampaignArchive toggles and refreshes campaign
+343	subscriberActivity fetches and defensively normalizes newsletter views and link clicks
+344	subscriberBounces normalizes bounce records and deleteSubscriberBounces clears them while ignoring 404
+345	O3C-18 send now clears a retained native send time, preserving lists and attachments
+346	O3C-19 private snapshots validate ids, use a single Listmonk query, verify every member and fail on drift
+347	retrieves identified contacts with a selected segment, stable pagination and email-channel suppression
+348	fails closed when an exact address has duplicate records or missing consent data
+349	sends native email-channel suppression and verifies persisted state
+350	creates native marketing email and decision nodes and reads the engine-assigned graph
+351	rejects conditions without a preceding email and repeated marketing emails before writing
+352	publishes through the native API and verifies server-side publication
+353	creates a published template email with a native unsubscribe link inside its body
+354	counts contact growth through a stable cursor and includes empty dates
+355	uses the engine form submission count and rejects unavailable statistics
+356	creates a published lead capture form with mapped contact fields and no subscription action
+357	maps extended contact fields, stage info, blanks overwrite, and tag search filter
+358	adjusts contact points, manages contact notes, and reads active contact campaigns
+359	manages segments CRUD with dynamic filters and ignores 404 on delete
+360	manages tags, lifecycle stages, and B2B companies CRUD and contact links
+361	manages lead scoring point actions, flattened action types, and point triggers
+362	reads, updates with unsubscribe/DNC invariants, and deletes journey emails with stats
+363	supports custom form fields, update, delete, and paginated form submissions
+364	supports multi-action workflows, form triggers, selective publish checks, contacts, and delete
+365	manages assets, landing pages, and webhooks CRUD
+366	manages contact and company custom fields CRUD and option list normalization
+367	manages categories CRUD with client-side bundle filter and hex color normalization
+368	manages dynamic web content CRUD
+369	manages focus items CRUD with bar/modal payloads and appOrigin embedScript
+370	fetches marketing reports list and normalizes report rows with metadata and fallback
+371	reads contact linked companies, contact devices, and sends direct email to contact
+372	MED-01 the type comes from the bytes: every supported format is recognised and anything else is refused
+373	MED-02 a malicious SVG keeps its drawing and loses scripts, handlers, foreignObject and external or data references
+374	MED-03 a spoofed upload is stored as what it really is, and non-media is refused whatever it claims
+375	MED-04 stored files persist in the database and are served with safe headers
+376	O3E-01 placeholders are found by attribute and MJML class, required ones block
+377	O3E-02 a placeholder with a sample resolves once its text is edited in place
+378	O3A-14 legacy defaults and invalid settings use the console theme
+379	O3A-14 custom accents retain contrast on both console surfaces
+380	O3A-01 seven workspaces; every 2.0 route is still listed exactly once
+381	O3A-02 locate files a page under the workspace that lists it, including detail pages
+382	O3A-03 a marketer opening Settings lands on a page their role may open
+383	O3A-04 setup state comes from real workspace data; skipping is limited to non-essential steps
+384	O3B-01 lead and My Work endpoints: analysts read My Work only; every lead write needs marketer
+385	O3B-02 form submissions become leads once, with their form as the source
+386	O3B-03 disqualifying needs a reason; other statuses clear it and emit lead.status_changed
+387	O3B-04 converting a lead is idempotent: a second call or a double click links the same deal
+388	O3B-05 a lead whose contact already has an open deal is linked to it, not duplicated
+389	O3B-06 My Work shows only the viewer's own deals, tasks and leads
+390	O3B-07 rescheduling and completing a task is durable, and completing twice is harmless
+391	O3B-08 leads list filters by status and owner and counts every status
+392	O3B-09 the same address appears once in both the dry run and the real import
+393	O3B-10 only the uploader can discard an uncommitted CRM upload and its dry-run issues
+394	O3B-14 CRM and legacy import routes enforce the same ownership and marketer checks
+395	O3A-11 My work sums all owned deals and opens a currency-safe stage list beyond the first 500
+396	O3B-15 only administrators configure a public HTTPS review destination and sends require a postal address
+397	O3B-16 a review email respects consent, suppression and a missing relay, with an audited result and compliant footer
+398	O3B-17 concurrent confirmations claim one send before relay and retries cannot double send
+399	O3C-01 drafts persist every choice, resume by id and refuse a stale version with a clear 409
+400	O3C-02 analysts read drafts; every draft mutation needs the marketer role
+401	O3C-03 campaign subject and preview text never change the shared design
+402	O3C-04 review checks block on placeholders, missing unsubscribe, starter text, placeholder links, audience and schedule
+403	O3C-05 launch snapshots the content, refuses a second launch and returns the first result for a retried key
+404	O3C-06 a failed engine call marks the draft failed with the reason; the retry reuses the created newsletter
+405	O3C-07 test sends go only to workspace members
+406	O3C-08 duplicate, archive and delete keep launched history
+407	O3C-09 static link and alt-text checks
+408	O3C-14 exclusions survive autosave and duplication, narrow the launched list and fail closed on stale or empty audiences
+409	O3C-15 recurring editions carry local time across DST and prepare exactly one unapproved draft, never another send
+410	O3C-16 archiving and restoring a failed draft never invents a successful delivery
+411	O3C-20 both versions pass independent review and launch as one campaign with immutable content
+412	O3C-21 allocation is deterministic and click counts only include labelled events for this test
+413	O3C-22 subject lines accept supported personalisation but reject arbitrary engine instructions or newlines
+414	O3C-10 a wall-clock time in a named zone converts to the right instant, across daylight saving
+415	O3C-11 the block library covers the newsletter building blocks and every block compiles
+416	O3C-13 simple mode lists plain text, buttons and images; formatted text is kept for the canvas
+417	O3D-10 the preview and submit pipeline agree on unchecked and multi-choice conditions
+418	O3D-11 invalid calendar dates, oversized values and repeated single choices do not silently pass
+419	O3D-12 form-specific confirmation consent is enforced even for a previously opted-in contact
+420	O3D-14 quiz scores use only validated visible answers, remain stable after edits and protect the answer key
+421	O3D-15 quiz setup refuses unsupported questions, missing answer keys, duplicates and invalid weights
+422	O3D-16 survey results count accepted respondents once per option and require marketer access
+423	O3D-01 a clean page passes every blocking check and publishes
+424	O3D-02 each content problem blocks publishing on the server with its own message
+425	O3D-03 form checks: unpublished form, form without email and empty consent statement block; missing consent warns
+426	O3D-04 address, search and social checks: taken slug and missing title block; unverified domain and noindex warn
+427	O3D-05 link and image helpers tell buttons from quiet links and decorative images from undescribed ones
+428	O3D-06 safe delete refuses a live page; rollback republishes an earlier snapshot exactly
+429	O3D-07 hidden sections never reach visitors; tracking off stops page views but keeps the page live
+430	O3D-08 saved sections are sanitised, listed with a category, deletable, and every write needs the marketer role
+431	O3D-09 template summaries carry catalogue metadata for the gallery filters
+432	O3D-19 clearing a marker without changing the sample text cannot publish a template claim
+433	O3D-20 a historic snapshot with an unresolved required claim cannot replace a live page
+434	O3D-21 all page templates require editing their sample claims even if a legacy builder dropped the marker
+435	O3E-11 the starter kit catalogue: 50 kits, every kit type, real templates and a valid workflow
+436	O3E-12 applying a kit creates exactly the planned drafts, connected, and nothing is published
+437	O3E-13 a failure part-way removes every draft the attempt made, and the same key can try again
+438	O3E-14 a retried request returns the first result without creating anything new; skipped steps are honoured
+439	O3E-15 analysts can read kits and plans but cannot apply them
+440	O3E-03 email library: unique keys, catalogue counts and metadata
+441	O3E-04 email catalogue structures are distinct: unique signatures, bodies at least two blocks apart
+442	O3E-05 every email compiles with MJML and keeps alt text, safe links, no hotlinks and no stated claims
+443	O3E-06 marketing emails carry an unsubscribe link and the sender address; catalogue claims are placeholders
+444	O3E-07 page library: 200 catalogue pages, every page template passes the publishing checks
+445	O3E-08 pages: one hero, unique anchors, consent on every email form, no stated claims, distinct structures
+446	O3E-09 sections: 150+ unique, sanitiser-safe, labelled illustrations, h1 only in heroes
+447	O3E-10 gallery filters combine industry, use case, layout, favourites and tag search
+448	PLT-20 embedded database applies every migration
+449	PLT-20 developer preview can use embedded SQL with an inherited database URL
+450	PLT-21 transactions roll back and nested queries join the open transaction
+451	PLT-22 emitEvent is idempotent and dispatches to every lane
+452	PLT-23 delayed platform jobs wait for their run time
+453	PLT-24 a job that reschedules its own key keeps the requested run time
+454	PLT-30 a new workspace has a default pipeline with won and lost stages
+455	PLT-31 deals keep stage history and closing a deal emits a measured deal.won
+456	PLT-32 tasks and activities record events against the contact
+457	PLT-33 campaigns resolve from linked assets before UTM slugs
+458	PLT-34 merge tags escape values, keep fallbacks and flag unknown tags
+459	PLT-35 the mailer blocks unconsented addresses and never reports a preview send as sent
+460	PLT-36 a configured transport delivers and the unsubscribe token round-trips
+461	REV-10 Stripe balance transactions import through the REST API with pagination, match by payment intent and dedupe
+462	REV-11 a bank CSV imports with credit/debit columns, matches payouts, references and unique amounts, and reports bad rows
+463	REV-12 the unmatched queue supports manual match (recording the payment), unmatch and set aside, all audited
+464	REV-13 aged receivables bucket open balances by days past due, drill down to invoices and export CSV
+465	REV-14 the daily job marks overdue once, emits invoice.overdue for workflows and sends numbered reminders within consent rules
+466	REV-01 line maths: discounts, tax, rounding, monthly value and Stripe minor units
+467	REV-02 catalogue price lists, unique SKUs, and deal line items set the deal value
+468	REV-03 proposal journey: draft from a deal, send, view, sign, deal won, deposit invoice, subscription
+469	REV-04 Stripe signatures: valid, wrong secret, stale timestamp, rotated secrets
+470	REV-05 webhook payment is recorded once, settles the deposit, starts onboarding; refunds count by delta
+471	REV-06 revenue states keep pipeline, contracted, invoiced, collected, refunded and recurring apart
+472	REV-07 renewals issue the next invoice once per period and advance the subscription
+473	REV-08 manual payments, balance invoices, declines and the void guard
+474	REV-09 a workflow triggered by an accepted proposal enrols the signer and creates the onboarding task
+475	SEC-01 every console write endpoint names a role above analyst unless it only touches the caller's own state
+476	SEC-02 every registered method is served by the gateway and every pattern resolves to a reachable path
+477	SEC-03 production gateway: signed-out calls get 401, analysts and marketers are refused above their role, cross-origin writes are refused
+478	SEC-04 preview gateway applies the same roles, including to the sample-data stand-ins for engine endpoints
+479	SEC-04 public endpoints that accept writes are rate limited before they do any work
+480	SIT-11 show-if rules: equals, contains, ticked, and hidden fields count as empty for the fields after them
+481	SIT-12 the server enforces rules: hidden fields are never required or stored, shown ones are validated
+482	SIT-13 multi-step forms render steps with progress, and progressive profiling skips what a recognised visitor already gave
+483	SIT-14 rollback republishes a past snapshot; a changed slug redirects with 301; sitemap and robots list live pages
+484	SIT-15 funnel branching routes by form answer and reports conversion per branch
+485	SIT-16 the page template factory is deterministic, covers every industry and layout, and every output validates and survives sanitising
+486	SIT-01 at least 15 templates cover every category, parse cleanly and contain no script
+487	SIT-02 publishing sanitises scripts, handlers and unsafe URLs but keeps form bindings and video embeds
+488	SIT-03 creating a page from a template creates a page design, a bound form and a first version; autosave rejects stale versions
+489	SIT-04 publish snapshots the design; the public page renders SEO tags, the live form and the tracker
+490	SIT-05 a published form submission creates the CRM contact, links the visitor and emits the platform events
+491	SIT-06 the confirmation email records the mailer status honestly
+492	SIT-07 a three-step funnel counts unique visitors per step, drop-off and completion
+493	SIT-08 A/B variants are chosen by weight and stay sticky per visitor
+494	SIT-09 domains verify with a TXT record and explain what is missing
+495	SIT-10 the preview seed has published pages, forms with submissions, a three-step funnel and recent events; search finds them
+496	SIT-17 published booking buttons resolve the active type on workspace and custom domains
+497	SIT-19 the curated gallery has 22+ distinct templates that validate, and new pages start with template SEO and a bound booking type
+498	reads the pinned statistics contract and distinguishes zero from unavailable
+499	shares a single login and refreshes an invalidated session
+500	creates native websites and goals and reads goal and funnel results
+501	manages websites, shares, resets, and exports
+502	supports all 22 dimensions, report filters, activeVisitors, eventsSeries aggregation, and optional totaltime
+503	normalizes realtime responses in both map-style and array-style formats
+504	reads sessions, session activity, and weekly traffic heatmap
+505	reads event data properties and property values
+506	manages full CRUD for goals and saved funnels plus saved funnel stats
+507	reads retention, journeys, attribution, and multi-dimensional breakdown
+508	manages annotations, tracked links, and tracking pixels CRUD
+509	manages saved website segments and cohorts with parameter normalization and 404-tolerant delete
+510	reads revenue report in parallel across stats, chart, and metrics
+511	reads web performance report in parallel for Core Web Vitals
+512	reads expanded metrics and coerces numeric strings to numbers
+513	reads paginated raw events feed with search and filters
+514	reads session stats and session data properties
+515	updates tracked links and pixels and fetches entity chart series
+516	UX-21 notify() is idempotent per dedupe key and marks read
+517	UX-21 a task assigned to someone else, its reminder, a won deal, a form lead and a failed flow notify the right people
+518	UX-22 record pages are recognised for recents and stars

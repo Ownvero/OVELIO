@@ -4,6 +4,7 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { ContactUpsert, Utm } from '@/contracts/platform';
 import type { SubmitResult } from '@/contracts/sites';
+import { quizMessage, quizScore } from '@/contracts/sites';
 import { AppError } from '../config';
 import { liveChatPageTag } from '../crm/chat';
 import { db, transaction } from '../db';
@@ -106,7 +107,7 @@ export async function servePage(request: Request, slug: string, hostname?: strin
   const document = renderDocument({
     title: page.seo_title || page.name, description: page.seo_description, canonicalUrl: canonical, ogImageUrl: page.og_image_url,
     faviconUrl: page.favicon_url, noindex: page.noindex, css, bodyHtml: body,
-    config: { pageId: page.id, variant, funnelId: funnel?.funnelId ?? null, stepIndex: funnel?.stepIndex ?? null, utm: page.utm_defaults ?? {}, track: true },
+    config: { pageId: page.id, variant, funnelId: funnel?.funnelId ?? null, stepIndex: funnel?.stepIndex ?? null, utm: page.utm_defaults ?? {}, track: page.tracking !== 'none' },
   });
   const headers: Record<string, string> = {};
   if (page.ab_enabled && variants.length) {
@@ -196,8 +197,10 @@ async function recordFunnelProgress(step: { funnelId: string; stepIndex: number;
 
 export async function recordView(raw: unknown) {
   const input = trackInput.parse(raw);
-  const page = (await db.query<{ id: string; utm_defaults: Utm }>(`SELECT id, utm_defaults FROM landing_pages WHERE id = $1 AND status = 'published'`, [input.pageId])).rows[0];
+  const page = (await db.query<{ id: string; utm_defaults: Utm; tracking: string }>(`SELECT id, utm_defaults, tracking FROM landing_pages WHERE id = $1 AND status = 'published'`, [input.pageId])).rows[0];
   if (!page) throw new AppError(404, 'That page is not published.');
+  // O3D: a page published with visit tracking off records no page views, even if a stale tracker posts one.
+  if (page.tracking === 'none') return { recorded: false };
   const utm = cleanUtm(Object.keys(cleanUtm(input.utm)).length ? input.utm : page.utm_defaults ?? {});
   const step = await funnelStep(input.funnelId, input.stepIndex, page.id);
   const [contactId, campaignId] = await Promise.all([
@@ -258,7 +261,8 @@ export async function submitForm(formId: string, raw: Record<string, unknown>, m
   }
 
   const { values, errors } = validateAnswers(form.fields, raw, await knownFields(form, visitorId));
-  const consentGiven = settings.consent.enabled && ['yes', 'on', 'true', '1'].includes(one(raw._consent).toLowerCase());
+  const consentGiven = settings.consent.enabled && Boolean(settings.consent.text.trim()) && !Array.isArray(raw._consent)
+    && ['yes', 'on', 'true', '1'].includes(one(raw._consent).toLowerCase());
   if (settings.consent.enabled && settings.consent.required && !consentGiven) errors._consent = 'Tick the box to continue.';
   if (Object.keys(errors).length) {
     return { status: 422, result: { ok: false, error: Object.keys(errors).length === 1 ? Object.values(errors)[0] : 'Check the highlighted fields and try again.', fieldErrors: errors } };
@@ -285,6 +289,7 @@ export async function submitForm(formId: string, raw: Record<string, unknown>, m
     upsert.evidence = `Form ${form.name} on ${pageUrlValue || 'the hosted form page'} at ${now.toISOString()}`;
   }
 
+  const quiz = quizScore(form.fields, values, new Set(Object.keys(values)));
   const submissionId = randomUUID();
   let contactId: number;
   try {
@@ -312,14 +317,15 @@ export async function submitForm(formId: string, raw: Record<string, unknown>, m
     }
     await client.query(`INSERT INTO identity_links (kind, value, contact_id) VALUES ('form_submission', $1, $2) ON CONFLICT DO NOTHING`, [submissionId, contactId]);
     await client.query(
-      `INSERT INTO form_submissions (id, form_id, contact_id, field_values, page_id, funnel_id, variant, visitor_id, utm, page_url, status, consent_given, campaign_id, ip_hash)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'accepted', $11, $12, $13)`,
-      [submissionId, form.id, contactId, JSON.stringify(values), page?.id ?? null, step?.funnelId ?? null, variant, visitorId, JSON.stringify(utm), pageUrlValue, consentGiven, campaignId, ipHash],
+      `INSERT INTO form_submissions (id, form_id, contact_id, field_values, page_id, funnel_id, variant, visitor_id, utm, page_url, status, consent_given, campaign_id, ip_hash, quiz_score, quiz_possible)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'accepted', $11, $12, $13, $14, $15)`,
+      [submissionId, form.id, contactId, JSON.stringify(values), page?.id ?? null, step?.funnelId ?? null, variant, visitorId, JSON.stringify(utm), pageUrlValue, consentGiven, campaignId, ipHash, quiz?.score ?? null, quiz?.possible ?? null],
     );
     await emitEvent({
       type: 'form.submitted', contactId, entityType: 'form', entityId: form.id, campaignId, utm, visitorId, source: 'sites',
       properties: {
         formName: form.name, pageId: page?.id ?? null, funnelId: step?.funnelId ?? null, fields: values, submissionId, consent: consentGiven,
+        ...(quiz ? { quiz } : {}),
         ...(step && route ? { stepIndex: step.stepIndex, branch: route.branch, nextStep: route.toPosition } : {}),
       },
       idempotencyKey: `form.submitted:${submissionId}`,
@@ -345,15 +351,20 @@ export async function submitForm(formId: string, raw: Record<string, unknown>, m
   if (settings.confirmationDesignId) {
     let status = 'failed';
     let detail = '';
-    try {
-      const sent = await sendDesign(settings.confirmationDesignId, { to: email, category: 'transactional', source: `form:${form.id}`, contactId, campaignId, idempotencyKey: `form-confirmation:${submissionId}` });
-      status = sent.status;
-      detail = sent.reason;
-    } catch (error) {
-      detail = error instanceof AppError ? error.message : 'The confirmation email could not be prepared.';
+    if (!consentGiven) {
+      status = 'blocked';
+      detail = 'Email consent was not given on this submission.';
+    } else {
+      try {
+        const sent = await sendDesign(settings.confirmationDesignId, { to: email, category: 'transactional', source: `form:${form.id}`, contactId, campaignId, idempotencyKey: `form-confirmation:${submissionId}` });
+        status = sent.status;
+        detail = sent.reason;
+      } catch (error) {
+        detail = error instanceof AppError ? error.message : 'The confirmation email could not be prepared.';
+      }
     }
     await db.query('UPDATE form_submissions SET email_status = $2, email_detail = $3 WHERE id = $1', [submissionId, status, detail.slice(0, 500)]);
-    if (status !== 'sent') emailNote = status === 'blocked' ? ' (No confirmation email was sent because email consent was not given.)' : '';
+    if (status === 'blocked') emailNote = ' (No confirmation email was sent.)';
   }
 
   let redirect: string | null = null;
@@ -368,7 +379,8 @@ export async function submitForm(formId: string, raw: Record<string, unknown>, m
     const target = pageUrl(route.page, route.page.domain);
     redirect = `${target}${target.includes('?') ? '&' : '?'}fn=${step.funnelId}`;
   }
-  return { status: 200, result: { ok: true, message: settings.successMessage + emailNote, redirect, submissionId } };
+  const scoreMessage = settings.showQuizScore && !redirect ? quizMessage(quiz) : '';
+  return { status: 200, result: { ok: true, message: [settings.successMessage, scoreMessage].filter(Boolean).join(' ') + emailNote, redirect, submissionId } };
 }
 
 /** Parses JSON, urlencoded or multipart bodies into a flat record (repeated keys become arrays). */

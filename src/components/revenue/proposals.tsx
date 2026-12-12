@@ -3,7 +3,7 @@
 // Sales › Proposals: the list, the proposal editor (draft → send → accepted/declined with the signature record), and
 // the deal page's Products & proposals panel.
 import { Copy, ExternalLink, FileSignature, Plus, Send } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
@@ -189,8 +189,8 @@ function SendDialog({ quote, onClose, onSent }: { quote: Quote; onClose: () => v
   const [result, setResult] = useState<{ status: string; reason: string } | null>(null);
   return <Modal title="Send proposal" onClose={result ? onSent : onClose}>
     {result ? <div className="ov-stack-sm">
-      <Feedback notice={result.status === 'sent' ? 'Sent to the client.' : undefined} error={result.status === 'sent' ? undefined : `The proposal is live, but the email was not delivered: ${result.reason}`} />
-      <Text>Copy the client link from the Share panel to send it yourself.</Text>
+      <Feedback notice={result.status === 'sent' ? 'Email accepted by the gateway.' : undefined} error={result.status === 'sent' ? undefined : `The proposal is live. ${result.reason}`} />
+      {result.status === 'unconfirmed' ? null : <Text>Copy the client link from the Share panel to send it yourself.</Text>}
       <FormActions><Button label="Done" variant="primary" onClick={onSent} /></FormActions>
     </div> : <div className="ov-stack-sm">
       <Text>Sending freezes the content and creates the client link. Changes after that need a revision.</Text>

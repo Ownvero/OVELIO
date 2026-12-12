@@ -1,0 +1,72 @@
+import { expect, horizontalOverflow, isPreviewRun, test } from './fixtures';
+
+test.skip(!isPreviewRun, 'Developer preview only');
+
+test('O3C-23 compare templates, favourite a result and restore filters after refresh', async ({ page, guard }) => {
+  await page.goto('/marketing/templates');
+  const search = page.getByRole('searchbox', { name: 'Search templates' });
+  await page.getByRole('button', { name: 'Newsletter only' }).click();
+  await page.getByRole('button', { name: 'Preview Monthly digest', exact: true }).click();
+  const preview = page.getByRole('dialog');
+  await expect(preview.locator('iframe')).toHaveAttribute('title', 'Monthly digest preview');
+  await expect(preview.locator('.ov-preview-inbox')).not.toContainText('[[brand');
+  await preview.getByText('Mobile', { exact: true }).click();
+  await preview.getByRole('button', { name: 'Next template' }).click();
+  await expect(preview.locator('.ov-studio-frame--mobile iframe')).toHaveAttribute('title', "Editor's letter preview");
+  await page.keyboard.press('ArrowLeft');
+  await preview.getByRole('button', { name: 'Add Monthly digest to favourites' }).click();
+  await page.keyboard.press('Escape');
+  await expect(preview).toBeHidden();
+
+  await search.fill('digest');
+  await page.getByText('Library order', { exact: true }).first().click();
+  await page.getByRole('option', { name: 'Name A–Z' }).click();
+  await page.getByRole('button', { name: /^Favourites/ }).click();
+  await expect(page.locator('.ov-studio-card')).toHaveCount(1);
+  await page.reload();
+  await expect(search).toHaveValue('digest');
+  await expect(page.getByRole('button', { name: 'Newsletter only' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.ov-studio-card')).toHaveCount(1);
+  expect(new URL(page.url()).searchParams.get('sort')).toBe('name');
+  await search.fill('no-such-design');
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(search).toHaveValue('');
+  await expect(page.locator('.ov-studio-card')).toHaveCount(36);
+  expect(guard.problems()).toEqual([]);
+});
+
+test('O3C-24 and O3C-25 reuse a favourite inside a draft and find it by subject on a phone', async ({ page, guard }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/marketing/templates');
+  await page.getByRole('button', { name: 'Add Monthly digest to favourites', exact: true }).click();
+  expect(await horizontalOverflow(page)).toEqual([]);
+  await page.goto('/marketing/emails/new');
+  await page.waitForURL(/\/drafts\/[\da-f-]+$/);
+  const draftUrl = page.url();
+  await page.getByRole('button', { name: /^Favourites/ }).click();
+  await expect(page.locator('.ov-studio-choice-item')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Preview Monthly digest', exact: true }).click();
+  const preview = page.getByRole('dialog');
+  await expect(preview.locator('iframe')).toBeVisible();
+  expect(await horizontalOverflow(page)).toEqual([]);
+  await preview.getByRole('button', { name: 'Use Monthly digest', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Change design' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /Saved/ })).toBeVisible();
+  await page.getByRole('button', { name: /Continue: Audience/ }).click();
+  const subject = 'O3C-25 draft discovery ' + Date.now();
+  const saved = page.waitForResponse(response => response.url().includes('/studio/newsletters/') && response.request().method() === 'PATCH' && !!response.request().postData()?.includes(subject));
+  await page.getByRole('textbox', { name: 'Subject Required', exact: true }).fill(subject);
+  expect((await saved).ok()).toBe(true);
+  await expect(page.getByRole('status').filter({ hasText: /Saved/ })).toBeVisible();
+  await page.goto('/marketing/emails');
+  await page.getByRole('searchbox', { name: 'Search drafts' }).fill(subject);
+  const drafts = page.getByRole('list', { name: 'Newsletter drafts' });
+  await expect(drafts.getByRole('listitem')).toHaveCount(1);
+  await expect(drafts).toContainText('Step 2 of 4');
+  await expect(page.getByRole('list', { name: 'Newsletters in the engine' })).toBeVisible();
+  expect(await horizontalOverflow(page)).toEqual([]);
+  await drafts.getByRole('button', { name: /^Resume / }).click();
+  await page.waitForURL(draftUrl);
+  await expect(page.getByRole('textbox', { name: 'Subject Required', exact: true })).toHaveValue(subject);
+  expect(guard.problems()).toEqual([]);
+});

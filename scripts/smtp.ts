@@ -2,6 +2,7 @@ import { SMTPServer } from 'smtp-server';
 import type { SMTPServerSession } from 'smtp-server';
 import { checkRecipient, receiveSuppression } from '../src/server/audience';
 import { logError, requiredEnv, secretsEqual } from '../src/server/config';
+import { relayEngineEmail } from '../src/server/engine-email';
 import { createRelay } from '../src/server/delivery';
 
 const relay = createRelay();
@@ -20,6 +21,11 @@ async function dataRecipients(session: SMTPServerSession) {
   return results.every(Boolean) ? addresses : null;
 }
 
+// Single policy process per installation. Pace before RCPT/DATA, so validation runs after any delay.
+const rate = Number(process.env.SMTP_GATEWAY_RATE || 0);
+if (!Number.isInteger(rate) || rate < 0 || rate > 10000) throw new Error('Invalid SMTP_GATEWAY_RATE.');
+let nextSlot = 0;
+
 const server = new SMTPServer({
   banner: 'OVELIO email policy',
   authMethods: ['PLAIN', 'LOGIN'],
@@ -35,7 +41,13 @@ const server = new SMTPServer({
     callback(null, { user: auth.username });
   },
   onMailFrom(address, _session, callback) {
-    callback(address.address.toLowerCase() === from ? null : smtpError(553, 'Sender is not approved.'));
+    if (address.address.toLowerCase() !== from) return callback(smtpError(553, 'Sender is not approved.'));
+    if (!rate) return callback(null);
+    const now = performance.now();
+    const slot = Math.max(now, nextSlot);
+    if (slot - now > 15000) return callback(smtpError(451, 'Relay capacity exceeded before submission.'));
+    nextSlot = slot + 1000 / rate;
+    setTimeout(() => callback(null), Math.ceil(slot - now));
   },
   onRcptTo(address, _session, callback) {
     void checkRecipient(address.address)
@@ -59,12 +71,19 @@ const server = new SMTPServer({
       const recipients = await dataRecipients(session);
       if (!recipients?.length) return callback(smtpError(550, 'Recipient has no active email consent.'));
       try {
-        await relay.sendMail({ envelope: { from, to: recipients }, raw: Buffer.concat(chunks) });
+        const send = (raw: Buffer) => relay.sendMail({ envelope: { from, to: recipients }, raw });
+        const raw = Buffer.concat(chunks);
+        if (session.user === process.env.SMTP_LISTMONK_USERNAME) await relayEngineEmail('listmonk', recipients, raw, send);
+        else if (session.user === process.env.SMTP_MAUTIC_USERNAME) await relayEngineEmail('mautic', recipients, raw, send);
+        else await send(raw);
       } catch (error) {
         const failure = error as { responseCode?: number; response?: string };
         if (recipients.length === 1 && failure.responseCode === 550 && /\b5\.1\.[01]\b/.test(failure.response ?? '')) {
           await receiveSuppression(recipients[0], 'bounce', 'Permanent recipient rejection');
           return callback(smtpError(550, 'Provider reported a permanent recipient rejection.'));
+        }
+        if (failure.responseCode && failure.responseCode >= 500 && failure.responseCode < 600) {
+          return callback(smtpError(554, 'Message rejected by relay.'));
         }
         throw error;
       }

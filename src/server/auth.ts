@@ -169,7 +169,10 @@ export async function changeUser(id: string, input: { role?: Role; disabled?: bo
        WHERE id = $1 RETURNING ${columns}, (disabled_at IS NOT NULL) AS disabled`,
       [id, input.role ?? null, password, disabledOp],
     );
-    if (password || input.disabled === true) await client.query('DELETE FROM sessions WHERE user_id = $1', [id]);
+    if (input.disabled || (existing.role === 'admin' && input.role && input.role !== 'admin')) {
+      await client.query('UPDATE workspace_invitations SET revoked_at=now() WHERE issued_by=$1 AND consumed_at IS NULL AND revoked_at IS NULL', [id]);
+    }
+    if (password || input.disabled === true || (input.role && input.role !== existing.role)) await client.query('DELETE FROM sessions WHERE user_id = $1', [id]);
     return result.rows[0];
   });
 }

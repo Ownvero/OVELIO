@@ -159,9 +159,13 @@ test('INB-01 mailbox ownership and sharing apply across authenticated console su
     assert.deepEqual(await outsider.api.get(queue), []);
 
     await admin.get('/settings/team/' + member.id, 'PATCH', { role: 'analyst' });
-    assert.equal((await member.api.response('/sales/inbox')).status, 403);
-    assert.ok(!JSON.stringify(await member.api.get(events)).includes(privateSubject), 'analysts cannot read mailbox events through platform APIs');
+    assert.equal((await member.api.response('/sales/inbox')).status, 401, 'role changes revoke existing sessions');
+    const analyst = await apiClient({ ...env, ...member.credentials });
+    assert.equal((await analyst.response('/sales/inbox')).status, 403);
+    assert.ok(!JSON.stringify(await analyst.get(events)).includes(privateSubject), 'analysts cannot read mailbox events through platform APIs');
     await admin.get('/settings/team/' + member.id, 'PATCH', { role: 'marketer' });
+    assert.equal((await analyst.response('/sales/inbox')).status, 401, 'restoring a role also requires fresh authentication');
+    member.api = await apiClient({ ...env, ...member.credentials });
 
     await owner.api.get(membersPath, 'PATCH', { userIds: [] });
     await assertContents(member.api, false);

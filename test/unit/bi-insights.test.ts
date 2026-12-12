@@ -203,6 +203,24 @@ test('BI-05 funnels count visitors in step order and report abandonment', async 
   assert.deepEqual(report.lifecycle.steps.map(step => step.visitors), [3, 1, 1], 'only 9102 had a deal (D2, won) created after becoming a lead');
 });
 
+test('BI-05a lifecycle bars drill to the same distinct leads including secondary contacts', async () => {
+  await db.query('INSERT INTO deal_contacts (deal_id, contact_id) VALUES ($1,9101), ($2,9101), ($3,9102)', [ids.D5, ids.D6, ids.D2]);
+  try {
+    const q = await query();
+    const { lifecycle } = await funnels(q, user);
+    const expected = [[9101, 9102, 9104], [9101, 9102], [9102]];
+    for (const step of lifecycle.steps) {
+      assert.ok(step.drill, step.label + ' needs a drill-down');
+      const params = new URLSearchParams({ metric: step.drill.metric });
+      const records = await drill(q, parseDrill(params), params);
+      assert.equal(records.total, step.visitors);
+      assert.deepEqual(records.rows.map(row => row.href).sort(), expected[step.index].map(id => '/crm/contacts/' + id));
+    }
+  } finally {
+    await db.query('DELETE FROM deal_contacts WHERE deal_id IN ($1,$2,$3) AND contact_id IN (9101,9102)', [ids.D5, ids.D6, ids.D2]);
+  }
+});
+
 test('BI-06 drill-down lists the deals and leads behind a number with record links', async () => {
   const won = await drill(await query(), parseDrill(new URLSearchParams({ metric: 'won_deals' })), new URLSearchParams());
   assert.equal(won.total, 3);

@@ -776,3 +776,16 @@ export type ImportRun = {
   createdAt: string;
   finishedAt: string | null;
 };
+
+/** No contact values leave the server when reviewing import reversals. */
+export type ImportUndoSummary = {
+  pending: number;
+  reviewed: number;
+  created: number;
+  granted: number;
+  uncertain: number;
+  restoredFields: number;
+  conflicts: number;
+  withdrawn: number;
+  issues: { row: number; fields: string[] }[];
+};

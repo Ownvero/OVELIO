@@ -15,7 +15,7 @@ The [upstream license texts](deploy/licenses) accompany this repository. [Packag
 | Caddy | 2.11.2 | [Apache-2.0](https://github.com/caddyserver/caddy/tree/v2.11.2) |
 | PostgreSQL | 17.9 | [PostgreSQL License](https://www.postgresql.org/ftp/source/v17.9/) |
 | MariaDB Server | 11.8.5 | [GPL-2.0](https://github.com/MariaDB/server/tree/mariadb-11.8.5) |
-| Node.js | 22.22.2 | [MIT and bundled notices](https://github.com/nodejs/node/blob/v22.22.2/LICENSE) |
+| Node.js | 22.24.0 runtime, 22.22.2 build | [Runtime notices](https://github.com/nodejs/node/blob/v22.24.0/LICENSE), [build notices](https://github.com/nodejs/node/blob/v22.22.2/LICENSE) |
 | Mailpit | 1.28.4 | [MIT](https://github.com/axllent/mailpit/tree/v1.28.4) |
 
 | Interface library | Release | License and source |
@@ -25,6 +25,7 @@ The [upstream license texts](deploy/licenses) accompany this repository. [Packag
 | Figtree typeface (bundled by the Astryx neutral theme) | — | SIL Open Font License 1.1, text in `node_modules/@astryxdesign/theme-neutral/fonts/figtree.LICENSE.txt` |
 | Lucide icons (`lucide-react`) | 1.77.0 | [ISC](https://github.com/lucide-icons/lucide) |
 | GrapesJS and `grapesjs-mjml` | 0.23.9 and 1.0.8 | BSD-3-Clause in the pinned package metadata |
+| [zip.js](https://github.com/gildas-lormeau/zip.js) (browser XLSX import) | 2.25.1 | [BSD-3-Clause](deploy/licenses/zip.js-2.25.1.txt) |
 | MJML | 5.4.1 | MIT in the pinned package metadata |
 | React Flow (`@xyflow/react`) | 12.12.1 | MIT in the pinned package metadata |
 | dnd-kit (`core`, `sortable`, `utilities`) | 6.3.1, 10.0.0, 3.2.2 | MIT in the pinned package metadata |
@@ -37,8 +38,14 @@ The [upstream license texts](deploy/licenses) accompany this repository. [Packag
 | Nodemailer and `smtp-server` | 10.6.1, 3.21.7 | MIT-0 |
 | Zod, tsx, Papa Parse, sanitize-html | 4.6.7, 4.23.15, 5.5.2, 2.18.2 | MIT |
 
+| Development and test tool (not in the runtime image) | Release | License (from the pinned package metadata) |
+| --- | --- | --- |
+| axe-core and `@axe-core/playwright` (WCAG checks in the release evidence) | 4.14.1, 4.14.0 | MPL-2.0; used unmodified as a dev dependency |
+
 OVELIO uses Astryx's components and neutral theme with its own colour tokens and brand mark. It does not reproduce Astryx, Meta, Umami or other upstream branding.
 
 You can charge for hosting or distribution. For distributed GPL or AGPL covered binaries and images, provide corresponding source for the exact distributed versions, including applicable modifications and build scripts, through a mechanism permitted by the licence. A modified AGPL-covered service needs a prominent way for network users to receive the corresponding source. Retain Umami's MIT copyright and permission text. Assess the combined work and any plugins separately before choosing commercial distribution terms. [GPLv3](https://www.gnu.org/licenses/gpl-3.0.html), [AGPLv3](https://www.gnu.org/licenses/agpl-3.0.html), [GNU aggregate guidance](https://www.gnu.org/licenses/gpl-faq.html#MereAggregation).
 
 The upstream marks belong to their respective owners. These notices cover third-party components and do not establish a distribution licence for new OVELIO code.
+
+Optional operator tools are separate downloads. [age](https://github.com/FiloSottile/age) is used for encrypted snapshots. No age binary is distributed in the application image.

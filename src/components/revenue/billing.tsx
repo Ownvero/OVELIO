@@ -2,7 +2,7 @@
 
 // Sales › Invoices, Sales › Products and Sales › Revenue.
 import { Download, Plus } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { ReactNode } from 'react';

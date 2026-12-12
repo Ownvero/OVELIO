@@ -295,7 +295,7 @@ export async function runSequenceStep(data: { enrolmentId: string; position?: nu
       `INSERT INTO crm_sequence_step_runs (enrolment_id, step_id, position, kind, status, reason, message_id, task_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        ON CONFLICT (enrolment_id, position) DO NOTHING`, [enrolment.id, step.id, step.position, step.kind, status, reason, messageId, taskId],
     );
-    if (status === 'blocked') return finish(enrolment.id, 'stopped', reason);
+    if (status === 'blocked' || status === 'unconfirmed') return finish(enrolment.id, 'stopped', reason);
   }
   const next = steps[enrolment.next_position + 1];
   if (!next) {
@@ -310,6 +310,7 @@ export async function runSequenceStep(data: { enrolmentId: string; position?: nu
 const stopReasons: Partial<Record<PlatformEvent['type'], string>> = {
   'email.replied': 'The contact replied.',
   'email.unsubscribed': 'The contact unsubscribed.',
+  'email.complained': 'The contact reported spam.',
   'email.bounced': 'An email to the contact bounced.',
   'deal.won': 'The contact’s deal was won.',
 };

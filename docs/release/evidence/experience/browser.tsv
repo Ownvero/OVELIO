@@ -1,0 +1,251 @@
+commit	project	file	passing_assertion
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	keyboard.spec.ts	UX-03 Ctrl+K opens the command palette, finds a page and Escape closes it
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	keyboard.spec.ts	UX-04 the Create menu opens and is navigable from the keyboard
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	keyboard.spec.ts	UX-05 skip link and landmarks
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /my-work renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /overview renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /setup renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /crm renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /crm/companies renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /crm/leads renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /sales renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /sales/tasks renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /sales/inbox renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /sales/calendar renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /sales/sequences renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /sales/proposals renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /sales/invoices renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /sales/revenue renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /sales/forecast renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /sales/products renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /crm/segments renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /crm/consent renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /marketing/emails renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /marketing renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /marketing/templates renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /marketing/lists renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /marketing/brand renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /marketing/media renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /marketing/transactional renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /marketing/deliverability renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /sites renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /sites/forms renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /sites/funnels renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /sites/domains renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /sites/assets renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /sites/popups renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /sites/dynamic-content renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /automations renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /automations/templates renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /automations/runs renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /automations/emails renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /automations/webhooks renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /automations/categories renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /analytics renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /analytics/sales renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /analytics/marketing renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /analytics/attribution renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /analytics/funnels renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /analytics/website renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /analytics/reports renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /settings renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /settings/team renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /settings/mailboxes renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /settings/channels renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /settings/connections renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /sales/pipelines renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /crm/fields renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /crm/lifecycle renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /crm/scoring renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 /settings/privacy renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 deal detail renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 contact detail renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 campaign detail renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 flow detail renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 email studio detail renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 page studio detail renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	UX-01 published page detail renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	signed out › UX-02 /login renders the sign-in form cleanly
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	desktop	workspaces.spec.ts	signed out › UX-02 developer sign-in from /login lands on My work
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	keyboard.spec.ts	UX-03 Ctrl+K opens the command palette, finds a page and Escape closes it
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	keyboard.spec.ts	UX-04 the Create menu opens and is navigable from the keyboard
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	keyboard.spec.ts	UX-05 skip link and landmarks
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /my-work renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /overview renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /setup renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /crm renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /crm/companies renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /crm/leads renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /sales renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /sales/tasks renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /sales/inbox renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /sales/calendar renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /sales/sequences renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /sales/proposals renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /sales/invoices renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /sales/revenue renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /sales/forecast renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /sales/products renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /crm/segments renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /crm/consent renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /marketing/emails renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /marketing renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /marketing/templates renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /marketing/lists renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /marketing/brand renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /marketing/media renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /marketing/transactional renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /marketing/deliverability renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /sites renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /sites/forms renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /sites/funnels renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /sites/domains renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /sites/assets renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /sites/popups renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /sites/dynamic-content renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /automations renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /automations/templates renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /automations/runs renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /automations/emails renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /automations/webhooks renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /automations/categories renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /analytics renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /analytics/sales renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /analytics/marketing renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /analytics/attribution renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /analytics/funnels renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /analytics/website renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /analytics/reports renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /settings renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /settings/team renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /settings/mailboxes renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /settings/channels renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /settings/connections renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /sales/pipelines renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /crm/fields renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /crm/lifecycle renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /crm/scoring renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 /settings/privacy renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 deal detail renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 contact detail renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 campaign detail renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 flow detail renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 email studio detail renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 page studio detail renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	UX-01 published page detail renders without errors, overflow or unnamed controls
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	signed out › UX-02 /login renders the sign-in form cleanly
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	mobile	workspaces.spec.ts	signed out › UX-02 developer sign-in from /login lands on My work
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	features.spec.ts	UX-20 a compact environment badge replaces the preview banner and explains itself
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	features.spec.ts	UX-21 a won deal notifies its owner through the bell, and Mark all read clears the count
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	features.spec.ts	UX-22 a starred deal is offered in search before typing, and recents follow record pages
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	features.spec.ts	UX-23 a hidden Overview widget stays hidden after reload, and presets apply
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	features.spec.ts	UX-24 compact table density persists and stays readable at 390 px
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	journeys.spec.ts	UX-10 J2 a deal dragged to another stage is still there after reload
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	journeys.spec.ts	UX-11 J4 a template email keeps a visual text edit after reload
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	journeys.spec.ts	UX-12 J6/J7 a page published from a template captures a signed-out form submission as a contact
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	journeys.spec.ts	UX-13 J10 a form submission enrols the contact in the published flow
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	journeys.spec.ts	UX-14 J11 an unsubscribe link from a sent message blocks later email
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	journeys.spec.ts	UX-16 J12 attribution credits plus unattributed revenue equal won revenue under every model
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	journeys.spec.ts	UX-15 signed-out visitors are sent to sign in
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3a-workday.spec.ts	O3A-12 the compact sidebar survives reload, search opens Contacts and phone overflow links work
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3a-workday.spec.ts	O3A-13 pipeline details match the stage and currency and a scheduled task stays attached
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3a-workday.spec.ts	O3A-13 failing to load My work offers a retry instead of empty counts
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3a-workday.spec.ts	O3A-14 company details preview edits and discard without changing saved branding
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3a-workday.spec.ts	O3E-19 executive report keeps its filters through reload and opens underlying records
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3a-workday.spec.ts	O3E-20 a phone workflow links to its own run history and restores the list on Back
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3a-workday.spec.ts	O3A-15 tasks due opens the same scoped set and the unread URL opens filtered threads
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3b-contacts.spec.ts	O3B-19 contacts retain the directory search and selected columns, never bulk selections
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3b-contacts.spec.ts	O3B-20 phone records show open amounts and O3B-21 follow-ups stay linked to the deal and contact
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3b-quickadd.spec.ts	O3B-12 My work quick add saves a contact, company and deal without leaving the page at 390 px
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3b-quickadd.spec.ts	O3B-13 XLSX rejects formula cells, previews mapped values, skips duplicates and persists one contact
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3b-reviews.spec.ts	O3B-18 configure the review destination and keep an accurate request history at 390 px
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3c-editions.spec.ts	O3C-17 keyboard editing persists exclusions and recurrence while public sharing stays opt-in at 390 px
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3c-library.spec.ts	O3C-23 compare templates, favourite a result and restore filters after refresh
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3c-library.spec.ts	O3C-24 and O3C-25 reuse a favourite inside a draft and find it by subject on a phone
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3c-newsletter.spec.ts	O3C-12 create from template → audience → review → schedule, with resume and a blocked launch
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3d-drag.spec.ts	O3D-18 drag a section into the page canvas and reopen the autosaved design
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3d-forms.spec.ts	O3D-13 required multi-choice rules, step navigation and correction work at 390px
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3d-forms.spec.ts	O3D-17 publish a scored quiz, submit as a guest and inspect the saved result
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3d-library.spec.ts	O3D-22 page views keep their search, order and layout across reloads and handle empty filters
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3d-library.spec.ts	O3D-23 mobile form rows link to submissions and keep filtered results on Back
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3d-library.spec.ts	O3D-24 mobile funnels retain labelled conversion data when filtered
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3f-funnel.spec.ts	each lifecycle bar opens the matching contact list by keyboard
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	o3f-reply.spec.ts	the email reply exit rule survives draft save, reload and publication
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	v2-automation.spec.ts	JRN-24 a recipe opens with event waits, a goal and nested conditions, and its goal reports in Results
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	v2-automation.spec.ts	JRN-22 JRN-23 a failed run is replayed from the Enrolments tab and the replay shows in its run log
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	v2-automation.spec.ts	REV-13 REV-11 REV-12 aged receivables drill down, and a bank line is matched by hand to the invoice it pays
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	v2-channels.spec.ts	CHN-10..17 an admin sees providers truthfully and a marketer texts a contact only with consent
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	v2-content.spec.ts	JRN-30..35 a campaign goes through review, approval, spend, launch, kit and calendar in the browser
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	v2-content.spec.ts	JRN-34 on a phone the campaign calendar is a list without horizontal scrolling
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	v2-content.spec.ts	EML-30 the new e-commerce and sales email templates appear in the gallery with thumbnails
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	v2-crm.spec.ts	CAL-13 the calendar shows conflicts and change tracking without inventing a connection
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	v2-crm.spec.ts	CHN-01..05 a phone visitor chats from a website and the team assigns, answers and closes it
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave1.spec.ts	IQ-01 environment: a compact badge is in the top bar on every page and the large banner is gone
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave1.spec.ts	IQ-02 notifications: a form lead creates a notification that appears in the bell
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave1.spec.ts	IQ-03 favourites: a starred deal is found in the search palette
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave1.spec.ts	IQ-04 dashboards: a hidden Overview widget is still hidden after a reload
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave1.spec.ts	IQ-05 density: the toggle changes table row height, and both densities stay readable
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave1.spec.ts	IQ-06 CRM lists: filter contacts by owner and stage, then save the view
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave1.spec.ts	IQ-07 duplicates: merging two contacts moves their deal to the survivor
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave1.spec.ts	IQ-08 lead routing: each new form lead is assigned to the next rep in rotation
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave1.spec.ts	IQ-09 stage rules: moving a deal into a stage with a missing required field is refused with the reason
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave1.spec.ts	IQ-10 sequence safety: an email step outside the recipient’s send window waits for the next window
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave1.spec.ts	IQ-11 email studio: a conditional block renders differently for two contacts in the preview
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave1.spec.ts	IQ-12 deliverability: the report lists each check with a measured value or “Unavailable”
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave1.spec.ts	IQ-13 template factory: a generated email template opens in the studio and saves
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave1.spec.ts	IQ-14 forms: a multi-step form hides a conditional field, and the server ignores or refuses it accordingly
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave1.spec.ts	IQ-15 rollback: restoring an older publication republishes it to visitors
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave1.spec.ts	IQ-16 redirects: a page’s old address answers 301 with the new one after the slug changes
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave1.spec.ts	IQ-17 funnels: a branch routes the visitor by their form answer
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave1.spec.ts	IQ-18 media: an uploaded SVG with a script is served sanitised with a CSP sandbox
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave1.spec.ts	IQ-19 page factory: a generated page template is created in the builder and publishes
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave2.spec.ts	IQ-26 inbox reading, saved replies and team handling fit on desktop and mobile
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave2.spec.ts	JRN-14 version history rolls back the active workflow and preserves the draft
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave2.spec.ts	SIT-18 insert and publish a booking button that opens the native scheduler on a phone
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave2.spec.ts	IQ-24 public booking on a phone links to CRM and starts an appointment workflow
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave2.spec.ts	IQ-23 configure an inbound webhook, select it in a workflow and enrol a contact from a signed delivery
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave2.spec.ts	IQ-20 revenue: line items → proposal → client signs on a phone → deposit invoice → payment → revenue states
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave2.spec.ts	IQ-21 public proposal links: an unknown or malformed token shows a not-found page, never another proposal
+cc2959f8eeccc10fbe92772841f067ec84f4ced1	journeys	wave2.spec.ts	IQ-22 experiments: a workflow A/B split reports Collecting with the reason until both paths have enough contacts
+25235d1f64ecb9658aca2f9a7bf188a1c123fa2b	desktop	workspaces.spec.ts	UX-01 /sites/forms renders without errors, overflow or unnamed controls
+25235d1f64ecb9658aca2f9a7bf188a1c123fa2b	desktop	workspaces.spec.ts	UX-01 /analytics renders without errors, overflow or unnamed controls
+25235d1f64ecb9658aca2f9a7bf188a1c123fa2b	desktop	workspaces.spec.ts	UX-01 /analytics/sales renders without errors, overflow or unnamed controls
+25235d1f64ecb9658aca2f9a7bf188a1c123fa2b	desktop	workspaces.spec.ts	UX-01 /analytics/marketing renders without errors, overflow or unnamed controls
+25235d1f64ecb9658aca2f9a7bf188a1c123fa2b	desktop	workspaces.spec.ts	UX-01 /analytics/attribution renders without errors, overflow or unnamed controls
+25235d1f64ecb9658aca2f9a7bf188a1c123fa2b	desktop	workspaces.spec.ts	UX-01 /analytics/funnels renders without errors, overflow or unnamed controls
+25235d1f64ecb9658aca2f9a7bf188a1c123fa2b	desktop	workspaces.spec.ts	UX-01 /analytics/website renders without errors, overflow or unnamed controls
+25235d1f64ecb9658aca2f9a7bf188a1c123fa2b	desktop	workspaces.spec.ts	UX-01 /analytics/reports renders without errors, overflow or unnamed controls
+25235d1f64ecb9658aca2f9a7bf188a1c123fa2b	mobile	workspaces.spec.ts	UX-01 /sites/forms renders without errors, overflow or unnamed controls
+25235d1f64ecb9658aca2f9a7bf188a1c123fa2b	mobile	workspaces.spec.ts	UX-01 /analytics renders without errors, overflow or unnamed controls
+25235d1f64ecb9658aca2f9a7bf188a1c123fa2b	mobile	workspaces.spec.ts	UX-01 /analytics/sales renders without errors, overflow or unnamed controls
+25235d1f64ecb9658aca2f9a7bf188a1c123fa2b	mobile	workspaces.spec.ts	UX-01 /analytics/marketing renders without errors, overflow or unnamed controls
+25235d1f64ecb9658aca2f9a7bf188a1c123fa2b	mobile	workspaces.spec.ts	UX-01 /analytics/attribution renders without errors, overflow or unnamed controls
+25235d1f64ecb9658aca2f9a7bf188a1c123fa2b	mobile	workspaces.spec.ts	UX-01 /analytics/funnels renders without errors, overflow or unnamed controls
+25235d1f64ecb9658aca2f9a7bf188a1c123fa2b	mobile	workspaces.spec.ts	UX-01 /analytics/website renders without errors, overflow or unnamed controls
+25235d1f64ecb9658aca2f9a7bf188a1c123fa2b	mobile	workspaces.spec.ts	UX-01 /analytics/reports renders without errors, overflow or unnamed controls
+25235d1f64ecb9658aca2f9a7bf188a1c123fa2b	journeys	o3a-workday.spec.ts	O3E-19 executive report keeps its filters through reload and opens underlying records
+25235d1f64ecb9658aca2f9a7bf188a1c123fa2b	journeys	o3a-workday.spec.ts	O3E-21 overflow tables in Sales reports can be scrolled by keyboard on a phone
+25235d1f64ecb9658aca2f9a7bf188a1c123fa2b	journeys	o3d-library.spec.ts	O3D-23 mobile form rows link to submissions and keep filtered results on Back
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	desktop	keyboard.spec.ts	UX-03 Ctrl+K opens the command palette, finds a page and Escape closes it
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	desktop	keyboard.spec.ts	UX-04 the Create menu opens and is navigable from the keyboard
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	desktop	keyboard.spec.ts	UX-05 skip link and landmarks
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	mobile	keyboard.spec.ts	UX-03 Ctrl+K opens the command palette, finds a page and Escape closes it
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	mobile	keyboard.spec.ts	UX-04 the Create menu opens and is navigable from the keyboard
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	mobile	keyboard.spec.ts	UX-05 skip link and landmarks
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	journeys	o3a-workday.spec.ts	O3A-12 the compact sidebar survives reload, search opens Contacts and phone overflow links work
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	journeys	o3a-workday.spec.ts	O3A-13 pipeline details match the stage and currency and a scheduled task stays attached
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	journeys	o3a-workday.spec.ts	O3A-13 failing to load My work offers a retry instead of empty counts
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	journeys	o3a-workday.spec.ts	O3A-14 company details preview edits and discard without changing saved branding
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	journeys	o3a-workday.spec.ts	O3E-19 executive report keeps its filters through reload and opens underlying records
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	journeys	o3a-workday.spec.ts	O3E-20 a phone workflow links to its own run history and restores the list on Back
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	journeys	o3a-workday.spec.ts	O3A-15 tasks due opens the same scoped set and the unread URL opens filtered threads
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	journeys	o3a-workday.spec.ts	O3E-21 overflow tables in Sales reports can be scrolled by keyboard on a phone
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	journeys	o3b-contacts.spec.ts	O3B-19 contacts retain the directory search and selected columns, never bulk selections
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	journeys	o3b-contacts.spec.ts	O3B-20 phone records show open amounts and O3B-21 follow-ups stay linked to the deal and contact
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	journeys	o3b-quickadd.spec.ts	O3B-12 My work quick add saves a contact, company and deal without leaving the page at 390 px
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	journeys	o3b-quickadd.spec.ts	O3B-13 XLSX rejects formula cells, previews mapped values, skips duplicates and persists one contact
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	journeys	o3c-library.spec.ts	O3C-23 compare templates, favourite a result and restore filters after refresh
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	journeys	o3c-library.spec.ts	O3C-24 and O3C-25 reuse a favourite inside a draft and find it by subject on a phone
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	journeys	o3d-library.spec.ts	O3D-22 page views keep their search, order and layout across reloads and handle empty filters
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	journeys	o3d-library.spec.ts	O3D-23 mobile form rows link to submissions and keep filtered results on Back
+6fad3d655071f038b8c2d311ef261fce7f7da7d1	journeys	o3d-library.spec.ts	O3D-24 mobile funnels retain labelled conversion data when filtered

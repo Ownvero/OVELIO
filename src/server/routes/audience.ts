@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { contactSortKeys, dncChannels, dncReasons, pointTriggerEventTypes, segmentOperatorKeys, type CustomFieldObject } from '@/contracts';
 import { recordActivity } from '@/server/activity';
 import {
-  addContactDnc, bulkUpdateContacts, clearContactBounces, contactDetail, contactDirectory, contactFields, createImportDraft,
+  addContactDnc, clearContactBounces, contactDetail, contactDirectory, contactFields, createImportDraft,
   deleteContactView, deleteListSafely, deleteSegmentSafely, enqueueSegmentSync, exportContact, exportContacts, getImport,
   importIssuesCsv, listContactViews, listImports, listSuppressions, saveContactView, startImport, manualSuppress, requestErasure, resendContactOptin, saveContact,
   removeContactDnc, sendContactEmail, setConsent, updateMailingList, updateMembership,
@@ -68,16 +68,6 @@ export const audienceEndpoints: Entry[] = [
     await recordActivity('Contact saved', '/audience');
     return json(contact, 201);
   }, 'marketer'),
-  route('POST', /^contacts\/bulk$/, async ({ request }) => {
-    const input = await readBody(request, z.object({
-      ids: z.array(numberId).min(1).max(100),
-      action: z.enum(['add_tag', 'remove_tag', 'add_segment', 'adjust_points']),
-      tag: z.string().trim().min(1).max(70).optional(),
-      segmentId: numberId.optional(),
-      points: z.number().int().min(-10000).max(10000).refine(v => v !== 0).optional(),
-    }));
-    return bulkUpdateContacts(input);
-  }, 'marketer'),
   // Import: upload and suggest a mapping, then start a dry run or the real run as a background job.
   route('POST', /^contacts\/imports$/, async ({ request, user }) => {
     const body = await readBody(request, z.object({
@@ -85,9 +75,9 @@ export const audienceEndpoints: Entry[] = [
     }), 26_000_000);
     return json(await createImportDraft(body.csv, body.fileName ?? 'contacts.csv', user.id, body.evidence), 201);
   }, 'marketer'),
-  route('GET', /^contacts\/imports$/, async () => listImports(), 'marketer'),
-  route('GET', /^contacts\/imports\/([0-9a-f-]{36})$/, async context => getImport(z.uuid().parse(context.params[0])), 'marketer'),
-  route('GET', /^contacts\/imports\/([0-9a-f-]{36})\/issues$/, async context => new Response(await importIssuesCsv(z.uuid().parse(context.params[0])), {
+  route('GET', /^contacts\/imports$/, async ({ user }) => listImports(user), 'marketer'),
+  route('GET', /^contacts\/imports\/([0-9a-f-]{36})$/, async context => getImport(z.uuid().parse(context.params[0]), context.user), 'marketer'),
+  route('GET', /^contacts\/imports\/([0-9a-f-]{36})\/issues$/, async context => new Response(await importIssuesCsv(z.uuid().parse(context.params[0]), context.user), {
     headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="ovelio-import-issues.csv"', 'Cache-Control': 'no-store' },
   }), 'marketer'),
   route('POST', /^contacts\/imports\/([0-9a-f-]{36})\/start$/, async context => {
@@ -95,7 +85,7 @@ export const audienceEndpoints: Entry[] = [
       mapping: z.record(z.string().max(200), z.string().max(80)),
       dryRun: z.boolean(), updateExisting: z.boolean(), evidence: z.string().trim().max(500).optional(),
     }));
-    return json(await startImport(z.uuid().parse(context.params[0]), body), 202);
+    return json(await startImport(z.uuid().parse(context.params[0]), body, context.user), 202);
   }, 'marketer'),
   route('GET', /^contacts\/export$/, async () => new Response(await exportContacts(), {
     headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="ovelio-contacts.csv"', 'Cache-Control': 'no-store' },
@@ -152,15 +142,6 @@ export const audienceEndpoints: Entry[] = [
     await mautic.adjustPoints(id(context), delta);
     await recordActivity(`Contact score adjusted (${delta > 0 ? '+' : ''}${delta})`, `/audience/${id(context)}`);
     return contactDetail(id(context));
-  }, 'marketer'),
-  route('POST', /^contacts\/(\d+)\/stage$/, async context => {
-    const contactId = id(context);
-    const { stageId } = await readBody(context.request, z.object({ stageId: numberId.nullable() }));
-    const current = await mautic.contact(contactId);
-    if (stageId) await mautic.setContactStage(contactId, stageId);
-    else if (current.stageId) await mautic.removeContactStage(contactId, current.stageId);
-    await recordActivity('Contact lifecycle stage updated', `/audience/${contactId}`);
-    return contactDetail(contactId);
   }, 'marketer'),
   route('GET', /^contacts\/(\d+)\/timeline$/, async context => mautic.contactTimeline(id(context), {
     search: z.string().trim().max(200).optional().parse(context.query.get('q') ?? undefined),

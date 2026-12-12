@@ -94,6 +94,7 @@ export type Deal = {
 export type DealStatusFilter = 'open' | 'won' | 'lost' | 'all';
 
 export type DealFilters = {
+  currency?: string;
   pipelineId?: string;
   ownerId?: string;
   status?: DealStatusFilter;
@@ -190,7 +191,8 @@ export type ActivityInput = {
 export type TaskType = 'todo' | 'call' | 'email' | 'meeting' | 'follow_up';
 export type TaskPriority = 'low' | 'normal' | 'high';
 export type TaskStatus = 'open' | 'done' | 'cancelled';
-export type TaskView = 'mine' | 'today' | 'overdue' | 'upcoming' | 'completed' | 'all' | 'reminders';
+export const taskViews = ['mine', 'due', 'today', 'overdue', 'upcoming', 'completed', 'all', 'reminders'] as const;
+export type TaskView = (typeof taskViews)[number];
 
 export type CrmTask = {
   id: string;
@@ -236,7 +238,7 @@ export type MessageSummary = {
   subject: string;
   toEmail: string;
   fromEmail: string;
-  status: 'sent' | 'failed' | 'blocked' | 'not_sent';
+  status: 'sent' | 'failed' | 'blocked' | 'not_sent' | 'unconfirmed';
   statusReason: string;
   category: string;
   source: string;
@@ -337,7 +339,7 @@ export type SalesEmailInput = {
   dealId?: string | null;
 };
 
-export type SalesEmailResult = { status: 'sent' | 'failed' | 'blocked' | 'not_sent'; reason: string; messageId: string | null; via: string };
+export type SalesEmailResult = { status: 'sent' | 'failed' | 'blocked' | 'not_sent' | 'unconfirmed'; reason: string; messageId: string | null; via: string };
 
 /* ── Forecast ─────────────────────────────────────────────────────────── */
 
@@ -409,7 +411,7 @@ export type Sequence = {
 
 export type SequenceInput = { name: string; description?: string; status?: SequenceStatus; steps: Omit<SequenceStep, 'id' | 'position'>[]; sendWindow?: Sequence['sendWindow']; dailyLimit?: number };
 
-export type StepRunStatus = 'sent' | 'blocked' | 'not_sent' | 'failed' | 'task_created' | 'skipped';
+export type StepRunStatus = 'sent' | 'blocked' | 'not_sent' | 'failed' | 'unconfirmed' | 'task_created' | 'skipped';
 
 export type StepRun = { position: number; kind: SequenceStepKind; status: StepRunStatus; reason: string; messageId: string | null; taskId: string | null; ranAt: string };
 
@@ -487,7 +489,7 @@ export type InboxThreadMessage = {
 
 export type InboxThreadSummary = InboxThreadMessage & {
   mailboxId: string; mailboxEmail: string; threadId: string; count: number; unread: boolean;
-  status: InboxTeamStatus; assigneeName: string | null;
+  status: InboxTeamStatus; assigneeName: string | null; tags: string[];
 };
 export type InboxThread = {
   mailboxId: string;
@@ -523,6 +525,7 @@ export function sourceLabel(source: string): string {
   if (source.startsWith('form:')) return 'Form submission';
   if (source.startsWith('sequence:')) return 'Sequence';
   if (source.startsWith('import')) return 'Import';
+  if (source === 'lead') return 'Converted lead';
   return source.charAt(0).toUpperCase() + source.slice(1);
 }
 
@@ -544,3 +547,85 @@ export function positionBetween(previous: number | null, next: number | null): n
   if (next - previous < 1e-6) return null;
   return (previous + next) / 2;
 }
+
+/* ── Lead qualification (OVELIO 3.0, workstream B) ────────────────────── */
+
+export const leadStatuses = ['new', 'working', 'qualified', 'disqualified'] as const;
+export type LeadStatus = (typeof leadStatuses)[number];
+export const leadStatusLabels: Record<LeadStatus, string> = { new: 'New', working: 'Working', qualified: 'Qualified', disqualified: 'Disqualified' };
+
+/** Engagement counted from recorded platform events in the last 30 days; never estimated. */
+export type LeadScoreFactor = { label: string; count: number };
+
+export type Lead = {
+  contactId: number;
+  name: string;
+  email: string;
+  company: string;
+  ownerId: string | null;
+  ownerName: string;
+  status: LeadStatus;
+  /** 'form', 'import', 'manual', 'chat', 'booking'. */
+  source: string;
+  sourceLabel: string;
+  sourceDetail: string;
+  utm: Record<string, string>;
+  /** The contact's lead score from the audience engine's scoring rules. */
+  score: number;
+  scoreFactors: LeadScoreFactor[];
+  lifecycleStage: string | null;
+  nextAction: string;
+  nextActionAt: string | null;
+  nextActionOverdue: boolean;
+  disqualifyReason: string;
+  dealId: string | null;
+  dealName: string;
+  lastActivityAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type LeadPage = { items: Lead[]; total: number; counts: Record<LeadStatus | 'all', number> };
+
+export type LeadPatch = {
+  status?: LeadStatus;
+  disqualifyReason?: string;
+  nextAction?: string;
+  nextActionAt?: string | null;
+};
+
+export type LeadConversion = { deal: Deal; created: boolean };
+
+/* ── My Work (OVELIO 3.0 home) ────────────────────────────────────────── */
+
+export type MyWorkStage = { stageId: string; name: string; count: number; total: number; weighted: number };
+
+export type FollowUpPage = { total: number; offset: number; items: Deal[] };
+
+export type MyWork = {
+  user: { id: string; name: string };
+  currency: string;
+  kpis: {
+    openPipeline: number;
+    /** Each open deal's value × its win probability. An estimate, never revenue. */
+    weightedPipeline: number;
+    openDeals: number;
+    /** Owned open deals in the currency used for the pipeline total. */
+    currencyDeals: number;
+    /** Owned open deals across currencies with no open task assigned to anyone. */
+    withoutTask: number;
+    tasksToday: number;
+    tasksOverdue: number;
+    newLeads: number;
+    /** Null when the viewer has no readable mailbox. */
+    unreadThreads: number | null;
+  };
+  /** Overdue first, then due today; open tasks assigned to the viewer. */
+  priorities: CrmTask[];
+  upcoming: CrmTask[];
+  leads: Lead[];
+  atRiskDeals: Deal[];
+  pipeline: { id: string; name: string; currency: string; stages: MyWorkStage[] } | null;
+  /** False on an empty workspace, so empty sections can say "get started" rather than "nothing assigned". */
+  hasData: boolean;
+};

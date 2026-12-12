@@ -8,6 +8,7 @@ import { IconButton } from '@astryxdesign/core/IconButton';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { Selector } from '@astryxdesign/core/Selector';
+import { Switch } from '@astryxdesign/core/Switch';
 import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
@@ -16,7 +17,7 @@ import type { ConditionCheck, ConditionGroup, FlowNode, FlowTrigger, FlowTrigger
 import {
   clampPercent, conditionChecks, contactFieldChoices, describeTrigger, flowTriggerSpecs, isConditionGroup, maxConditionDepth, maxGroupRules,
   needsCompare, nextScheduledRun, nodeIssues, nodeSpec, operatorLabels, scheduleIssues, tagsOf, triggerSpec, waitEventSpec, waitEventSpecs,
-  weekdayNames,
+  weekdayNames, savedSigningSecret,
 } from '@/contracts/journeys';
 import type { DesignOption, Lookup, NamedOption, PipelineOption, TeamMember } from './shared';
 import { lookupHint, nodeIcons, useLookup } from './shared';
@@ -298,9 +299,10 @@ export function NodeConfig({ node, flowId, lookups, readOnly, onChange, onDelete
         <Text type="supporting" color="secondary">Appears as a task due today in their task list.</Text>
       </>;
       case 'webhook': return <>
-        <TextInput label="URL" placeholder="https://hooks.example.com/ovelio" value={str(c.url)} onChange={value => set({ url: value.trim() })} />
+        <TextInput label="URL" placeholder="https://hooks.example.com/ovelio" value={str(c.url)} onChange={value => set({ url: value.trim(), ...(c.secret === savedSigningSecret ? { secret: '' } : {}) })} />
         <div className="ov-stack-sm">
-          <TextInput label="Signing secret" description="At least 16 characters. Share it with the receiving system." value={str(c.secret)} onChange={value => set({ secret: value.trim() })} />
+          <TextInput label="Signing secret" description={c.secret === savedSigningSecret ? 'Saved. Enter a replacement to rotate the secret.' : 'Copy at least 16 characters to the receiver before saving. You cannot reveal this value later.'}
+            placeholder={c.secret === savedSigningSecret ? 'Secret saved' : undefined} value={c.secret === savedSigningSecret ? '' : str(c.secret)} onChange={value => set({ secret: value.trim() })} />
           <div><Button size="sm" label="Generate a secret" isDisabled={readOnly} onClick={() => set({ secret: generateSecret() })} /></div>
         </div>
         <Text type="supporting" color="secondary">POSTs JSON with the contact and trigger. Verify X-Ovelio-Signature = sha256=HMAC-SHA256(secret, X-Ovelio-Timestamp + “.” + body). Times out after 10 s; 5xx answers are retried twice, then the enrolment fails with the reason. Private network addresses are refused.</Text>
@@ -398,8 +400,10 @@ function HookFilter({ fields, onChange }: { fields: TriggerFilters; onChange: (p
     })} />;
 }
 
-export function TriggerPanel({ triggers, reentry, lookups, readOnly, onTriggers, onReentry }: {
+export function TriggerPanel({ triggers, reentry, cooldownHours, onCooldown, stopOnReply, lookups, readOnly, onTriggers, onReentry, onStopOnReply }: {
   triggers: FlowTrigger[]; reentry: ReentryRule; lookups: BuilderLookups; readOnly: boolean;
+  cooldownHours: number; onCooldown: (hours: number) => void;
+  stopOnReply: boolean; onStopOnReply: (value: boolean) => void;
   onTriggers: (triggers: FlowTrigger[]) => void; onReentry: (value: ReentryRule) => void;
 }) {
   const update = (id: string, patch: Partial<FlowTrigger>) => onTriggers(triggers.map(item => item.id === id ? { ...item, ...patch } : item));
@@ -432,6 +436,10 @@ export function TriggerPanel({ triggers, reentry, lookups, readOnly, onTriggers,
       <Text type="supporting" color="secondary">{reentry === 'once'
         ? 'A contact goes through this workflow at most once.'
         : 'A contact can enter again on each new trigger, but never while already in it. The workflow never re-triggers itself from its own steps.'}</Text>
+      {reentry === 'every_time' && <NumberInput label="Hours before re-entry" description="Measured from the end of the last run. Use 0 for no delay."
+        value={cooldownHours} min={0} max={8760} isIntegerOnly isDisabled={readOnly} onChange={value => onCooldown(value ?? 0)} />}
+      <Switch label="Stop on email reply"  value={stopOnReply} isDisabled={readOnly} onChange={onStopOnReply} />
+      <Text type="supporting" color="secondary">End this run when the contact replies to any email after enrolment. Only connected mailboxes the publisher of this version can currently read count.</Text>
     </fieldset>
   </div>;
 }

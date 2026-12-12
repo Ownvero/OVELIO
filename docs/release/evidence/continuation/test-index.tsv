@@ -1,0 +1,586 @@
+File	Line	Test declaration
+test/e2e/console.spec.ts	18	console navigation and an interactive CSV import
+test/e2e/console.spec.ts	48	the tracking snippet records a real browser visit and event
+test/e2e/console.spec.ts	129	deep-linked workspace tools, command palette, and dark theme render cleanly
+test/e2e/preview/features.spec.ts	8	UX-20 a compact environment badge replaces the preview banner and explains itself
+test/e2e/preview/features.spec.ts	23	UX-21 a won deal notifies its owner through the bell, and Mark all read clears the count
+test/e2e/preview/features.spec.ts	43	UX-22 a starred deal is offered in search before typing, and recents follow record pages
+test/e2e/preview/features.spec.ts	63	UX-23 a hidden Overview widget stays hidden after reload, and presets apply
+test/e2e/preview/features.spec.ts	89	UX-24 compact table density persists and stays readable at 390 px
+test/e2e/preview/journeys.spec.ts	44	UX-10 J2 a deal dragged to another stage is still there after reload
+test/e2e/preview/journeys.spec.ts	74	UX-11 J4 a template email keeps a visual text edit after reload
+test/e2e/preview/journeys.spec.ts	97	UX-12 J6/J7 a page published from a template captures a signed-out form submission as a contact
+test/e2e/preview/journeys.spec.ts	111	UX-13 J10 a form submission enrols the contact in the published flow
+test/e2e/preview/journeys.spec.ts	136	UX-14 J11 an unsubscribe link from a sent message blocks later email
+test/e2e/preview/journeys.spec.ts	162	UX-16 J12 attribution credits plus unattributed revenue equal won revenue under every model
+test/e2e/preview/keyboard.spec.ts	5	UX-03 Ctrl+K opens the command palette, finds a page and Escape closes it
+test/e2e/preview/keyboard.spec.ts	18	UX-04 the Create menu opens and is navigable from the keyboard
+test/e2e/preview/keyboard.spec.ts	43	UX-05 skip link and landmarks
+test/e2e/preview/o3b-quickadd.spec.ts	6	O3B-12 My work quick add saves a contact, company and deal without leaving the page at 390 px
+test/e2e/preview/o3b-quickadd.spec.ts	70	O3B-13 XLSX rejects formula cells, previews mapped values, skips duplicates and persists one contact
+test/e2e/preview/o3b-reviews.spec.ts	5	O3B-18 configure the review destination and keep an accurate request history at 390 px
+test/e2e/preview/o3c-editions.spec.ts	5	O3C-17 keyboard editing persists exclusions and recurrence while public sharing stays opt-in at 390 px
+test/e2e/preview/o3c-newsletter.spec.ts	18	O3C-12 create from template → audience → review → schedule, with resume and a blocked launch
+test/e2e/preview/o3d-drag.spec.ts	6	O3D-18 drag a section into the page canvas and reopen the autosaved design
+test/e2e/preview/o3d-forms.spec.ts	6	O3D-13 required multi-choice rules, step navigation and correction work at 390px
+test/e2e/preview/o3d-forms.spec.ts	55	O3D-17 publish a scored quiz, submit as a guest and inspect the saved result
+test/e2e/preview/o3f-funnel.spec.ts	5	each lifecycle bar opens the matching contact list by keyboard
+test/e2e/preview/o3f-reply.spec.ts	6	the email reply exit rule survives draft save, reload and publication
+test/e2e/preview/v2-automation.spec.ts	10	JRN-24 a recipe opens with event waits, a goal and nested conditions, and its goal reports in Results
+test/e2e/preview/v2-automation.spec.ts	27	JRN-22 JRN-23 a failed run is replayed from the Enrolments tab and the replay shows in its run log
+test/e2e/preview/v2-automation.spec.ts	52	REV-13 REV-11 REV-12 aged receivables drill down, and a bank line is matched by hand to the invoice it pays
+test/e2e/preview/v2-channels.spec.ts	26	CHN-10..17 an admin sees providers truthfully and a marketer texts a contact only with consent
+test/e2e/preview/v2-content.spec.ts	24	JRN-30..35 a campaign goes through review, approval, spend, launch, kit and calendar in the browser
+test/e2e/preview/v2-content.spec.ts	97	JRN-34 on a phone the campaign calendar is a list without horizontal scrolling
+test/e2e/preview/v2-content.spec.ts	110	EML-30 the new e-commerce and sales email templates appear in the gallery with thumbnails
+test/e2e/preview/v2-crm.spec.ts	8	CAL-13 the calendar shows conflicts and change tracking without inventing a connection
+test/e2e/preview/v2-crm.spec.ts	18	CHN-01..05 a phone visitor chats from a website and the team assigns, answers and closes it
+test/e2e/preview/wave1.spec.ts	71	IQ-01 environment: a compact badge is in the top bar on every page and the large banner is gone
+test/e2e/preview/wave1.spec.ts	82	IQ-02 notifications: a form lead creates a notification that appears in the bell
+test/e2e/preview/wave1.spec.ts	102	IQ-03 favourites: a starred deal is found in the search palette
+test/e2e/preview/wave1.spec.ts	117	IQ-04 dashboards: a hidden Overview widget is still hidden after a reload
+test/e2e/preview/wave1.spec.ts	136	IQ-05 density: the toggle changes table row height, and both densities stay readable
+test/e2e/preview/wave1.spec.ts	154	IQ-06 CRM lists: filter contacts by owner and stage, then save the view
+test/e2e/preview/wave1.spec.ts	184	IQ-07 duplicates: merging two contacts moves their deal to the survivor
+test/e2e/preview/wave1.spec.ts	207	IQ-08 lead routing: each new form lead is assigned to the next rep in rotation
+test/e2e/preview/wave1.spec.ts	236	IQ-09 stage rules: moving a deal into a stage with a missing required field is refused with the reason
+test/e2e/preview/wave1.spec.ts	257	IQ-10 sequence safety: an email step outside the recipient’s send window waits for the next window
+test/e2e/preview/wave1.spec.ts	282	IQ-11 email studio: a conditional block renders differently for two contacts in the preview
+test/e2e/preview/wave1.spec.ts	306	IQ-12 deliverability: the report lists each check with a measured value or “Unavailable”
+test/e2e/preview/wave1.spec.ts	322	IQ-13 template factory: a generated email template opens in the studio and saves
+test/e2e/preview/wave1.spec.ts	345	IQ-14 forms: a multi-step form hides a conditional field, and the server ignores or refuses it accordingly
+test/e2e/preview/wave1.spec.ts	381	IQ-15 rollback: restoring an older publication republishes it to visitors
+test/e2e/preview/wave1.spec.ts	401	IQ-16 redirects: a page’s old address answers 301 with the new one after the slug changes
+test/e2e/preview/wave1.spec.ts	419	IQ-17 funnels: a branch routes the visitor by their form answer
+test/e2e/preview/wave1.spec.ts	439	IQ-18 media: an uploaded SVG with a script is served sanitised with a CSP sandbox
+test/e2e/preview/wave1.spec.ts	461	IQ-19 page factory: a generated page template is created in the builder and publishes
+test/e2e/preview/wave2.spec.ts	15	IQ-26 inbox reading, saved replies and team handling fit on desktop and mobile
+test/e2e/preview/wave2.spec.ts	118	JRN-14 version history rolls back the active workflow and preserves the draft
+test/e2e/preview/wave2.spec.ts	148	SIT-18 insert and publish a booking button that opens the native scheduler on a phone
+test/e2e/preview/wave2.spec.ts	223	IQ-24 public booking on a phone links to CRM and starts an appointment workflow
+test/e2e/preview/wave2.spec.ts	289	IQ-23 configure an inbound webhook, select it in a workflow and enrol a contact from a signed delivery
+test/e2e/preview/wave2.spec.ts	332	IQ-20 revenue: line items → proposal → client signs on a phone → deposit invoice → payment → revenue states
+test/e2e/preview/wave2.spec.ts	409	IQ-22 experiments: a workflow A/B split reports Collecting with the reason until both paths have enough contacts
+test/e2e/preview/workspaces.spec.ts	43	UX-01 ${route} renders without errors, overflow or unnamed controls
+test/e2e/preview/workspaces.spec.ts	58	UX-01 ${detail.name} detail renders without errors, overflow or unnamed controls
+test/integration/calendar.test.ts	6	CAL-05 PostgreSQL serializes overlapping public bookings across booking types
+test/integration/continuation.test.ts	15	O3F-05 a discarded dry run leaves no contact, a public quiz creates one with its real score and no opt-in
+test/integration/continuation.test.ts	61	O3F-06 a newsletter variant and recurrence persist without making a public campaign
+test/integration/customer-lifecycle.test.ts	21	IQ-25 one captured lead becomes a paid client and renews once per period
+test/integration/inbound-hooks.test.ts	6	JRN-12 the Compose gateway forwards inbound webhook credentials and acknowledges one delivery
+test/integration/inbox-privacy.test.ts	10	INB-01 mailbox ownership and sharing apply across authenticated console surfaces
+test/integration/inbox-privacy.test.ts	119	INB-02 record ownership and administrator privileges do not grant mailbox content
+test/integration/inbox-privacy.test.ts	148	INB-03 owner sharing and member removal apply to existing sessions
+test/integration/inbox-privacy.test.ts	172	INB-04 disabled owners, connection revocation and disconnection close content access
+test/integration/records.test.ts	9	OVELIO 2.0 records exist for the persistence checks
+test/integration/services.test.ts	19	real audience, newsletter, suppression and welcome workflows
+test/integration/services.test.ts	187	extended audience, delivery, automation and analytics capabilities across all three engines
+test/unit/ana-analytics.test.ts	23	ANA-01 operator labels match the 16 Umami operators
+test/unit/ana-analytics.test.ts	32	ANA-01 dimension segments offer only operators Umami applies
+test/unit/ana-analytics.test.ts	36	ANA-01 legacy nc reads as dnc and s/ns keep their real meaning
+test/unit/ana-analytics.test.ts	48	ANA-01 new segments are sent to Umami with dnc, never nc
+test/unit/ana-analytics.test.ts	55	ANA-04 channel and screen filters are refused, not silently dropped
+test/unit/ana-analytics.test.ts	64	ANA-04 every supported filter reaches the engine on breakdown and attribution
+test/unit/ana-analytics.test.ts	78	ANA-04 limits live in one place and match Umami
+test/unit/ana-attribution-events.test.ts	30	ANA-08 attribution applies the active filters and returns revenue under the same filters
+test/unit/ana-attribution-events.test.ts	45	ANA-08 a lookback window widens the search start but revenue keeps the chosen range
+test/unit/ana-attribution-events.test.ts	56	ANA-08 revenue is empty, not an error, when the site records none
+test/unit/ana-attribution-events.test.ts	61	ANA-08 revenue by UTM source asks for each top value with an is filter
+test/unit/ana-attribution-events.test.ts	121	ANA-10 a new key is shown once and only its hash is stored
+test/unit/ana-attribution-events.test.ts	131	ANA-10 missing, wrong and revoked keys are refused with 401
+test/unit/ana-attribution-events.test.ts	141	ANA-10 a repeated idempotency key is accepted once
+test/unit/ana-attribution-events.test.ts	157	ANA-10 events are forwarded to the collect batch endpoint with a normal user agent and a Unix-seconds timestamp
+test/unit/ana-attribution-events.test.ts	179	ANA-10 a failed forward releases its idempotency key so the caller can retry
+test/unit/ana-attribution-events.test.ts	191	ANA-10 per-event failures reported by the engine are mapped by index
+test/unit/ana-attribution-events.test.ts	201	ANA-10 the per-key rate limit runs before anything is sent
+test/unit/ana-attribution-events.test.ts	215	ANA-10 validation rejects a bad website id, a future timestamp, an empty batch and a missing idempotency key
+test/unit/ana-filters.test.ts	31	ANA-06 contains filters are encoded as Umami expects
+test/unit/ana-filters.test.ts	38	ANA-06 every filterable dimension accepts every operator Umami applies to it
+test/unit/ana-filters.test.ts	50	ANA-06 is and is not take several values and a second rule on one dimension gets a numbered key
+test/unit/ana-filters.test.ts	60	ANA-06 OR matching sends match=any, segments and cohorts send their ids
+test/unit/ana-filters.test.ts	75	ANA-06 request parameters are read back the way Umami reads them
+test/unit/ana-filters.test.ts	87	ANA-06 operators Umami cannot apply to a dimension are refused, not sent
+test/unit/ana-filters.test.ts	96	ANA-06 clicking a report row makes an is filter that Umami reads as an exact match
+test/unit/ana-filters.test.ts	106	ANA-06 filters read as plain sentences
+test/unit/ana-filters.test.ts	114	ANA-06 the adapter sends operators, several values, OR and saved ids on every report call
+test/unit/ana-filters.test.ts	139	ANA-06 session and event property filters use the spf and epf parameters
+test/unit/ana-filters.test.ts	161	ANA-06 property operators and values are checked against the data type
+test/unit/ana-filters.test.ts	173	ANA-06 segments save session property filters and refuse names Umami would ignore
+test/unit/ana-filters.test.ts	195	ANA-09 a session lists its custom properties with their types
+test/unit/ana-filters.test.ts	209	ANA-09 the website lists property keys and values, respecting the active filters
+test/unit/ana-filters.test.ts	231	ANA-09 reports can be filtered by a session property
+test/unit/ana-filters.test.ts	239	ANA-11 goals match exact values or wildcards and report a conversion rate
+test/unit/ana-filters.test.ts	254	ANA-11 link and pixel hit counts follow the selected range
+test/unit/ana-snippets-channels.test.ts	25	ANA-05 the default snippet carries only the website id
+test/unit/ana-snippets-channels.test.ts	32	ANA-05 every tracker option becomes the attribute Umami reads
+test/unit/ana-snippets-channels.test.ts	45	ANA-05 consent mode loads nothing until ovelioConsent.grant() and revoke() disables tracking
+test/unit/ana-snippets-channels.test.ts	54	ANA-05 saved preferences round-trip and an invalid domain is refused
+test/unit/ana-snippets-channels.test.ts	64	ANA-07 utm_medium newsletter and email count as Email
+test/unit/ana-snippets-channels.test.ts	70	ANA-07 fbclid and other click IDs count as Paid, and Email still wins when it comes first
+test/unit/ana-snippets-channels.test.ts	76	ANA-07 search, social, direct and other referrers get their defaults
+test/unit/ana-snippets-channels.test.ts	84	ANA-07 rule order decides: the first matching rule wins
+test/unit/ana-snippets-channels.test.ts	92	ANA-07 the report groups breakdown rows by channel and says it is breakdown-level
+test/unit/ana-snippets-channels.test.ts	103	ANA-07 rules are stored in order, empty storage means the defaults, and bad rules are refused
+test/unit/aud-consent-truth.test.ts	285	X-03 ${path.name} ends with Mautic, Listmonk and OVELIO in agreement
+test/unit/aud-consent-truth.test.ts	298	X-03 a removal is not undone by a sweep while an engine still shows the old entry
+test/unit/aud-consent-truth.test.ts	317	X-03 an unsubscribe that happens after a removal is taken in again
+test/unit/aud-consent-truth.test.ts	331	X-03 a sweep that cannot take the advisory lock does nothing, and each page is bounded
+test/unit/aud-consent-truth.test.ts	345	X-03 the bounce action that blocklists without a timestamp is found by the walk by id
+test/unit/aud-consent-truth.test.ts	358	X-03 the Mautic change feed finds a new DNC row on the next tick, with its own cursor
+test/unit/aud-consent-truth.test.ts	374	X-03 one engine being down does not stop the other lanes or roll back their cursors
+test/unit/aud-consent-truth.test.ts	395	AUD-08 an email entry is added through OVELIO with its reason and comment, and shows on the contact
+test/unit/aud-consent-truth.test.ts	409	AUD-08 an SMS entry goes straight to Mautic and never touches OVELIO suppressions
+test/unit/aud-consent-truth.test.ts	421	AUD-08 removal needs evidence, is audited, does not opt the contact in, and a bounce needs the fixed-address confirmation
+test/unit/aud-consent-truth.test.ts	440	AUD-08 an erasure suppression cannot be removed
+test/unit/aud-consent-truth.test.ts	449	AUD-08 the six DNC segment filters use Mautic\'s keys, boolean type and 1/0 values
+test/unit/aud-consent-truth.test.ts	463	AUD-08 maintenance drops abandoned draft imports older than 7 days
+test/unit/aud-contacts-timeline-import.test.ts	33	AUD-03 command searches reach the engine unchanged and plain words are quoted as one phrase
+test/unit/aud-contacts-timeline-import.test.ts	44	AUD-03 every one of the search commands in the catalogue is accepted
+test/unit/aud-contacts-timeline-import.test.ts	51	AUD-03 anonymous contacts show only when the search asks for them
+test/unit/aud-contacts-timeline-import.test.ts	59	AUD-03 any listable column sorts through orderBy and orderByDir, and the engine order is kept
+test/unit/aud-contacts-timeline-import.test.ts	73	AUD-03 a page larger than 100 is read from the engine in chunks of 100
+test/unit/aud-contacts-timeline-import.test.ts	94	AUD-03 saved views are stored for the whole team, with unique names
+test/unit/aud-contacts-timeline-import.test.ts	123	AUD-07 every action type stores the property key its engine subscriber reads
+test/unit/aud-contacts-timeline-import.test.ts	141	AUD-07 repeatable and the point group are sent and read back
+test/unit/aud-contacts-timeline-import.test.ts	153	AUD-07 bad properties are refused before anything is sent
+test/unit/aud-contacts-timeline-import.test.ts	161	AUD-07 changing only the properties of a rule keeps its stored type
+test/unit/aud-contacts-timeline-import.test.ts	169	AUD-09 the timeline asks for filters, search, order and paging, and returns every event type
+test/unit/aud-contacts-timeline-import.test.ts	192	AUD-09 the detail view still gets the latest events through the same call
+test/unit/aud-contacts-timeline-import.test.ts	270	AUD-10 columns are mapped to core and custom fields by name
+test/unit/aud-contacts-timeline-import.test.ts	281	AUD-10 an upload makes a draft with a preview and a suggested mapping, and writes nothing to the audience
+test/unit/aud-contacts-timeline-import.test.ts	291	AUD-10 a dry run reports created, updated and skipped rows with reasons without writing
+test/unit/aud-contacts-timeline-import.test.ts	306	AUD-10 existing contacts are skipped when updates are switched off
+test/unit/aud-contacts-timeline-import.test.ts	318	AUD-10 opted_in rows keep the evidence and suppression rules
+test/unit/aud-contacts-timeline-import.test.ts	330	AUD-10 more than 500 rows import in batches and the job queues itself when its time slice ends
+test/unit/aud-contacts-timeline-import.test.ts	352	AUD-10 starting a run checks the mapping, queues one job and refuses a second while it runs
+test/unit/aud-contacts-timeline-import.test.ts	366	AUD-10 skipped and failed rows download as a CSV with the reason
+test/unit/aud-contacts-timeline-import.test.ts	375	O3B-11 duplicate addresses cannot race in the import worker or reappear after a checkpoint
+test/unit/aud-segments.test.ts	61	AUD-04 the catalogue offers every Mautic filter family
+test/unit/aud-segments.test.ts	80	AUD-04 contact and company fields come from the field definitions, by type
+test/unit/aud-segments.test.ts	92	AUD-04 id-based and behaviour filters store the shapes Mautic reads
+test/unit/aud-segments.test.ts	108	AUD-04 segment payloads keep the object, type and value Mautic stores
+test/unit/aud-segments.test.ts	122	AUD-04 segments made in the Mautic UI read back correctly
+test/unit/aud-segments.test.ts	149	AUD-05 there are 24 operators and each field type offers its own table
+test/unit/aud-segments.test.ts	165	AUD-05 date fields offer relative-date operators
+test/unit/aud-segments.test.ts	175	AUD-05 operators Mautic hides are never offered but still read
+test/unit/aud-segments.test.ts	188	AUD-05 the value input follows the operator
+test/unit/aud-segments.test.ts	206	AUD-05 relative dates round-trip through the picker
+test/unit/aud-segments.test.ts	218	AUD-06 segments list asks for member counts and keeps what the engine reports
+test/unit/aud-segments.test.ts	235	AUD-06 there is no REST rebuild, so none is offered
+test/unit/aud-segments.test.ts	241	AUD-04 owners and point groups feed the pickers
+test/unit/aud-triggers-fields.test.ts	38	AUD-01 creating a trigger sends its events with type and properties
+test/unit/aud-triggers-fields.test.ts	59	AUD-01 every trigger event type is sent with the property keys Mautic reads
+test/unit/aud-triggers-fields.test.ts	81	AUD-01 an incomplete or unknown trigger event is rejected before it reaches the engine
+test/unit/aud-triggers-fields.test.ts	100	AUD-01 editing without events leaves them alone, editing with events replaces them with a PUT
+test/unit/aud-triggers-fields.test.ts	155	AUD-02 custom field values round-trip through create and detail
+test/unit/aud-triggers-fields.test.ts	179	AUD-02 custom field values are checked against the field definition type
+test/unit/aud-triggers-fields.test.ts	197	AUD-02 an empty custom value clears the field with overwriteWithBlank and an untouched field is not sent
+test/unit/aud-triggers-fields.test.ts	214	AUD-02 a required custom field cannot be cleared
+test/unit/aud-triggers-fields.test.ts	219	AUD-02 the contact form schema accepts custom field values and rejects malformed aliases
+test/unit/aud-triggers-fields.test.ts	264	AUD-02 CSV import fills custom fields from columns named after their alias
+test/unit/aud-triggers-fields.test.ts	288	AUD-02 contact export carries a column per custom field alias
+test/unit/aut-canvas.test.ts	126	AUT-02 a branching campaign round-trips without losing events or ids
+test/unit/aut-canvas.test.ts	195	AUT-02 an edit that leaves out a saved step is refused unless it was deleted on purpose
+test/unit/aut-canvas.test.ts	232	AUT-02 validation rejects loops, stray branches, unreachable steps and misplaced decisions
+test/unit/aut-canvas.test.ts	254	AUT-02 existing linear workflows open in the graph unchanged and keep their ids on save
+test/unit/aut-canvas.test.ts	271	AUT-02 auto layout places yes paths left of no paths without overlaps
+test/unit/aut-canvas.test.ts	283	AUT-04 a decision gets a no-path that fires after the wait
+test/unit/aut-canvas.test.ts	326	AUT-04 activation checks every email and segment across all branches
+test/unit/aut-catalogue-runlog.test.ts	132	AUT-03 the catalogue holds all 14 engine conditions as immediate yes/no steps, distinct from decisions
+test/unit/aut-catalogue-runlog.test.ts	154	AUT-05 the catalogue holds all 26 engine actions, with a reason for each one a stock install does not register
+test/unit/aut-catalogue-runlog.test.ts	175	AUT-03 AUT-05 every available step round-trips through the adapter with its properties unchanged
+test/unit/aut-catalogue-runlog.test.ts	242	AUT-03 AUT-05 invalid properties are rejected with readable messages before anything is written
+test/unit/aut-catalogue-runlog.test.ts	308	AUT-03 AUT-05 unknown and unavailable engine types survive edits as advanced steps
+test/unit/aut-catalogue-runlog.test.ts	334	AUT-03 AUT-05 the update guard still refuses to drop saved steps that were not deleted on purpose
+test/unit/aut-catalogue-runlog.test.ts	358	AUT-03 AUT-05 activation checks every referenced record on every branch
+test/unit/aut-catalogue-runlog.test.ts	429	AUT-06 the run log joins the REST event log with the activity feed and reads every state
+test/unit/aut-catalogue-runlog.test.ts	475	AUT-06 one workflow’s log carries the membership, drops other workflows and handles contacts never added
+test/unit/aut-catalogue-runlog.test.ts	489	AUT-06 run states mark executed, scheduled, failed, waiting and pending steps on the graph
+test/unit/aut-catalogue-runlog.test.ts	529	AUT-06 the console routes serve the per-contact and per-workflow logs to marketers
+test/unit/aut-forms.test.ts	37	AUT-07 every Mautic field type is described with its properties
+test/unit/aut-forms.test.ts	44	AUT-07 new field types are sent with the properties Mautic stores
+test/unit/aut-forms.test.ts	71	AUT-07 invalid fields are rejected
+test/unit/aut-forms.test.ts	77	AUT-07 editing a form keeps field ids, choice values and the submit button, and removes dropped fields
+test/unit/aut-forms.test.ts	103	AUT-07 existing forms with unknown plugin field types survive a save
+test/unit/aut-forms.test.ts	114	AUT-08 all thirteen Mautic submit actions are described
+test/unit/aut-forms.test.ts	119	AUT-08 submit actions are sent with their properties
+test/unit/aut-forms.test.ts	158	AUT-08 actions are validated
+test/unit/aut-forms.test.ts	167	AUT-08 existing actions are read back, keep their ids on edit and removed ones are deleted
+test/unit/aut-forms.test.ts	188	AUT-08 an edit resends the post-submit action so Mautic does not reset it
+test/unit/aut-phase0.test.ts	14	AUT-01 the editor, route and adapter share one workflow step limit
+test/unit/auth0.test.ts	29	normalizes valid Auth0 domains and rejects invalid hostnames or paths
+test/unit/auth0.test.ts	37	creates PKCE S256 login transaction and rejects tampered transaction cookies
+test/unit/auth0.test.ts	60	verifies RS256 JWKS ID tokens, rejects forged/wrong-nonce/expired tokens, and exchanges auth codes
+test/unit/auth0.test.ts	128	signs and verifies Auth0 preview sessions and builds federated logout URL
+test/unit/bi-insights.test.ts	92	BI-01 summary counts leads, deals, revenue, win rate, cycle and comparison from constructed records
+test/unit/bi-insights.test.ts	116	BI-02 sales report: stages, revenue buckets, win rate by source, conversion and forecast
+test/unit/bi-insights.test.ts	139	BI-03 campaign table shows cost per lead and ROI only when budget and revenue exist
+test/unit/bi-insights.test.ts	156	BI-04 attribution models: weights, exact largest-remainder split and credit summing to won revenue
+test/unit/bi-insights.test.ts	182	BI-05 funnels count visitors in step order and report abandonment
+test/unit/bi-insights.test.ts	206	BI-05a lifecycle bars drill to the same distinct leads including secondary contacts
+test/unit/bi-insights.test.ts	224	BI-06 drill-down lists the deals and leads behind a number with record links
+test/unit/bi-insights.test.ts	235	BI-07 CSV exports neutralise formulas and carry the report rows
+test/unit/bi-insights.test.ts	247	BI-08 the preview seed is idempotent and only records revenue for real deals
+test/unit/cal-appointments.test.ts	39	CAL-01 DST gaps produce no slots and durations respect buffers
+test/unit/cal-appointments.test.ts	50	CAL-02 concurrent booking types sharing a host reserve only one overlapping slot
+test/unit/cal-appointments.test.ts	62	CAL-03 team bookings rotate hosts, retries are idempotent and public management preserves CRM links
+test/unit/cal-appointments.test.ts	88	CAL-04 calendar subscriptions are host-scoped and can be revoked
+test/unit/cal-appointments.test.ts	101	CAL-06 future appointments queue a reminder and completion outcomes are idempotent
+test/unit/cal-connections.test.ts	48	CAL-07 only the initiating login can complete a calendar connection and disconnect remains owner-scoped
+test/unit/cal-connections.test.ts	123	CAL-08 live provider availability protects listing, reservation and rescheduling within local contention rules
+test/unit/cal-connections.test.ts	191	CAL-09 write consent requires a separate OAuth grant and stops independently of availability
+test/unit/cal-mirror.test.ts	30	CAL-10 busy appointment copies reconcile both providers and survive a lost create response
+test/unit/cal-sync.test.ts	61	CAL-11 Google changes start from a bounded window, continue from the sync token and feed availability
+test/unit/cal-sync.test.ts	139	CAL-12 Microsoft delta links page, reject foreign continuations and back off on throttling
+test/unit/cal-sync.test.ts	218	CAL-13 deleted or moved copies and new overlapping busy events are flagged once and notified
+test/unit/cal-sync.test.ts	283	CAL-14 revoking a connection stops its job and purges its checkpoint and cache
+test/unit/chn-channels.test.ts	75	CHN-10 provider settings are truthful when absent, store secrets sealed and never return them
+test/unit/chn-channels.test.ts	105	CHN-11 SMS needs channel consent with evidence, checked immediately before the provider call
+test/unit/chn-channels.test.ts	134	CHN-12 sends return sent, blocked, failed or not_sent with the reason and an idempotency key never sends twice
+test/unit/chn-channels.test.ts	173	CHN-13 WhatsApp sends free-form only inside the 24-hour window and otherwise needs an approved template
+test/unit/chn-channels.test.ts	208	CHN-14 Twilio webhooks are verified, idempotent, match contacts by phone and honour STOP and START
+test/unit/chn-channels.test.ts	246	CHN-14 Twilio signature covers the public URL and the parameters sorted by name
+test/unit/chn-channels.test.ts	255	CHN-15 delivery status callbacks update state only from signed provider data and never move backwards
+test/unit/chn-channels.test.ts	280	CHN-15 Meta webhooks check X-Hub-Signature-256 over the raw body and answer the verify-token handshake
+test/unit/chn-channels.test.ts	301	CHN-16 the contact record shows channel consent, the window and messages, and sends manually through the console
+test/unit/chn-channels.test.ts	333	CHN-18 a workflow Send SMS step sends once through the provider with consent and skips with the reason without it
+test/unit/chn-channels.test.ts	363	CHN-17 disconnecting a provider stops sends with a truthful reason and stops accepting its webhooks
+test/unit/chn-channels.test.ts	372	CHN-14 the Twilio signature matches the worked example in Twilio’s webhook security documentation
+test/unit/chn-live-chat.test.ts	60	CHN-01 the widget is off until an admin enables it for allowed websites
+test/unit/chn-live-chat.test.ts	90	CHN-02 visitors chat with a token, consent needs the ticked box, and timeline events follow the contact
+test/unit/chn-live-chat.test.ts	140	CHN-03 the team lists, assigns, answers and closes chats with response times
+test/unit/chn-live-chat.test.ts	181	CHN-04 chat.started is a workflow trigger and both chat events are platform events
+test/unit/cr-growth.test.ts	34	CR-01 contact list filters by owner and stage, shows open deals, and bulk reassignment moves ownership
+test/unit/cr-growth.test.ts	55	CR-03 a form lead goes to the next rep in rotation, once, and only when it has no owner
+test/unit/cr-growth.test.ts	82	CR-04 cards carry next action, last touch and health; a move into a stage with missing required fields is refused with the reason
+test/unit/cr-growth.test.ts	104	CR-05 sequence steps wait for the recipient’s send window and the sender’s daily limit
+test/unit/cr-growth.test.ts	130	CR-02 duplicates are detected by email or name and company, and a merge moves every OVELIO record to the survivor
+test/unit/crm-sales.test.ts	36	CRM-01 GET sales/pipelines honours the cross-lane contract
+test/unit/crm-sales.test.ts	44	CRM-02 board positions fall between neighbours and renumber when the gap closes
+test/unit/crm-sales.test.ts	52	CRM-03 dragging a deal to another stage and within a column persists order, totals and history
+test/unit/crm-sales.test.ts	75	CRM-04 closing a deal as won records the measured amount; lost keeps the reason
+test/unit/crm-sales.test.ts	90	CRM-05 deal edits refresh association snapshots, filters narrow the table and export is CSV
+test/unit/crm-sales.test.ts	104	CRM-06 stages: reorder, refuse deleting a stage with deals unless a target is given
+test/unit/crm-sales.test.ts	116	CRM-07 a task reminder job marks the task as due and lists it under reminders
+test/unit/crm-sales.test.ts	128	CRM-08 forecast separates estimates from measured won revenue and computes win rate
+test/unit/crm-sales.test.ts	152	CRM-09 a sequence sends through the mailer with honest status and stops when the contact replies
+test/unit/crm-sales.test.ts	175	CRM-10 mailbox tokens are encrypted, OAuth URLs carry state and PKCE, and sync emits email.replied for our threads
+test/unit/crm-sales.test.ts	205	CRM-11 preview seed creates two pipelines and sample deals; search finds deals and tasks
+test/unit/crm-sales.test.ts	216	INB-05 mailbox connection state belongs to the signed-in owner and reconnect preserves ownership
+test/unit/crm-sales.test.ts	253	CRM-12 contact profile: owner change emits an event, 1:1 email reports the mailer status, activities join the timeline
+test/unit/del-delivery.test.ts	15	DEL-02 allow-listed merge tags survive sanitising
+test/unit/del-delivery.test.ts	20	DEL-02 whitespace variants become one canonical form
+test/unit/del-delivery.test.ts	25	DEL-02 Attribs keys are allowed only with safe characters
+test/unit/del-delivery.test.ts	31	DEL-02 tags inside href survive scheme filtering
+test/unit/del-delivery.test.ts	38	DEL-02 tracked link suffix passes through untouched
+test/unit/del-delivery.test.ts	42	DEL-02 disallowed template actions stay escaped
+test/unit/del-delivery.test.ts	48	DEL-02 default calls (Mautic and landing pages) still escape every tag
+test/unit/del-delivery.test.ts	53	DEL-02 templates keep the content slot and merge tags
+test/unit/del-delivery.test.ts	60	DEL-01 blocklisting bounces only blocks the subscribers of the given bounce ids
+test/unit/del-delivery.test.ts	77	DEL-04 bounce lists page through every record
+test/unit/del-delivery.test.ts	88	DEL-04 analytics export keeps only the requested campaign ids
+test/unit/del-delivery.test.ts	95	DEL-04 metrics say why delivered and unsubscribes are unavailable
+test/unit/del-delivery.test.ts	105	DEL-04 dashboard totals stay numeric past 100 campaigns
+test/unit/del-delivery.test.ts	116	DEL-03 bounce env vars map to provider and mailbox options
+test/unit/del-delivery.test.ts	128	DEL-03 settings patch enables listed providers and leaves operator settings alone
+test/unit/del-delivery.test.ts	149	DEL-03 configureDelivery sends bounce settings once and then reports no change
+test/unit/del-phase1.test.ts	22	DEL-05 throughput values outside Listmonk ranges are rejected
+test/unit/del-phase1.test.ts	32	DEL-05 settings read back with Listmonk defaults for missing keys
+test/unit/del-phase1.test.ts	40	DEL-05 saving throughput keeps every other setting and reports a pending restart
+test/unit/del-phase1.test.ts	59	DEL-05 an invalid value is rejected before anything is sent to Listmonk
+test/unit/del-phase1.test.ts	66	DEL-06 tracking modes map to Listmonk privacy flags
+test/unit/del-phase1.test.ts	73	DEL-06 the stored flags read back as one tracking mode
+test/unit/del-phase1.test.ts	81	DEL-07 one-click POST unsubscribes from the campaign lists only
+test/unit/del-phase1.test.ts	88	DEL-07 unsubscribing from everything is an explicit choice
+test/unit/del-phase1.test.ts	97	DEL-07 the preferences form forwards only the name and list ids
+test/unit/del-phase1.test.ts	107	DEL-07 the POST sent to Listmonk has no blocklist field for a one-click unsubscribe
+test/unit/del-phase1.test.ts	122	DEL-07 a failed Listmonk response is reported and not counted
+test/unit/del-phase1.test.ts	133	DEL-21 a successful unsubscribe is recorded with its scope
+test/unit/del-phase1.test.ts	145	DEL-21 a counting failure does not undo the unsubscribe
+test/unit/del-phase1.test.ts	152	DEL-21 campaign metrics carry the recorded unsubscribe count
+test/unit/del-phase1.test.ts	162	DEL-21 when counts cannot be read the reason stays visible
+test/unit/del-phase1.test.ts	188	DEL-08 every segment member is synced and contacts who left are removed before sending
+test/unit/del-phase1.test.ts	196	DEL-08 a campaign on ordinary lists needs no sync
+test/unit/del-phase1.test.ts	202	DEL-08 a failed contact sync refuses the start with a clear message
+test/unit/del-phase1.test.ts	207	DEL-08 an unpublished segment refuses the start
+test/unit/del-phase1.test.ts	212	DEL-08 an unreachable audience service refuses the start
+test/unit/del-phase1.test.ts	217	DEL-08 segments over the inline limit start from their last sync and refresh in the background
+test/unit/del-scheduled-refresh.test.ts	112	DEL-22 the refresh stays closed until shortly before send_at
+test/unit/del-scheduled-refresh.test.ts	125	DEL-22 contacts that left the segment are removed from the list before the send
+test/unit/del-scheduled-refresh.test.ts	136	DEL-22 a large segment is refreshed over several slices and resumes from its saved cursor
+test/unit/del-scheduled-refresh.test.ts	151	DEL-22 an unfinished refresh near send_at holds the campaign, then resumes it on time
+test/unit/del-scheduled-refresh.test.ts	170	DEL-22 a refresh that finishes after send_at starts at once and is shown as sent late with the reason
+test/unit/del-scheduled-refresh.test.ts	183	DEL-22 a failed refresh unschedules the campaign and tells the user why
+test/unit/del-scheduled-refresh.test.ts	195	DEL-22 an unpublished segment fails at once without retries
+test/unit/del-scheduled-refresh.test.ts	204	DEL-22 rescheduling mid-refresh starts a new run and the old one stops
+test/unit/del-scheduled-refresh.test.ts	222	DEL-22 registering the same send time again leaves a running refresh alone
+test/unit/del-scheduled-refresh.test.ts	232	DEL-22 cancelling the schedule while a refresh is pending ends it
+test/unit/del-scheduled-refresh.test.ts	243	DEL-22 a send that began before the refresh finished is reported, not hidden
+test/unit/del-scheduled-refresh.test.ts	254	DEL-22 only one worker advances a campaign at a time
+test/unit/del-scheduled-refresh.test.ts	270	DEL-22 repeating a finished job after a restart changes nothing
+test/unit/del-scheduled-refresh.test.ts	282	DEL-22 console state carries the refresh window and reason
+test/unit/del-scheduled-refresh.test.ts	293	DEL-22 Listmonk only puts a held draft with a send time back on the schedule
+test/unit/del-scheduled-refresh.test.ts	315	DEL-22 a contact deleted in Mautic is taken off the list even though syncContact does nothing
+test/unit/del-scheduled-refresh.test.ts	323	DEL-22 a contact whose email changed or has unknown consent is still removed from the list
+test/unit/del-scheduled-refresh.test.ts	332	DEL-22 a mirror-list subscriber with no contact id is stale and removed
+test/unit/del-scheduled-refresh.test.ts	339	DEL-22 a member missed by drifting pages is re-checked, kept and re-synced
+test/unit/del-scheduled-refresh.test.ts	348	DEL-22 a failed removal fails the refresh instead of leaving the subscriber on the list
+test/unit/delivery.test.ts	5	email sanitization permits the template content slot only in saved templates
+test/unit/dev-preview.test.ts	32	developer preview mode is strictly gated off in production and real engine deployments
+test/unit/dev-preview.test.ts	93	developer preview console serves interactive data across all six sections
+test/unit/dev-preview.test.ts	134	O3F-01 developer flags cannot override a live engine or a production deployment
+test/unit/eml-studio.test.ts	45	EML-01 MJML compiles deterministically, keeps merge tags and strips scripts and handlers
+test/unit/eml-studio.test.ts	62	EML-02 the sanitiser drops comments that could close early and unsafe styles
+test/unit/eml-studio.test.ts	69	EML-03 merge tags convert to Listmonk and Mautic syntax with fallbacks; unknown tags are reported
+test/unit/eml-studio.test.ts	81	EML-04 newsletter bodies keep allow-listed Listmonk tags and escape every other template action
+test/unit/eml-studio.test.ts	90	EML-05 every gallery template compiles with zero MJML errors, three per category
+test/unit/eml-studio.test.ts	111	EML-30 e-commerce, retention and sales templates are distinct, use known merge tags and reach the gallery with thumbnails
+test/unit/eml-studio.test.ts	139	EML-06 designs: create from template, autosave with version check, versions, restore, duplicate, archive
+test/unit/eml-studio.test.ts	174	EML-07 test sends go through the mailer: consented contacts get the stored rendered message, others are blocked
+test/unit/eml-studio.test.ts	192	EML-08 imported HTML keeps its body and styles, and exports convert tags for Listmonk
+test/unit/eml-studio.test.ts	205	EML-09 the template factory: every industry × use case compiles with zero errors, passes the sanitiser and is byte-identical across runs
+test/unit/eml-studio.test.ts	227	EML-10 several brand kits, one default; switching a design re-themes colours, fonts and buttons
+test/unit/eml-studio.test.ts	256	EML-11 conditional content resolves per contact in native sends and the preview, and converts to Listmonk conditionals
+test/unit/eml-studio.test.ts	307	EML-12 deliverability: every check is measured or unavailable with a reason, and link checks never reach private addresses
+test/unit/inb-mailbox-reader.test.ts	56	INB-06 Gmail body and download follow the current membership and exact message
+test/unit/inb-mailbox-reader.test.ts	97	INB-07 Outlook reads plain text and downloads a file through its parent message
+test/unit/inb-mailbox-reader.test.ts	125	INB-08 marking a conversation read is per viewer and preserves a late-arriving inbound message
+test/unit/inb-mailbox-reader.test.ts	143	INB-09 owner replies in the same Gmail thread and a retried request sends once
+test/unit/inb-mailbox-reader.test.ts	172	INB-17 a reply arriving before its historical outbound message is reconciled once
+test/unit/inb-mailbox-reader.test.ts	185	INB-18 Outlook sends a reply only after Graph confirms the exact CRM recipient and conversation
+test/unit/inb-mailbox-routing.test.ts	20	INB-22 default routing applies once and rechecks mailbox ownership and active membership
+test/unit/inb-mailbox-sync.test.ts	32	INB-10 Gmail resumes an interrupted backfill and handles paginated, repeated, or expired History
+test/unit/inb-mailbox-sync.test.ts	103	INB-11 Outlook checkpoints each folder, ignores tombstones, and resets one expired folder
+test/unit/inb-mailbox-sync.test.ts	144	INB-12 Outlook validates continuation host and folder before changing the checkpoint
+test/unit/inb-mailbox-sync.test.ts	162	INB-13 a mailbox lease prevents overlapping worker and manual sync
+test/unit/inb-mailbox-team.test.ts	49	INB-14 assignments and status changes follow explicit thread membership and current assignment
+test/unit/inb-mailbox-team.test.ts	84	INB-15 internal notes use the composite thread key and access ends with revocation
+test/unit/inb-mailbox-team.test.ts	107	INB-16 personal saved replies are editable only by their author
+test/unit/inb-response-report.test.ts	53	INB-19 response aggregates follow current mailbox access without an administrator bypass
+test/unit/inb-response-report.test.ts	77	INB-20 first recorded incoming date defines the cohort and resolved threads leave the waiting count
+test/unit/inb-response-report.test.ts	102	INB-21 the incoming sample is capped after access checks and reports its limit
+test/unit/jrn-advanced.test.ts	57	JRN-15 a wait for event resumes on the matching event through the event router, else takes the timeout path once
+test/unit/jrn-advanced.test.ts	99	JRN-16 meeting a goal anywhere skips the remaining steps, records one conversion and reports it; condition goals are checked before each step
+test/unit/jrn-advanced.test.ts	142	JRN-17 nested AND/OR condition groups evaluate, validate and describe; single rules still work
+test/unit/jrn-advanced.test.ts	169	JRN-18 a sub-workflow step enrols the contact in another workflow, with self, cycle and depth protection
+test/unit/jrn-advanced.test.ts	215	JRN-19 schedules compute local run times across daylight saving and enrol the tagged audience once per run key
+test/unit/jrn-advanced.test.ts	247	JRN-20 a daily enrolment limit defers extra contacts to the next free day or skips them with a logged reason
+test/unit/jrn-advanced.test.ts	273	JRN-21 a per-contact daily limit on workflow emails holds or skips extra sends with the reason
+test/unit/jrn-advanced.test.ts	313	JRN-22 a failed run replays from its failed step on the fixed live version, logged and audited
+test/unit/jrn-advanced.test.ts	342	JRN-23 bulk replay replays every failed run of a workflow and reports the ones it could not
+test/unit/jrn-advanced.test.ts	360	JRN-24 the recipe library covers the core journeys with the new steps, and every recipe opens as a valid draft
+test/unit/jrn-campaign-ops.test.ts	48	JRN-30 the lifecycle validates every move on the server and records each one in the audit log
+test/unit/jrn-campaign-ops.test.ts	67	JRN-31 approvals: the requester cannot approve their own request, rejections need a comment, and asset edits after approval reopen the draft
+test/unit/jrn-campaign-ops.test.ts	103	JRN-32 a scheduled launch runs as a platform job at launchAt and emits campaign.launched exactly once
+test/unit/jrn-campaign-ops.test.ts	149	JRN-33 the ledger tracks budget lines and dated expenses, spend against budget, ROI on actual spend and a CSV export
+test/unit/jrn-campaign-ops.test.ts	179	JRN-34 the calendar lists launches, scheduled launches, planned asset dates and end dates in a range
+test/unit/jrn-campaign-ops.test.ts	200	JRN-35 a kit saves a campaign’s structure and a new campaign gets fresh copies of its designs, pages, forms and workflows
+test/unit/jrn-campaign-ops.test.ts	251	JRN-36 a re-triggered campaign send delivers once per campaign asset and recipient, and consent is rechecked at send time
+test/unit/jrn-experiments.test.ts	18	PLT-37 click links are signed: a tampered destination is refused, unsubscribe links stay untouched
+test/unit/jrn-experiments.test.ts	36	JRN-09 split statistics: normal CDF, two-proportion test and the minimum-sample rule
+test/unit/jrn-experiments.test.ts	50	JRN-10 workflow splits are judged on clicks and revenue, never opens, and scanner clicks are excluded
+test/unit/jrn-journeys.test.ts	56	JRN-01 publishing validates the graph: connections, required settings and loops without a wait
+test/unit/jrn-journeys.test.ts	77	JRN-02 a real form.submitted event enrols the contact; tag, wait, email, task and deal run with complete logs; duplicates are ignored
+test/unit/jrn-journeys.test.ts	155	JRN-03 conditions branch, A/B splits are stable, and a flow never re-triggers itself
+test/unit/jrn-journeys.test.ts	185	JRN-04 webhooks are signed, failures retry with back-off and then fail the enrolment with the reason
+test/unit/jrn-journeys.test.ts	253	JRN-05 pause holds scheduled steps, resume continues, and enrolments stay on their version
+test/unit/jrn-journeys.test.ts	287	JRN-06 a dry run evaluates conditions and lists actions without side effects
+test/unit/jrn-journeys.test.ts	305	JRN-13 rollback creates a live snapshot without replacing the draft or moving existing enrolments
+test/unit/jrn-journeys.test.ts	336	JRN-07 deal triggers move the triggering deal without re-triggering, and campaign launch emits once
+test/unit/jrn-journeys.test.ts	383	JRN-08 the preview seed adds labelled campaigns, flows and runs, and search finds them
+test/unit/jrn-journeys.test.ts	407	JRN-11 only signed inbound deliveries enrol the mapped contact and retries finish just once
+test/unit/jrn-reply-exit.test.ts	68	a post-enrolment reply stops the pinned version once, cancelling pending work without disclosing a message
+test/unit/jrn-reply-exit.test.ts	101	admin role alone and revoked membership cannot stop runs or expose a private reply
+test/unit/jrn-reply-exit.test.ts	120	rollback restores opt-in, delayed delivery is caught before the next step and replay cannot affect a later run
+test/unit/jrn-reply-exit.test.ts	140	revoking a connected mailbox blocks both queued delivery and pre-step checks
+test/unit/listmonk.test.ts	31	subscriber sync uses exact address matches and leaves native opt-outs intact
+test/unit/listmonk.test.ts	49	subscriber reconciliation preserves memberships and never sends an enabled status
+test/unit/listmonk.test.ts	70	a raced subscriber creation adopts the existing mapped identity
+test/unit/listmonk.test.ts	84	campaign creation supplies tracked links, native unsubscribe, and an open pixel
+test/unit/listmonk.test.ts	104	campaign metrics distinguish historic data, tracking disabled, and unknown delivery
+test/unit/listmonk.test.ts	113	scheduling saves the native date before promoting the campaign state
+test/unit/listmonk.test.ts	130	test newsletters reject blocked subscribers before invoking the native send
+test/unit/listmonk.test.ts	141	delivery bootstrap preserves masked secrets and avoids rewriting applied settings
+test/unit/listmonk.test.ts	158	install sample cleanup deletes only the untouched seeded draft
+test/unit/listmonk.test.ts	181	mailing lists support full CRUD with enriched fields and opt-in resend
+test/unit/listmonk.test.ts	235	campaigns support search query, content types, altBody, tags, archive, delete, cancel, and clone
+test/unit/listmonk.test.ts	376	running campaign stats, link analytics, and analytics CSV export work cleanly
+test/unit/listmonk.test.ts	436	templates support campaign and transactional CRUD, default selection, and HTML previews
+test/unit/listmonk.test.ts	499	media library lists array or paginated payloads, uploads multipart FormData, and deletes items
+test/unit/listmonk.test.ts	537	bounces support campaign filtering, safe campaign name mapping, delete, and blocklist
+test/unit/listmonk.test.ts	578	transactional email sends normalized payload to /api/tx
+test/unit/listmonk.test.ts	603	SMTP diagnostic test clears masked password bullets and maintenance endpoints delete cleanly
+test/unit/listmonk.test.ts	656	campaign archive mapping normalizes archiveSlug and updateCampaignArchive toggles and refreshes campaign
+test/unit/listmonk.test.ts	709	subscriberActivity fetches and defensively normalizes newsletter views and link clicks
+test/unit/listmonk.test.ts	764	subscriberBounces normalizes bounce records and deleteSubscriberBounces clears them while ignoring 404
+test/unit/listmonk.test.ts	851	O3C-18 send now clears a retained native send time, preserving lists and attachments
+test/unit/listmonk.test.ts	868	O3C-19 private snapshots validate ids, use a single Listmonk query, verify every member and fail on drift
+test/unit/mautic.test.ts	62	retrieves identified contacts with a selected segment, stable pagination and email-channel suppression
+test/unit/mautic.test.ts	88	fails closed when an exact address has duplicate records or missing consent data
+test/unit/mautic.test.ts	98	sends native email-channel suppression and verifies persisted state
+test/unit/mautic.test.ts	116	creates native marketing email and decision nodes and reads the engine-assigned graph
+test/unit/mautic.test.ts	141	rejects conditions without a preceding email and repeated marketing emails before writing
+test/unit/mautic.test.ts	153	publishes through the native API and verifies server-side publication
+test/unit/mautic.test.ts	183	creates a published template email with a native unsubscribe link inside its body
+test/unit/mautic.test.ts	196	counts contact growth through a stable cursor and includes empty dates
+test/unit/mautic.test.ts	216	uses the engine form submission count and rejects unavailable statistics
+test/unit/mautic.test.ts	230	creates a published lead capture form with mapped contact fields and no subscription action
+test/unit/mautic.test.ts	277	maps extended contact fields, stage info, blanks overwrite, and tag search filter
+test/unit/mautic.test.ts	333	adjusts contact points, manages contact notes, and reads active contact campaigns
+test/unit/mautic.test.ts	392	manages segments CRUD with dynamic filters and ignores 404 on delete
+test/unit/mautic.test.ts	445	manages tags, lifecycle stages, and B2B companies CRUD and contact links
+test/unit/mautic.test.ts	541	manages lead scoring point actions, flattened action types, and point triggers
+test/unit/mautic.test.ts	620	reads, updates with unsubscribe/DNC invariants, and deletes journey emails with stats
+test/unit/mautic.test.ts	673	supports custom form fields, update, delete, and paginated form submissions
+test/unit/mautic.test.ts	752	supports multi-action workflows, form triggers, selective publish checks, contacts, and delete
+test/unit/mautic.test.ts	866	manages assets, landing pages, and webhooks CRUD
+test/unit/mautic.test.ts	951	manages contact and company custom fields CRUD and option list normalization
+test/unit/mautic.test.ts	1047	manages categories CRUD with client-side bundle filter and hex color normalization
+test/unit/mautic.test.ts	1105	manages dynamic web content CRUD
+test/unit/mautic.test.ts	1168	manages focus items CRUD with bar/modal payloads and appOrigin embedScript
+test/unit/mautic.test.ts	1281	fetches marketing reports list and normalizes report rows with metadata and fallback
+test/unit/mautic.test.ts	1336	reads contact linked companies, contact devices, and sends direct email to contact
+test/unit/med-media.test.ts	22	MED-01 the type comes from the bytes: every supported format is recognised and anything else is refused
+test/unit/med-media.test.ts	34	MED-02 a malicious SVG keeps its drawing and loses scripts, handlers, foreignObject and external or data references
+test/unit/med-media.test.ts	60	MED-03 a spoofed upload is stored as what it really is, and non-media is refused whatever it claims
+test/unit/med-media.test.ts	72	MED-04 stored files persist in the database and are served with safe headers
+test/unit/o3-placeholders.test.ts	5	O3E-01 placeholders are found by attribute and MJML class, required ones block
+test/unit/o3-placeholders.test.ts	16	O3E-02 a placeholder with a sample resolves once its text is edited in place
+test/unit/o3a-foundation.test.ts	8	O3A-01 seven workspaces; every 2.0 route is still listed exactly once
+test/unit/o3a-foundation.test.ts	24	O3A-02 locate files a page under the workspace that lists it, including detail pages
+test/unit/o3a-foundation.test.ts	36	O3A-03 a marketer opening Settings lands on a page their role may open
+test/unit/o3a-foundation.test.ts	45	O3A-04 setup state comes from real workspace data; skipping is limited to non-essential steps
+test/unit/o3b-crm.test.ts	43	O3B-01 lead and My Work endpoints: analysts read My Work only; every lead write needs marketer
+test/unit/o3b-crm.test.ts	50	O3B-02 form submissions become leads once, with their form as the source
+test/unit/o3b-crm.test.ts	63	O3B-03 disqualifying needs a reason; other statuses clear it and emit lead.status_changed
+test/unit/o3b-crm.test.ts	81	O3B-04 converting a lead is idempotent: a second call or a double click links the same deal
+test/unit/o3b-crm.test.ts	102	O3B-05 a lead whose contact already has an open deal is linked to it, not duplicated
+test/unit/o3b-crm.test.ts	115	O3B-06 My Work shows only the viewer\'s own deals, tasks and leads
+test/unit/o3b-crm.test.ts	132	O3B-07 rescheduling and completing a task is durable, and completing twice is harmless
+test/unit/o3b-crm.test.ts	147	O3B-08 leads list filters by status and owner and counts every status
+test/unit/o3b-crm.test.ts	164	O3B-09 the same address appears once in both the dry run and the real import
+test/unit/o3b-crm.test.ts	179	O3B-10 only the uploader can discard an uncommitted CRM upload and its dry-run issues
+test/unit/o3b-crm.test.ts	193	O3B-14 CRM and legacy import routes enforce the same ownership and marketer checks
+test/unit/o3b-reviews.test.ts	35	O3B-15 only administrators configure a public HTTPS review destination and sends require a postal address
+test/unit/o3b-reviews.test.ts	57	O3B-16 a review email respects consent, suppression and a missing relay, with an audited result and compliant footer
+test/unit/o3b-reviews.test.ts	77	O3B-17 concurrent confirmations claim one send before relay and retries cannot double send
+test/unit/o3c-newsletters.test.ts	83	O3C-01 drafts persist every choice, resume by id and refuse a stale version with a clear 409
+test/unit/o3c-newsletters.test.ts	111	O3C-02 analysts read drafts; every draft mutation needs the marketer role
+test/unit/o3c-newsletters.test.ts	121	O3C-03 campaign subject and preview text never change the shared design
+test/unit/o3c-newsletters.test.ts	133	O3C-04 review checks block on placeholders, missing unsubscribe, starter text, placeholder links, audience and schedule
+test/unit/o3c-newsletters.test.ts	162	O3C-05 launch snapshots the content, refuses a second launch and returns the first result for a retried key
+test/unit/o3c-newsletters.test.ts	190	O3C-06 a failed engine call marks the draft failed with the reason; the retry reuses the created newsletter
+test/unit/o3c-newsletters.test.ts	218	O3C-07 test sends go only to workspace members
+test/unit/o3c-newsletters.test.ts	239	O3C-08 duplicate, archive and delete keep launched history
+test/unit/o3c-newsletters.test.ts	260	O3C-09 static link and alt-text checks
+test/unit/o3c-newsletters.test.ts	271	O3C-14 exclusions survive autosave and duplication, narrow the launched list and fail closed on stale or empty audiences
+test/unit/o3c-newsletters.test.ts	299	O3C-15 recurring editions carry local time across DST and prepare exactly one unapproved draft, never another send
+test/unit/o3c-newsletters.test.ts	322	O3C-16 archiving and restoring a failed draft never invents a successful delivery
+test/unit/o3c-newsletters.test.ts	331	O3C-20 both versions pass independent review and launch as one campaign with immutable content
+test/unit/o3c-newsletters.test.ts	366	O3C-21 allocation is deterministic and click counts only include labelled events for this test
+test/unit/o3c-newsletters.test.ts	383	O3C-22 subject lines accept supported personalisation but reject arbitrary engine instructions or newlines
+test/unit/o3c-studio-ui.test.ts	9	O3C-10 a wall-clock time in a named zone converts to the right instant, across daylight saving
+test/unit/o3c-studio-ui.test.ts	19	O3C-11 the block library covers the newsletter building blocks and every block compiles
+test/unit/o3c-write-mode.test.ts	11	O3C-13 simple mode lists plain text, buttons and images; formatted text is kept for the canvas
+test/unit/o3d-forms.test.ts	16	O3D-10 the preview and submit pipeline agree on unchecked and multi-choice conditions
+test/unit/o3d-forms.test.ts	31	O3D-11 invalid calendar dates, oversized values and repeated single choices do not silently pass
+test/unit/o3d-forms.test.ts	41	O3D-12 form-specific confirmation consent is enforced even for a previously opted-in contact
+test/unit/o3d-forms.test.ts	59	O3D-14 quiz scores use only validated visible answers, remain stable after edits and protect the answer key
+test/unit/o3d-forms.test.ts	89	O3D-15 quiz setup refuses unsupported questions, missing answer keys, duplicates and invalid weights
+test/unit/o3d-forms.test.ts	98	O3D-16 survey results count accepted respondents once per option and require marketer access
+test/unit/o3d-sites-publish.test.ts	37	O3D-01 a clean page passes every blocking check and publishes
+test/unit/o3d-sites-publish.test.ts	47	O3D-02 each content problem blocks publishing on the server with its own message
+test/unit/o3d-sites-publish.test.ts	65	O3D-03 form checks: unpublished form, form without email and empty consent statement block; missing consent warns
+test/unit/o3d-sites-publish.test.ts	85	O3D-04 address, search and social checks: taken slug and missing title block; unverified domain and noindex warn
+test/unit/o3d-sites-publish.test.ts	108	O3D-05 link and image helpers tell buttons from quiet links and decorative images from undescribed ones
+test/unit/o3d-sites-publish.test.ts	119	O3D-06 safe delete refuses a live page; rollback republishes an earlier snapshot exactly
+test/unit/o3d-sites-publish.test.ts	141	O3D-07 hidden sections never reach visitors; tracking off stops page views but keeps the page live
+test/unit/o3d-sites-publish.test.ts	153	O3D-08 saved sections are sanitised, listed with a category, deletable, and every write needs the marketer role
+test/unit/o3d-sites-publish.test.ts	169	O3D-09 template summaries carry catalogue metadata for the gallery filters
+test/unit/o3d-sites-publish.test.ts	178	O3D-19 clearing a marker without changing the sample text cannot publish a template claim
+test/unit/o3d-sites-publish.test.ts	192	O3D-20 a historic snapshot with an unresolved required claim cannot replace a live page
+test/unit/o3d-sites-publish.test.ts	204	O3D-21 all page templates require editing their sample claims even if a legacy builder dropped the marker
+test/unit/o3e-kits.test.ts	34	O3E-11 the starter kit catalogue: 50 kits, every kit type, real templates and a valid workflow
+test/unit/o3e-kits.test.ts	55	O3E-12 applying a kit creates exactly the planned drafts, connected, and nothing is published
+test/unit/o3e-kits.test.ts	92	O3E-13 a failure part-way removes every draft the attempt made, and the same key can try again
+test/unit/o3e-kits.test.ts	107	O3E-14 a retried request returns the first result without creating anything new; skipped steps are honoured
+test/unit/o3e-kits.test.ts	124	O3E-15 analysts can read kits and plans but cannot apply them
+test/unit/o3e-templates.test.ts	33	O3E-03 email library: unique keys, catalogue counts and metadata
+test/unit/o3e-templates.test.ts	51	O3E-04 email catalogue structures are distinct: unique signatures, bodies at least two blocks apart
+test/unit/o3e-templates.test.ts	60	O3E-05 every email compiles with MJML and keeps alt text, safe links, no hotlinks and no stated claims
+test/unit/o3e-templates.test.ts	74	O3E-06 marketing emails carry an unsubscribe link and the sender address; catalogue claims are placeholders
+test/unit/o3e-templates.test.ts	84	O3E-07 page library: 200 catalogue pages, every page template passes the publishing checks
+test/unit/o3e-templates.test.ts	96	O3E-08 pages: one hero, unique anchors, consent on every email form, no stated claims, distinct structures
+test/unit/o3e-templates.test.ts	119	O3E-09 sections: 150+ unique, sanitiser-safe, labelled illustrations, h1 only in heroes
+test/unit/o3e-templates.test.ts	134	O3E-10 gallery filters combine industry, use case, layout, favourites and tag search
+test/unit/plt-platform.test.ts	14	PLT-20 embedded database applies every migration
+test/unit/plt-platform.test.ts	24	PLT-20 developer preview can use embedded SQL with an inherited database URL
+test/unit/plt-platform.test.ts	46	PLT-21 transactions roll back and nested queries join the open transaction
+test/unit/plt-platform.test.ts	57	PLT-22 emitEvent is idempotent and dispatches to every lane
+test/unit/plt-platform.test.ts	71	PLT-23 delayed platform jobs wait for their run time
+test/unit/plt-platform.test.ts	78	PLT-24 a job that reschedules its own key keeps the requested run time
+test/unit/plt-records-mailer.test.ts	16	PLT-30 a new workspace has a default pipeline with won and lost stages
+test/unit/plt-records-mailer.test.ts	22	PLT-31 deals keep stage history and closing a deal emits a measured deal.won
+test/unit/plt-records-mailer.test.ts	40	PLT-32 tasks and activities record events against the contact
+test/unit/plt-records-mailer.test.ts	51	PLT-33 campaigns resolve from linked assets before UTM slugs
+test/unit/plt-records-mailer.test.ts	59	PLT-34 merge tags escape values, keep fallbacks and flag unknown tags
+test/unit/plt-records-mailer.test.ts	65	PLT-35 the mailer blocks unconsented addresses and never reports a preview send as sent
+test/unit/plt-records-mailer.test.ts	81	PLT-36 a configured transport delivers and the unsubscribe token round-trips
+test/unit/rev-reconciliation.test.ts	60	REV-10 Stripe balance transactions import through the REST API with pagination, match by payment intent and dedupe
+test/unit/rev-reconciliation.test.ts	108	REV-11 a bank CSV imports with credit/debit columns, matches payouts, references and unique amounts, and reports bad rows
+test/unit/rev-reconciliation.test.ts	157	REV-12 the unmatched queue supports manual match (recording the payment), unmatch and set aside, all audited
+test/unit/rev-reconciliation.test.ts	189	REV-13 aged receivables bucket open balances by days past due, drill down to invoices and export CSV
+test/unit/rev-reconciliation.test.ts	215	REV-14 the daily job marks overdue once, emits invoice.overdue for workflows and sends numbered reminders within consent rules
+test/unit/rev-revenue.test.ts	55	REV-01 line maths: discounts, tax, rounding, monthly value and Stripe minor units
+test/unit/rev-revenue.test.ts	77	REV-02 catalogue price lists, unique SKUs, and deal line items set the deal value
+test/unit/rev-revenue.test.ts	92	REV-03 proposal journey: draft from a deal, send, view, sign, deal won, deposit invoice, subscription
+test/unit/rev-revenue.test.ts	142	REV-04 Stripe signatures: valid, wrong secret, stale timestamp, rotated secrets
+test/unit/rev-revenue.test.ts	154	REV-05 webhook payment is recorded once, settles the deposit, starts onboarding; refunds count by delta
+test/unit/rev-revenue.test.ts	186	REV-06 revenue states keep pipeline, contracted, invoiced, collected, refunded and recurring apart
+test/unit/rev-revenue.test.ts	200	REV-07 renewals issue the next invoice once per period and advance the subscription
+test/unit/rev-revenue.test.ts	211	REV-08 manual payments, balance invoices, declines and the void guard
+test/unit/rev-revenue.test.ts	236	REV-09 a workflow triggered by an accepted proposal enrols the signer and creates the onboarding task
+test/unit/sec-permissions.test.ts	156	SEC-01 every console write endpoint names a role above analyst unless it only touches the caller\'s own state
+test/unit/sec-permissions.test.ts	168	SEC-02 every registered method is served by the gateway and every pattern resolves to a reachable path
+test/unit/sec-permissions.test.ts	176	SEC-03 production gateway: signed-out calls get 401, analysts and marketers are refused above their role, cross-origin writes are refused
+test/unit/sec-permissions.test.ts	207	SEC-04 preview gateway applies the same roles, including to the sample-data stand-ins for engine endpoints
+test/unit/sec-permissions.test.ts	235	SEC-04 public endpoints that accept writes are rate limited before they do any work
+test/unit/sit-growth.test.ts	31	SIT-11 show-if rules: equals, contains, ticked, and hidden fields count as empty for the fields after them
+test/unit/sit-growth.test.ts	47	SIT-12 the server enforces rules: hidden fields are never required or stored, shown ones are validated
+test/unit/sit-growth.test.ts	61	SIT-13 multi-step forms render steps with progress, and progressive profiling skips what a recognised visitor already gave
+test/unit/sit-growth.test.ts	91	SIT-14 rollback republishes a past snapshot; a changed slug redirects with 301; sitemap and robots list live pages
+test/unit/sit-growth.test.ts	124	SIT-15 funnel branching routes by form answer and reports conversion per branch
+test/unit/sit-growth.test.ts	159	SIT-16 the page template factory is deterministic, covers every industry and layout, and every output validates and survives sanitising
+test/unit/sit-sites.test.ts	26	SIT-01 at least 15 templates cover every category, parse cleanly and contain no script
+test/unit/sit-sites.test.ts	45	SIT-02 publishing sanitises scripts, handlers and unsafe URLs but keeps form bindings and video embeds
+test/unit/sit-sites.test.ts	56	SIT-03 creating a page from a template creates a page design, a bound form and a first version; autosave rejects stale versions
+test/unit/sit-sites.test.ts	77	SIT-04 publish snapshots the design; the public page renders SEO tags, the live form and the tracker
+test/unit/sit-sites.test.ts	96	SIT-05 a published form submission creates the CRM contact, links the visitor and emits the platform events
+test/unit/sit-sites.test.ts	138	SIT-06 the confirmation email records the mailer status honestly
+test/unit/sit-sites.test.ts	151	SIT-07 a three-step funnel counts unique visitors per step, drop-off and completion
+test/unit/sit-sites.test.ts	182	SIT-08 A/B variants are chosen by weight and stay sticky per visitor
+test/unit/sit-sites.test.ts	192	SIT-09 domains verify with a TXT record and explain what is missing
+test/unit/sit-sites.test.ts	209	SIT-10 the preview seed has published pages, forms with submissions, a three-step funnel and recent events; search finds them
+test/unit/sit-sites.test.ts	226	SIT-17 published booking buttons resolve the active type on workspace and custom domains
+test/unit/sit-sites.test.ts	270	SIT-19 the curated gallery has 22+ distinct templates that validate, and new pages start with template SEO and a bound booking type
+test/unit/umami.test.ts	23	reads the pinned statistics contract and distinguishes zero from unavailable
+test/unit/umami.test.ts	69	shares a single login and refreshes an invalidated session
+test/unit/umami.test.ts	92	creates native websites and goals and reads goal and funnel results
+test/unit/umami.test.ts	136	manages websites, shares, resets, and exports
+test/unit/umami.test.ts	195	supports all 22 dimensions, report filters, activeVisitors, eventsSeries aggregation, and optional totaltime
+test/unit/umami.test.ts	284	normalizes realtime responses in both map-style and array-style formats
+test/unit/umami.test.ts	375	reads sessions, session activity, and weekly traffic heatmap
+test/unit/umami.test.ts	490	reads event data properties and property values
+test/unit/umami.test.ts	520	manages full CRUD for goals and saved funnels plus saved funnel stats
+test/unit/umami.test.ts	612	reads retention, journeys, attribution, and multi-dimensional breakdown
+test/unit/umami.test.ts	691	manages annotations, tracked links, and tracking pixels CRUD
+test/unit/umami.test.ts	777	manages saved website segments and cohorts with parameter normalization and 404-tolerant delete
+test/unit/umami.test.ts	926	reads revenue report in parallel across stats, chart, and metrics
+test/unit/umami.test.ts	1053	reads web performance report in parallel for Core Web Vitals
+test/unit/umami.test.ts	1143	reads expanded metrics and coerces numeric strings to numbers
+test/unit/umami.test.ts	1179	reads paginated raw events feed with search and filters
+test/unit/umami.test.ts	1263	reads session stats and session data properties
+test/unit/umami.test.ts	1351	updates tracked links and pixels and fetches entity chart series
+test/unit/ux-workspace.test.ts	23	UX-21 notify() is idempotent per dedupe key and marks read
+test/unit/ux-workspace.test.ts	34	UX-21 a task assigned to someone else, its reminder, a won deal, a form lead and a failed flow notify the right people
+test/unit/ux-workspace.test.ts	56	UX-22 record pages are recognised for recents and stars

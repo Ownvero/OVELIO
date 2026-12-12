@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/intent-link';
 import { createContext, useContext, useState } from 'react';
 import type { ReactNode } from 'react';
 import { LinkProvider } from '@astryxdesign/core/Link';

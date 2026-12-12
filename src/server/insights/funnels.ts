@@ -105,40 +105,47 @@ async function pageConversion(q: InsightsQuery, user: User): Promise<PageConvers
   }));
 }
 
+// Both the chart and its paginated contact list use this predicate, including secondary deal contacts.
+// leadQuery is internal parameterised SQL with one row per contact and a first_at timestamp.
+export function lifecycleContacts(leadQuery: string) {
+  return `WITH leads AS (${leadQuery}), people AS (
+       SELECT d.status, d.created_at, d.contact_id FROM deals d WHERE d.archived_at IS NULL AND d.contact_id IS NOT NULL
+       UNION ALL SELECT d.status, d.created_at, dc.contact_id FROM deals d JOIN deal_contacts dc ON dc.deal_id = d.id WHERE d.archived_at IS NULL
+     )
+     SELECT leads.*,
+       EXISTS (SELECT 1 FROM people WHERE people.contact_id = leads.contact_id AND people.created_at >= leads.first_at) AS has_deal,
+       EXISTS (SELECT 1 FROM people WHERE people.contact_id = leads.contact_id AND people.created_at >= leads.first_at AND people.status = 'won') AS has_win
+     FROM leads`;
+}
+
 /** Leads in the period → those with a deal created after they became a lead → those with a won deal. */
 async function lifecycle(q: InsightsQuery): Promise<FunnelResult> {
   const p = new Params();
-  const result = await db.query<{ leads: string; with_deal: string; won: string }>(
-    `WITH leads AS (
-       SELECT e.contact_id, min(e.occurred_at) AS lead_at FROM events e
+  const cohort = lifecycleContacts(`SELECT e.contact_id, min(e.occurred_at) AS first_at FROM events e
        WHERE e.type = ANY(${p.add(leadTypes)}::text[]) AND e.contact_id IS NOT NULL
          AND e.occurred_at >= ${p.add(iso(q.range.startAt))} AND e.occurred_at < ${p.add(iso(q.range.endAt))} AND ${eventWhere(p, 'e', q.filters)}
-       GROUP BY e.contact_id
-     ), people AS (
-       SELECT d.id, d.status, d.created_at, d.contact_id FROM deals d WHERE d.archived_at IS NULL AND d.contact_id IS NOT NULL
-       UNION SELECT d.id, d.status, d.created_at, dc.contact_id FROM deals d JOIN deal_contacts dc ON dc.deal_id = d.id WHERE d.archived_at IS NULL
-     )
-     SELECT count(*) AS leads,
-            count(*) FILTER (WHERE EXISTS (SELECT 1 FROM people WHERE people.contact_id = leads.contact_id AND people.created_at >= leads.lead_at)) AS with_deal,
-            count(*) FILTER (WHERE EXISTS (SELECT 1 FROM people WHERE people.contact_id = leads.contact_id AND people.created_at >= leads.lead_at AND people.status = 'won')) AS won
-     FROM leads`,
+       GROUP BY e.contact_id`);
+  const result = await db.query<{ leads: string; with_deal: string; won: string }>(
+    `SELECT count(*) AS leads, count(*) FILTER (WHERE has_deal) AS with_deal, count(*) FILTER (WHERE has_win) AS won
+     FROM (${cohort}) AS contacts`,
     p.values,
   );
   const row = result.rows[0];
   const counts = [Number(row?.leads ?? 0), Number(row?.with_deal ?? 0), Number(row?.won ?? 0)];
   const labels = ['Became a lead', 'Deal created', 'Deal won'];
+  const metrics = ['leads', 'leads_with_deal', 'leads_with_win'] as const;
   return {
     id: 'lifecycle',
     name: 'Lead to revenue',
     kind: 'lifecycle',
     href: null,
-    definition: 'Contacts who became leads in the period, how many of them then had a deal created (as the deal contact), and how many of those deals are won.',
+    definition: 'Distinct contacts with a lead event in the period, those linked to a deal created from that point on, and those with at least one such deal won. Archived deals are excluded.',
     steps: counts.map((visitors, index) => ({
       index, label: labels[index], visitors,
       conversionFromStart: ratio(visitors, counts[0]),
       conversionFromPrevious: index ? ratio(visitors, counts[index - 1]) : null,
       abandonment: index && counts[index - 1] ? 1 - visitors / counts[index - 1] : null,
-      drill: index === 0 ? { metric: 'leads' } : null,
+      drill: { metric: metrics[index] },
     })),
   };
 }

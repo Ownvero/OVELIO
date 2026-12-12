@@ -103,6 +103,11 @@ const listmonkCondition = new RegExp([
 
 const listmonkTag = /\{\{\s*(?:\.Subscriber\.(?:FirstName|LastName|Name|Email|UUID)|\.Subscriber\.Attribs\.[A-Za-z0-9_]+|\.Campaign\.(?:Name|Subject)|UnsubscribeURL|OptinURL|MessageURL|ManageURL|TrackView)(?:\s*\|\s*default\s+"[^"{}<>\\]{0,80}")?\s*\}\}/g;
 
+/** Reject unrecognised template instructions before the engine compiles a subject as a Go template. */
+export function safeListmonkSubject(subject: string) {
+  return !/[\r\n]/.test(subject) && !/\{\{|\}\}/.test(subject.replace(listmonkTag, ''));
+}
+
 /** The marker the studio puts in every newsletter body it exports, so the delivery path can recognise it. */
 export const studioMarker = '<!-- ovelio-studio -->';
 

@@ -105,19 +105,32 @@ export type EmailTemplateSummary = {
   source?: 'curated' | 'factory';
   industry?: string;
   useCase?: string;
+  /** OVELIO 3.0 catalogue metadata (workstream E): layout family and search tags. */
+  layout?: string;
+  tags?: string[];
 };
+
+export type EmailCatalogue = {
+  items: EmailTemplateSummary[];
+  industries: { key: string; label: string }[];
+  useCases: { key: string; label: string }[];
+};
+
+/** Exact compiled, branded email and the two lines shown above it in a browser preview. */
+export type TemplateSample = Pick<EmailTemplateSummary, 'key' | 'subject' | 'preheader'> & { html: string };
+export const templateBatchSize = 8;
 
 export type SampleContact = { id: number; name: string; email: string; consent: string; suppressed: boolean };
 
 export type RenderedPreview = { subject: string; preheader: string; html: string; contact: SampleContact | null; unknownTags: string[] };
 
-export type TestSendResult = { to: string; messageId: string | null; status: 'sent' | 'failed' | 'blocked' | 'not_sent' | 'error'; reason: string };
+export type TestSendResult = { to: string; messageId: string | null; status: 'sent' | 'failed' | 'blocked' | 'not_sent' | 'unconfirmed' | 'error'; reason: string };
 
 export type SentMessage = {
   id: string;
   to: string;
   subject: string;
-  status: 'sent' | 'failed' | 'blocked' | 'not_sent';
+  status: 'sent' | 'failed' | 'blocked' | 'not_sent' | 'unconfirmed';
   reason: string;
   category: string;
   createdAt: string;
@@ -155,6 +168,10 @@ export type AudienceEstimate = {
   /** True when only the first part of a very large list was counted. */
   sampled: boolean;
   note: string;
+  /** Why subscribers are left out, where it can be counted: no recorded consent versus unsubscribed/bounced/suppressed. */
+  reasons?: { noConsent: number; suppressed: number; onExcludedList?: number };
+  /** Subscribers on more than one chosen list, counted once. */
+  duplicates?: number;
 };
 
 /**
@@ -232,3 +249,72 @@ export type DeliverabilityCheck = {
 };
 
 export type LinkCheck = { url: string; status: 'ok' | 'redirect' | 'broken' | 'unreachable' | 'skipped'; code: number | null; detail: string };
+
+// ── OVELIO 3.0 Newsletter Studio: persistent newsletter drafts (workstream C, migration 086) ──────────────────────
+
+export const newsletterSteps = ['design', 'audience', 'review', 'send'] as const;
+export type NewsletterStep = (typeof newsletterSteps)[number];
+export type NewsletterStatus = 'draft' | 'launching' | 'scheduled' | 'sending' | 'sent' | 'failed' | 'cancelled' | 'archived';
+
+export type NewsletterDraft = {
+  id: string;
+  name: string;
+  status: NewsletterStatus;
+  step: NewsletterStep;
+  designId: string | null;
+  designName: string | null;
+  /** Non-null enables an A/B test. Null designBId uses A's design. */
+  subjectB: string | null;
+  designBId: string | null;
+  /** Campaign-specific: never written back to the design, so campaigns sharing a design stay independent. */
+  subject: string;
+  preheader: string;
+  fromName: string;
+  replyTo: string;
+  listIds: number[];
+  excludedListIds: number[];
+  publicArchive: boolean;
+  /** After this edition is launched create a new draft. Each edition requires separate approval. */
+  repeatWeeks: 0 | 1 | 2 | 4;
+  nextEditionId: string | null;
+  sendMode: 'schedule' | 'now';
+  sendAt: string | null;
+  timezone: string;
+  engineCampaignId: number | null;
+  approvedAt: string | null;
+  approvedBy: string | null;
+  lastError: string;
+  version: number;
+  createdBy: string | null;
+  updatedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** Other drafts that use the same design (editing the design changes them too until they are launched). */
+  sharedWith: number;
+};
+
+export type NewsletterDraftPatch = Partial<Pick<NewsletterDraft, 'name' | 'step' | 'designId' | 'subject' | 'preheader' | 'fromName' | 'replyTo' | 'listIds' | 'excludedListIds' | 'publicArchive' | 'repeatWeeks' | 'subjectB' | 'designBId' | 'sendMode' | 'sendAt' | 'timezone'>> & { version: number };
+
+export type ReviewCheck = {
+  id: string;
+  group: 'Content' | 'Sender' | 'Audience' | 'Schedule' | 'Compliance';
+  label: string;
+  status: 'pass' | 'warn' | 'fail';
+  detail: string;
+  /** Step that fixes it. */
+  step: NewsletterStep;
+};
+
+export type NewsletterReview = { checks: ReviewCheck[]; blocking: number; warnings: number; sender: { email: string; name: string; simulated: boolean } };
+
+export type NewsletterExperiment = { clicks: { A: number; B: number } | null; reason: string };
+
+export type NewsletterLaunchResult = { draft: NewsletterDraft; campaignId: number | null; duplicate: boolean };
+
+export type ReceiptKind = 'delivered' | 'bounce' | 'complaint' | 'unsubscribe' | 'pending';
+export type DeliveryReport = {
+  configured: boolean;
+  counts: Record<ReceiptKind, number>;
+  pageSize: number;
+  items: { id: string; engine: string; at: string; reference: string | null }[];
+};

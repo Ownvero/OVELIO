@@ -41,7 +41,8 @@ export async function runSchedule(data: RunData) {
   const flow = (await db.query<FlowRow>('SELECT * FROM journey_flows WHERE id = $1', [data.flowId])).rows[0];
   if (!flow || flow.status !== 'published' || flow.published_version !== data.version) return;
   const version = await loadVersion(flow.id, data.version);
-  const trigger = version?.triggers.find(item => item.id === data.triggerId && item.type === 'schedule');
+  if (!version?.authorised) return;
+  const trigger = version.triggers.find(item => item.id === data.triggerId && item.type === 'schedule');
   if (!trigger) return;
   const f = trigger.filters ?? {};
   const [day, time] = data.runKey.split('T');

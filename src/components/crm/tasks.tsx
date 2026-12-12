@@ -1,22 +1,24 @@
 'use client';
 
-// Sales › Tasks: views by due date, create/edit drawer, complete/reopen, bulk complete and due reminders.
+// Sales › Tasks: views by due date, create/edit drawer, complete/reopen, reschedule, bulk complete/reschedule/reassign
+// and due reminders.
 import '@/styles/crm.css';
 import { BellRing, Plus } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
+import { Selector } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import type { CrmTask, TaskPage, TaskView } from '@/contracts/crm';
 import { api, useAction, useResource } from '../client';
 import { AsyncState, Empty, Feedback, PageHeader, Panel, Tabs } from '../ui';
-import { TaskDrawer, TaskLine } from './common';
+import { RescheduleMenu, TaskDrawer, TaskLine, useTeam } from './common';
 
 const views: { value: TaskView; label: string }[] = [
-  { value: 'mine', label: 'My tasks' }, { value: 'today', label: 'Today' }, { value: 'overdue', label: 'Overdue' },
+  { value: 'mine', label: 'My tasks' }, { value: 'due', label: 'My day' }, { value: 'today', label: 'Today' }, { value: 'overdue', label: 'Overdue' },
   { value: 'upcoming', label: 'Upcoming' }, { value: 'completed', label: 'Completed' }, { value: 'all', label: 'All' }, { value: 'reminders', label: 'Due reminders' },
 ];
 
@@ -35,9 +37,10 @@ function bucket(task: CrmTask) {
 }
 const order = ['Overdue', 'Today', 'Tomorrow', 'This week', 'Later', 'No due date', 'Completed'];
 
-export function SalesTasks({ initialCreate = false, initialTask }: { initialCreate?: boolean; initialTask?: string }) {
+export function SalesTasks({ initialCreate = false, initialTask, initialView = 'mine' }: { initialCreate?: boolean; initialTask?: string; initialView?: TaskView }) {
   const router = useRouter();
-  const [view, setView] = useState<TaskView>('mine');
+  const { members } = useTeam();
+  const [view, setView] = useState<TaskView>(initialView);
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
@@ -59,12 +62,22 @@ export function SalesTasks({ initialCreate = false, initialTask }: { initialCrea
     <PageHeader title="Tasks" description="Calls, emails, meetings and follow-ups for you and your team."
       actions={<Button label="New task" variant="primary" icon={<Plus size={16} />} onClick={() => setDrawer('new')} />} />
     <Tabs label="Task views" value={label(views.find(item => item.value === view)!)} items={views.map(label)}
-      onChange={value => { setView(views.find(item => label(item) === value)?.value ?? 'mine'); setSelected([]); }} />
+      onChange={value => {
+        const next = views.find(item => label(item) === value)?.value ?? 'mine';
+        const url = new URL(location.href);
+        if (next === 'mine') url.searchParams.delete('view');
+        else url.searchParams.set('view', next);
+        window.history.replaceState(null, '', url);
+        setView(next);
+        setSelected([]);
+      }} />
     <Feedback error={action.error} />
+    {view === 'due' ? <Text color="secondary">Your overdue tasks and everything else due today.</Text> : null}
+    {items.length === 500 ? <Text type="supporting" color="secondary">Showing the first 500 matching tasks. Search to narrow the list.</Text> : null}
     {view === 'reminders' ? <Text color="secondary"><BellRing size={14} aria-hidden="true" /> Tasks whose reminder time has passed. Complete them or dismiss the reminder.</Text> : null}
     <Panel>
       <div className="ov-toolbar">
-        <form onSubmit={event => { event.preventDefault(); setSearch(query.trim()); }}>
+        <form onSubmit={event => { event.preventDefault(); setSearch(query.trim()); setSelected([]); }}>
           <TextInput label="Search tasks" isLabelHidden type="search" startIcon="search" placeholder="Search tasks or deals" width={260} value={query} onChange={setQuery} />
         </form>
         {openIds.length ? <div className="ov-actions">
@@ -72,6 +85,13 @@ export function SalesTasks({ initialCreate = false, initialTask }: { initialCrea
             onChange={checked => setSelected(checked ? openIds : [])} />
           <Button size="sm" label={`Complete ${selected.length || ''} selected`.replace('  ', ' ')} isDisabled={!selected.length} isLoading={action.busy}
             onClick={() => void action.run(async () => { await api('/sales/tasks/bulk-complete', 'POST', { ids: selected }); setSelected([]); tasks.refresh(); }, 'Tasks completed.')} />
+          <RescheduleMenu taskIds={selected} label="Reschedule selected" onDone={() => { setSelected([]); tasks.refresh(); }} />
+          <Selector label="Reassign selected" isLabelHidden size="sm" width={170} placeholder="Reassign to…" value={null as unknown as string} isDisabled={!selected.length || action.busy}
+            options={[{ value: 'none', label: 'Unassigned' }, ...members.map(member => ({ value: member.id, label: member.name }))]}
+            onChange={owner => owner && void action.run(async () => {
+              for (const id of selected) await api(`/sales/tasks/${id}`, 'PATCH', { assigneeId: owner === 'none' ? null : owner });
+              setSelected([]); tasks.refresh();
+            }, 'Tasks reassigned.')} />
         </div> : null}
       </div>
       {!tasks.data ? <AsyncState loading={tasks.loading} error={tasks.error} retry={tasks.refresh} />
@@ -89,6 +109,7 @@ export function SalesTasks({ initialCreate = false, initialTask }: { initialCrea
                   {task.contactId ? <NextLink href={`/crm/contacts/${task.contactId}`}>{task.contactName || 'Contact'}</NextLink> : null}
                   {task.companyId ? <NextLink href={`/crm/companies/${task.companyId}`}>{task.companyName || 'Company'}</NextLink> : null}
                   {task.source.startsWith('sequence:') ? <span>From a sequence</span> : task.source.startsWith('flow:') ? <span>From a workflow</span> : null}
+                  {task.status === 'open' ? <RescheduleMenu taskIds={[task.id]} label="Reschedule" onDone={tasks.refresh} /> : null}
                   {view === 'reminders' ? <Button size="sm" variant="ghost" label="Dismiss reminder"
                     onClick={() => void action.run(async () => { await api(`/sales/tasks/${task.id}/dismiss-reminder`, 'POST'); tasks.refresh(); })} /> : null}
                   {task.status === 'done' ? <Button size="sm" variant="ghost" label="Delete"
@@ -98,7 +119,7 @@ export function SalesTasks({ initialCreate = false, initialTask }: { initialCrea
             </div>)}
           </section>)}
     </Panel>
-    {drawer ? <TaskDrawer task={drawer === 'new' ? undefined : drawer} onClose={() => { setDrawer(null); if (initialCreate || initialTask) router.replace('/sales/tasks'); }}
-      onSaved={() => { setDrawer(null); tasks.refresh(); if (initialCreate || initialTask) router.replace('/sales/tasks'); }} /> : null}
+    {drawer ? <TaskDrawer task={drawer === 'new' ? undefined : drawer} onClose={() => { setDrawer(null); if (initialCreate || initialTask) router.replace(view === 'mine' ? '/sales/tasks' : '/sales/tasks?view=' + view); }}
+      onSaved={() => { setDrawer(null); tasks.refresh(); if (initialCreate || initialTask) router.replace(view === 'mine' ? '/sales/tasks' : '/sales/tasks?view=' + view); }} /> : null}
   </div>;
 }

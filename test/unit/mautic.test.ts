@@ -863,7 +863,22 @@ test('supports multi-action workflows, form triggers, selective publish checks, 
   await api.deleteWorkflow(27);
 });
 
-test('manages assets, landing pages, and webhooks CRUD', async () => {
+test('H04 remote files and hooks require separate, operator-approved HTTPS destinations', async () => {
+  const api = client(async () => { throw new Error('Rejected destinations must never reach the engine'); });
+  for (const url of ['http://mautic/robots.txt', 'https://user:pass@cdn.example.test/file', 'https://localhost/private',
+    'https://127.0.0.1/file', 'https://unapproved.invalid/guide.pdf', 'https://cdn.example.test/guide.pdf?redirect=1']) {
+    await assert.rejects(() => api.createAsset({ title: 'Rejected', remotePath: url }), { name: 'UpstreamError', status: 400 });
+    await assert.rejects(() => api.updateWebhook(1, { webhookUrl: url }), { name: 'UpstreamError', status: 400 });
+  }
+});
+
+test('manages assets, landing pages, and webhooks CRUD', async t => {
+  for (const key of ['OVELIO_MAUTIC_ASSETS', 'OVELIO_MAUTIC_HOOKS']) {
+    const previous = process.env[key];
+    t.after(() => { if (previous === undefined) delete process.env[key]; else process.env[key] = previous; });
+  }
+  process.env.OVELIO_MAUTIC_ASSETS = 'https://cdn.example.test/guide.pdf';
+  process.env.OVELIO_MAUTIC_HOOKS = 'https://hooks.example.test/slack';
   const api = client(async request => {
     const url = new URL(request.url);
     if (url.pathname === '/api/assets') {
@@ -1374,4 +1389,24 @@ test('reads contact linked companies, contact devices, and sends direct email to
   await api.sendEmailToContact(4, 17);
   failSend = true;
   await assert.rejects(() => api.sendEmailToContact(4, 17), { name: 'UpstreamError', status: 502 });
+});
+
+test('C11 mailbox enrichment batches authorised contacts and rejects unexpected results', async () => {
+  const requests: string[] = [];
+  const api = client(request => {
+    const query = new URL(request.url).searchParams;
+    assert.equal(query.get('where[0][col]'), 'l.id');
+    assert.equal(query.get('where[0][expr]'), 'in');
+    const ids = query.get('where[0][val]')!;
+    requests.push(ids);
+    const contacts = ids.split(',').map(id => contact(Number(id), id + '@example.test'));
+    if (ids === '8') contacts.push(contact(9, 'private@example.test'));
+    return Response.json({ contacts, total: contacts.length });
+  });
+  const ids = Array.from({ length: 101 }, (_, i) => i + 1);
+  const found = await api.contactsByIds([...ids, 1]);
+  assert.equal(found.length, 101);
+  assert.equal(requests.length, 2);
+  assert.deepEqual(await api.contactsByIds([]), []);
+  await assert.rejects(api.contactsByIds([8]), UpstreamError);
 });

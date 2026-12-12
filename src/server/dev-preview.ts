@@ -24,24 +24,26 @@ export const DEV_PREVIEW_USER: User = {
   disabled: false,
 };
 
-/**
- * Developer preview mode is strictly disabled in production (`OVELIO_ENV=production`)
- * and in any Docker Compose deployment where the upstream engines are configured.
- * It activates only when explicitly opted-in (`OVELIO_DEV_PREVIEW=true`) or on a
- * standalone Vercel preview without external Mautic/Listmonk/Umami services attached.
- */
+// Never mix a developer identity with a live engine or a deployment labelled production.
+function developerAccessBlocked(): boolean {
+  const { OVELIO_ENV, VERCEL_ENV, VERCEL_TARGET_ENV, MAUTIC_URL, LISTMONK_URL, UMAMI_URL } = process.env;
+  return [OVELIO_ENV, VERCEL_ENV, VERCEL_TARGET_ENV].some(value => value?.trim().toLowerCase() === 'production')
+    || Boolean(MAUTIC_URL || LISTMONK_URL || UMAMI_URL);
+}
+
 export function isDevPreviewMode(): boolean {
-  if (process.env.OVELIO_ENV === 'production') return false;
-  if (process.env.OVELIO_DEV_PREVIEW === 'true') return true;
-  return process.env.VERCEL === '1'
-    && !process.env.MAUTIC_URL
-    && !process.env.LISTMONK_URL
-    && !process.env.UMAMI_URL;
+  return !developerAccessBlocked() && (process.env.OVELIO_DEV_PREVIEW === 'true' || process.env.VERCEL === '1');
 }
 
 export function isLocalDevLoginEnabled(): boolean {
-  if (process.env.OVELIO_ENV === 'production') return false;
-  return process.env.OVELIO_DEV_LOGIN === 'true' && Boolean(process.env.DATABASE_URL);
+  if (developerAccessBlocked() || process.env.VERCEL || process.env.OVELIO_DEV_LOGIN !== 'true' || !process.env.DATABASE_URL) return false;
+  // An unset origin also fails the route's mandatory assertOrigin check.
+  if (!process.env.APP_ORIGIN) return true;
+  try {
+    return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(process.env.APP_ORIGIN).hostname);
+  } catch {
+    return false;
+  }
 }
 
 export function requestOrigin(request: Request): string {
@@ -613,23 +615,6 @@ export async function handleDevPreviewConsole(request: Request, segmentsPath: st
       return json(view);
     }
   }
-  if (method === 'POST' && fullPath === 'contacts/bulk') {
-    const body = await readJson<{ ids?: number[]; action?: string; tag?: string; segmentId?: number; points?: number }>(request);
-    let updated = 0;
-    for (const cid of body.ids ?? []) {
-      const c = s.contacts.find(item => item.id === cid);
-      if (!c) continue;
-      if (body.action === 'add_tag' && body.tag) c.tags = [...new Set([...c.tags, body.tag.trim()])];
-      if (body.action === 'remove_tag' && body.tag) c.tags = c.tags.filter(t => t.toLowerCase() !== body.tag!.toLowerCase());
-      if (body.action === 'adjust_points' && typeof body.points === 'number') c.points += body.points;
-      if (body.action === 'add_segment' && body.segmentId) {
-        const seg = s.segments.find(item => item.id === body.segmentId);
-        if (seg && !c.segments.some(x => x.id === seg.id)) c.segments.push(seg);
-      }
-      updated++;
-    }
-    return json({ updated });
-  }
   if (method === 'POST' && fullPath === 'contacts/import') {
     return json({ imported: 1, failed: [] }, 201);
   }
@@ -742,15 +727,6 @@ export async function handleDevPreviewConsole(request: Request, segmentsPath: st
     if (!contact) throw new AppError(404, 'Contact not found.');
     const { delta } = await readJson<{ delta: number }>(request);
     contact.points += Number(delta) || 0;
-    return json(contact);
-  }
-  if ((m = /^contacts\/(\d+)\/stage$/.exec(fullPath)) && method === 'POST') {
-    const contact = s.contacts.find(c => c.id === Number(m![1]));
-    if (!contact) throw new AppError(404, 'Contact not found.');
-    const { stageId } = await readJson<{ stageId: number | null }>(request);
-    const st = stageId ? s.stages.find(x => x.id === stageId) : null;
-    contact.stageId = st?.id ?? null;
-    contact.stageName = st?.name ?? null;
     return json(contact);
   }
   if ((m = /^contacts\/(\d+)\/notes$/.exec(fullPath))) {
@@ -1591,6 +1567,39 @@ export function devPreviewTeam(): User[] {
   return store().team;
 }
 
+// The preview's simulated Listmonk keeps private newsletter snapshots separate from editable lists.
+export function previewNewsletterSnapshot(include: number[], exclude: number[]): number {
+  const s = store();
+  const members = s.contacts.filter(person => person.consent === 'opted_in' && !person.suppressed
+    && person.mailingListIds?.some(id => include.includes(id)) && !person.mailingListIds.some(id => exclude.includes(id)));
+  if (!members.length) throw new AppError(409, 'No sample recipients remain after list exclusions.');
+  const id = s.nextId++;
+  for (const person of members) person.mailingListIds = [...(person.mailingListIds ?? []), id];
+  return id;
+}
+
+export function devPreviewStages(): Stage[] {
+  return store().stages;
+}
+
+export function devPreviewBulkContacts(body: { ids: number[]; action: string; tag?: string; segmentId?: number; points?: number }) {
+  const s = store();
+  let updated = 0;
+  for (const cid of body.ids ?? []) {
+    const c = s.contacts.find(item => item.id === cid);
+    if (!c) continue;
+    if (body.action === 'add_tag' && body.tag) c.tags = [...new Set([...c.tags, body.tag.trim()])];
+    if (body.action === 'remove_tag' && body.tag) c.tags = c.tags.filter(t => t.toLowerCase() !== body.tag!.toLowerCase());
+    if (body.action === 'adjust_points' && typeof body.points === 'number') c.points += body.points;
+    if (body.action === 'add_segment' && body.segmentId) {
+      const seg = s.segments.find(item => item.id === body.segmentId);
+      if (seg && !c.segments.some(x => x.id === seg.id)) c.segments.push(seg);
+    }
+    updated++;
+  }
+  return { updated };
+}
+
 export function devPreviewContacts(): ContactDetail[] {
   return store().contacts;
 }
@@ -1603,7 +1612,7 @@ export function devPreviewSuppressed(email: string): boolean {
   const s = store();
   const normalized = email.trim().toLowerCase();
   const contact = s.contacts.find(item => item.email === normalized);
-  return Boolean(contact?.suppressed || contact?.consent === 'suppressed');
+  return Boolean(contact?.suppressed || contact?.consent === 'suppressed' || s.suppressions.some(row => row.email?.toLowerCase() === normalized));
 }
 
 export function devPreviewUpsertContact(input: {

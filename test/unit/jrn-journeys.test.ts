@@ -450,3 +450,36 @@ test('JRN-11 only signed inbound deliveries enrol the mapped contact and retries
   assert.ok(contact?.tags.includes('order-followed-up'));
   assert.notEqual(contact?.consent, 'opted_in');
 });
+
+test('SEC-C04 a saved webhook secret never returns in JSON or follows a copy or changed URL', async () => {
+  const secret = 'synthetic-signing-secret-only';
+  const flow = await flows.createFlow({
+    name: 'Signing boundary', graph: graphOf([node('hook', 'webhook', { url: 'https://example.test/hook', secret })], [['start', 'hook']]),
+  }, ADMIN);
+  assert.ok(!JSON.stringify(flow).includes(secret));
+  await flows.updateFlow(flow.id, { graph: flow.graph }, ADMIN);
+  await flows.publishFlow(flow.id, ADMIN);
+  assert.ok(!JSON.stringify(await flows.getVersion(flow.id, 1)).includes(secret));
+  const { loadVersion } = await import('../../src/server/journeys/engine');
+  assert.equal((await loadVersion(flow.id, 1))?.graph.nodes[1].config.secret, secret);
+  const copy = await flows.duplicateFlow(flow.id, ADMIN);
+  assert.equal(copy.graph.nodes[1].config.secret, '');
+  flow.graph.nodes[1].config.url = 'https://example.test/other';
+  await assert.rejects(flows.updateFlow(flow.id, { graph: flow.graph }, ADMIN), /signing secret/);
+});
+
+test('D08 a published cooldown prevents immediate re-entry after exit and can expire', async () => {
+  const graph = graphOf([node('wait', 'wait', { mode: 'duration', amount: 1, unit: 'days' }), node('finish', 'exit')],
+    [['start', 'wait'], ['wait', 'finish']]);
+  graph.nodes[0].config.cooldownHours = 24;
+  const flow = await flows.createFlow({ name: 'Re-entry timing', graph, reentry: 'every_time' }, ADMIN);
+  await flows.publishFlow(flow.id, ADMIN);
+  const enter = () => enrol({ flowId: flow.id, contactId: 1, triggerType: 'manual' });
+  const first = await enter();
+  assert.ok(first.id);
+  const { exitEnrolment } = await import('../../src/server/journeys/engine');
+  await exitEnrolment(first.id, ADMIN);
+  assert.match((await enter()).reason ?? '', /24 hours/);
+  await db.query("UPDATE journey_enrolments SET finished_at = now() - interval '25 hours' WHERE id = $1", [first.id]);
+  assert.ok((await enter()).id);
+});

@@ -1,6 +1,6 @@
-# Installing OVELIO 2.0
+# Installing the OVELIO V3 evaluation build
 
-OVELIO is sold and run as a self-hosted product. Each customer installation is one Docker Compose project with its own
+Stable distribution is on hold. Use a disposable, private test host. Each customer installation is one Docker Compose project with its own
 PostgreSQL database, engines, worker, SMTP policy gateway, media volume and generated credentials. There is no licence
 server and no vendor-controlled service in the runtime path: an installation keeps working without network access to
 the vendor.
@@ -20,17 +20,23 @@ the vendor.
 ## 2. Evaluate locally
 
 ```sh
-git clone https://github.com/kierantrestain/OVELIO.git && cd OVELIO
-git checkout v2.0.0
-sh deploy/init-env.sh
-docker compose build app
-docker compose up -d --wait --wait-timeout 420
+git clone --branch codex/ovelio-v3-completion-20261212 https://github.com/Ownvero/OVELIO.git
+cd OVELIO
+sh deploy/install.sh
 ```
 
-Open `http://localhost:3100` and sign in with `OVELIO_ADMIN_EMAIL` and `OVELIO_ADMIN_PASSWORD` from the generated `.env`.
-Local email lands in Mailpit at `http://localhost:8025`; nothing leaves the machine.
+From the extracted source archive, run only the last command. A checkout supplies a commit ID automatically. Set `OVELIO_COMMIT` to the published source revision if using an archive. The script checks the local daemon, refuses an existing environment and checks project volumes before building. Use a dedicated project name and a clean shell without SMTP or Compose overrides. Verify disk headroom including layer copies and a second restore project. The VFS driver exhausted a 32 GB filesystem during a parallel rehearsal. Prefer overlay storage with substantial free space.
 
-## 3. Production install (HTTPS)
+If interrupted, preserve `.env`. Verify that this is the intended project and inspect `docker compose ps -a`. To resume a new installation run `docker compose config --quiet`, `docker compose build app`, then `docker compose up -d --wait --wait-timeout 600`. Do not delete existing project volumes.
+
+Open `http://localhost:3100/setup` and sign in with `OVELIO_ADMIN_EMAIL` and `OVELIO_ADMIN_PASSWORD` from the generated `.env`.
+Local email lands in Mailpit at `http://localhost:8025`. Leave outbound providers disabled. Confirm deployment mode and PostgreSQL at `/api/health`. Complete [guided onboarding](ONBOARDING.md).
+
+For a synthetic demo without Compose, use a separate checkout with no environment file or engine variables, Node 22+ and npm. Run `npm ci`, `npm run build` and `OVELIO_DEV_PREVIEW=true npm start -- --hostname 127.0.0.1`. Use the developer button at `http://127.0.0.1:3000/login`. The preview runs embedded PostgreSQL and sample adapters in memory. Never enable this on a customer installation.
+
+The local evaluation archives contain a Docker-compatible manifest. To inspect one privately, verify its SHA-256 and use `docker load -i ovelio-linux-amd64.oci.tar` on AMD64. The tag is `ovelio-review:3-amd64`. Verify the config ID against [the package inventory](evidence/completion/app-pins.txt). The standard source installer builds its own image. An independent Dockerfile rebuild will have its own digest and must be scanned. No registry publication is authorised.
+
+## 3. Production configuration after release approval (HTTPS)
 
 1. Point a DNS name at the server and allow inbound 80/443.
 2. `sh deploy/init-env.sh`, then edit `.env`: set `OVELIO_HOST`, `APP_ORIGIN=https://<host>`, the `SMTP_RELAY_*`,
@@ -56,7 +62,7 @@ have no published ports.
 ## 4. Several customers on one host
 
 Every customer gets a separate Compose project, port pair and generated `.env`; data, credentials and volumes are not
-shared. CI verifies that a second installation cannot read the first one's records.
+shared. The isolation check is configured in CI. Record a fresh result on each candidate before relying on client isolation.
 
 ```sh
 OVELIO_PORT=3101 MAILPIT_PORT=8026 sh deploy/init-env.sh .env.client2
@@ -72,16 +78,17 @@ docker compose -p ovelio-restored up -d --wait --wait-timeout 420
 ```
 
 Keep each backup with its matching `.env` in encrypted storage. Restore refuses a database that already has tables and
-revokes sessions before start-up. CI restores a backup into a fresh project on every push.
+revokes sessions before start-up. Verify a fresh-project restore locally. [Current evidence](evidence/completion/README.md) identifies rehearsal overrides.
 
 ## 6. Upgrades and rollback
 
-Migrations are forward-only and additive; each is applied once and checksummed, so an edited migration stops start-up
+Before upgrading, set `REVIEWED_COMMIT` to the full approved revision. Pause all senders, reconcile holds, export newer withdrawals separately and protect the original configuration. Review outbound URL lists and [delivery trust settings](DELIVERY.md). Blank allowlists will block new Mautic destinations and production workflow webhooks. Check existing engine destinations separately. Migrations are forward-only and additive. Each is applied once and checksummed, so an edited migration stops start-up
 instead of corrupting data.
 
 ```sh
 sh deploy/backup.sh /secure/backups/pre-upgrade-$(date +%F)
-git fetch --tags && git checkout v<new-version>
+git fetch origin
+git checkout --detach "$REVIEWED_COMMIT"
 export OVELIO_COMMIT=$(git rev-parse HEAD)
 docker compose -f compose.yaml -f compose.production.yaml build app
 docker compose -f compose.yaml -f compose.production.yaml up -d --wait --wait-timeout 420

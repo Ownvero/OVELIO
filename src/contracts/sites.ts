@@ -22,8 +22,12 @@ export type PageTemplateSummary = {
   palette: string[];
   hasForm: boolean;
   /** Factory templates name the industry they were generated for. */
-  industry?: TemplateIndustry;
+  industry?: TemplateIndustry | string;
   source?: 'curated' | 'factory';
+  /** OVELIO 3.0 catalogue metadata (workstream E): use case, layout family and search tags. */
+  useCase?: string;
+  layout?: string;
+  tags?: string[];
 };
 
 export const templateIndustries = ['SaaS', 'Agency', 'E-commerce', 'Events', 'Professional services'] as const;
@@ -80,7 +84,11 @@ export type PageSettings = {
   utmDefaults: Utm;
   abEnabled: boolean;
   controlWeight: number;
+  /** 'standard' records first-party page views; 'none' records only form submissions (O3D). */
+  tracking: PageTracking;
 };
+
+export type PageTracking = 'standard' | 'none';
 
 export type LandingPageDetail = LandingPageSummary & PageSettings & {
   variants: PageVariant[];
@@ -105,7 +113,14 @@ export type PageDesign = {
 
 export type DesignVersion = { version: number; label: string; createdAt: string; createdBy: string | null };
 
-export type SavedSection = { id: string; name: string; html: string; css: string; updatedAt: string };
+export type SavedSection = { id: string; name: string; html: string; css: string; updatedAt: string; category?: string };
+
+/** O3D pre-publish report. `fail` blocks publishing on the server; `warn` is advice. */
+export type PublishCheck = { id: string; group: 'Address' | 'Domain' | 'Search & social' | 'Tracking' | 'Content' | 'Links' | 'Accessibility' | 'Forms'; status: 'pass' | 'warn' | 'fail'; label: string; message?: string };
+export type PublishCheckResult = { ready: boolean; checks: PublishCheck[]; url: string; liveUrl: string | null };
+
+/** Page list status as the list shows it: a published page whose design moved on has unpublished changes. */
+export type PageDisplayStatus = 'draft' | 'published' | 'changes' | 'archived';
 
 export type FieldType = 'text' | 'email' | 'phone' | 'number' | 'textarea' | 'select' | 'radio' | 'checkbox' | 'checkboxes' | 'date' | 'url' | 'hidden';
 
@@ -145,6 +160,8 @@ export type FormField = {
   showIf?: FieldRule[];
   /** Progressive profiling: left out when a recognised visitor's contact already has this value. */
   skipIfKnown?: boolean;
+  /** Single-choice answer key, visible only in the authenticated form builder. */
+  quiz?: { correct: string; points: number };
 };
 
 export type RuleOperator = 'equals' | 'not_equals' | 'contains' | 'checked' | 'not_checked' | 'not_empty';
@@ -164,6 +181,8 @@ export type FormSettings = {
   notifyUserId: string | null;
   /** Two or more entries make the form multi-step, with a progress bar. */
   steps?: { title: string }[];
+  /** Append the total to the thank-you message when no redirect is in use. */
+  showQuizScore?: boolean;
 };
 
 export type FormSummary = {
@@ -180,6 +199,25 @@ export type FormSummary = {
 export type FormDetail = FormSummary & { fields: FormField[]; settings: FormSettings; pages: { id: string; name: string }[] };
 
 export type SubmissionStatus = 'accepted' | 'spam' | 'error';
+
+export type QuizScore = { score: number; possible: number };
+export type ChoiceResults = { key: string; label: string; answered: number; options: { label: string; selected: number }[] }[];
+
+/** Unanswered optional questions earn zero. Only visible questions contribute to the denominator. */
+export function quizScore(fields: FormField[], answers: AnswerValues, visible: ReadonlySet<string>): QuizScore | null {
+  let score = 0;
+  let possible = 0;
+  for (const { key, quiz } of fields) {
+    if (!quiz || !visible.has(key)) continue;
+    possible += quiz.points;
+    if (answers[key] === quiz.correct) score += quiz.points;
+  }
+  return possible ? { score, possible } : null;
+}
+
+export function quizMessage(result: QuizScore | null) {
+  return result ? `You scored ${result.score} out of ${result.possible}.` : '';
+}
 
 export type FormSubmissionRow = {
   id: string;
@@ -198,6 +236,7 @@ export type FormSubmissionRow = {
   consentGiven: boolean;
   emailStatus: string | null;
   emailDetail: string;
+  quiz: QuizScore | null;
 };
 
 /** Send visitors who answer a step's form in a certain way to another step. The first matching route wins. */

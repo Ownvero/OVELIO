@@ -2,15 +2,20 @@
 import type { SearchResult } from '@/contracts/platform';
 import { db } from '../db';
 import type { LaneModule } from '../platform/types';
+import { dealImportEndpoints } from './deal-imports';
 import { dealEndpoints } from './deals';
 import { forecastEndpoints } from './forecast';
 import { duplicateEndpoints } from './duplicates';
 import { importEndpoints } from './imports';
+import { captureLead, leadEndpoints } from './leads';
+import { myWorkEndpoints } from './my-work';
 import { listEndpoints } from './lists';
 import { MAILBOX_SYNC_JOB, mailboxEndpoints, runMailboxSync } from './mailboxes';
 import { peopleEndpoints } from './people';
 import { pipelineEndpoints } from './pipelines';
+import { prospectEndpoints } from './prospects';
 import { chatEndpoints } from './chat';
+import { reviewEndpoints } from './reviews';
 import { routeLead, routingEndpoints } from './routing';
 import { seedCrmPreview } from './seed';
 import { SEQUENCE_JOB, runSequenceStep, sequenceEndpoints, stopOnEvent } from './sequences';
@@ -43,7 +48,7 @@ export async function searchSales(query: string): Promise<SearchResult[]> {
 
 export const crmModule: LaneModule = {
   name: 'crm',
-  endpoints: [...pipelineEndpoints, ...dealEndpoints, ...taskEndpoints, ...peopleEndpoints, ...forecastEndpoints, ...sequenceEndpoints, ...mailboxEndpoints, ...importEndpoints, ...listEndpoints, ...duplicateEndpoints, ...routingEndpoints, ...chatEndpoints],
+  endpoints: [...pipelineEndpoints, ...dealEndpoints, ...dealImportEndpoints, ...taskEndpoints, ...peopleEndpoints, ...prospectEndpoints, ...forecastEndpoints, ...sequenceEndpoints, ...mailboxEndpoints, ...importEndpoints, ...listEndpoints, ...duplicateEndpoints, ...routingEndpoints, ...chatEndpoints, ...leadEndpoints, ...myWorkEndpoints, ...reviewEndpoints],
   jobHandlers: {
     [REMINDER_JOB]: runTaskReminder,
     [SEQUENCE_JOB]: runSequenceStep,
@@ -52,6 +57,7 @@ export const crmModule: LaneModule = {
   async onPlatformEvent(event) {
     await stopOnEvent(event);
     await routeLead(event);
+    await captureLead(event);
   },
   async search(query) {
     return searchSales(query);

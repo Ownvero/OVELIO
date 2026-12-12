@@ -1,0 +1,128 @@
+{
+  "id": "PERF-01",
+  "measuredAt": "2026-12-12T17:07:56.313Z",
+  "postgres": "17.12 (Debian 17.12-0+deb13u1)",
+  "host": {
+    "cpus": 5,
+    "cpuModel": "AMD EPYC 9V74 80-Core Processor",
+    "memoryGb": 19
+  },
+  "volume": {
+    "contactStates": 100000,
+    "messages": 100000,
+    "suppressed": 10000,
+    "users": 25,
+    "campaigns": 60,
+    "deals": 10000,
+    "stageMoves": 30000,
+    "events": 400000,
+    "activities": 60000,
+    "tasks": 12000
+  },
+  "iterations": 10,
+  "seedSeconds": {
+    "users": 0,
+    "campaigns": 0,
+    "deals": 1,
+    "stageMoves": 0.6,
+    "events": 9.2,
+    "activities": 1.3,
+    "tasks": 0.2,
+    "audience": 2,
+    "analyze": 0.8
+  },
+  "readLatencyMs": {
+    "crm.dealBoard (default pipeline, open)": {
+      "p50": 147.5,
+      "p95": 203.8,
+      "max": 203.8
+    },
+    "crm.dealBoard (one owner)": {
+      "p50": 16.6,
+      "p95": 25.1,
+      "max": 25.1
+    },
+    "crm.listDeals (page 1, search)": {
+      "p50": 28.6,
+      "p95": 40.3,
+      "max": 40.3
+    },
+    "crm.forecast (quarter)": {
+      "p50": 162.4,
+      "p95": 358.5,
+      "max": 358.5
+    },
+    "events.timeline (one contact)": {
+      "p50": 0.5,
+      "p95": 0.9,
+      "max": 0.9
+    },
+    "insights.summary (90 days + comparison)": {
+      "p50": 52.5,
+      "p95": 67.4,
+      "max": 67.4
+    },
+    "insights.sales (90 days)": {
+      "p50": 63,
+      "p95": 83.1,
+      "max": 83.1
+    },
+    "insights.marketing (90 days)": {
+      "p50": 267,
+      "p95": 382.6,
+      "max": 382.6
+    },
+    "insights.attribution (365 days)": {
+      "p50": 183.4,
+      "p95": 297.2,
+      "max": 297.2
+    },
+    "overview.home": {
+      "p50": 50.5,
+      "p95": 85.1,
+      "max": 85.1
+    },
+    "eligible local projections (100k candidates)": {
+      "p50": 23.2,
+      "p95": 32.5,
+      "max": 32.5
+    },
+    "messages by contact (indexed, 100k records)": {
+      "p50": 0.4,
+      "p95": 0.5,
+      "max": 0.5
+    }
+  },
+  "writeThroughput": {
+    "events.emitEvent (idempotent insert)": {
+      "operations": 5000,
+      "concurrency": 8,
+      "seconds": 2.48,
+      "perSecond": 2012
+    },
+    "records.createDeal": {
+      "operations": 1000,
+      "concurrency": 8,
+      "seconds": 2.16,
+      "perSecond": 464
+    },
+    "records.moveDeal (stage history + event)": {
+      "operations": 1000,
+      "concurrency": 8,
+      "seconds": 2.76,
+      "perSecond": 362
+    },
+    "records.createTask": {
+      "operations": 1000,
+      "concurrency": 8,
+      "seconds": 0.64,
+      "perSecond": 1573
+    }
+  },
+  "resources": {
+    "databaseSize": "276 MB",
+    "eventsTableSize": "174 MB",
+    "nodeMaxRssMb": 324,
+    "nodeCpuSeconds": 9.6
+  }
+}

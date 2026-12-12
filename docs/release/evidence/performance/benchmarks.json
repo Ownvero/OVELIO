@@ -1,0 +1,700 @@
+{
+  "profile": {
+    "chromium": "159.0.8154.6",
+    "profile": {
+      "offline": false,
+      "latency": 40,
+      "downloadThroughput": 1250000,
+      "uploadThroughput": 625000
+    }
+  },
+  "medians": {
+    "/my-work": {
+      "6fad3d6": {
+        "readyMs": 1020.0,
+        "requests": 103.0,
+        "jsBytes": 756172.0,
+        "apiBytes": 3009.0
+      },
+      "eba1526": {
+        "readyMs": 909.0,
+        "requests": 47.0,
+        "jsBytes": 633712.0,
+        "apiBytes": 2970.0
+      }
+    },
+    "/crm": {
+      "6fad3d6": {
+        "readyMs": 1124.0,
+        "requests": 115.0,
+        "jsBytes": 766523.0,
+        "apiBytes": 3554.0
+      },
+      "eba1526": {
+        "readyMs": 1026.5,
+        "requests": 51.0,
+        "jsBytes": 662616.0,
+        "apiBytes": 3548.0
+      }
+    },
+    "/marketing/templates": {
+      "6fad3d6": {
+        "readyMs": 1096.5,
+        "requests": 94.0,
+        "jsBytes": 600858.0,
+        "apiBytes": 38688.0
+      },
+      "eba1526": {
+        "readyMs": 1048.0,
+        "requests": 44.0,
+        "jsBytes": 542373.0,
+        "apiBytes": 24255.0
+      }
+    }
+  },
+  "navigation": [
+    {
+      "run": 0,
+      "path": "/my-work",
+      "commit": "6fad3d655071f038b8c2d311ef261fce7f7da7d1",
+      "readyMs": 1046,
+      "requests": 104,
+      "jsBytes": 756172,
+      "apiBytes": 3009,
+      "prefetch": 52
+    },
+    {
+      "run": 0,
+      "path": "/my-work",
+      "commit": "eba1526d5ded8629e550082c70207e4346707f8b",
+      "readyMs": 1097,
+      "requests": 47,
+      "jsBytes": 633712,
+      "apiBytes": 2970,
+      "prefetch": 0
+    },
+    {
+      "run": 0,
+      "path": "/crm",
+      "commit": "6fad3d655071f038b8c2d311ef261fce7f7da7d1",
+      "readyMs": 1347,
+      "requests": 115,
+      "jsBytes": 766523,
+      "apiBytes": 3554,
+      "prefetch": 60
+    },
+    {
+      "run": 0,
+      "path": "/crm",
+      "commit": "eba1526d5ded8629e550082c70207e4346707f8b",
+      "readyMs": 1255,
+      "requests": 51,
+      "jsBytes": 662616,
+      "apiBytes": 3548,
+      "prefetch": 0
+    },
+    {
+      "run": 0,
+      "path": "/marketing/templates",
+      "commit": "6fad3d655071f038b8c2d311ef261fce7f7da7d1",
+      "readyMs": 1217,
+      "requests": 94,
+      "jsBytes": 600858,
+      "apiBytes": 38688,
+      "prefetch": 42
+    },
+    {
+      "run": 0,
+      "path": "/marketing/templates",
+      "commit": "eba1526d5ded8629e550082c70207e4346707f8b",
+      "readyMs": 1200,
+      "requests": 44,
+      "jsBytes": 542373,
+      "apiBytes": 24255,
+      "prefetch": 0
+    },
+    {
+      "run": 1,
+      "path": "/my-work",
+      "commit": "eba1526d5ded8629e550082c70207e4346707f8b",
+      "readyMs": 1024,
+      "requests": 47,
+      "jsBytes": 633712,
+      "apiBytes": 2970,
+      "prefetch": 0
+    },
+    {
+      "run": 1,
+      "path": "/my-work",
+      "commit": "6fad3d655071f038b8c2d311ef261fce7f7da7d1",
+      "readyMs": 1080,
+      "requests": 103,
+      "jsBytes": 756172,
+      "apiBytes": 3009,
+      "prefetch": 51
+    },
+    {
+      "run": 1,
+      "path": "/crm",
+      "commit": "eba1526d5ded8629e550082c70207e4346707f8b",
+      "readyMs": 1110,
+      "requests": 51,
+      "jsBytes": 662616,
+      "apiBytes": 3548,
+      "prefetch": 0
+    },
+    {
+      "run": 1,
+      "path": "/crm",
+      "commit": "6fad3d655071f038b8c2d311ef261fce7f7da7d1",
+      "readyMs": 1350,
+      "requests": 115,
+      "jsBytes": 766523,
+      "apiBytes": 3554,
+      "prefetch": 60
+    },
+    {
+      "run": 1,
+      "path": "/marketing/templates",
+      "commit": "eba1526d5ded8629e550082c70207e4346707f8b",
+      "readyMs": 1044,
+      "requests": 44,
+      "jsBytes": 542373,
+      "apiBytes": 24255,
+      "prefetch": 0
+    },
+    {
+      "run": 1,
+      "path": "/marketing/templates",
+      "commit": "6fad3d655071f038b8c2d311ef261fce7f7da7d1",
+      "readyMs": 1087,
+      "requests": 94,
+      "jsBytes": 600858,
+      "apiBytes": 38688,
+      "prefetch": 42
+    },
+    {
+      "run": 2,
+      "path": "/my-work",
+      "commit": "6fad3d655071f038b8c2d311ef261fce7f7da7d1",
+      "readyMs": 1018,
+      "requests": 103,
+      "jsBytes": 756172,
+      "apiBytes": 3009,
+      "prefetch": 51
+    },
+    {
+      "run": 2,
+      "path": "/my-work",
+      "commit": "eba1526d5ded8629e550082c70207e4346707f8b",
+      "readyMs": 864,
+      "requests": 47,
+      "jsBytes": 633712,
+      "apiBytes": 2970,
+      "prefetch": 0
+    },
+    {
+      "run": 2,
+      "path": "/crm",
+      "commit": "6fad3d655071f038b8c2d311ef261fce7f7da7d1",
+      "readyMs": 1079,
+      "requests": 115,
+      "jsBytes": 766523,
+      "apiBytes": 3554,
+      "prefetch": 60
+    },
+    {
+      "run": 2,
+      "path": "/crm",
+      "commit": "eba1526d5ded8629e550082c70207e4346707f8b",
+      "readyMs": 988,
+      "requests": 51,
+      "jsBytes": 662616,
+      "apiBytes": 3548,
+      "prefetch": 0
+    },
+    {
+      "run": 2,
+      "path": "/marketing/templates",
+      "commit": "6fad3d655071f038b8c2d311ef261fce7f7da7d1",
+      "readyMs": 1058,
+      "requests": 94,
+      "jsBytes": 600858,
+      "apiBytes": 38688,
+      "prefetch": 42
+    },
+    {
+      "run": 2,
+      "path": "/marketing/templates",
+      "commit": "eba1526d5ded8629e550082c70207e4346707f8b",
+      "readyMs": 1013,
+      "requests": 44,
+      "jsBytes": 542373,
+      "apiBytes": 24255,
+      "prefetch": 0
+    },
+    {
+      "run": 3,
+      "path": "/my-work",
+      "commit": "eba1526d5ded8629e550082c70207e4346707f8b",
+      "readyMs": 860,
+      "requests": 47,
+      "jsBytes": 633712,
+      "apiBytes": 2970,
+      "prefetch": 0
+    },
+    {
+      "run": 3,
+      "path": "/my-work",
+      "commit": "6fad3d655071f038b8c2d311ef261fce7f7da7d1",
+      "readyMs": 962,
+      "requests": 103,
+      "jsBytes": 756172,
+      "apiBytes": 3009,
+      "prefetch": 51
+    },
+    {
+      "run": 3,
+      "path": "/crm",
+      "commit": "eba1526d5ded8629e550082c70207e4346707f8b",
+      "readyMs": 1001,
+      "requests": 51,
+      "jsBytes": 662616,
+      "apiBytes": 3548,
+      "prefetch": 0
+    },
+    {
+      "run": 3,
+      "path": "/crm",
+      "commit": "6fad3d655071f038b8c2d311ef261fce7f7da7d1",
+      "readyMs": 1111,
+      "requests": 115,
+      "jsBytes": 766523,
+      "apiBytes": 3554,
+      "prefetch": 60
+    },
+    {
+      "run": 3,
+      "path": "/marketing/templates",
+      "commit": "eba1526d5ded8629e550082c70207e4346707f8b",
+      "readyMs": 1012,
+      "requests": 44,
+      "jsBytes": 542373,
+      "apiBytes": 24255,
+      "prefetch": 0
+    },
+    {
+      "run": 3,
+      "path": "/marketing/templates",
+      "commit": "6fad3d655071f038b8c2d311ef261fce7f7da7d1",
+      "readyMs": 1043,
+      "requests": 94,
+      "jsBytes": 600858,
+      "apiBytes": 38688,
+      "prefetch": 42
+    },
+    {
+      "run": 4,
+      "path": "/my-work",
+      "commit": "6fad3d655071f038b8c2d311ef261fce7f7da7d1",
+      "readyMs": 966,
+      "requests": 103,
+      "jsBytes": 756172,
+      "apiBytes": 3009,
+      "prefetch": 51
+    },
+    {
+      "run": 4,
+      "path": "/my-work",
+      "commit": "eba1526d5ded8629e550082c70207e4346707f8b",
+      "readyMs": 855,
+      "requests": 47,
+      "jsBytes": 633712,
+      "apiBytes": 2970,
+      "prefetch": 0
+    },
+    {
+      "run": 4,
+      "path": "/crm",
+      "commit": "6fad3d655071f038b8c2d311ef261fce7f7da7d1",
+      "readyMs": 1099,
+      "requests": 115,
+      "jsBytes": 766523,
+      "apiBytes": 3554,
+      "prefetch": 60
+    },
+    {
+      "run": 4,
+      "path": "/crm",
+      "commit": "eba1526d5ded8629e550082c70207e4346707f8b",
+      "readyMs": 994,
+      "requests": 51,
+      "jsBytes": 662616,
+      "apiBytes": 3548,
+      "prefetch": 0
+    },
+    {
+      "run": 4,
+      "path": "/marketing/templates",
+      "commit": "6fad3d655071f038b8c2d311ef261fce7f7da7d1",
+      "readyMs": 1106,
+      "requests": 94,
+      "jsBytes": 600858,
+      "apiBytes": 38688,
+      "prefetch": 42
+    },
+    {
+      "run": 4,
+      "path": "/marketing/templates",
+      "commit": "eba1526d5ded8629e550082c70207e4346707f8b",
+      "readyMs": 1052,
+      "requests": 44,
+      "jsBytes": 542373,
+      "apiBytes": 24255,
+      "prefetch": 0
+    },
+    {
+      "run": 5,
+      "path": "/my-work",
+      "commit": "eba1526d5ded8629e550082c70207e4346707f8b",
+      "readyMs": 965,
+      "requests": 47,
+      "jsBytes": 633712,
+      "apiBytes": 2970,
+      "prefetch": 0
+    },
+    {
+      "run": 5,
+      "path": "/my-work",
+      "commit": "6fad3d655071f038b8c2d311ef261fce7f7da7d1",
+      "readyMs": 1022,
+      "requests": 103,
+      "jsBytes": 756172,
+      "apiBytes": 3009,
+      "prefetch": 51
+    },
+    {
+      "run": 5,
+      "path": "/crm",
+      "commit": "eba1526d5ded8629e550082c70207e4346707f8b",
+      "readyMs": 1052,
+      "requests": 51,
+      "jsBytes": 662616,
+      "apiBytes": 3548,
+      "prefetch": 0
+    },
+    {
+      "run": 5,
+      "path": "/crm",
+      "commit": "6fad3d655071f038b8c2d311ef261fce7f7da7d1",
+      "readyMs": 1137,
+      "requests": 115,
+      "jsBytes": 766523,
+      "apiBytes": 3554,
+      "prefetch": 60
+    },
+    {
+      "run": 5,
+      "path": "/marketing/templates",
+      "commit": "eba1526d5ded8629e550082c70207e4346707f8b",
+      "readyMs": 1066,
+      "requests": 44,
+      "jsBytes": 542373,
+      "apiBytes": 24255,
+      "prefetch": 0
+    },
+    {
+      "run": 5,
+      "path": "/marketing/templates",
+      "commit": "6fad3d655071f038b8c2d311ef261fce7f7da7d1",
+      "readyMs": 1207,
+      "requests": 94,
+      "jsBytes": 600858,
+      "apiBytes": 38688,
+      "prefetch": 42
+    },
+    {
+      "run": 6,
+      "path": "/my-work",
+      "commit": "6fad3d655071f038b8c2d311ef261fce7f7da7d1",
+      "readyMs": 1072,
+      "requests": 103,
+      "jsBytes": 756172,
+      "apiBytes": 3009,
+      "prefetch": 51
+    },
+    {
+      "run": 6,
+      "path": "/my-work",
+      "commit": "eba1526d5ded8629e550082c70207e4346707f8b",
+      "readyMs": 954,
+      "requests": 47,
+      "jsBytes": 633712,
+      "apiBytes": 2970,
+      "prefetch": 0
+    },
+    {
+      "run": 6,
+      "path": "/crm",
+      "commit": "6fad3d655071f038b8c2d311ef261fce7f7da7d1",
+      "readyMs": 1163,
+      "requests": 115,
+      "jsBytes": 766523,
+      "apiBytes": 3554,
+      "prefetch": 60
+    },
+    {
+      "run": 6,
+      "path": "/crm",
+      "commit": "eba1526d5ded8629e550082c70207e4346707f8b",
+      "readyMs": 1290,
+      "requests": 51,
+      "jsBytes": 662616,
+      "apiBytes": 3548,
+      "prefetch": 0
+    },
+    {
+      "run": 6,
+      "path": "/marketing/templates",
+      "commit": "6fad3d655071f038b8c2d311ef261fce7f7da7d1",
+      "readyMs": 2630,
+      "requests": 94,
+      "jsBytes": 600858,
+      "apiBytes": 38688,
+      "prefetch": 42
+    },
+    {
+      "run": 6,
+      "path": "/marketing/templates",
+      "commit": "eba1526d5ded8629e550082c70207e4346707f8b",
+      "readyMs": 3069,
+      "requests": 44,
+      "jsBytes": 542373,
+      "apiBytes": 24255,
+      "prefetch": 0
+    }
+  ],
+  "resourceMedians": {
+    "/my-work": {
+      "6fad3d6": {
+        "requests": 103,
+        "jsBytes": 756172,
+        "apiBytes": 3009,
+        "api": 5
+      },
+      "9f3f2ab": {
+        "requests": 47,
+        "jsBytes": 633750,
+        "apiBytes": 2982,
+        "api": 5
+      }
+    },
+    "/marketing/templates": {
+      "6fad3d6": {
+        "requests": 94,
+        "jsBytes": 600858,
+        "apiBytes": 38688,
+        "api": 13
+      },
+      "9f3f2ab": {
+        "requests": 44,
+        "jsBytes": 542373,
+        "apiBytes": 24255,
+        "api": 6
+      }
+    },
+    "/sites": {
+      "6fad3d6": {
+        "requests": 95,
+        "jsBytes": 558246,
+        "apiBytes": 34304,
+        "api": 8
+      },
+      "9f3f2ab": {
+        "requests": 45,
+        "jsBytes": 560936,
+        "apiBytes": 34324,
+        "api": 8
+      }
+    },
+    "/crm": {
+      "6fad3d6": {
+        "requests": 115,
+        "jsBytes": 766523,
+        "apiBytes": 3554,
+        "api": 9
+      },
+      "9f3f2ab": {
+        "requests": 51,
+        "jsBytes": 662616,
+        "apiBytes": 3548,
+        "api": 9
+      }
+    },
+    "/analytics": {
+      "6fad3d6": {
+        "requests": 92,
+        "jsBytes": 581031,
+        "apiBytes": 7501,
+        "api": 11
+      },
+      "9f3f2ab": {
+        "requests": 48,
+        "jsBytes": 583083,
+        "apiBytes": 7505,
+        "api": 11
+      }
+    },
+    "/sales": {
+      "6fad3d6": {
+        "requests": 113,
+        "jsBytes": 683524,
+        "apiBytes": 4471,
+        "api": 8
+      },
+      "9f3f2ab": {
+        "requests": 53,
+        "jsBytes": 685999,
+        "apiBytes": 4485,
+        "api": 8
+      }
+    }
+  },
+  "queue": [
+    {
+      "commit": "eba1526d5ded8629e550082c70207e4346707f8b",
+      "lists": 11,
+      "writes": 10,
+      "elapsed": [
+        137,
+        128,
+        133,
+        127,
+        130,
+        130,
+        130,
+        132,
+        130,
+        131
+      ],
+      "remaining": 2,
+      "medianMs": 130.0
+    },
+    {
+      "commit": "b084c5c3e1843f48ee697bcb0426a622aa2df8ae",
+      "lists": 2,
+      "writes": 10,
+      "elapsed": [
+        91,
+        83,
+        80,
+        83,
+        147,
+        82,
+        80,
+        84,
+        80,
+        127
+      ],
+      "remaining": 2,
+      "medianMs": 83.0
+    }
+  ],
+  "workday": {
+    "58f3357": [
+      {
+        "addedDeals": 0,
+        "medianMs": 5.01,
+        "samplesMs": [
+          7,
+          5.7,
+          5.11,
+          5.2,
+          5.55,
+          4.94,
+          4.63,
+          5.2,
+          4.79,
+          4.72,
+          4.49,
+          4.66,
+          4.49,
+          5.01,
+          5.72
+        ]
+      },
+      {
+        "addedDeals": 2000,
+        "medianMs": 27.08,
+        "samplesMs": [
+          26.99,
+          27.89,
+          27.32,
+          27.34,
+          27.09,
+          27.16,
+          27.25,
+          27.08,
+          26.23,
+          26.97,
+          27.09,
+          27.08,
+          26.28,
+          26.9,
+          26.32
+        ]
+      }
+    ],
+    "eba1526": [
+      {
+        "addedDeals": 0,
+        "medianMs": 5.25,
+        "samplesMs": [
+          5.57,
+          5.26,
+          5.65,
+          5.42,
+          5.38,
+          5.25,
+          5.1,
+          4.98,
+          5.38,
+          5.31,
+          5.09,
+          4.84,
+          4.88,
+          4.76,
+          4.75
+        ]
+      },
+      {
+        "addedDeals": 2000,
+        "medianMs": 14,
+        "samplesMs": [
+          13.69,
+          13.79,
+          13.33,
+          14.44,
+          13.9,
+          14,
+          14.74,
+          14.01,
+          14.13,
+          14.18,
+          14.51,
+          14.37,
+          13.88,
+          13.62,
+          13.34
+        ]
+      }
+    ]
+  },
+  "preview": {
+    "count": 8,
+    "separateJson": 163301,
+    "batchJson": 105346,
+    "separateGzip": 21799,
+    "batchGzip": 7359
+  }
+}

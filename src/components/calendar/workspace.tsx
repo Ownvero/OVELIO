@@ -2,7 +2,7 @@
 
 import '@/styles/calendar.css';
 import { Plus, Trash2 } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { IconButton } from '@astryxdesign/core/IconButton';

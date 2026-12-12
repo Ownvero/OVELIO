@@ -70,6 +70,23 @@ export async function getContact(id: number): Promise<DirectoryContact | null> {
   }
 }
 
+// Only identical, already-authorised in-flight reads share work. There is no cache
+// after completion and no sharing of message rows, sessions or viewer membership.
+const inboxReads = new Map<string, Promise<Map<number, DirectoryContact>>>();
+export async function inboxContacts(ids: number[]) {
+  if (preview() || !ids.length) return getContacts(ids);
+  const unique = [...new Set(ids)].sort((a, b) => a - b);
+  const key = unique.join(',');
+  const active = inboxReads.get(key);
+  if (active) return active;
+  const pending = engines().then(async ({ mautic }) => {
+    const contacts = await mautic.contactsByIds(unique);
+    return new Map(contacts.map(row => [row.id, toDirectoryContact(row)]));
+  }).finally(() => inboxReads.delete(key));
+  inboxReads.set(key, pending);
+  return pending;
+}
+
 /** Looks up several contacts at once. Missing ids are left out of the map. Keep lists small in production (one engine call each). */
 export async function getContacts(ids: number[]): Promise<Map<number, DirectoryContact>> {
   const unique = [...new Set(ids.filter(id => Number.isInteger(id) && id > 0))];

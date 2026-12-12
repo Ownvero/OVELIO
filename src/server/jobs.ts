@@ -69,6 +69,8 @@ export async function maintainJobs() {
   await db.query("DELETE FROM rate_limits WHERE window_start < now() - interval '2 days'");
   // An import that was uploaded and never started holds the whole CSV; keep it a week, then drop it (its issue rows cascade).
   await db.query("DELETE FROM contact_imports WHERE status = 'draft' AND created_at < now() - interval '7 days'");
+  await db.query(`DELETE FROM contact_import_changes c USING contact_imports i
+      WHERE i.id = c.import_id AND i.finished_at < now() - interval '7 days'`);
   // A removal marker only matters while an engine could still show the old entry.
   await db.query("DELETE FROM suppression_removals WHERE removed_at < now() - interval '90 days'");
   await db.query("DELETE FROM jobs WHERE status = 'done' AND finished_at < now() - interval '30 days'");

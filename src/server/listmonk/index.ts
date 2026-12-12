@@ -69,6 +69,7 @@ type NativeCampaign = {
   clicks?: number;
   bounces?: number;
   lists?: { id: number; name: string }[] | null;
+  media?: { id: number }[] | null;
 };
 type NativeRunningStat = {
   id: number;
@@ -354,6 +355,25 @@ function withPagination(options: Pagination) {
 function safeId(id: number) {
   if (!Number.isSafeInteger(id) || id <= 0) throw new UpstreamError(service, 400, 'Choose a valid item.');
   return id;
+}
+
+// Listmonk 6.2.0 selects the union of a campaign's lists. Compute the difference in a single
+// subscriber query instead of removing anyone from a source list. Only positive integer ids can
+// enter the predicate. See queries/campaigns.sql:330–362, queries/subscribers.sql:346–389 and
+// cmd/subscribers.go:642–691. An unsubscribe on ANY list is also an OVELIO marketing opt-out.
+const snapshotTag = 'ovelio-newsletter-snapshot';
+function audienceFilter(include: number[], exclude: number[]) {
+  const ids = (values: number[]) => values.map(safeId).join(',');
+  if (!include.length || !exclude.length || include.some(id => exclude.includes(id))) {
+    throw new UpstreamError(service, 400, 'Choose separate recipient and exclusion lists.');
+  }
+  return `subscribers.status='enabled'
+    AND (SELECT count(*) FROM lists WHERE id IN (${ids([...include, ...exclude])}))=${include.length + exclude.length}
+    AND EXISTS (SELECT 1 FROM subscriber_lists s JOIN lists l ON l.id=s.list_id
+      WHERE s.subscriber_id=subscribers.id AND s.list_id IN (${ids(include)})
+      AND (s.status='confirmed' OR (s.status='unconfirmed' AND l.optin='single')))
+    AND NOT EXISTS (SELECT 1 FROM subscriber_lists x WHERE x.subscriber_id=subscribers.id
+      AND (x.status='unsubscribed' OR x.list_id IN (${ids(exclude)})))`;
 }
 
 function mappedPage<Raw, Result>(data: NativePage<Raw>, options: Pagination, map: (raw: Raw) => Result): Page<Result> {
@@ -663,6 +683,7 @@ export function createListmonk(options: Options) {
       content_type: contentType,
       tags: input.tags ?? [],
       archive: Boolean(input.archive),
+      ...(input.replyTo ? { headers: [{ 'Reply-To': input.replyTo }] } : {}),
       type: 'regular',
       messenger: 'email',
     };
@@ -698,8 +719,88 @@ export function createListmonk(options: Options) {
         const data = await request<NativePage<NativeList>>(`/api/lists?${query}`);
         const rows = data.results ?? [];
         all.push(...rows.map(listFromNative));
-        if (rows.length < limit || all.length >= (data.total ?? 0)) return all;
+        if (rows.length < (data.per_page || limit) || all.length >= (data.total ?? 0)) {
+          return all.filter(list => !list.tags.includes(snapshotTag));
+        }
       }
+    },
+
+    async clickTrackingEnabled() {
+      return (await settings())['privacy.disable_tracking'] === false;
+    },
+
+    // C13: Listmonk 6.2.0 cmd/campaigns.go:70–109 and cmd/main.go:288. Limit reads to
+    // completed campaigns and omit bodies. The caller also checks the status and actual count.
+    async completedCampaigns(page: number) {
+      return request<NativePage<NativeCampaign>>(`/api/campaigns?status=finished&no_body=true&order_by=created_at&order=DESC&per_page=50&page=${page}`);
+    },
+
+    async archiveCampaign(id: number) {
+      return nativeCampaign(id);
+    },
+
+    // Use only Listmonk's public subject (with the archive merge values), never the internal name.
+    async archiveSubjects(page: number) {
+      const out = await upstream<{ data: NativePage<{ uuid: string; subject: string }> }>(service, options.url ?? '',
+        `/api/public/archive?per_page=20&page=${page}`, { fetch: transport });
+      return out.data;
+    },
+
+    async newsletterWebView(uuid: string, subscriber?: string) {
+      const valid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+      if (!valid.test(uuid) || (subscriber !== undefined && !valid.test(subscriber))) throw new UpstreamError(service, 404);
+      const path = subscriber ? `/campaign/${uuid}/${subscriber}` : `/archive/${uuid}`;
+      return upstreamResponse(service, options.url ?? '', path, { fetch: transport, headers: { Accept: 'text/html' } });
+    },
+
+    async publicArchiveEnabled() {
+      return (await settings())['app.enable_public_archive'] === true;
+    },
+
+    // Send only to this private list. The SMTP gateway checks current consent and suppression
+    // for every envelope even when the membership was frozen earlier for a scheduled campaign.
+    async createAudienceSnapshot(include: number[], exclude: number[], label: string): Promise<number> {
+      const query = audienceFilter(include, exclude);
+      const count = async (filter: string) => {
+        const params = new URLSearchParams({ query: filter, per_page: '1' });
+        return (await request<NativePage<NativeSubscriber>>(`/api/subscribers?${params}`)).total;
+      };
+      const expected = await count(query);
+      if (!expected) throw new UpstreamError(service, 409, 'No subscribers remain after list exclusions.');
+      const list = await request<NativeList>('/api/lists', 'POST', listPayload({
+        name: `Newsletter snapshot · ${label}`, type: 'private', optin: 'double', tags: [snapshotTag],
+        description: 'Private recipient snapshot. Do not modify this list.',
+      }));
+      const id = safeId(list.id);
+      if (include.includes(id) || exclude.includes(id) || list.type !== 'private' || !list.tags?.includes(snapshotTag)) {
+        throw new UpstreamError(service, 502, 'Could not confirm the private recipient list.');
+      }
+      try {
+        const added = await request<boolean>('/api/subscribers/query/lists', 'PUT', {
+          action: 'add', status: 'confirmed', query, target_list_ids: [id],
+        });
+        const members = `EXISTS (SELECT 1 FROM subscriber_lists m WHERE m.subscriber_id=subscribers.id AND m.list_id=${id} AND m.status='confirmed')`;
+        const [actual, matching, current] = await Promise.all([count(members), count(`${members} AND ${query}`), count(query)]);
+        if (!added || actual !== expected || matching !== expected || current !== expected) {
+          throw new UpstreamError(service, 409, 'The audience changed while preparing the newsletter. Check the lists and retry.');
+        }
+        return id;
+      } catch (error) {
+        // No campaign references this new list yet. Never clean up a source list or an in-use snapshot.
+        await request<boolean>(`/api/lists/${id}`, 'DELETE').catch(() => undefined);
+        throw error;
+      }
+    },
+
+    /** Full membership information is needed to check opt-in and exclusions on the same read. */
+    async newsletterMembers(listId: number, page: number) {
+      const query = withPagination({ page, limit: 100 });
+      query.set('list_id', String(safeId(listId)));
+      query.set('order', 'asc');
+      // A real condition bypasses Listmonk's periodic, cached count immediately after a sync.
+      query.set('query', 'subscribers.id > 0');
+      const data = await request<NativePage<NativeSubscriber>>(`/api/subscribers?${query}`);
+      return mappedPage(data, { page, limit: 100 }, subscriberFromNative);
     },
 
     async createList(input: MailingListInput): Promise<MailingList> {
@@ -929,6 +1030,7 @@ export function createListmonk(options: Options) {
       }
       await request<NativeCampaign>(`/api/campaigns/${id}`, 'PUT', {
         lists: (current.lists ?? []).filter((list) => list.id > 0).map((list) => list.id),
+        ...(current.media?.length ? { media: current.media.map(item => safeId(item.id)) } : {}),
         send_at: when.toISOString(),
       });
       if (current.status === 'scheduled') return campaignFromNative(await nativeCampaign(id));
@@ -936,6 +1038,19 @@ export function createListmonk(options: Options) {
     },
 
     async startCampaign(id: number): Promise<Campaign> {
+      // Listmonk 6.2.0 keeps send_at on a cancelled schedule. Without clearing it first,
+      // PUT /status returns "running" but stores "scheduled" (queries/campaigns.sql:443–452).
+      const current = await nativeCampaign(id);
+      if (current.send_at && ['scheduled', 'paused', 'draft'].includes(current.status)) {
+        const cleared = await request<NativeCampaign>(`/api/campaigns/${safeId(id)}`, 'PUT', {
+          lists: (current.lists ?? []).filter(list => list.id > 0).map(list => list.id),
+          ...(current.media?.length ? { media: current.media.map(item => safeId(item.id)) } : {}),
+          send_at: null,
+        });
+        if (cleared.send_at || !['draft', 'paused'].includes(cleared.status)) {
+          throw new UpstreamError(service, 409, 'The newsletter schedule could not be cleared. Review it before sending.');
+        }
+      }
       return campaignFromNative(await setCampaignStatus(id, 'running'));
     },
 

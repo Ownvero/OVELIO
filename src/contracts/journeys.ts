@@ -4,6 +4,9 @@
 
 /* ── Flows ────────────────────────────────────────────────────────────────────────────────────────────────── */
 
+// A write-only credential. A client may preserve it only on the same node and URL.
+export const savedSigningSecret = '••••••••••••••••';
+
 export const flowStatuses = ['draft', 'published', 'paused', 'archived'] as const;
 export type FlowStatus = (typeof flowStatuses)[number];
 
@@ -196,6 +199,11 @@ export type FlowHandle = (typeof flowHandles)[number];
 export type FlowNode = { id: string; type: FlowNodeType; position: { x: number; y: number }; config: Record<string, unknown> };
 export type FlowEdge = { id: string; source: string; target: string; sourceHandle: FlowHandle };
 export type FlowGraph = { nodes: FlowNode[]; edges: FlowEdge[] };
+
+/** The start node belongs to each immutable published graph. Old versions default to off. */
+export function stopsOnReply(graph: FlowGraph): boolean {
+  return graph.nodes.some(node => node.type === 'start' && node.config?.stopOnReply === true);
+}
 
 /** One check. A condition node's config is a rule (the original single-rule form) or holds `group`. */
 export type ConditionRule = { check: ConditionCheck; operator: ConditionOperator; value?: string; field?: string };
@@ -422,6 +430,12 @@ export function nodeIssues(node: FlowNode): string[] {
   const c = node.config ?? {};
   const issues: string[] = [];
   switch (node.type) {
+    case 'start':
+      if (c.cooldownHours !== undefined && (!Number.isInteger(c.cooldownHours) || Number(c.cooldownHours) < 0 || Number(c.cooldownHours) > 8760)) {
+        issues.push('Choose a whole number of hours from 0 to 8760 before re-entry.');
+      }
+      if (c.stopOnReply !== undefined && typeof c.stopOnReply !== 'boolean') issues.push('Choose whether to stop on email reply.');
+      break;
     case 'wait':
       if (c.mode === 'until') { if (!c.until || Number.isNaN(Date.parse(str(c.until)))) issues.push('Choose the date to wait until.'); }
       else if (!(num(c.amount) > 0)) issues.push('Enter how long to wait.');
@@ -1099,7 +1113,7 @@ export type CampaignPerformance = {
   leads: number;
   conversions: number;
   formSubmissions: number;
-  emails: { sent: number; notSent: number; blocked: number; failed: number };
+  emails: { sent: number; delivered: number; unconfirmed: number; notSent: number; blocked: number; failed: number };
   deals: { created: number; open: number; won: number; lost: number; wonRevenue: MoneyTotal[] };
   flows: { enrolled: number; completed: number; failed: number };
   costPerLead: number | null;

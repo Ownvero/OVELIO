@@ -2,7 +2,7 @@
 
 import '@xyflow/react/dist/style.css';
 import { ArrowLeft, FlaskConical, LayoutGrid, Pause, Play, Save, Send } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useRouter } from 'next/navigation';
 import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
@@ -27,7 +27,7 @@ import type {
 } from '@/contracts/journeys';
 import type { ExperimentResult } from '@/contracts/experiments';
 import { experimentMetricLabels, experimentRules } from '@/contracts/experiments';
-import { describeNode, describeTrigger, enrolmentStatuses, flowNodeSpecs, handleLabel, nodeSpec, tidyLayout, validateFlow } from '@/contracts/journeys';
+import { describeNode, describeTrigger, enrolmentStatuses, flowNodeSpecs, handleLabel, nodeSpec, stopsOnReply, tidyLayout, validateFlow } from '@/contracts/journeys';
 import { api, date, number, useAction, useResource } from '../client';
 import { useColorMode } from '../providers';
 import { AsyncState, ConfirmDialog, Empty, FormActions, Modal, Panel, SlideDrawer, StatusBadge } from '../ui';
@@ -322,7 +322,11 @@ function Builder({ initial }: { initial: FlowDetail }) {
         </div>
         <aside className="ov-journeys-panel" aria-label="Step settings">
           {selected && selected.data.type === 'start'
-            ? <TriggerPanel triggers={triggers} reentry={reentry} lookups={lookups} readOnly={readOnly} onTriggers={setTriggers} onReentry={setReentry} />
+            ? <TriggerPanel triggers={triggers} reentry={reentry} lookups={lookups} readOnly={readOnly} onTriggers={setTriggers} onReentry={setReentry}
+                cooldownHours={Number(selected.data.config.cooldownHours ?? 0)}
+                onCooldown={cooldownHours => updateConfig(selected.id, { ...selected.data.config, cooldownHours })}
+                stopOnReply={selected.data.config.stopOnReply === true}
+                onStopOnReply={stopOnReply => updateConfig(selected.id, { ...selected.data.config, stopOnReply })} />
             : selected
               ? <NodeConfig key={selected.id} node={{ id: selected.id, type: selected.data.type, position: selected.position, config: selected.data.config }} flowId={detail.id} lookups={lookups} readOnly={readOnly}
                 onChange={config => updateConfig(selected.id, config)}
@@ -464,6 +468,7 @@ function FlowVersions({ detail, onRestored, onRolledBack }: {
     {viewing ? <Modal title={`Version ${viewing}`} size="wide" onClose={() => setViewing(undefined)}>
       {!version.data ? <AsyncState loading={version.loading} error={version.error} /> : <div className="ov-stack-sm">
         <Text color="secondary">{version.data.triggers.map(describeTrigger).join(' · ') || 'Manual enrolment only'} · {version.data.reentry === 'once' ? 'once per contact' : 're-entry allowed'}</Text>
+        {stopsOnReply(version.data.graph) ? <Text>Stop on email reply</Text> : null}
         <FlowDiagram graph={version.data.graph} label={`Diagram of version ${viewing}`} />
         {action.error ? <Banner status="error" title={action.error} /> : null}
         <FormActions>

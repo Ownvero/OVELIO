@@ -1,42 +1,56 @@
 import { z } from 'zod';
 import type { InboxConversation, InboxThread, InboxThreadMessage, InboxThreadSummary } from '@/contracts/crm';
-import { inboxTeamStatuses } from '@/contracts/mailbox-team';
+import { conversationTagKey, inboxTeamStatuses, maxConversationTags } from '@/contracts/mailbox-team';
 import { AppError } from '../config';
 import { db } from '../db';
-import { getContacts } from '../directory';
+import { inboxContacts } from '../directory';
 import { readBody } from '../http';
 import { canReadMailbox, mailboxRecordVisible } from '../mailbox-access';
 import { route } from '../routes/shared';
+import { conversationTag, threadTagLabels } from './mailbox-team';
 import { csvResponse, uuid } from './shared';
 
 type ConversationRow = {
-  contact_id: string; subject: string; body: string; direction: InboxConversation['direction'];
+  mailboxes: string[]; contact_id: string; subject: string; body: string; direction: InboxConversation['direction'];
   at: Date; count: string; source: InboxConversation['source']; email: string | null;
 };
 
 async function inbox(viewerId: string, query: string): Promise<InboxConversation[]> {
   const { rows } = await db.query<ConversationRow>(
     `WITH items AS (
-       SELECT a.contact_id, a.subject, a.body, a.direction, a.occurred_at AS at,
+       SELECT a.mailbox_id, a.contact_id, a.subject, a.body, a.direction, a.occurred_at AS at,
          CASE WHEN a.mailbox_id IS NOT NULL THEN 'mailbox' ELSE 'logged' END AS source, m.to_email AS email,
          a.id
        FROM activities a LEFT JOIN messages m ON m.id = a.message_id
        WHERE a.type = 'email' AND a.contact_id IS NOT NULL AND ${mailboxRecordVisible('a.mailbox_id', '$1')}
        UNION ALL
-       SELECT m.contact_id, m.subject, m.status_reason, 'outbound', m.created_at,
+       SELECT m.mailbox_id, m.contact_id, m.subject, m.status_reason, 'outbound', m.created_at,
          CASE WHEN m.mailbox_id IS NULL THEN 'sent' ELSE 'mailbox' END, m.to_email, m.id
        FROM messages m
        WHERE m.category = 'sales' AND m.contact_id IS NOT NULL AND ${mailboxRecordVisible('m.mailbox_id', '$1')}
          AND NOT EXISTS (SELECT 1 FROM activities a WHERE a.message_id = m.id)
-     ), ranked AS (
-       SELECT *, row_number() OVER (PARTITION BY contact_id ORDER BY at DESC, id DESC) AS n,
-         count(*) OVER (PARTITION BY contact_id) AS count
-       FROM items WHERE strpos(lower(concat_ws(' ', subject, body, email)), lower($2)) > 0
+     ), matched AS (
+       SELECT * FROM items WHERE $2 = '' OR strpos(lower(concat_ws(' ', subject, body, email)), lower($2)) > 0
+     ), latest AS (
+       SELECT DISTINCT ON (contact_id) * FROM matched ORDER BY contact_id, at DESC, id DESC
+     ), totals AS (
+       SELECT contact_id, count(*) AS count, array_agg(DISTINCT mailbox_id) FILTER (WHERE mailbox_id IS NOT NULL) AS mailboxes
+       FROM matched GROUP BY contact_id
      )
-     SELECT contact_id, subject, body, direction, at, count, source, email FROM ranked WHERE n = 1 ORDER BY at DESC, id DESC LIMIT 100`,
+     SELECT mailboxes, contact_id, subject, body, direction, at, count, source, email FROM latest JOIN totals USING (contact_id)
+     ORDER BY at DESC, id DESC LIMIT 100`,
     [viewerId, query],
   );
-  const contacts = await getContacts(rows.map(row => Number(row.contact_id)));
+  const contacts = await inboxContacts(rows.map(row => Number(row.contact_id)));
+  // The directory call can outlive a membership grant. Fail the whole response
+  // rather than disclosing even the count of a thread revoked during the read.
+  const mailboxes = [...new Set(rows.flatMap(row => row.mailboxes ?? []))];
+  const stillAuthorised = await db.query(
+    `SELECT 1 FROM users u WHERE u.id = $1 AND u.disabled_at IS NULL AND u.role IN ('marketer','admin')
+     AND NOT EXISTS (SELECT 1 FROM unnest($2::uuid[]) selected(id)
+                     WHERE NOT ${canReadMailbox('selected.id', '$1')})`, [viewerId, mailboxes],
+  );
+  if (!stillAuthorised.rows.length) throw new AppError(403, 'Inbox access changed. Reload your conversations.');
   return rows.map(row => {
     const contactId = Number(row.contact_id);
     const contact = contacts.get(contactId);
@@ -73,12 +87,52 @@ function toThreadMessage(row: ThreadMessageRow): InboxThreadMessage {
 const threadFilter = z.object({
   status: z.enum(inboxTeamStatuses).nullable(),
   assignment: z.enum(['mine', 'unassigned']).nullable(),
+  tags: z.array(conversationTag).transform(labels => [...new Set(labels.map(conversationTagKey))])
+    .refine(keys => keys.length <= maxConversationTags, `Choose up to ${maxConversationTags} different conversation tags.`),
+  tagMatch: z.enum(['any', 'all']).default('any'),
 });
 
-async function listThreads(viewerId: string, query: string, unreadOnly: boolean, filters: z.infer<typeof threadFilter>): Promise<InboxThreadSummary[]> {
+/** Filter choices come from every readable conversation, including those beyond page one. */
+async function listTagChoices(viewerId: string) {
+  const { rows } = await db.query<{ label: string }>(
+    `SELECT min(t.label) AS label FROM crm_mailbox_thread_tags t
+     WHERE ${canReadMailbox('t.mailbox_id', '$1')} AND EXISTS (
+       SELECT 1 FROM crm_mailbox_messages mm WHERE mm.mailbox_id = t.mailbox_id AND ${threadKey} = t.thread_key
+     )
+     GROUP BY t.tag_key ORDER BY t.tag_key`, [viewerId]);
+  return { items: rows.map(row => row.label) };
+}
+
+/** One per accessible thread, independent of the inbox page size. Null means no readable mailbox. */
+export async function countUnreadThreads(viewerId: string): Promise<number | null> {
+  const { rows: [row] } = await db.query<{ readable: boolean; unread: string }>(
+    `WITH accessible AS (
+       SELECT m.id FROM crm_mailboxes m WHERE ${canReadMailbox('m.id', '$1')}
+     ), unread AS (
+       SELECT mm.mailbox_id, ${threadKey} AS key
+       FROM crm_mailbox_messages mm JOIN accessible a ON a.id = mm.mailbox_id
+       LEFT JOIN crm_mailbox_thread_reads r ON r.mailbox_id = mm.mailbox_id AND r.thread_key = ${threadKey} AND r.user_id = $1
+       WHERE mm.direction = 'inbound' AND mm.ingest_order > coalesce(r.read_through, 0)
+       GROUP BY mm.mailbox_id, ${threadKey}
+     )
+     SELECT EXISTS (SELECT 1 FROM accessible) AS readable, count(*) AS unread FROM unread`, [viewerId]);
+  return row.readable ? Number(row.unread) : null;
+}
+
+type ThreadCriteria = {
+  status: string | null; assignment: string | null;
+  tag?: string | null; tags?: string[]; tagMatch?: string;
+};
+
+export async function listThreads(viewerId: string, query: string, unreadOnly: boolean, input: ThreadCriteria): Promise<InboxThreadSummary[]> {
+  const filters = threadFilter.parse({
+    ...input, tags: input.tag == null ? input.tags ?? [] : [input.tag, ...(input.tags ?? [])],
+  });
+  // Tags are unique per mailbox and thread. Count only the requested distinct keys, before limiting results.
+  const minimumMatches = filters.tagMatch === 'all' ? filters.tags.length : Math.min(1, filters.tags.length);
   const { rows } = await db.query<ThreadMessageRow & {
     mailbox_id: string; mailbox_email: string; thread_key: string; count: string; unread: boolean;
-    status: InboxThreadSummary['status']; assignee_name: string | null;
+    status: InboxThreadSummary['status']; assignee_name: string | null; tags: string[];
   }>(
     `WITH ranked AS (
        SELECT mm.*, m.email AS mailbox_email, ${threadKey} AS thread_key,
@@ -91,17 +145,20 @@ async function listThreads(viewerId: string, query: string, unreadOnly: boolean,
        WHERE ${canReadMailbox('mm.mailbox_id', '$1')}
        WINDOW thread AS (PARTITION BY mm.mailbox_id, ${threadKey})
      )
-     SELECT r.*, coalesce(t.status, 'open') AS status, assigned.name AS assignee_name
+     SELECT r.*, coalesce(t.status, 'open') AS status, assigned.name AS assignee_name,
+       ${threadTagLabels('r.mailbox_id', 'r.thread_key')} AS tags
      FROM ranked r LEFT JOIN crm_mailbox_thread_team t ON t.mailbox_id = r.mailbox_id AND t.thread_key = r.thread_key
      LEFT JOIN users assigned ON assigned.id = t.assignee_id AND ${canReadMailbox('r.mailbox_id', 'assigned.id')}
      WHERE n = 1 AND matches AND (NOT $3 OR unread)
        AND ($4::text IS NULL OR coalesce(t.status, 'open') = $4)
        AND ($5::text IS NULL OR ($5 = 'mine' AND assigned.id = $1) OR ($5 = 'unassigned' AND assigned.id IS NULL))
+       AND ($7::integer = 0 OR (SELECT count(*) FROM crm_mailbox_thread_tags tags
+         WHERE tags.mailbox_id = r.mailbox_id AND tags.thread_key = r.thread_key AND tags.tag_key = ANY($6::text[])) >= $7)
      ORDER BY r.occurred_at DESC, r.mailbox_id, r.provider_message_id DESC LIMIT 100`,
-    [viewerId, query, unreadOnly, filters.status, filters.assignment]);
+    [viewerId, query, unreadOnly, filters.status, filters.assignment, filters.tags, minimumMatches]);
   return rows.map(row => ({
     ...toThreadMessage(row), mailboxId: row.mailbox_id, mailboxEmail: row.mailbox_email, threadId: row.thread_key, count: Number(row.count),
-    unread: row.unread, status: row.status, assigneeName: row.assignee_name,
+    unread: row.unread, status: row.status, assigneeName: row.assignee_name, tags: row.tags,
   }));
 }
 
@@ -168,8 +225,10 @@ const providerItemId = z.string().min(1).max(2048);
 
 export const inboxEndpoints = [
   route('GET', /^sales\/inbox$/, async ({ query, user }) => inbox(user.id, search(query)), 'marketer'),
-  route('GET', /^sales\/inbox\/threads$/, async ({ query, user }) => listThreads(user.id, search(query), query.get('unread') === 'true',
-    threadFilter.parse({ status: query.get('status'), assignment: query.get('assignment') })), 'marketer'),
+  route('GET', /^sales\/inbox\/tags$/, async ({ user }) => listTagChoices(user.id), 'marketer'),
+  route('GET', /^sales\/inbox\/threads$/, async ({ query, user }) => listThreads(user.id, search(query), query.get('unread') === 'true', {
+    status: query.get('status'), assignment: query.get('assignment'), tags: query.getAll('tag'), tagMatch: query.get('tagMatch') ?? undefined,
+  }), 'marketer'),
   route('GET', /^sales\/inbox\/thread$/, async ({ query, user }) =>
     readThread(user.id, uuid.parse(query.get('mailboxId')), providerThreadId.parse(query.get('threadId'))), 'marketer'),
   route('PATCH', /^sales\/inbox\/thread$/, async ({ query, user, request }) =>

@@ -15,7 +15,7 @@ export function KpiGrid({ summary, keys, state, onDrill }: {
   summary: InsightsSummary; keys: SummaryMetricKey[]; state: ReturnType<typeof useInsightsState>; onDrill: ReturnType<typeof useDrill>['open'];
 }) {
   const cur = summary.meta.currency;
-  return <div className="ov-insights-kpis">
+  return <div className={`ov-insights-kpis ov-insights-kpis--${keys.length}`}>
     {keys.map(key => <KpiTile key={key} metric={summary.metrics[key]} currency={cur} comparisonLabel={state.comparisonLabel} onDrill={onDrill}
       hint={key === 'newDeals' ? `${formatMoney(summary.metrics.newDealValue.value, cur)} created` : undefined} />)}
   </div>;
@@ -62,14 +62,14 @@ export function ExecutiveAnalytics() {
   const cur = summary.data?.meta.currency ?? 'GBP';
   const loading = <AsyncState loading error={undefined} />;
   return <div className="ov-insights-root ov-wide">
-    <PageHeader title="Executive analytics" description="Revenue, pipeline, leads, email and website performance in one view. Every number links to the records behind it."
+    <PageHeader title="Executive analytics" description="Track results over time and open the records behind each total."
       actions={<ExportLink report="summary" state={state} label="Export KPIs" />} />
     <InsightsToolbar state={state} />
     <DataNotes meta={summary.data?.meta} />
     {summary.error ? <AsyncState loading={false} error={summary.error} retry={summary.refresh} /> : null}
-    <div className={summary.stale ? 'ov-insights-stale' : undefined}>
-      {summary.data ? <KpiGrid summary={summary.data} keys={executiveKpis} state={state} onDrill={drill.open} /> : loading}
-    </div>
+    {summary.data || !summary.error ? <div className={summary.stale ? 'ov-insights-stale' : undefined}>
+      {summary.data ? <KpiGrid summary={summary.data} keys={executiveKpis.slice(0, 4)} state={state} onDrill={drill.open} /> : loading}
+    </div> : null}
     <div className="ov-insights-split">
       <Panel title="Won revenue" description={`Deals closed won, by ${sales.data?.revenue.interval ?? 'period'} · ${state.presetLabel}`}
         action={<span className="ov-actions"><ProvenanceBadge provenance="measured" /><SectionLink href="/analytics/sales" state={state} label="Sales report" /></span>}>
@@ -79,9 +79,12 @@ export function ExecutiveAnalytics() {
       </Panel>
       <Panel title="Pipeline by stage" description={sales.data?.pipeline ? `${sales.data.pipeline.name} · open deals now` : 'Open deals now'}
         action={<SectionLink href="/analytics/sales" state={state} label="Details" />}>
-        {sales.data ? <PipelineStages report={sales.data} onDrill={drill.open} /> : <AsyncState loading={sales.loading} error={sales.error} />}
+        {sales.data ? <PipelineStages report={sales.data} onDrill={drill.open} /> : <AsyncState loading={sales.loading} error={sales.error} retry={sales.refresh} />}
       </Panel>
     </div>
+    {summary.data ? <section aria-label="Sales and activity" className={summary.stale ? 'ov-insights-stale' : undefined}>
+      <KpiGrid summary={summary.data} keys={executiveKpis.slice(4)} state={state} onDrill={drill.open} />
+    </section> : null}
     <div className="ov-grid">
       <Panel title="Lead sources" description="Leads by UTM source" action={<SectionLink href="/analytics/marketing" state={state} label="Marketing report" />}>
         {marketing.data ? <BarList rows={marketing.data.bySource.slice(0, 7).map(row => ({

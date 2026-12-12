@@ -8,7 +8,7 @@ import type { DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Copy, Download, ExternalLink, GripVertical, Plus, Trash2 } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
@@ -19,16 +19,17 @@ import { Link } from '@astryxdesign/core/Link';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Switch } from '@astryxdesign/core/Switch';
-import { Table } from '@astryxdesign/core/Table';
+import { pixel, proportional, Table } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import type { AnswerValues, FieldRule, FieldType, FormDetail, FormField, FormSettings, FormSubmissionRow, FormSummary, LandingPageSummary, RuleOperator } from '@/contracts/sites';
-import { describeRule, formStepCount, visibleFieldKeys } from '@/contracts/sites';
+import type { AnswerValues, ChoiceResults, FieldRule, FieldType, FormDetail, FormField, FormSettings, FormSubmissionRow, FormSummary, LandingPageSummary, RuleOperator } from '@/contracts/sites';
+import { describeRule, formStepCount, quizMessage, quizScore, visibleFieldKeys } from '@/contracts/sites';
 import { formCss } from '@/templates/pages/form-css';
 import { api, date, message, number, useResource } from '../client';
 import { loadTeam } from '../shell';
 import { AsyncState, ConfirmDialog, Empty, Modal, PageHeader, Pager, Panel, Snippet, StatusBadge, Tabs } from '../ui';
+import { LibraryPager, LibraryStatus, LibraryTools, NoMatches, replaceQuery, useLibrary, useLibraryResults } from './library';
 
 const fieldTypes: { type: FieldType; label: string }[] = [
   { type: 'text', label: 'Short text' }, { type: 'email', label: 'Email' }, { type: 'phone', label: 'Phone' }, { type: 'textarea', label: 'Long text' },
@@ -43,34 +44,37 @@ const mappingOptions = [
   { value: 'website', label: 'Contact · Website' }, { value: 'custom', label: 'Contact · Custom field…' },
 ];
 
-const statusTone = (status: string) => status === 'published' ? 'success' as const : status === 'draft' ? 'info' as const : 'neutral' as const;
-
 export function FormsList() {
   const router = useRouter();
   const params = useSearchParams();
   const [creating, setCreating] = useState(params.get('create') === 'form');
-  const [showArchived, setShowArchived] = useState(false);
-  const forms = useResource<{ items: FormSummary[] }>(`/sites/forms${showArchived ? '?status=archived' : ''}`);
-  return <div className="ov-stack ov-wide">
-    <PageHeader title="Forms" description="Capture leads on your pages, as a hosted link or embedded on any website."
+  const library = useLibrary('forms');
+  const forms = useLibraryResults<FormSummary>(library);
+  const items = forms.data?.items ?? [];
+  return <div className="ov-stack ov-wide ov-sites-library">
+    <PageHeader title="Forms" description="Manage lead forms, surveys and quizzes, or open their latest submissions"
       actions={<Button label="New form" variant="primary" icon={<Plus size={16} />} onClick={() => setCreating(true)} />} />
-    <div className="ov-sites-toolbar">
-      <Switch label="Show archived forms" value={showArchived} onChange={setShowArchived} />
-      <div className="ov-sites-links"><Link href="/sites/classic-forms" as={NextLink}>Classic forms (audience engine)</Link></div>
-    </div>
-    <Panel>
-      {!forms.data ? <AsyncState loading={forms.loading} error={forms.error} retry={forms.refresh} />
-        : forms.data.items.length ? <Table data={forms.data.items} idKey="id" hasHover columns={[
-          { key: 'name', header: 'Form', renderCell: item => <div className="ov-stack-sm" style={{ gap: 2 }}><Link href={`/sites/forms/${item.id}`} as={NextLink}>{item.name}</Link>{item.description ? <Text type="supporting" color="secondary">{item.description}</Text> : null}</div> },
-          { key: 'status', header: 'Status', renderCell: item => <StatusBadge label={item.status[0].toUpperCase() + item.status.slice(1)} tone={statusTone(item.status)} /> },
-          { key: 'fieldCount', header: 'Fields', renderCell: item => number(item.fieldCount) },
-          { key: 'submissions', header: 'Submissions', renderCell: item => number(item.submissions) },
-          { key: 'lastSubmissionAt', header: 'Last submission', renderCell: item => date(item.lastSubmissionAt) },
-          { key: 'actions', header: '', renderCell: item => <Button size="sm" variant="secondary" label="Open" href={`/sites/forms/${item.id}`} as={NextLink} /> },
-        ]} /> : <Empty title={showArchived ? 'No archived forms' : 'No forms yet'} description="Create a form here, or create a landing page from a template and its form is made for you."
-          action={<Button label="New form" variant="primary" onClick={() => setCreating(true)} />} />}
-    </Panel>
-    {creating ? <NewFormDialog onClose={() => { setCreating(false); if (params.get('create')) router.replace('/sites/forms'); }} onCreated={id => router.push(`/sites/forms/${id}`)} /> : null}
+    <LibraryTools library={library} count={forms.data?.total} />
+    {!forms.data ? <AsyncState loading={forms.loading} error={forms.error} retry={forms.refresh} />
+      : !items.length && library.filtered ? <NoMatches library={library} />
+      : !items.length ? <Panel><Empty title="No forms yet" description="Create a form here or choose a landing page template that includes one."
+        action={<Button label="New form" variant="primary" onClick={() => setCreating(true)} />} /></Panel>
+      : <div className="ov-sites-ledger ov-sites-forms"><Table data={items} idKey="id" hasHover columns={[
+        { key: 'name', header: 'Form', width: proportional(2), renderCell: item => <div className="ov-sites-name-cell">
+          <Link href={`/sites/forms/${item.id}`} as={NextLink}>{item.name}</Link>
+          {item.description ? <Text type="supporting" color="secondary">{item.description}</Text> : null}</div> },
+        { key: 'status', header: 'Status', width: pixel(112), renderCell: item => <LibraryStatus status={item.status} /> },
+        { key: 'fieldCount', header: 'Fields', width: pixel(80), align: 'end', renderCell: item => <span><span className="ov-sites-label">Fields</span>{number(item.fieldCount)}</span> },
+        { key: 'submissions', header: 'Submissions', width: pixel(120), align: 'end', renderCell: item =>
+          <Link href={`/sites/forms/${item.id}?tab=Submissions`} as={NextLink} aria-label={`Submissions ${number(item.submissions)} for ${item.name}`}>
+            <span className="ov-sites-label">Submissions </span>{number(item.submissions)}</Link> },
+        { key: 'lastSubmissionAt', header: 'Last submission', width: pixel(184), renderCell: item =>
+          <span><span className="ov-sites-label">Last submission</span>{date(item.lastSubmissionAt)}</span> },
+        { key: 'actions', header: '', width: pixel(96), align: 'end', renderCell: item => <Button size="sm" variant="secondary" label="Open" href={`/sites/forms/${item.id}`} as={NextLink} /> },
+      ]} /></div>}
+    <LibraryPager library={library} total={forms.data?.total} />
+    <div className="ov-sites-links"><Link href="/sites/classic-forms" as={NextLink} color="secondary">Classic forms (audience engine)</Link></div>
+    {creating ? <NewFormDialog onClose={() => { setCreating(false); if (params.get('create')) replaceQuery({ create: '' }); }} onCreated={id => router.push(`/sites/forms/${id}`)} /> : null}
   </div>;
 }
 
@@ -86,6 +90,17 @@ function NewFormDialog({ onClose, onCreated }: { onClose: () => void; onCreated:
       { key: 'message', label: 'Message', type: 'textarea', required: false, mapsTo: 'none' },
     ],
     newsletter: [{ key: 'email', label: 'Email address', type: 'email', required: true, mapsTo: 'email' }],
+    survey: [
+      { key: 'rating', label: 'How was your experience?', type: 'radio', required: true, mapsTo: 'none', options: ['Good', 'Fair', 'Poor'] },
+      { key: 'improve', label: 'What could we improve?', type: 'textarea', required: false, mapsTo: 'none',
+        showIf: [{ field: 'rating', operator: 'not_empty' }, { field: 'rating', operator: 'not_equals', value: 'Good' }] },
+      { key: 'email', label: 'Email address', type: 'email', required: true, mapsTo: 'email', step: 1 },
+    ],
+    quiz: [
+      { key: 'minutes', label: 'How many minutes are in a quarter of an hour?', type: 'radio', required: true, mapsTo: 'none',
+        options: ['10', '15', '20', '25'], quiz: { correct: '15', points: 1 } },
+      { key: 'email', label: 'Email address', type: 'email', required: true, mapsTo: 'email', step: 1 },
+    ],
     lead: [
       { key: 'first_name', label: 'First name', type: 'text', required: true, mapsTo: 'firstName', width: 'half' },
       { key: 'last_name', label: 'Last name', type: 'text', required: false, mapsTo: 'lastName', width: 'half' },
@@ -101,7 +116,10 @@ function NewFormDialog({ onClose, onCreated }: { onClose: () => void; onCreated:
       try {
         const created = await api<FormDetail>('/sites/forms', 'POST', {
           name: name.trim(), fields: starters[kind], status: 'draft',
-          settings: kind === 'newsletter' ? { submitLabel: 'Subscribe', consent: { enabled: true, text: 'Yes, email me the newsletter. I can unsubscribe at any time.', required: true } } : {},
+          settings: kind === 'newsletter' ? { submitLabel: 'Subscribe', consent: { enabled: true, text: 'Yes, email me the newsletter. I can unsubscribe at any time.', required: true } }
+            : kind === 'survey' ? { steps: [{ title: 'Your experience' }, { title: 'About you' }], submitLabel: 'Share feedback', successMessage: 'Thank you for your feedback.' }
+            : kind === 'quiz' ? { steps: [{ title: 'Questions' }, { title: 'About you' }], submitLabel: 'Get my score', successMessage: 'Thank you for taking the quiz.', showQuizScore: true }
+            : {},
         });
         onCreated(created.id);
       } catch (cause) {
@@ -113,6 +131,8 @@ function NewFormDialog({ onClose, onCreated }: { onClose: () => void; onCreated:
         { value: 'contact', label: 'Contact form', description: 'Name, email and message' },
         { value: 'lead', label: 'Lead capture', description: 'Name, work email, company and phone' },
         { value: 'newsletter', label: 'Newsletter sign-up', description: 'Email with a required consent box' },
+        { value: 'survey', label: 'Feedback survey', description: 'Rating, conditional feedback and email' },
+        { value: 'quiz', label: 'Scored quiz', description: 'A question with points, email and instant results' },
       ]} />
       {state.error ? <Banner status="error" title={state.error} /> : null}
       <div className="ov-actions ov-actions--end">
@@ -126,6 +146,7 @@ function NewFormDialog({ onClose, onCreated }: { onClose: () => void; onCreated:
 /** The form as visitors see it, with the published styles. Try answers here: conditional fields and steps react live. */
 function LivePreview({ fields, settings }: { fields: FormField[]; settings: FormSettings }) {
   const [answers, setAnswers] = useState<AnswerValues>({});
+  const [previewResult, setPreviewResult] = useState(false);
   const [step, setStep] = useState(0);
   const steps = formStepCount(settings);
   const current = Math.min(step, steps - 1);
@@ -138,7 +159,10 @@ function LivePreview({ fields, settings }: { fields: FormField[]; settings: Form
     else rows.push([field]);
   }
   const value = (key: string) => answers[key];
-  const set = (key: string, next: string | string[]) => setAnswers(currentAnswers => ({ ...currentAnswers, [key]: next }));
+  const set = (key: string, next: string | string[]) => {
+    setPreviewResult(false);
+    setAnswers(currentAnswers => ({ ...currentAnswers, [key]: next }));
+  };
   const control = (field: FormField) => {
     const label = <>{field.label}{field.required ? <span className="ovf-req" aria-hidden="true">*</span> : null}</>;
     const id = `preview-${field.key}`;
@@ -164,11 +188,16 @@ function LivePreview({ fields, settings }: { fields: FormField[]; settings: Form
         : <div key={index} className="ovf-field">{control(row[0])}{note(row[0])}</div>)}
       {current === steps - 1 && settings.consent.enabled ? <label className="ovf-choice"><input type="checkbox" /> <span>{settings.consent.text}</span></label> : null}
       <div className="ovf-nav">
-        {current > 0 ? <button type="button" className="ovf-back" onClick={() => setStep(current - 1)}>Back</button> : null}
+        {current > 0 ? <button type="button" className="ovf-back" onClick={() => { setPreviewResult(false); setStep(current - 1); }}>Back</button> : null}
         {steps > 1 && current < steps - 1
           ? <button type="button" className="ovf-submit" onClick={() => setStep(current + 1)}>Next</button>
-          : <button type="button" className="ovf-submit" tabIndex={-1}>{settings.submitLabel || 'Submit'}</button>}
+          : <button type="button" className="ovf-submit" aria-expanded={previewResult} onClick={() => setPreviewResult(!previewResult)}>{settings.submitLabel || 'Submit'} (preview)</button>}
       </div>
+      {previewResult ? <div role="status" className="ov-stack-sm">
+        <strong>Preview only. No answers are saved.</strong>
+        {settings.afterSubmit === 'message' ? <span>{settings.successMessage} {settings.showQuizScore ? quizMessage(quizScore(fields, answers, visible)) : ''}</span>
+          : <span>{settings.afterSubmit === 'redirect' ? `Redirect to ${settings.redirectUrl}` : 'Redirect to your thank-you page'}</span>}
+      </div> : null}
     </div>
   </div>;
 }
@@ -200,10 +229,11 @@ function SortableField({ field, steps, selected, onSelect, onRemove }: { field: 
   return <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={'ov-sites-field' + (selected ? ' is-selected' : '') + (isDragging ? ' is-dragging' : '')}
     onClick={onSelect}>
     <button type="button" className="ov-sites-handle" aria-label={`Reorder ${field.label}`} {...attributes} {...listeners}><GripVertical size={16} aria-hidden="true" /></button>
-    <span className="ov-sites-field-meta">
+    <button type="button" className="ov-sites-field-meta" aria-pressed={selected} aria-label={`Edit ${field.label}`} onClick={event => { event.stopPropagation(); onSelect(); }}>
       <strong>{field.label}{field.required ? ' *' : ''}</strong>
       <small>{steps > 1 ? `Step ${(field.step ?? 0) + 1} · ` : ''}{fieldTypes.find(item => item.type === field.type)?.label} · {mappingOptions.find(item => item.value === field.mapsTo)?.label ?? `Custom field ${field.mapsTo.slice(7)}`}{field.showIf?.length ? ' · conditional' : ''}{field.skipIfKnown ? ' · skipped when known' : ''}</small>
-    </span>
+      {field.quiz ? <small>Quiz · {field.quiz.points} {field.quiz.points === 1 ? 'point' : 'points'}</small> : null}
+    </button>
     <IconButton label={`Remove ${field.label}`} icon={<Trash2 size={15} />} variant="ghost" size="sm" onClick={event => { event.stopPropagation(); onRemove(); }} />
   </li>;
 }
@@ -254,7 +284,7 @@ function FieldSettings({ field, fields, steps, onChange }: { field: FormField; f
     <TextInput label="Label" value={field.label} onChange={label => set({ label })} isRequired />
     <TextInput label="Field key" description="Used in exports and automations." value={field.key}
       onChange={key => { const next = key.toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 40); if (!fields.some(item => item !== field && item.key === next)) set({ key: next }); }} />
-    <Selector label="Type" value={field.type} onChange={value => value && set({ type: value as FieldType, options: ['select', 'radio', 'checkboxes'].includes(value) ? field.options ?? ['Option 1', 'Option 2'] : field.options })}
+    <Selector label="Type" value={field.type} onChange={value => value && set({ type: value as FieldType, options: ['select', 'radio', 'checkboxes'].includes(value) ? field.options ?? ['Option 1', 'Option 2'] : field.options, quiz: ['select', 'radio'].includes(value) ? field.quiz : undefined })}
       options={fieldTypes.map(item => ({ value: item.type, label: item.label }))} />
     {field.type !== 'hidden' ? <>
       <Switch label="Required" value={field.required} onChange={required => set({ required })} />
@@ -263,7 +293,8 @@ function FieldSettings({ field, fields, steps, onChange }: { field: FormField; f
       <Selector label="Width" value={field.width ?? 'full'} onChange={value => set({ width: value === 'half' ? 'half' : 'full' })} options={[{ value: 'full', label: 'Full width' }, { value: 'half', label: 'Half width (pairs side by side)' }]} />
     </> : <TextInput label="Value" description="Sent with every submission, e.g. a lead source." value={field.defaultValue ?? ''} onChange={defaultValue => set({ defaultValue })} />}
     {['select', 'radio', 'checkboxes'].includes(field.type) ? <TextArea label="Options" description="One per line." rows={4} value={(field.options ?? []).join('\n')}
-      onChange={value => set({ options: value.split('\n').map(item => item.trim()).filter(Boolean).slice(0, 100) })} /> : null}
+      onChange={value => set({ options: value.split('\n').slice(0, 100) })} /> : null}
+    {['select', 'radio'].includes(field.type) ? <QuizSettings field={field} onChange={quiz => set({ quiz })} /> : null}
     <Selector label="Save to the contact" value={custom ? 'custom' : field.mapsTo} onChange={value => set({ mapsTo: value === 'custom' ? `custom:${field.key}` : (value ?? 'none') as FormField['mapsTo'] })} options={mappingOptions} />
     {custom ? <TextInput label="Custom field alias" description="The alias in CRM › Custom fields." value={field.mapsTo.slice(7)} onChange={alias => set({ mapsTo: `custom:${alias.toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 64)}` })} /> : null}
     {steps.length > 1 ? <Selector label="Step" value={String(field.step ?? 0)} onChange={value => set({ step: Number(value ?? 0) })}
@@ -285,9 +316,25 @@ function FieldSettings({ field, fields, steps, onChange }: { field: FormField; f
   </div>;
 }
 
+function QuizSettings({ field, onChange }: { field: FormField; onChange: (quiz?: FormField['quiz']) => void }) {
+  const options = [...new Set(field.options?.map(item => item.trim()).filter(Boolean))];
+  const quiz = field.quiz;
+  return <div className="ov-stack-sm ov-sites-hint">
+    <Switch label="Score this question" description="Only visible questions count. A skipped optional answer earns zero."
+      value={Boolean(quiz)} onChange={on => onChange(on ? { correct: '', points: 1 } : undefined)} />
+    {quiz ? <>
+      <Selector label="Correct answer" placeholder="Choose an option" value={options.includes(quiz.correct) ? quiz.correct : ''}
+        onChange={value => onChange({ ...quiz, correct: value ?? '' })} options={options.map(value => ({ label: value, value }))} />
+      <NumberInput label="Points for a correct answer" value={quiz.points} min={1} max={1000} onChange={value => onChange({ ...quiz, points: Number(value ?? 1) })} />
+    </> : null}
+  </div>;
+}
+
 export function FormEditor({ id }: { id: string }) {
   const router = useRouter();
-  const [tab, setTab] = useState<'Build' | 'Settings' | 'Share' | 'Submissions'>('Build');
+  const params = useSearchParams();
+  const tabs = ['Build', 'Settings', 'Share', 'Submissions', 'Results'] as const;
+  const tab = tabs.find(value => value === params.get('tab')) ?? 'Build';
   const loaded = useResource<FormDetail>(`/sites/forms/${id}`);
   const [form, setForm] = useState<FormDetail>();
   const [selected, setSelected] = useState<string | null>(null);
@@ -308,7 +355,8 @@ export function FormEditor({ id }: { id: string }) {
   const save = async (status?: FormDetail['status']) => {
     setState({ busy: true });
     try {
-      const next = await api<FormDetail>(`/sites/forms/${id}`, 'PATCH', { name: form.name, description: form.description, status: status ?? form.status, fields: form.fields, settings: form.settings });
+      const fields = form.fields.map(item => ({ ...item, options: item.options?.map(option => option.trim()).filter(Boolean) }));
+      const next = await api<FormDetail>(`/sites/forms/${id}`, 'PATCH', { name: form.name, description: form.description, status: status ?? form.status, fields, settings: form.settings });
       setForm(next);
       loaded.refresh();
       setState({ notice: status === 'published' ? 'Published. Pages using this form show the new version immediately.' : 'Form saved.' });
@@ -329,7 +377,7 @@ export function FormEditor({ id }: { id: string }) {
     {state.error ? <Banner status="error" title={state.error} /> : null}
     {state.notice && !dirty ? <Banner status="success" title={state.notice} /> : null}
     {dirty ? <Banner status="warning" title="Unsaved changes" description="Save to apply them to every page and embed that uses this form." /> : null}
-    <Tabs label="Form sections" value={tab} onChange={setTab} items={['Build', 'Settings', 'Share', 'Submissions'] as const} />
+    <Tabs label="Form sections" value={tab} onChange={value => replaceQuery({ tab: value === 'Build' ? '' : value })} items={tabs} />
     {tab === 'Build' ? <div className="ov-sites-form-layout">
       <Panel title="Add a field">
         <div className="ov-sites-palette-list">
@@ -337,7 +385,7 @@ export function FormEditor({ id }: { id: string }) {
             const key = uniqueKey(form.fields, item.label);
             const next: FormField = { key, label: item.label, type: item.type, required: false, mapsTo: item.type === 'email' && !form.fields.some(f => f.mapsTo === 'email') ? 'email' : 'none',
               ...(['select', 'radio', 'checkboxes'].includes(item.type) ? { options: ['Option 1', 'Option 2'] } : {}) };
-            setFields([...form.fields, next]);
+            setFields([...form.fields, { ...next, step: form.fields.at(-1)?.step }]);
             setSelected(key);
           }}><Plus size={14} aria-hidden="true" />{item.label}</button>)}
         </div>
@@ -363,8 +411,13 @@ export function FormEditor({ id }: { id: string }) {
         </Panel>
         <Panel title="Live preview"><LivePreview fields={form.fields} settings={form.settings} /></Panel>
       </div>
-      <Panel title={field ? 'Field settings' : 'Form details'}>
-        {field ? <FieldSettings key={selected} field={field} fields={form.fields} steps={form.settings.steps ?? []} onChange={next => { setFields(byStep(form.fields.map(item => item.key === field.key ? next : item))); setSelected(next.key); }} />
+      <Panel title={field ? 'Field settings' : 'Form details'} action={field ? <Button label="Form details" size="sm" variant="ghost" onClick={() => setSelected(null)} /> : undefined}>
+        {field ? <FieldSettings field={field} fields={form.fields} steps={form.settings.steps ?? []} onChange={next => {
+          setFields(byStep(form.fields.map(item => item.key === field.key ? next : next.key === field.key ? item : {
+            ...item, showIf: item.showIf?.map(rule => rule.field === field.key ? { ...rule, field: next.key } : rule),
+          })));
+          setSelected(next.key);
+        }} />
           : <div className="ov-stack-sm">
             <TextInput label="Form name" value={form.name} onChange={name => setForm({ ...form, name })} />
             <TextArea label="Description" description="Shown on the hosted form page." rows={3} value={form.description} onChange={description => setForm({ ...form, description })} />
@@ -376,6 +429,7 @@ export function FormEditor({ id }: { id: string }) {
     {tab === 'Settings' ? <FormSettingsPanel form={form} onChange={setSettings} /> : null}
     {tab === 'Share' ? <SharePanel form={form} /> : null}
     {tab === 'Submissions' ? <Submissions form={form} /> : null}
+    {tab === 'Results' ? <Results formId={form.id} /> : null}
     {confirmDelete ? <ConfirmDialog title={form.submissions ? 'Archive this form?' : 'Delete this form?'}
       description={form.submissions ? 'It stops accepting submissions. Its submissions stay available.' : 'The form is removed. Pages still pointing to it will need another form.'}
       actionLabel={form.submissions ? 'Archive' : 'Delete'} onClose={() => setConfirmDelete(false)} onConfirm={async () => {
@@ -399,6 +453,8 @@ function FormSettingsPanel({ form, onChange }: { form: FormDetail; onChange: (pa
           { value: 'redirect', label: 'Go to a web address' }, { value: 'page', label: 'Go to a landing page' },
         ]} />
         {s.afterSubmit === 'message' ? <TextArea label="Thank-you message" rows={3} value={s.successMessage} onChange={successMessage => onChange({ successMessage })} /> : null}
+        {s.afterSubmit === 'message' && form.fields.some(item => item.quiz) ? <Switch label="Show quiz score" description="Add the total to the thank-you message. Redirects skip this message."
+          value={Boolean(s.showQuizScore)} onChange={showQuizScore => onChange({ showQuizScore })} /> : null}
         {s.afterSubmit === 'redirect' ? <TextInput label="Web address" placeholder="https://example.com/thanks" value={s.redirectUrl} onChange={redirectUrl => onChange({ redirectUrl })} /> : null}
         {s.afterSubmit === 'page' ? <Selector label="Thank-you page" placeholder="Choose a published page" value={s.thankYouPageId ?? ''} onChange={value => onChange({ thankYouPageId: value || null })}
           options={(pages.data?.items ?? []).map(page => ({ value: page.id, label: page.name, description: page.url }))} /> : null}
@@ -441,6 +497,26 @@ function SharePanel({ form }: { form: FormDetail }) {
   </div>;
 }
 
+function Results({ formId }: { formId: string }) {
+  const results = useResource<{ items: ChoiceResults }>(`/sites/forms/${formId}/results`);
+  return <div className="ov-stack">
+    <Panel title="Response breakdown" description="All accepted submissions, grouped by saved field key. Each percentage uses the people who answered that question. Multiple choices can total over 100%. Only current options are listed."
+      action={<Button label="Refresh" variant="secondary" size="sm" onClick={results.refresh} isLoading={results.loading} />}>
+      {!results.data ? <AsyncState loading={results.loading} error={results.error} retry={results.refresh} />
+        : !results.data.items.length ? <Empty title="No choice questions" description="Add and save a dropdown, single-choice or multiple-choice field to see a breakdown. Read text answers under Submissions." />
+        : <div className="ov-grid">{results.data.items.map(item => <section className="ov-sites-result" key={item.key}>
+          <h3>{item.label}</h3>
+          <Text type="supporting" color="secondary">{item.answered ? `${number(item.answered)} answered` : 'No answers yet'}</Text>
+          <ul>{item.options.map(option => <li key={option.label}>
+            <span>{option.label}</span>
+            <strong>{number(option.selected)}{item.answered > 0 ? ` · ${Math.round(100 * option.selected / item.answered)}%` : ''}</strong>
+            <progress aria-label={option.label} value={option.selected} max={item.answered || 1} />
+          </li>)}</ul>
+        </section>)}</div>}
+    </Panel>
+  </div>;
+}
+
 function Submissions({ form }: { form: FormDetail }) {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('');
@@ -457,7 +533,15 @@ function Submissions({ form }: { form: FormDetail }) {
           { key: 'createdAt', header: 'Submitted', renderCell: item => date(item.createdAt) },
           { key: 'email', header: 'Contact', renderCell: item => item.contactId ? <Link href={`/crm/contacts/${item.contactId}`} as={NextLink}>{item.email || `Contact #${item.contactId}`}</Link> : <Text color="secondary">{item.email || '—'}</Text> },
           { key: 'status', header: 'Status', renderCell: item => <StatusBadge label={item.status === 'accepted' ? 'Accepted' : item.status === 'spam' ? 'Spam' : 'Error'} tone={item.status === 'accepted' ? 'success' : item.status === 'spam' ? 'neutral' : 'error'} /> },
-          { key: 'values', header: 'Answers', renderCell: item => <Text type="supporting">{list.data!.fields.filter(f => item.values[f.key] && item.values[f.key] !== 'no' && f.key !== 'email').slice(0, 4).map(f => `${f.label}: ${[item.values[f.key]].flat().join(', ')}`).join(' · ') || '—'}</Text> },
+          { key: 'values', header: 'Answers', renderCell: item => <div className="ov-stack-sm">
+            {item.quiz ? <strong>Quiz score {item.quiz.score} / {item.quiz.possible}</strong> : null}
+            <details>
+              <summary>View answers</summary>
+              <dl className="ov-sites-answers">{Object.entries(item.values).map(([key, value]) => <div key={key}>
+                <dt>{list.data!.fields.find(field => field.key === key)?.label ?? key}</dt><dd>{[value].flat().join(', ') || '—'}</dd>
+              </div>)}</dl>
+            </details>
+          </div> },
           { key: 'pageName', header: 'Source', renderCell: item => <Text type="supporting">{[item.pageName ?? (item.pageUrl ? 'Hosted or embedded form' : '—'), item.variant && item.variant !== 'a' ? `variant ${item.variant.toUpperCase()}` : null, item.utm.source].filter(Boolean).join(' · ')}</Text> },
           { key: 'consentGiven', header: 'Consent', renderCell: item => item.consentGiven ? 'Given' : 'Not given' },
           { key: 'emailStatus', header: 'Confirmation email', renderCell: item => item.emailStatus ? <span title={item.emailDetail}><StatusBadge label={item.emailStatus.replace('_', ' ')} tone={tone(item.emailStatus)} /><Text type="supporting" color="secondary"> {item.emailDetail}</Text></span> : item.errorDetail ? <Text type="supporting" color="secondary">{item.errorDetail}</Text> : '—' },

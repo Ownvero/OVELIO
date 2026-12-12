@@ -53,11 +53,13 @@ export type Utm = { source?: string; medium?: string; campaign?: string; term?: 
  */
 export const platformEventTypes = [
   'contact.created', 'contact.updated', 'contact.tagged', 'contact.owner_changed',
+  // Lead qualification (OVELIO 3.0, src/server/crm/leads.ts).
+  'lead.status_changed', 'lead.converted',
   'company.created',
   'deal.created', 'deal.updated', 'deal.stage_changed', 'deal.won', 'deal.lost',
   'task.created', 'task.completed',
   'activity.logged',
-  'email.sent', 'email.replied', 'email.opened', 'email.clicked', 'email.bounced', 'email.unsubscribed',
+  'email.sent', 'email.replied', 'email.opened', 'email.clicked', 'email.bounced', 'email.unsubscribed', 'email.delivered', 'email.complained',
   'sequence.enrolled', 'sequence.completed', 'sequence.stopped',
   'form.submitted', 'page.viewed', 'page.converted', 'funnel.step_viewed', 'funnel.completed',
   'campaign.launched',

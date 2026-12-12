@@ -130,3 +130,24 @@ test('developer preview console serves interactive data across all six sections'
   const settings = await (await get('settings')).json() as { team: unknown[] };
   assert.ok(settings.team.length >= 3);
 });
+
+test('O3F-01 developer flags cannot override a live engine or a production deployment', () => {
+  const settings = {
+    OVELIO_DEV_PREVIEW: 'true', OVELIO_DEV_LOGIN: 'true', DATABASE_URL: 'postgresql://local',
+    VERCEL: undefined, OVELIO_ENV: undefined, VERCEL_ENV: undefined, VERCEL_TARGET_ENV: undefined,
+    LISTMONK_URL: undefined, MAUTIC_URL: undefined, UMAMI_URL: undefined,
+  };
+  for (const key of ['MAUTIC_URL', 'LISTMONK_URL', 'UMAMI_URL', 'VERCEL_ENV', 'VERCEL_TARGET_ENV', 'OVELIO_ENV']) {
+    withEnv({ ...settings, [key]: key.endsWith('URL') ? 'https://engine.example.test' : 'production' }, () => {
+      assert.equal(isDevPreviewMode(), false, key);
+      assert.equal(isLocalDevLoginEnabled(), false, key);
+    });
+  }
+  withEnv({ ...settings, VERCEL: '1', VERCEL_ENV: 'preview' }, () => {
+    assert.equal(isDevPreviewMode(), true);
+    assert.equal(isLocalDevLoginEnabled(), false);
+  });
+  withEnv({ ...settings, APP_ORIGIN: 'https://console.example.test' }, () => {
+    assert.equal(isLocalDevLoginEnabled(), false);
+  });
+});

@@ -17,6 +17,7 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import type { CompanySettings, DeliverySettingsResult, MaintenanceResult, Role, Settings as SettingsData, TrackingMode, User } from '@/contracts';
 import { api, date, number, saveFile, useAction, useFields, useResource } from './client';
 import { useUser } from './shell';
+import { workspaceColours } from './brand-colours';
 import { AsyncState, ConfirmDialog, Empty, Feedback, FormActions, Modal, PageHeader, Panel, Rows, Snippet, StatusBadge, Tabs } from './ui';
 
 export type SettingsTab = 'Company' | 'Team' | 'Connections' | 'Data & privacy';
@@ -113,11 +114,15 @@ function resolveSettingsTab(value?: string): SettingsTab {
 
 function CompanyForm({ company, onSaved }: { company: CompanySettings; onSaved: () => void }) {
   const action = useAction();
-  const { values, field, setValues } = useFields({
+  const initial = {
     name: company.name, website: company.website, privacyUrl: company.privacyUrl, postalAddress: company.postalAddress,
     accent: /^#[0-9a-f]{6}$/i.test(company.accent) ? company.accent : '#2457d6',
-  });
-  return <Panel title="Company profile" description="Your workspace identity and the details used in marketing disclosures.">
+  };
+  const { values, field, setValues } = useFields(initial);
+  const dirty = (Object.keys(initial) as (keyof typeof initial)[]).some(key => initial[key] !== values[key]);
+  const palette = workspaceColours(values.accent);
+  return <div className="ov-brand-editor">
+    <Panel title="Company profile">
     <form className="ov-stack-sm" onSubmit={event => {
       event.preventDefault();
       void action.run(async () => {
@@ -137,15 +142,40 @@ function CompanyForm({ company, onSaved }: { company: CompanySettings; onSaved: 
         <TextInput label="Company name" isRequired {...field('name')} />
         <TextInput label="Company website" type="url" placeholder="https://example.com" isOptional {...field('website')} />
         <TextInput label="Privacy policy URL" type="url" placeholder="https://example.com/privacy" isOptional {...field('privacyUrl')} />
-        <Field label="Brand accent" inputID="ov-accent" description="Used for charts and highlights in this workspace.">
-          <input id="ov-accent" className="ov-color" type="color" value={values.accent} onChange={event => setValues(current => ({ ...current, accent: event.target.value }))} />
+        <Field label="Brand accent" inputID="ov-accent" description="Used in proposals and the default email brand kit.">
+          <div className="ov-actions">
+            <input id="ov-accent" className="ov-color" type="color" value={values.accent} onChange={event => setValues(current => ({ ...current, accent: event.target.value }))} />
+            <code>{values.accent.toUpperCase()}</code>
+          </div>
         </Field>
       </div>
       <TextArea label="Postal address" description="Included in marketing email footers for UK PECR compliance." rows={3} isOptional {...field('postalAddress')} />
-      <Feedback error={action.error} notice={action.notice} />
-      <FormActions><Button type="submit" variant="primary" label="Save company profile" isLoading={action.busy} isDisabled={!values.name.trim()} /></FormActions>
+      <Feedback error={action.error} notice={dirty ? undefined : action.notice} />
+      <FormActions>
+        {dirty ? <Button label="Discard changes" isDisabled={action.busy} onClick={() => setValues(initial)} /> : null}
+        <Button type="submit" variant="primary" label="Save company profile" isLoading={action.busy} isDisabled={!values.name.trim()} />
+      </FormActions>
     </form>
-  </Panel>;
+    </Panel>
+    <Panel title="Preview" description={dirty ? 'Includes your unsaved changes.' : 'Using your saved company details.'}>
+      <div className="ov-stack-sm ov-brand-example">
+        <Text type="label">Email footer details</Text>
+        <div>
+          <strong>{values.name.trim() || 'Company name'}</strong>
+          <Text color="secondary" type="supporting">{values.postalAddress.trim() || 'Add a postal address'}</Text>
+          {values.website ? <Text color="secondary" type="supporting">{values.website}</Text> : null}
+          {values.privacyUrl ? <Text color="secondary" type="supporting">Privacy policy · {values.privacyUrl}</Text> : null}
+        </div>
+        <Text type="label">Workspace highlights</Text>
+        <div className="ov-actions">
+          <span style={{ color: palette.light, background: '#fff' }}>Light</span>
+          <span style={{ color: palette.dark, background: '#1a2220' }}>Dark</span>
+        </div>
+        <Text type="supporting" color="secondary">{palette.theme ? 'The default brand keeps the OVELIO theme in the console.' : 'The console adjusts your accent for contrast. Your original brand colour stays unchanged.'}</Text>
+        <Link href="/marketing/brand">Email brand kit</Link>
+      </div>
+    </Panel>
+  </div>;
 }
 
 function TeamDialog({ member, onClose, onDone }: { member?: User; onClose: () => void; onDone: (message: string) => void }) {

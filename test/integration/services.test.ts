@@ -226,6 +226,13 @@ test('extended audience, delivery, automation and analytics capabilities across 
   await api.get('/stages/' + stage.id, 'PATCH', { name: 'MQL Updated ' + tag });
   const staged = await api.get<ContactDetail>('/contacts/' + created.id + '/stage', 'POST', { stageId: stage.id });
   assert.equal(staged.stageId, stage.id);
+  const second = await api.get<Contact>('/contacts', 'POST', { email: 'stage-' + tag + '@example.test' });
+  const stageBatch = { rows: [created, second].map(row => ({ id: row.id, expectedStageId: null })), stageId: stage.id };
+  assert.deepEqual(await api.get('/crm/contacts/lifecycle', 'POST', stageBatch),
+    { updated: 1, unchanged: 1, conflicts: [], unconfirmed: [] }, 'A07 bulk adds the missing stage and preserves the existing assignment');
+  assert.deepEqual(await api.get('/crm/contacts/lifecycle', 'POST', { ...stageBatch, stageId: null }),
+    { updated: 0, unchanged: 0, conflicts: [created.id, second.id], unconfirmed: [] }, 'A07 stale changes are refused');
+  await api.get('/contacts/' + second.id + '/stage', 'POST', { stageId: null });
   await api.get('/contacts/' + created.id + '/stage', 'POST', { stageId: null });
   assert.equal((await api.response('/stages/' + stage.id, 'DELETE')).status, 204);
 
@@ -295,11 +302,17 @@ test('extended audience, delivery, automation and analytics capabilities across 
   assert.equal(uploadRes.status, 201);
   const uploaded = await uploadRes.json() as { id: number; url: string };
 
-  const asset = await api.get<{ id: number }>('/assets', 'POST', {
-    title: 'Guide ' + tag, remotePath: 'http://mautic/robots.txt', published: true,
-  });
-  await api.get('/assets/' + asset.id, 'PATCH', { title: 'Guide v2 ' + tag });
-  assert.equal((await api.response('/assets/' + asset.id, 'DELETE')).status, 204);
+  assert.equal((await api.response('/assets', 'POST', {
+    title: 'Private URL ' + tag, remotePath: 'http://mautic/robots.txt', published: true,
+  })).status, 400);
+  const approvedAsset = process.env.OVELIO_TEST_ASSET;
+  if (approvedAsset) {
+    const asset = await api.get<{ id: number }>('/assets', 'POST', {
+      title: 'Guide ' + tag, remotePath: approvedAsset, published: true,
+    });
+    await api.get('/assets/' + asset.id, 'PATCH', { title: 'Guide v2 ' + tag });
+    assert.equal((await api.response('/assets/' + asset.id, 'DELETE')).status, 204);
+  } else context.diagnostic('Asset creation requires OVELIO_TEST_ASSET on the approved HTTPS list. Tested refusal only.');
 
   const landing = await api.get<{ id: number }>('/pages', 'POST', {
     title: 'Promo ' + tag, metaDescription: 'Promo', customHtml: '<h1>Promo</h1>', published: true,
@@ -307,10 +320,18 @@ test('extended audience, delivery, automation and analytics capabilities across 
   await api.get('/pages/' + landing.id, 'PATCH', { title: 'Promo v2 ' + tag });
   assert.equal((await api.response('/pages/' + landing.id, 'DELETE')).status, 204);
 
-  const hook = await api.get<{ id: number }>('/webhooks', 'POST', {
-    name: 'Hook ' + tag, webhookUrl: 'https://example.test/hook', triggers: ['mautic.lead_post_save_new'], published: false,
-  });
-  assert.equal((await api.response('/webhooks/' + hook.id, 'DELETE')).status, 204);
+  const approvedHook = process.env.OVELIO_TEST_HOOK;
+  if (approvedHook) {
+    const hook = await api.get<{ id: number }>('/webhooks', 'POST', {
+      name: 'Hook ' + tag, webhookUrl: approvedHook, triggers: ['mautic.lead_post_save_new'], published: false,
+    });
+    assert.equal((await api.response('/webhooks/' + hook.id, 'DELETE')).status, 204);
+  } else {
+    assert.equal((await api.response('/webhooks', 'POST', {
+      name: 'Private URL ' + tag, webhookUrl: 'http://localhost/internal', triggers: ['mautic.lead_post_save_new'], published: false,
+    })).status, 400);
+    context.diagnostic('Hook creation requires OVELIO_TEST_HOOK on the approved HTTPS list. Tested refusal only.');
+  }
 
   // Phase 2 Mautic: custom fields, categories, dynamic content, focus items, reports, contact companies/devices
   const customField = await api.get<{ id: number }>('/fields/contact', 'POST', {

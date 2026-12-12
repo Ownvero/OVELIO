@@ -1,5 +1,5 @@
 import { setTimeout as wait } from 'node:timers/promises';
-import { applySuppressionRemoval, checkRecipient, eraseContact, propagateSuppression, runContactImport, sweepEngineSuppressions, syncContact, syncSegment } from '../src/server/audience';
+import { applySuppressionRemoval, eraseContact, propagateSuppression, runContactImport, sweepEngineSuppressions, syncContact, syncSegment } from '../src/server/audience';
 import { appOrigin, logError, requiredEnv } from '../src/server/config';
 import { db } from '../src/server/db';
 import { createRelay, runCampaignRefresh, sweepScheduledRefreshes } from '../src/server/delivery';
@@ -7,10 +7,10 @@ import { claimJob, enqueueReconciliation, finishJob, maintainJobs } from '../src
 import type { Job } from '../src/server/jobs';
 import { listmonk } from '../src/server/listmonk';
 import { runPlatformJob } from '../src/server/platform/jobs';
-import { mautic } from '../src/server/mautic';
 
 let running = true;
 let cursor = 0;
+let reconcileAt = 0;
 let tick = 0;
 let priorDelivery = false;
 let samplesChecked = false;
@@ -73,21 +73,30 @@ async function housekeeping() {
   } catch (error) {
     logError('suppression-sweep', error);
   }
+  // Manual changes and suppression jobs are still queued immediately. Avoid
+  // continuously re-queuing the same small directory during a bulk import.
+  if (Date.now() < reconcileAt) return;
   const records = await db.query<{ contact_id: string }>(
-    "SELECT contact_id FROM contact_state WHERE consent = 'opted_in' AND contact_id > $1 ORDER BY contact_id LIMIT 20",
+    `SELECT contact_id FROM contact_state c WHERE consent = 'opted_in' AND contact_id > $1
+     AND NOT EXISTS (SELECT 1 FROM suppressions s WHERE s.email_key = c.email_key)
+     ORDER BY contact_id LIMIT 20`,
     [cursor],
   );
   for (const row of records.rows) {
     const id = Number(row.contact_id);
     try {
-      const contact = await mautic.contact(id);
-      if (contact.email && await checkRecipient(contact.email)) await enqueueReconciliation(id);
+      // Queue only. syncContact reads current consent, identity and both engines'
+      // suppression state at execution. Do not repeat those requests on the claim loop.
+      await enqueueReconciliation(id);
     } catch (error) {
       logError('audience-reconcile', error);
     }
     cursor = id;
   }
-  if (records.rows.length < 20) cursor = 0;
+  if (records.rows.length < 20) {
+    cursor = 0;
+    reconcileAt = Date.now() + 5 * 60_000;
+  }
 }
 
 while (running) {
@@ -95,6 +104,8 @@ while (running) {
     if (Date.now() >= tick) {
       tick = Date.now() + 30_000;
       await housekeeping();
+      // A slow sweep must leave time to drain work before it can run again.
+      tick = Math.max(tick, Date.now() + 15_000);
     }
     const job = await claimJob();
     if (!job) {

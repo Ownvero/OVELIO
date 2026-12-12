@@ -25,12 +25,16 @@ export function eventTitle(event: PlatformEvent): { title: string; detail?: stri
     case 'task.completed': return { title: `Task completed: ${text(p.title)}`, tone: 'success' };
     case 'contact.owner_changed': return { title: 'Owner changed', detail: text(p.ownerName) ? `Now owned by ${text(p.ownerName)}` : 'Owner removed' };
     case 'contact.created': return { title: 'Contact created', detail: text(p.source) || undefined };
-    case 'contact.updated': return { title: 'Contact updated' };
+    case 'contact.updated': return p.field === 'stage'
+      ? { title: 'Lifecycle stage changed', detail: (text(p.fromStageName) || 'No stage') + ' → ' + (text(p.toStageName) || 'No stage') }
+      : { title: 'Contact updated' };
     case 'contact.tagged': return { title: 'Tags changed', detail: Array.isArray(p.tags) ? (p.tags as string[]).join(', ') : undefined };
     case 'company.created': return { title: 'Company created' };
     case 'email.replied': return { title: 'Replied to an email', detail: text(p.subject) || undefined, tone: 'info' };
     case 'email.opened': return { title: 'Opened an email', detail: text(p.subject) || undefined };
     case 'email.clicked': return { title: 'Clicked a link in an email', detail: text(p.url) || undefined };
+    case 'email.delivered': return { title: 'Delivery confirmed by provider', tone: 'success' };
+    case 'email.complained': return { title: 'Email complaint received', tone: 'error' };
     case 'email.bounced': return { title: 'Email bounced', detail: text(p.reason) || undefined, tone: 'error' };
     case 'email.unsubscribed': return { title: 'Unsubscribed', tone: 'warning' };
     case 'sequence.enrolled': return { title: `Enrolled in sequence ${text(p.sequenceName)}`.trim() };
@@ -73,6 +77,7 @@ export function eventTitle(event: PlatformEvent): { title: string; detail?: stri
 
 const messageStatus: Record<MessageSummary['status'], { label: string; tone: TimelineItem['tone'] }> = {
   sent: { label: 'Sent', tone: 'success' },
+  unconfirmed: { label: 'Awaiting confirmation', tone: 'warning' },
   not_sent: { label: 'Not delivered', tone: 'warning' },
   blocked: { label: 'Blocked', tone: 'error' },
   failed: { label: 'Failed', tone: 'error' },

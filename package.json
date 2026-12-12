@@ -1,6 +1,6 @@
 {
   "name": "ovelio",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -29,6 +29,7 @@
     "@electric-sql/pglite": "0.5.16",
     "@stylexjs/stylex": "0.19.2",
     "@xyflow/react": "12.12.1",
+    "@zip.js/zip.js": "2.25.1",
     "grapesjs": "0.23.9",
     "grapesjs-mjml": "1.0.8",
     "lucide-react": "1.77.0",
@@ -45,6 +46,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
     "@playwright/test": "1.65.1",
     "@tailwindcss/postcss": "4.3.5",
     "@types/mjml": "5.4.2",
@@ -60,5 +62,11 @@
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3"
+  },
+  "overrides": {
+    "css-what": "8.1.0",
+    "minimatch@10": "11.0.10",
+    "minimatch@11": "11.0.10",
+    "glob": "14.0.6"
   }
 }

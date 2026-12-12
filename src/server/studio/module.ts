@@ -4,7 +4,7 @@ import type { User } from '@/contracts';
 import type { SearchResult } from '@/contracts/platform';
 import { mergeTags, renderMergeTags, unknownMergeTags } from '@/contracts/merge-tags';
 import type {
-  AudienceEstimate, DeliverabilityCheck, Design, DesignStatus, EmailTemplateSummary, EngineExport, RenderedPreview, SampleContact, SentMessage, StoredMessage, TestSendResult,
+  AudienceEstimate, DeliverabilityCheck, Design, DesignStatus, EmailCatalogue, EngineExport, RenderedPreview, SampleContact, SentMessage, StoredMessage, TestSendResult,
 } from '@/contracts/studio';
 import { allTemplates, factoryIndustries, factoryUseCases, findTemplate, templateSummary } from '@/templates/email';
 import { rateLimit } from '../auth';
@@ -19,7 +19,8 @@ import type { LaneModule } from '../platform/types';
 import { route } from '../routes/shared';
 import type { Context } from '../routes/shared';
 import { applyBrand, brandInput, createBrand, deleteBrand, getBrand, listBrands, rethemeSource, saveBrand, setDefaultBrand, workspaceProfile } from './brand';
-import { compileMjml, htmlToMjml } from './compile';
+import { htmlToMjml } from './compile';
+import { previewBatch, templateHtml } from './template-previews';
 import { resolveConditionalBlocks } from './conditions';
 import { authenticationChecks, checkLinks, designLinks, reputationChecks } from './deliverability';
 import { fromListmonkHtml, toListmonkHtml, toMauticHtml } from './convert';
@@ -27,6 +28,11 @@ import {
   compileDesign, createDesign, duplicateDesign, findLink, getDesign, getVersion, linkDesign, listDesigns, listVersions, restoreVersion,
   saveDesign, saveVersion, setStatus,
 } from './designs';
+import {
+  authorisedTestAddresses, clearUnsentLaunch, createDraft, deleteDraft, duplicateDraft, getDraft, launchDraft, listDrafts, patchDraft, renderDraft, reviewDraft, setArchived, testDraft,
+} from './newsletters';
+import { deliveryReport, reviewHandoff, reviewInput } from './receipts';
+import { experimentReport } from './newsletter-variants';
 import { studioMarker } from './sanitize';
 
 const uuid = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
@@ -34,6 +40,33 @@ const source = z.string().max(600_000);
 const documentData = z.record(z.string(), z.unknown()).refine(value => JSON.stringify(value).length < 3_000_000, 'The design is too large to save.');
 const kind = z.enum(['email', 'email_block']);
 const linkEngine = z.enum(['listmonk_campaign', 'listmonk_template', 'mautic_email']);
+
+const draftStatus = z.enum(['all', 'draft', 'launching', 'scheduled', 'sending', 'sent', 'failed', 'cancelled', 'archived']).optional();
+const draftCreate = z.object({
+  name: z.string().trim().max(120).optional(),
+  templateKey: z.string().max(60).optional(),
+  designId: z.uuid().optional(),
+  brandId: z.uuid().optional(),
+});
+const draftPatch = z.object({
+  version: z.number().int().min(1),
+  name: z.string().trim().max(120).optional(),
+  step: z.enum(['design', 'audience', 'review', 'send']).optional(),
+  designId: z.uuid().optional(),
+  subject: z.string().max(200).optional(),
+  preheader: z.string().max(200).optional(),
+  fromName: z.string().max(80).optional(),
+  replyTo: z.union([z.literal(''), z.email().max(254)]).optional(),
+  listIds: z.array(z.number().int().min(1)).max(20).optional(),
+  excludedListIds: z.array(z.number().int().min(1)).max(20).optional(),
+  repeatWeeks: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(4)]).optional(),
+  publicArchive: z.boolean().optional(),
+  subjectB: z.string().max(200).nullable().optional(),
+  designBId: z.uuid().nullable().optional(),
+  sendMode: z.enum(['schedule', 'now']).optional(),
+  sendAt: z.iso.datetime({ offset: true }).nullable().optional(),
+  timezone: z.string().min(1).max(64).optional(),
+});
 
 const createInput = z.object({
   kind: kind.default('email'),
@@ -60,7 +93,9 @@ const patchInput = z.object({
 
 const blankEmail = `<mjml lang="en"><mj-body width="600px" background-color="#f3f4f6"><mj-section background-color="#ffffff" padding="24px 0"><mj-column><mj-text font-size="15px" line-height="1.6" color="#111827" padding="8px 32px">Hi {{contact.first_name | there}}, start writing here.</mj-text></mj-column></mj-section><mj-section background-color="#f3f4f6"><mj-column><mj-text font-size="12px" color="#6b7280" align="center" padding="20px 32px">{{workspace.name}} · {{workspace.address}}<br><a href="{{unsubscribe_url}}" style="color:#6b7280">Unsubscribe</a></mj-text></mj-column></mj-section></mj-body></mjml>`;
 
-let templateCache: { brandKey: string; html: Map<string, string> } | undefined;
+const catalogue: EmailCatalogue = {
+  items: allTemplates.map(templateSummary), industries: factoryIndustries, useCases: factoryUseCases,
+};
 
 /** Thumbnails and gallery previews show example values (Ada, your company) instead of raw merge tags. */
 async function withExamples(html: string) {
@@ -68,20 +103,6 @@ async function withExamples(html: string) {
   const values: Record<string, string> = Object.fromEntries(mergeTags.map(tag => [tag.tag, tag.example]));
   Object.assign(values, { 'workspace.name': company.name, 'workspace.address': company.postalAddress || values['workspace.address'], 'workspace.website': company.website || values['workspace.website'], unsubscribe_url: '#' });
   return renderMergeTags(html, values);
-}
-
-async function templateHtml(key: string, brandId?: string | null) {
-  const template = findTemplate(key);
-  if (!template) throw new AppError(404, 'That template was not found.');
-  const brand = await getBrand(db, brandId);
-  const brandKey = JSON.stringify(brand);
-  if (templateCache?.brandKey !== brandKey) templateCache = { brandKey, html: new Map() };
-  const cached = templateCache.html.get(key);
-  if (cached) return cached;
-  const compiled = await compileMjml(applyBrand(template.mjml, brand), { preheader: applyBrand(template.preheader, brand), title: applyBrand(template.subject, brand) });
-  const html = await withExamples(compiled.html);
-  templateCache.html.set(key, html);
-  return html;
 }
 
 async function workspaceValues() {
@@ -117,17 +138,28 @@ const toMessage = (row: MessageRow): SentMessage => ({
 });
 
 /** Who a newsletter to these lists reaches: eligible (consent recorded, not suppressed) versus excluded. */
-async function audience(listIds: number[]): Promise<AudienceEstimate> {
+async function audience(listIds: number[], excludedListIds: number[] = []): Promise<AudienceEstimate> {
+  function checkLists(lists: { id: number }[]) {
+    const all = new Set(lists.map(list => list.id));
+    if ([...listIds, ...excludedListIds].some(id => !all.has(id))) {
+      throw new AppError(409, 'A selected list is no longer available. Remove it and check the audience.');
+    }
+    if (listIds.some(id => excludedListIds.includes(id))) throw new AppError(400, 'Choose separate recipient and exclusion lists.');
+  }
   if (isDevPreviewMode()) {
     const { handleDevPreviewConsole } = await import('../dev-preview');
     const response = await handleDevPreviewConsole(new Request('http://preview.local/api/console/lists'), ['lists']);
     const lists = await response.json() as { id: number; name: string; subscriberCount: number | null; optin?: string }[];
+    checkLists(lists);
     const contacts = devPreviewContacts();
+    const omitted = new Set(contacts.filter(c => c.mailingListIds?.some(id => excludedListIds.includes(id))).map(c => c.id));
     const reached = new Set<number>();
     const left = new Set<number>();
+    let memberships = 0;
     const rows = lists.filter(list => listIds.includes(list.id)).map(list => {
       const members = contacts.filter(contact => (contact.mailingListIds ?? []).includes(list.id));
-      const ok = members.filter(contact => contact.consent === 'opted_in' && !contact.suppressed);
+      memberships += members.length;
+      const ok = members.filter(contact => contact.consent === 'opted_in' && !contact.suppressed && !omitted.has(contact.id));
       ok.forEach(contact => reached.add(contact.id));
       members.filter(contact => !ok.includes(contact)).forEach(contact => left.add(contact.id));
       // Subscribers with no matching contact have no consent record, so they are excluded too.
@@ -136,36 +168,61 @@ async function audience(listIds: number[]): Promise<AudienceEstimate> {
       return { id: list.id, name: list.name, subscribers, eligible: ok.length, excluded: subscribers - ok.length, optin: list.optin ?? '' };
     });
     for (const id of reached) left.delete(id);
-    return { lists: rows, eligible: reached.size, excluded: left.size, sampled: false, note: 'Counted from the sample contacts in this preview.' };
+    const onExcludedList = [...left].filter(id => omitted.has(id)).length;
+    const suppressed = [...left].filter(id => !omitted.has(id) && contacts.find(contact => contact.id === id)?.suppressed).length;
+    const known = new Set(contacts.filter(contact => listIds.some(listId => (contact.mailingListIds ?? []).includes(listId))).map(contact => contact.id));
+    return {
+      lists: rows, eligible: reached.size, excluded: left.size, sampled: false, note: 'Counted from the sample contacts in this preview.',
+      reasons: { noConsent: left.size - suppressed - onExcludedList, suppressed, onExcludedList }, duplicates: Math.max(0, memberships - known.size),
+    };
   }
   const { listmonk } = await import('../listmonk');
   const { emailKey } = await import('../config');
   const all = await listmonk.lists();
+  checkLists(all);
   const cap = 5000;
+  const omitted = new Set<string>();
   let sampled = false;
   const reached = new Set<string>();
   const left = new Set<string>();
+  const suppressedKeys = new Set<string>();
+  let memberships = 0;
   const rows = [];
   for (const list of all.filter(item => listIds.includes(item.id))) {
-    const emails: string[] = [];
-    for (let page = 1; emails.length < cap; page++) {
-      const batch = await listmonk.listSubscribers(list.id, page, 100);
-      emails.push(...batch.items.map(item => item.email.toLowerCase()));
-      if (batch.items.length < 100) break;
-      if (emails.length >= cap) sampled = true;
+    const keys: string[] = [];
+    const confirmed = new Set<string>();
+    for (let page = 1; keys.length < cap; page++) {
+      const batch = await listmonk.newsletterMembers(list.id, page);
+      for (const item of batch.items) {
+        const key = emailKey(item.email);
+        keys.push(key);
+        if (item.blocked || item.lists.some(entry => entry.status === 'unsubscribed')) suppressedKeys.add(key);
+        if (item.lists.some(entry => excludedListIds.includes(entry.id))) omitted.add(key);
+        const status = item.lists.find(entry => entry.id === list.id)?.status;
+        if (status === 'confirmed' || (status === 'unconfirmed' && list.optin === 'single')) confirmed.add(key);
+      }
+      if (!batch.items.length || batch.items.length < batch.limit || keys.length >= batch.total) break;
+      if (keys.length >= cap) sampled = true;
     }
-    const keys = emails.map(email => emailKey(email));
     const allowed = new Set((await db.query<{ email_key: string }>(
       `SELECT email_key FROM contact_state WHERE email_key = ANY($1::text[]) AND consent = 'opted_in'
        AND NOT EXISTS (SELECT 1 FROM suppressions s WHERE s.email_key = contact_state.email_key)`, [keys])).rows.map(row => row.email_key));
-    const ok = keys.filter(key => allowed.has(key));
+    memberships += keys.length;
+    for (const row of (await db.query<{ email_key: string }>('SELECT email_key FROM suppressions WHERE email_key = ANY($1::text[])', [keys])).rows) suppressedKeys.add(row.email_key);
+    const ok = keys.filter(key => allowed.has(key) && confirmed.has(key) && !suppressedKeys.has(key) && !omitted.has(key));
     ok.forEach(key => reached.add(key));
-    keys.filter(key => !allowed.has(key)).forEach(key => left.add(key));
+    for (const key of keys) if (!reached.has(key)) left.add(key);
     rows.push({ id: list.id, name: list.name, subscribers: list.subscriberCount, eligible: ok.length, excluded: keys.length - ok.length, optin: list.optin ?? '' });
   }
-  for (const key of reached) left.delete(key);
+  for (const key of reached) {
+    if (omitted.has(key) || suppressedKeys.has(key)) { reached.delete(key); left.add(key); }
+    else left.delete(key);
+  }
+  const onExcludedList = [...left].filter(key => omitted.has(key)).length;
+  const suppressedLeft = [...left].filter(key => !omitted.has(key) && suppressedKeys.has(key)).length;
   return {
     lists: rows, eligible: reached.size, excluded: left.size, sampled,
+    reasons: { noConsent: left.size - suppressedLeft - onExcludedList, suppressed: suppressedLeft, onExcludedList }, duplicates: Math.max(0, memberships - reached.size - left.size),
     note: sampled ? `Counted the first ${cap.toLocaleString('en-GB')} subscribers of each large list.` : 'Counted from newsletter subscribers and OVELIO consent records.',
   };
 }
@@ -249,6 +306,31 @@ async function seed(sql: Sql) {
 export const studioModule: LaneModule = {
   name: 'studio',
   endpoints: [
+    // OVELIO 3.0 newsletter drafts (src/server/studio/newsletters.ts). Analysts read; marketers create, edit and launch.
+    route('GET', /^studio\/newsletters$/, async ({ query }) => ({
+      items: await listDrafts({ status: draftStatus.parse(query.get('status') ?? undefined), q: z.string().max(120).optional().parse(query.get('q') ?? undefined) }),
+    })),
+    route('POST', /^studio\/newsletters$/, async ({ request, user }) => json(await createDraft(await readBody(request, draftCreate), user.id), 201), 'marketer'),
+    route('GET', /^studio\/newsletters\/test-addresses$/, async () => ({ items: await authorisedTestAddresses() }), 'marketer'),
+    route('GET', new RegExp(`^studio/newsletters/${uuid}$`), async ({ params }) => getDraft(params[0])),
+    route('PATCH', new RegExp(`^studio/newsletters/${uuid}$`), async ({ params, request, user }) => patchDraft(params[0], await readBody(request, draftPatch), user.id), 'marketer'),
+    route('DELETE', new RegExp(`^studio/newsletters/${uuid}$`), async ({ params, user }) => { await deleteDraft(params[0], user.id); return new Response(null, { status: 204 }); }, 'marketer'),
+    route('POST', new RegExp(`^studio/newsletters/${uuid}/duplicate$`), async ({ params, user }) => json(await duplicateDraft(params[0], user.id), 201), 'marketer'),
+    route('POST', new RegExp(`^studio/newsletters/${uuid}/(archive|unarchive)$`), async ({ params, user }) => setArchived(params[0], params[1] === 'archive', user.id), 'marketer'),
+    route('GET', new RegExp(`^studio/newsletters/${uuid}/render$`), async ({ params, query }) =>
+      renderDraft(params[0], query.get('contactId') ? z.coerce.number().int().min(1).parse(query.get('contactId')) : null, query.get('variant') === 'B')),
+    route('GET', new RegExp(`^studio/newsletters/${uuid}/experiment$`), async ({ params }) => experimentReport(await getDraft(params[0]))),
+    route('GET', new RegExp(`^studio/newsletters/${uuid}/review$`), async ({ params }) => reviewDraft(await getDraft(params[0]), audience), 'marketer'),
+    route('POST', new RegExp(`^studio/newsletters/${uuid}/test$`), async ({ params, request, user }) => {
+      const { to, variant } = await readBody(request, z.object({ to: z.array(z.email().max(254)).min(1).max(5), variant: z.enum(['A', 'B']).optional() }));
+      await rateLimit('studio:newsletter-test:' + user.id, 20, 60);
+      return { results: await testDraft(params[0], to, user.id, variant === 'B') };
+    }, 'marketer'),
+    route('POST', new RegExp(`^studio/newsletters/${uuid}/launch$`), async ({ params, request, user }) => {
+      const input = await readBody(request, z.object({ version: z.number().int().min(1), idempotencyKey: z.string().min(8).max(80) }));
+      await rateLimit('send:' + user.id, 10, 60);
+      return launchDraft(params[0], input, user.id, audience);
+    }, 'marketer'),
     route('GET', /^studio\/designs$/, designsEndpoint),
     route('POST', /^studio\/designs$/, async ({ request, user }) => {
       const input = await readBody(request, createInput, 4 * 1024 * 1024);
@@ -320,16 +402,18 @@ export const studioModule: LaneModule = {
       }
       return { results };
     }, 'marketer'),
-    route('GET', new RegExp(`^studio/designs/${uuid}/messages$`), async ({ params }) => {
+    route('GET', new RegExp(`^studio/designs/${uuid}/messages$`), async ({ params, user }) => {
       const result = await db.query<MessageRow>(
         `SELECT m.id, m.to_email, m.subject, m.status, m.status_reason, m.category, m.created_at, m.sent_at, u.name AS creator
-         FROM messages m LEFT JOIN users u ON u.id = m.created_by WHERE m.design_id = $1 ORDER BY m.created_at DESC LIMIT 50`, [params[0]]);
+         FROM messages m LEFT JOIN users u ON u.id = m.created_by WHERE m.design_id = $1 AND m.category = 'test' AND m.mailbox_id IS NULL AND m.created_by = $2
+           AND EXISTS (SELECT 1 FROM users member WHERE member.id = $2 AND member.disabled_at IS NULL AND member.role IN ('admin','marketer')) ORDER BY m.created_at DESC LIMIT 50`, [params[0], user.id]);
       return { items: result.rows.map(toMessage) };
     }, 'marketer'),
-    route('GET', new RegExp(`^studio/messages/${uuid}$`), async ({ params }): Promise<StoredMessage> => {
+    route('GET', new RegExp(`^studio/messages/${uuid}$`), async ({ params, user }): Promise<StoredMessage> => {
       const row = (await db.query<MessageRow>(
         `SELECT m.id, m.to_email, m.subject, m.status, m.status_reason, m.category, m.created_at, m.sent_at, u.name AS creator, m.html, m.text_body,
-           m.from_email, m.from_name FROM messages m LEFT JOIN users u ON u.id = m.created_by WHERE m.id = $1 AND m.design_id IS NOT NULL`, [params[0]])).rows[0];
+           m.from_email, m.from_name FROM messages m LEFT JOIN users u ON u.id = m.created_by WHERE m.id = $1 AND m.design_id IS NOT NULL AND m.category = 'test' AND m.mailbox_id IS NULL AND m.created_by = $2
+           AND EXISTS (SELECT 1 FROM users member WHERE member.id = $2 AND member.disabled_at IS NULL AND member.role IN ('admin','marketer'))`, [params[0], user.id])).rows[0];
       if (!row) throw new AppError(404, 'That message was not found.');
       return { ...toMessage(row), html: row.html ?? '', text: row.text_body ?? '', fromEmail: row.from_email ?? '', fromName: row.from_name ?? '' };
     }, 'marketer'),
@@ -350,12 +434,22 @@ export const studioModule: LaneModule = {
       const designId = await findLink(linkEngine.parse(query.get('engine')), z.string().min(1).max(60).parse(query.get('id')));
       return { designId };
     }),
-    route('GET', /^studio\/templates$/, async (): Promise<{ items: EmailTemplateSummary[]; industries: { key: string; label: string }[]; useCases: { key: string; label: string }[] }> => ({
-      items: allTemplates.map(templateSummary), industries: factoryIndustries, useCases: factoryUseCases,
-    })),
+    route('GET', /^studio\/templates$/, async () => catalogue),
+    route('GET', /^studio\/templates\/previews$/, async ({ query, request }) => previewBatch(query.getAll('key'), request.signal)),
     route('GET', /^studio\/templates\/([a-z0-9-]+)\/html$/, async ({ params, query }) => ({ html: await templateHtml(params[0], query.get('brandId') ? z.uuid().parse(query.get('brandId')) : null) })),
     route('GET', /^studio\/brand$/, async () => getBrand()),
     route('PUT', /^studio\/brand$/, async ({ request, user }) => saveBrand(await readBody(request, brandInput), user.id), 'marketer'),
+    route('POST', new RegExp(`^studio/deliverability/launches/${uuid}/review$`), async ({ params, request, user }) => {
+      const { version } = await readBody(request, z.strictObject({ version: z.number().int().positive(), confirmedUnsent: z.literal(true) }));
+      return clearUnsentLaunch(params[0], version, user.id);
+    }, 'admin'),
+    route('GET', /^studio\/deliverability\/receipts$/, async ({ query, user }) =>
+      deliveryReport(user.id, z.enum(['pending', 'delivered', 'bounce', 'complaint', 'unsubscribe']).parse(query.get('kind') ?? 'pending'),
+        z.coerce.number().int().min(1).max(100000).parse(query.get('page') ?? 1)), 'admin'),
+    route('POST', new RegExp(`^studio/deliverability/receipts/${uuid}/review$`), async ({ params, request, user }) => {
+      await rateLimit('email-review:' + user.id, 60, 60);
+      return reviewHandoff(user.id, params[0], await readBody(request, reviewInput));
+    }, 'admin'),
     route('GET', /^studio\/deliverability$/, async () => {
       const groups = await Promise.all([authenticationChecks(), reputationChecks(), hygieneChecks()]);
       return { checks: groups.flat(), generatedAt: new Date().toISOString() };
@@ -379,8 +473,8 @@ export const studioModule: LaneModule = {
       return rebrand(params[0], brandId, version, user.id);
     }, 'marketer'),
     route('GET', /^studio\/audience$/, async ({ query }) => {
-      const ids = (query.get('listIds') ?? '').split(',').map(Number).filter(id => Number.isInteger(id) && id > 0).slice(0, 20);
-      return audience(ids);
+      const ids = (key: string) => [...new Set(z.array(z.coerce.number().int().min(1)).max(20).parse(query.get(key)?.split(',').filter(Boolean) ?? []))];
+      return audience(ids('listIds'), ids('excludedListIds'));
     }, 'marketer'),
   ],
   jobHandlers: {},

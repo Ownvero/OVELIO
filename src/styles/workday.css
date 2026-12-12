@@ -1,0 +1,136 @@
+/* One summary strip, then the day's work and its underlying records. */
+.ov-day { gap: var(--ov-gap); }
+.ov-day-metrics, .ov-day-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ov-day-metrics {
+  border-radius: var(--radius-container);
+  border: 1px solid var(--color-border);
+  background: var(--color-background-surface);
+  overflow: hidden;
+}
+.ov-day-metrics > * {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 18px 22px;
+  border: none;
+  background: none;
+  color: var(--color-text-primary);
+  text-align: start;
+  font: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.ov-day-metrics > * + * { border-inline-start: 1px solid var(--color-border); }
+.ov-day-metrics > :is(a, button) { cursor: pointer; }
+.ov-day-metrics > :is(a, button):hover { background: var(--color-background-muted); }
+.ov-console .ov-day-metrics > :focus-visible { outline-offset: -3px; }
+.ov-day-metrics > * > span { display: flex; align-items: center; gap: 8px; font-size: var(--font-size-sm); font-weight: 500; }
+.ov-day-metrics svg { color: var(--color-text-accent); flex: none; }
+.ov-day-metrics svg:last-child { margin-inline-start: auto; color: var(--color-text-secondary); }
+.ov-day-metrics strong { font-size: clamp(24px, 2.15vw, 32px); line-height: 1.25; letter-spacing: -.025em; font-weight: 600; }
+.ov-day-metrics small, .ov-day-list small, .ov-day-estimate small, .ov-day-chart small {
+  display: block;
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+.ov-day-metrics .ov-crm-overdue, .ov-day-list .ov-crm-overdue { color: var(--color-text-error); }
+.ov-day-grid { grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); gap: var(--ov-gap); }
+.ov-day-grid > * { min-width: 0; }
+.ov-day-grid .ov-panel { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; }
+.ov-day-grid .ov-panel-heading { gap: 8px; }
+.ov-day-agenda, .ov-day-list { list-style: none; padding: 0; margin: 0; }
+.ov-day-agenda { max-height: 28rem; overflow-y: auto; padding: 4px; margin: -4px; scrollbar-width: thin; }
+.ov-day-agenda li, .ov-day-list li { padding: 14px 0; overflow-wrap: anywhere; }
+.ov-day-agenda li + li, .ov-day-list li + li { border-top: 1px solid var(--color-border); }
+.ov-day-agenda li:first-child, .ov-day-list li:first-child { padding-top: 4px; }
+.ov-day-agenda li:last-child, .ov-day-list li:last-child { padding-bottom: 0; }
+.ov-day-agenda .ov-crm-task { padding: 0; border: 0; align-items: start; gap: 8px; }
+.ov-day-agenda .ov-crm-task-main { padding-block: 4px; }
+.ov-day-agenda .ov-crm-task-title { font-weight: 600; }
+.ov-day-links { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding-left: 36px; font-size: var(--font-size-sm); }
+.ov-day-links > span { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; }
+.ov-day-links a, .ov-day-list a { text-decoration: none; color: var(--color-text-accent); }
+.ov-day-list a, .ov-day-list strong { font-size: var(--font-size-base); font-weight: 600; color: var(--color-text-primary); }
+.ov-day-list a:hover, .ov-day-links a:hover { text-decoration: underline; color: var(--color-text-accent); text-underline-offset: 3px; }
+.ov-day-list li { display: flex; align-items: center; gap: 12px; }
+.ov-day-list li > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ov-day-list li > strong { max-width: 33%; }
+.ov-day-list li > button { flex: none; color: var(--color-text-accent); }
+.ov-day-chart .ov-insights-bar-row { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; padding: 6px 8px; }
+.ov-day-chart .ov-insights-bar-label { display: flex; align-items: baseline; gap: 8px; font-weight: 500; }
+.ov-day-chart .ov-insights-bar-label small { white-space: nowrap; }
+.ov-day-chart .ov-insights-bar-label > span { white-space: normal; overflow-wrap: anywhere; }
+.ov-day-chart .ov-insights-bar-value { font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
+.ov-day-chart .ov-insights-bar-value small { display: inline; margin-left: 10px; font-size: var(--font-size-xs); }
+.ov-day-chart .ov-insights-bar-track { grid-row: 2; grid-column: 1 / -1; height: 10px; border-radius: 3px; overflow: hidden; background: var(--color-background-muted); }
+.ov-day-chart .ov-insights-bar-fill { border-radius: 0 3px 3px 0; inset-block: 0; }
+.ov-day-chart :is(.ov-insights-bar-fill--muted, .ov-insights-key--muted) { background: var(--ov-open-bar, light-dark(#a0d7c0, #3b7162)); }
+.ov-day-estimate { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; border-top: 1px solid var(--color-border); padding-top: 12px; font-size: var(--font-size-sm); }
+.ov-day-estimate strong { font-weight: 600; font-size: var(--font-size-lg); }
+.ov-day-estimate > small { flex-basis: 100%; }
+
+@media (max-width: 1199px) {
+  .ov-day-metrics > * { padding: 16px; }
+  .ov-day-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+  .ov-day-chart .ov-insights-bar-value small { display: block; }
+  .ov-day-chart .ov-insights-bar-label { flex-direction: column; gap: 0; }
+}
+@media (max-width: 860px) {
+  .ov-day-grid { grid-template-columns: minmax(0, 1fr); }
+  .ov-day-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ov-day-metrics > :nth-child(3) { border-left: none; }
+  .ov-day-metrics > :nth-child(n+3) { border-top: 1px solid var(--color-border); }
+}
+@media (max-width: 639px) {
+  .ov-day-metrics > * { padding: 12px; }
+  .ov-day-metrics > * > span { gap: 6px; }
+  .ov-day-metrics small { font-size: var(--font-size-xs); }
+  .ov-day-metrics svg:last-child { display: none; }
+  .ov-day-links { padding: 0; gap: 4px; flex-wrap: wrap; }
+  .ov-day-links > span { flex: 1 1 9rem; }
+  .ov-day-list li { gap: 8px; }
+  .ov-day-agenda .ov-crm-task { gap: 4px; }
+  .ov-day-agenda .ov-crm-task-meta { gap: 4px 8px; }
+  .ov-day-agenda { max-height: none; }
+  .ov-day .ov-page-header > .ov-actions > button { flex: 1; }
+}
+
+.ov-follow-up-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 20px;
+  border: 1px solid color-mix(in srgb, var(--color-text-accent) 25%, var(--color-border));
+  border-radius: var(--radius-container);
+  background: color-mix(in srgb, var(--color-text-accent) 6%, var(--color-background-surface));
+}
+.ov-follow-up-banner > svg { color: var(--color-text-accent); flex: none; }
+.ov-follow-up-banner > div { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.ov-follow-up-banner > div > span, .ov-review-count, .ov-review-context, .ov-review small { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.ov-review-flow { display: grid; gap: 16px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 640px), (pointer: coarse) { .ov-review-keys { display: none; } }
+.ov-review { display: grid; gap: 14px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.ov-review-record { background: var(--color-background-muted); border-radius: var(--radius-container); padding: 16px; display: grid; gap: 8px; font-size: var(--font-size-sm); overflow-wrap: anywhere; }
+.ov-review-record h2 { font-size: var(--font-size-lg); margin: 0; line-height: 1.35; letter-spacing: -.015em; }
+.ov-review-record h2 a { color: var(--color-text-primary); text-decoration: underline; text-decoration-color: var(--color-text-secondary); }
+.ov-review-record h2 a:hover { color: var(--color-text-accent); text-decoration-color: currentColor; }
+.ov-review-record p { margin: 2px 0 0; padding-top: 10px; border-top: 1px solid var(--color-border); }
+.ov-review-record a, .ov-review-saved a { color: var(--color-text-accent); text-underline-offset: 3px; }
+.ov-review-record .ov-actions strong { font-size: var(--font-size-base); }
+.ov-review-context { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.ov-review-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-top: 1px solid var(--color-border); padding-top: 16px; }
+.ov-review-controls > :last-child { margin-inline-start: auto; }
+.ov-review-top:empty { margin-bottom: -16px; }
+.ov-review-top, .ov-review { overflow-wrap: anywhere; min-width: 0; }
+.ov-review-saved { display: flex; align-items: flex-start; gap: 8px; font-size: var(--font-size-sm); }
+.ov-review-saved svg { color: var(--color-text-accent); flex-shrink: 0; }
+.ov-review-saved a { display: block; }
+@media (max-width: 639px) {
+  .ov-follow-up-banner { padding: 14px; gap: 10px; }
+  .ov-follow-up-banner > svg, .ov-follow-up-banner > div > span { display: none; }
+  .ov-follow-up-banner strong { line-height: 1.4; }
+  .ov-review-record { padding: 12px; }
+  .ov-review { gap: 12px; }
+}

@@ -1,0 +1,879 @@
+{
+ "initialErrors": [
+  {
+   "route": "/crm/leads",
+   "name": "Set next action, edit next action for Dev Raman",
+   "error": "locator.click: Timeout 10000ms exceeded."
+  },
+  {
+   "route": "/crm/leads",
+   "name": "Set next action, edit next action for Dina Farah",
+   "error": "locator.click: Timeout 10000ms exceeded."
+  },
+  {
+   "route": "/crm/leads",
+   "name": "Set next action, edit next action for Olivia Shaw",
+   "error": "locator.click: Timeout 10000ms exceeded."
+  },
+  {
+   "route": "/crm/leads",
+   "name": "Set next action, edit next action for Grace Liu",
+   "error": "locator.click: Timeout 10000ms exceeded."
+  },
+  {
+   "route": "/crm/leads",
+   "name": "Set next action, edit next action for Noah Ellison",
+   "error": "locator.click: Timeout 10000ms exceeded."
+  },
+  {
+   "route": "/crm/leads",
+   "name": "Set next action, edit next action for Tom Whitaker",
+   "error": "locator.click: Timeout 10000ms exceeded."
+  },
+  {
+   "route": "/analytics/funnels",
+   "name": "/Deal won.*Show records/",
+   "error": "locator.waitFor: Timeout 10000ms exceeded."
+  },
+  {
+   "route": "/analytics/funnels",
+   "name": "/Deal created.*Show records/",
+   "error": "locator.waitFor: Timeout 10000ms exceeded."
+  },
+  {
+   "route": "/marketing/templates",
+   "name": "Favourites",
+   "error": "locator.click: Timeout 10000ms exceeded."
+  }
+ ],
+ "rechecks": [
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Dev Raman",
+   "original": "not clickable",
+   "test": "Set next action, edit next action for Dev Raman",
+   "observed": "Open panel or list"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Dina Farah",
+   "original": "not clickable",
+   "test": "Set next action, edit next action for Dina Farah",
+   "observed": "Open panel or list"
+  },
+  {
+   "route": "/crm",
+   "control": "Saved views",
+   "original": "not clickable",
+   "test": "Saved views",
+   "observed": "Open panel or list"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Olivia Shaw",
+   "original": "not clickable",
+   "test": "Set next action, edit next action for Olivia Shaw",
+   "observed": "Open panel or list"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Grace Liu",
+   "original": "not clickable",
+   "test": "Set next action, edit next action for Grace Liu",
+   "observed": "Open panel or list"
+  },
+  {
+   "route": "/sales",
+   "control": "Add deal in Negotiation",
+   "original": "not clickable",
+   "test": "Add deal in Negotiation",
+   "observed": "Open panel or list"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Noah Ellison",
+   "original": "not clickable",
+   "test": "Set next action, edit next action for Noah Ellison",
+   "observed": "Open panel or list"
+  },
+  {
+   "route": "/crm/leads",
+   "control": "Set next action, edit next action for Tom Whitaker",
+   "original": "not clickable",
+   "test": "Set next action, edit next action for Tom Whitaker",
+   "observed": "Open panel or list"
+  },
+  {
+   "route": "/sales",
+   "control": "Actions for Harbourline Retail — Loyalty platform",
+   "original": "not clickable",
+   "test": "Actions for Harbourline Retail — Loyalty platform",
+   "observed": "Open panel or list"
+  },
+  {
+   "route": "/sales/inbox",
+   "control": "Search",
+   "original": "inert",
+   "test": "Search",
+   "observed": "Search request with entered value"
+  },
+  {
+   "route": "/sales/inbox",
+   "control": "Threads",
+   "original": "inert",
+   "test": "Threads",
+   "observed": "Switched away and back"
+  },
+  {
+   "route": "/sales/sequences",
+   "control": "New lead follow-up",
+   "original": "inert",
+   "test": "New lead follow-up",
+   "observed": "Already selected, details present"
+  },
+  {
+   "route": "/marketing",
+   "control": "List",
+   "original": "inert",
+   "test": "List",
+   "observed": "Switched away and back"
+  },
+  {
+   "route": "/marketing/emails",
+   "control": "Search",
+   "original": "inert",
+   "test": "Search",
+   "observed": "Search request with entered value"
+  },
+  {
+   "route": "/marketing/media",
+   "control": "Copy URL",
+   "original": "inert",
+   "test": "Copy URL",
+   "observed": "URL copied"
+  },
+  {
+   "route": "/marketing/transactional",
+   "control": "Transactional Receipt",
+   "original": "not clickable",
+   "test": "Transactional Receipt",
+   "observed": "Open panel or list"
+  },
+  {
+   "route": "/sites",
+   "control": "Stats",
+   "original": "not clickable",
+   "test": "Stats 1",
+   "observed": "Open panel or list"
+  },
+  {
+   "route": "/sites",
+   "control": "More actions",
+   "original": "not clickable",
+   "test": "More actions",
+   "observed": "Open panel or list"
+  },
+  {
+   "route": "/sites",
+   "control": "Stats",
+   "original": "not clickable",
+   "test": "Stats 2",
+   "observed": "Open panel or list"
+  },
+  {
+   "route": "/sites",
+   "control": "Stats",
+   "original": "not clickable",
+   "test": "Stats 3",
+   "observed": "Open panel or list"
+  },
+  {
+   "route": "/sites/assets",
+   "control": "Copy URL",
+   "original": "inert",
+   "test": "Copy URL",
+   "observed": "URL copied"
+  },
+  {
+   "route": "/sites/popups",
+   "control": "Edit",
+   "original": "not clickable",
+   "test": "Edit",
+   "observed": "Open panel or list"
+  },
+  {
+   "route": "/analytics",
+   "control": "Show table",
+   "original": "inert",
+   "test": "Show table",
+   "observed": "Switched from chart to table"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "Owner",
+   "original": "inert",
+   "test": "Owner",
+   "observed": "Switched away and back"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Customer case study to favourites",
+   "original": "not clickable",
+   "test": "Customer case study",
+   "observed": "Favourite retained after reload"
+  },
+  {
+   "route": "/analytics/sales",
+   "control": "Show table",
+   "original": "inert",
+   "test": "Show table",
+   "observed": "Switched from chart to table"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Create newsletter",
+   "original": "inert",
+   "test": "Create newsletter",
+   "observed": "Opened saved newsletter draft"
+  },
+  {
+   "route": "/analytics/marketing",
+   "control": "No campaign7. Show records",
+   "original": "not clickable",
+   "test": "/No campaign.*Show records/",
+   "observed": "Open panel or list"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Add Editor's letter to favourites",
+   "original": "not clickable",
+   "test": "Editor's letter",
+   "observed": "Favourite retained after reload"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Preview Editor's letter",
+   "original": "not clickable",
+   "test": "Preview Editor's letter",
+   "observed": "Open panel or list"
+  },
+  {
+   "route": "/marketing/templates",
+   "control": "Favourites",
+   "original": "not clickable",
+   "test": "Favourites",
+   "observed": "Filtered to the two saved templates"
+  },
+  {
+   "route": "/analytics/attribution",
+   "control": "Linear",
+   "original": "inert",
+   "test": "Linear",
+   "observed": "Switched away and back"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "3. Deal won1 · 4.3%. Show records",
+   "original": "inert",
+   "test": "/Deal won.*Show records/",
+   "observed": "Open panel or list"
+  },
+  {
+   "route": "/analytics/funnels",
+   "control": "2. Deal created4 · 17.4%. Show records",
+   "original": "inert",
+   "test": "/Deal created.*Show records/",
+   "observed": "Open panel or list"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Search",
+   "original": "inert",
+   "test": "Search",
+   "observed": "Search request with entered value"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Compact",
+   "original": "inert",
+   "test": "Compact",
+   "observed": "Switched away and back"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Page views",
+   "original": "inert",
+   "test": "Page views",
+   "observed": "Switched away and back"
+  },
+  {
+   "route": "/sales/pipelines",
+   "control": "Reorder Negotiation",
+   "original": "inert",
+   "test": "Reorder Negotiation",
+   "observed": "Keyboard drag activated and cancelled"
+  },
+  {
+   "route": "/sales/pipelines",
+   "control": "Reorder Proposal",
+   "original": "inert",
+   "test": "Reorder Proposal",
+   "observed": "Keyboard drag activated and cancelled"
+  },
+  {
+   "route": "/analytics/website",
+   "control": "Segments (1)",
+   "original": "inert",
+   "test": "Segments (1)",
+   "observed": "Switched away and back"
+  },
+  {
+   "route": "/sales/pipelines",
+   "control": "Reorder Qualified",
+   "original": "inert",
+   "test": "Reorder Qualified",
+   "observed": "Keyboard drag activated and cancelled"
+  },
+  {
+   "route": "/sales/pipelines",
+   "control": "Reorder Lead in",
+   "original": "inert",
+   "test": "Reorder Lead in",
+   "observed": "Keyboard drag activated and cancelled"
+  },
+  {
+   "route": "/crm/fields",
+   "control": "Contact fields",
+   "original": "inert",
+   "test": "Contact fields",
+   "observed": "Switched away and back"
+  },
+  {
+   "route": "/settings/privacy",
+   "control": "Copy code",
+   "original": "inert",
+   "test": "Copy code 1",
+   "observed": "Copied code to isolated browser clipboard"
+  },
+  {
+   "route": "/settings/privacy",
+   "control": "Copy code",
+   "original": "inert",
+   "test": "Copy code 2",
+   "observed": "Copied code to isolated browser clipboard"
+  },
+  {
+   "route": "/settings/privacy",
+   "control": "Copy code",
+   "original": "inert",
+   "test": "Copy code 3",
+   "observed": "Copied code to isolated browser clipboard"
+  }
+ ],
+ "links": [
+  {
+   "href": "/my-work",
+   "status": 200
+  },
+  {
+   "href": "/crm",
+   "status": 200
+  },
+  {
+   "href": "/crm/companies",
+   "status": 200
+  },
+  {
+   "href": "/crm/leads",
+   "status": 200
+  },
+  {
+   "href": "/sales",
+   "status": 200
+  },
+  {
+   "href": "/sales/tasks",
+   "status": 200
+  },
+  {
+   "href": "/sales/inbox",
+   "status": 200
+  },
+  {
+   "href": "/sales/calendar",
+   "status": 200
+  },
+  {
+   "href": "/marketing/emails",
+   "status": 200
+  },
+  {
+   "href": "/marketing",
+   "status": 200
+  },
+  {
+   "href": "/marketing/templates",
+   "status": 200
+  },
+  {
+   "href": "/sites",
+   "status": 200
+  },
+  {
+   "href": "/sites/forms",
+   "status": 200
+  },
+  {
+   "href": "/automations",
+   "status": 200
+  },
+  {
+   "href": "/analytics",
+   "status": 200
+  },
+  {
+   "href": "/settings",
+   "status": 200
+  },
+  {
+   "href": "/setup",
+   "status": 200
+  },
+  {
+   "href": "/overview",
+   "status": 200
+  },
+  {
+   "href": "/sales/deals/758c090d-a926-46eb-bc03-e4ed2aac49c8",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/2",
+   "status": 200
+  },
+  {
+   "href": "/sales/deals/ab78c4e8-40aa-4b46-bb08-27691cd9f7ed",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/4",
+   "status": 200
+  },
+  {
+   "href": "/crm/leads?owner=me",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/1",
+   "status": 200
+  },
+  {
+   "href": "/sales/deals/7d16bf36-541a-4be0-a76a-889705113fad",
+   "status": 200
+  },
+  {
+   "href": "/analytics/sales",
+   "status": 200
+  },
+  {
+   "href": "/analytics/marketing",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/26",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/49",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/33",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/3",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/29",
+   "status": 200
+  },
+  {
+   "href": "/marketing/campaigns/bbb73509-bf90-4b41-b520-440066c2017c",
+   "status": 200
+  },
+  {
+   "href": "/campaigns/1",
+   "status": 307
+  },
+  {
+   "href": "/analytics/website",
+   "status": 200
+  },
+  {
+   "href": "/marketing/brand",
+   "status": 200
+  },
+  {
+   "href": "/crm?create=contact",
+   "status": 200
+  },
+  {
+   "href": "/sales/pipelines",
+   "status": 200
+  },
+  {
+   "href": "/settings/mailboxes",
+   "status": 200
+  },
+  {
+   "href": "/settings/connections",
+   "status": 200
+  },
+  {
+   "href": "/marketing/emails/new",
+   "status": 200
+  },
+  {
+   "href": "/sales/sequences",
+   "status": 200
+  },
+  {
+   "href": "/sales/proposals",
+   "status": 200
+  },
+  {
+   "href": "/sales/invoices",
+   "status": 200
+  },
+  {
+   "href": "/sales/revenue",
+   "status": 200
+  },
+  {
+   "href": "/sales/forecast",
+   "status": 200
+  },
+  {
+   "href": "/sales/products",
+   "status": 200
+  },
+  {
+   "href": "/crm/segments",
+   "status": 200
+  },
+  {
+   "href": "/crm/consent",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/23",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/48",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/44",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/51",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/41",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/35",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/28",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/36",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/50",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/25",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/45",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/31",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/5",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/42",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/34",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/39",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/37",
+   "status": 200
+  },
+  {
+   "href": "/crm/companies/21",
+   "status": 200
+  },
+  {
+   "href": "/crm/companies/2",
+   "status": 200
+  },
+  {
+   "href": "/crm/companies/20",
+   "status": 200
+  },
+  {
+   "href": "/crm/companies/1",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/32",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/52",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/47",
+   "status": 200
+  },
+  {
+   "href": "/crm/contacts/24",
+   "status": 200
+  },
+  {
+   "href": "/sales/deals/b47ebf96-9588-4d90-a486-994a08b81088",
+   "status": 200
+  },
+  {
+   "href": "/sales/deals/1c6bda06-080d-4018-a1dc-7a2ee29fd8fb",
+   "status": 200
+  },
+  {
+   "href": "/sales/deals/6456f093-08b7-46e5-8f57-a0b603d5aa48",
+   "status": 200
+  },
+  {
+   "href": "/sales/deals/51d4ebce-27ff-47f0-a38a-84cf24abe668",
+   "status": 200
+  },
+  {
+   "href": "/sales/deals/33deacfb-5324-46f2-a428-77d00aad5bb8",
+   "status": 200
+  },
+  {
+   "href": "/sales/deals/9ca12544-2393-4950-a7c2-0af00d784085",
+   "status": 200
+  },
+  {
+   "href": "/sales/deals/591906e8-8745-43fa-8e8c-21420da0ddb0",
+   "status": 200
+  },
+  {
+   "href": "/audience/5",
+   "status": 307
+  },
+  {
+   "href": "/marketing/lists",
+   "status": 200
+  },
+  {
+   "href": "/marketing/media",
+   "status": 200
+  },
+  {
+   "href": "/marketing/transactional",
+   "status": 200
+  },
+  {
+   "href": "/marketing/deliverability",
+   "status": 200
+  },
+  {
+   "href": "/marketing/emails/1",
+   "status": 200
+  },
+  {
+   "href": "/marketing/emails/2",
+   "status": 200
+  },
+  {
+   "href": "/marketing/emails/3",
+   "status": 200
+  },
+  {
+   "href": "/marketing/campaigns/55855e0f-6aa6-4add-a311-02a13828dc92",
+   "status": 200
+  },
+  {
+   "href": "/marketing/campaigns/aecba554-9717-4a47-a60b-4c3d4103e502",
+   "status": 200
+  },
+  {
+   "href": "/marketing/templates?tab=blocks",
+   "status": 200
+  },
+  {
+   "href": "/sites/funnels",
+   "status": 200
+  },
+  {
+   "href": "/sites/domains",
+   "status": 200
+  },
+  {
+   "href": "/sites/assets",
+   "status": 200
+  },
+  {
+   "href": "/sites/popups",
+   "status": 200
+  },
+  {
+   "href": "/sites/dynamic-content",
+   "status": 200
+  },
+  {
+   "href": "/sites/classic-pages",
+   "status": 200
+  },
+  {
+   "href": "/studio/page/795e081a-695d-489c-a0dd-ba1a92dbdbd1",
+   "status": 200
+  },
+  {
+   "href": "/studio/page/4ee9f2b5-e6b6-4b2f-befd-3b02bb707d59",
+   "status": 200
+  },
+  {
+   "href": "/studio/page/ec977504-c7e1-4e93-a5c4-6c320d8aa4b4",
+   "status": 200
+  },
+  {
+   "href": "/sites/classic-forms",
+   "status": 200
+  },
+  {
+   "href": "/sites/forms/57427689-4911-4429-bbe9-d7519cab0643",
+   "status": 200
+  },
+  {
+   "href": "/sites/forms/7c1684ca-9f5f-4543-ad7c-915e83900d3c",
+   "status": 200
+  },
+  {
+   "href": "/sites/forms/3376d4f9-8fef-461d-9a0a-d8732b6fb1e2",
+   "status": 200
+  },
+  {
+   "href": "/sites/funnels/a801d12a-7dc2-48c7-bd84-2bea6464ac3a",
+   "status": 200
+  },
+  {
+   "href": "/automations/templates",
+   "status": 200
+  },
+  {
+   "href": "/automations/runs",
+   "status": 200
+  },
+  {
+   "href": "/automations/emails",
+   "status": 200
+  },
+  {
+   "href": "/automations/webhooks",
+   "status": 200
+  },
+  {
+   "href": "/automations/categories",
+   "status": 200
+  },
+  {
+   "href": "/automations/flows/8737c840-d85c-4e02-b26b-d04f5b126e69",
+   "status": 200
+  },
+  {
+   "href": "/automations/flows/87b8a805-0b2d-44b4-aafa-74f610c07503",
+   "status": 200
+  },
+  {
+   "href": "/automations/flows/dca9433a-4c88-42c8-9caf-34a5057f06c4",
+   "status": 200
+  },
+  {
+   "href": "/automations/journeys/1",
+   "status": 200
+  },
+  {
+   "href": "/analytics/attribution",
+   "status": 200
+  },
+  {
+   "href": "/analytics/funnels",
+   "status": 200
+  },
+  {
+   "href": "/analytics/reports",
+   "status": 200
+  },
+  {
+   "href": "/analytics/website?tab=Goals+%26+Funnels",
+   "status": 200
+  },
+  {
+   "href": "/settings/team",
+   "status": 200
+  },
+  {
+   "href": "/settings/channels",
+   "status": 200
+  },
+  {
+   "href": "/crm/fields",
+   "status": 200
+  },
+  {
+   "href": "/crm/lifecycle",
+   "status": 200
+  },
+  {
+   "href": "/crm/scoring",
+   "status": 200
+  },
+  {
+   "href": "/settings/privacy",
+   "status": 200
+  },
+  {
+   "href": "/audience",
+   "status": 307
+  }
+ ]
+}

@@ -3,7 +3,7 @@
 // Marketing › Brand kit: one record (logo, colours, fonts, footer, social links) applied whenever a template becomes a
 // design, and used by the studio's Brand header and Brand footer blocks.
 import { ImageIcon, Plus, Save, Trash2 } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '@astryxdesign/core/Button';

@@ -44,9 +44,23 @@ http://127.0.0.1:9900 {
 		}
 	}
 
+	# C13: all browser-readable newsletter bodies must pass OVELIO's live send check.
+	# The Listmonk web view also accepts a campaign UUID paired with a subscriber UUID.
+	@newsletterViews {
+		method GET HEAD
+		path_regexp newsletterViews ^/(archive(/[A-Za-z0-9_-]+)?|campaign/[A-Fa-f0-9-]{36}/[A-Fa-f0-9-]{36})$
+	}
+	handle @newsletterViews {
+		reverse_proxy app:3000 {
+			header_up -Authorization
+			header_up -Cookie
+			header_down -Set-Cookie
+		}
+	}
+
 	@listmonkPublic {
 		method GET HEAD
-		path_regexp listmonk ^/(subscription/[A-Fa-f0-9-]{36}/[A-Fa-f0-9-]{36}|campaign/[A-Fa-f0-9-]{36}/[A-Fa-f0-9-]{36}(/px[.]png)?|link/[A-Fa-f0-9-]{36}/[A-Fa-f0-9-]{36}/[A-Fa-f0-9-]{36}|archive(/[A-Za-z0-9_-]+)?|public/static/([A-Za-z0-9_-]+/)*[A-Za-z0-9][A-Za-z0-9_.-]*|public/custom[.]css|uploads/[A-Za-z0-9][A-Za-z0-9_.-]*)$
+		path_regexp listmonk ^/(subscription/[A-Fa-f0-9-]{36}/[A-Fa-f0-9-]{36}|campaign/[A-Fa-f0-9-]{36}/[A-Fa-f0-9-]{36}/px[.]png|link/[A-Fa-f0-9-]{36}/[A-Fa-f0-9-]{36}/[A-Fa-f0-9-]{36}|public/static/([A-Za-z0-9_-]+/)*[A-Za-z0-9][A-Za-z0-9_.-]*|public/custom[.]css|uploads/[A-Za-z0-9][A-Za-z0-9_.-]*)$
 	}
 	handle @listmonkPublic {
 		header Referrer-Policy no-referrer
@@ -143,7 +157,7 @@ http://127.0.0.1:9900 {
 	# Wave two: proposals (/proposal/), invoices (/pay/), email click redirects (/r/) and booking pages (/book/).
 	# /q/ and /p/ belong to the analytics engine's tracked links above, so OVELIO's public pages never use them.
 	@ovelioPublic {
-		path /s/* /f/* /api/public/* /proposal/* /pay/* /r/* /book/*
+		path /sitemap.xml /robots.txt /s/* /f/* /api/public/* /proposal/* /pay/* /portal/* /r/* /book/*
 		not path /api/public/hooks/*
 	}
 	handle @ovelioPublic {

@@ -76,7 +76,8 @@ test('CHN-10..17 an admin sees providers truthfully and a marketer texts a conta
   expect(await horizontalOverflow(page)).toEqual([]);
 
   await page.goto('/sales/inbox');
-  await page.getByRole('radio', { name: 'Texts' }).or(page.getByRole('button', { name: 'Texts' })).first().click();
+  await page.getByRole('combobox', { name: /Inbox view/ }).or(page.getByRole('button', { name: /^Inbox view/ })).click();
+  await page.getByRole('option', { name: 'Texts', exact: true }).click();
   await expect(page.getByText(`Hi Claire, preview check ${id}`)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open contact to reply' }).first()).toBeVisible();
   expect(await horizontalOverflow(page)).toEqual([]);

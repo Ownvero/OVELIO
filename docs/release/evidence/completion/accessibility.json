@@ -1,0 +1,164 @@
+[
+  {
+    "screenshot": "workspaces-1440-light.png",
+    "route": "/settings/workspaces",
+    "width": 1440,
+    "height": 900,
+    "theme": "light",
+    "overflow": [],
+    "violations": []
+  },
+  {
+    "screenshot": "orders-1440-light.png",
+    "route": "/sales/orders",
+    "width": 1440,
+    "height": 900,
+    "theme": "light",
+    "overflow": [],
+    "violations": []
+  },
+  {
+    "screenshot": "import-1440-light.png",
+    "route": "/sales/import",
+    "width": 1440,
+    "height": 900,
+    "theme": "light",
+    "overflow": [],
+    "violations": []
+  },
+  {
+    "screenshot": "companies-1440-light.png",
+    "route": "/crm/companies",
+    "width": 1440,
+    "height": 900,
+    "theme": "light",
+    "overflow": [],
+    "violations": []
+  },
+  {
+    "screenshot": "deliverability-1440-light.png",
+    "route": "/marketing/deliverability",
+    "width": 1440,
+    "height": 900,
+    "theme": "light",
+    "overflow": [],
+    "violations": []
+  },
+  {
+    "screenshot": "access-1440-light.png",
+    "route": "/portal/access",
+    "width": 1440,
+    "height": 900,
+    "theme": null,
+    "overflow": [],
+    "violations": []
+  },
+  {
+    "screenshot": "workspaces-820-dark.png",
+    "route": "/settings/workspaces",
+    "width": 820,
+    "height": 1100,
+    "theme": "dark",
+    "overflow": [],
+    "violations": []
+  },
+  {
+    "screenshot": "orders-820-dark.png",
+    "route": "/sales/orders",
+    "width": 820,
+    "height": 1100,
+    "theme": "dark",
+    "overflow": [],
+    "violations": []
+  },
+  {
+    "screenshot": "import-820-dark.png",
+    "route": "/sales/import",
+    "width": 820,
+    "height": 1100,
+    "theme": "dark",
+    "overflow": [],
+    "violations": []
+  },
+  {
+    "screenshot": "companies-820-dark.png",
+    "route": "/crm/companies",
+    "width": 820,
+    "height": 1100,
+    "theme": "dark",
+    "overflow": [],
+    "violations": []
+  },
+  {
+    "screenshot": "deliverability-820-dark.png",
+    "route": "/marketing/deliverability",
+    "width": 820,
+    "height": 1100,
+    "theme": "dark",
+    "overflow": [],
+    "violations": []
+  },
+  {
+    "screenshot": "access-820-dark.png",
+    "route": "/portal/access",
+    "width": 820,
+    "height": 1100,
+    "theme": null,
+    "overflow": [],
+    "violations": []
+  },
+  {
+    "screenshot": "workspaces-390-light.png",
+    "route": "/settings/workspaces",
+    "width": 390,
+    "height": 844,
+    "theme": "light",
+    "overflow": [],
+    "violations": []
+  },
+  {
+    "screenshot": "orders-390-light.png",
+    "route": "/sales/orders",
+    "width": 390,
+    "height": 844,
+    "theme": "light",
+    "overflow": [],
+    "violations": []
+  },
+  {
+    "screenshot": "import-390-light.png",
+    "route": "/sales/import",
+    "width": 390,
+    "height": 844,
+    "theme": "light",
+    "overflow": [],
+    "violations": []
+  },
+  {
+    "screenshot": "companies-390-light.png",
+    "route": "/crm/companies",
+    "width": 390,
+    "height": 844,
+    "theme": "light",
+    "overflow": [],
+    "violations": []
+  },
+  {
+    "screenshot": "deliverability-390-light.png",
+    "route": "/marketing/deliverability",
+    "width": 390,
+    "height": 844,
+    "theme": "light",
+    "overflow": [],
+    "violations": []
+  },
+  {
+    "screenshot": "access-390-light.png",
+    "route": "/portal/access",
+    "width": 390,
+    "height": 844,
+    "theme": null,
+    "overflow": [],
+    "violations": []
+  }
+]
