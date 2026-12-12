@@ -1,36 +1,85 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import { inboxTeamStatusLabels, inboxTeamStatuses } from '@/contracts/mailbox-team';
-import type { InboxTeam, InboxTeamPatch, InboxTeamStatus, SavedReply } from '@/contracts/mailbox-team';
+import { Token } from '@astryxdesign/core/Token';
+import {
+  conversationTagKey, conversationTagLabel, inboxTeamStatusLabels, inboxTeamStatuses,
+  maxConversationTagLength, maxConversationTags, printableConversationTag,
+} from '@/contracts/mailbox-team';
+import type { InboxTagChange, InboxTeam, InboxTeamPatch, InboxTeamStatus, SavedReply } from '@/contracts/mailbox-team';
 import { api, date, useAction, useResource } from '../client';
 import { AsyncState, ConfirmDialog, Feedback, FormActions, Modal, Panel } from '../ui';
 
 const savedRepliesPath = '/sales/inbox/saved-replies';
 const statusOptions = inboxTeamStatuses.map(status => ({ value: status, label: inboxTeamStatusLabels[status] }));
-type Location = { mailboxId: string; threadId: string; onChanged: () => void };
 
-export function InboxTeamPanel({ mailboxId, threadId, onChanged }: Location) {
-  return <TeamPanel key={JSON.stringify([mailboxId, threadId])} mailboxId={mailboxId} threadId={threadId} onChanged={onChanged} />;
-}
-
-function TeamPanel({ mailboxId, threadId, onChanged }: Location) {
-  const query = new URLSearchParams({ mailboxId, threadId }).toString();
+/** Tags at the top and the team panel after the messages share a single permission snapshot. */
+export function useInboxTeam(query: string, onChanged: () => void) {
   const path = `/sales/inbox/team?${query}`;
   const resource = useResource<InboxTeam>(path);
+  const update = async (input: InboxTeamPatch) => {
+    try {
+      await api<InboxTeam>(path, 'PATCH', input);
+    } finally {
+      // The assignment or mailbox grant may have changed since the drawer opened.
+      resource.refresh();
+      onChanged();
+    }
+  };
+  return { ...resource, query, update };
+}
+type TeamProps = { resource: ReturnType<typeof useInboxTeam> };
+
+export function ConversationTags({ resource }: TeamProps) {
+  const [draft, setDraft] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  const action = useAction();
+  const team = resource.data;
+  if (!team) return null;
+  const label = conversationTagLabel(draft);
+  const busy = action.busy || resource.loading;
+  const message = team.tags.length >= maxConversationTags ? `Remove a tag to add another. The limit is ${maxConversationTags}.`
+    : label.length > maxConversationTagLength ? `Use up to ${maxConversationTagLength} characters.`
+    : !printableConversationTag(label) ? 'Use a single line of visible text.'
+    : team.tags.some(tag => conversationTagKey(tag) === conversationTagKey(label)) ? 'This conversation already has that tag.'
+    : null;
+  const change = (tag: InboxTagChange) => {
+    if (busy || (tag.action === 'add' && (!label || message))) return;
+    input.current?.focus();
+    void action.run(async () => {
+      await resource.update({ tag });
+      if (tag.action === 'add') setDraft('');
+    }, tag.action === 'add' ? 'Tag added.' : 'Tag removed.');
+  };
+  return <div className="ov-crm-inbox-tags" role="group" aria-label="Conversation tags">
+    <Text weight="medium">Conversation tags</Text>
+    {team.tags.length ? <div className="ov-tags">
+      {team.tags.map(tag => <Token key={tag} label={tag} isDisabled={busy}
+        onRemove={team.canEditTags ? () => change({ action: 'remove', label: tag }) : undefined} />)}
+    </div> : null}
+    {team.canEditTags ? <>
+      <form onSubmit={event => { event.preventDefault(); change({ action: 'add', label }); }}>
+        <TextInput label="New conversation tag" isLabelHidden ref={input} value={draft} onChange={setDraft}
+          isReadOnly={action.busy} placeholder="Tag name" width="100%" />
+        <Button type="submit" label="Add tag" isDisabled={busy || !label || Boolean(message)} />
+      </form>
+      {message ? <span role="status"><Text type="supporting" color="secondary">{message}</Text></span> : null}
+      <Feedback error={action.error} />
+    </> : <Text type="supporting" color="secondary">Only the mailbox owner or assignee can edit tags.</Text>}
+  </div>;
+}
+
+export function InboxTeamPanel({ resource }: TeamProps) {
+  const { query } = resource;
   const action = useAction();
   const [note, setNote] = useState('');
   const team = resource.data;
-  const update = (input: InboxTeamPatch) => void action.run(async () => {
-    await api<InboxTeam>(path, 'PATCH', input);
-    resource.refresh();
-    onChanged();
-  }, 'Conversation updated.');
+  const update = (input: InboxTeamPatch) => void action.run(() => resource.update(input), 'Conversation updated.');
 
   return <Panel title="Team inbox">
     <AsyncState loading={resource.loading && !team} error={resource.error} retry={resource.refresh} />

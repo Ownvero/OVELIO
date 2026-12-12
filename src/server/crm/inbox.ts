@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import type { InboxConversation, InboxThread, InboxThreadMessage, InboxThreadSummary } from '@/contracts/crm';
-import { inboxTeamStatuses } from '@/contracts/mailbox-team';
+import { conversationTagKey, inboxTeamStatuses } from '@/contracts/mailbox-team';
 import { AppError } from '../config';
 import { db } from '../db';
 import { getContacts } from '../directory';
 import { readBody } from '../http';
 import { canReadMailbox, mailboxRecordVisible } from '../mailbox-access';
 import { route } from '../routes/shared';
+import { conversationTag, threadTagLabels } from './mailbox-team';
 import { csvResponse, uuid } from './shared';
 
 type ConversationRow = {
@@ -73,7 +74,19 @@ function toThreadMessage(row: ThreadMessageRow): InboxThreadMessage {
 const threadFilter = z.object({
   status: z.enum(inboxTeamStatuses).nullable(),
   assignment: z.enum(['mine', 'unassigned']).nullable(),
+  tag: conversationTag.nullish(),
 });
+
+/** Filter choices come from every readable conversation, including those beyond page one. */
+async function listTagChoices(viewerId: string) {
+  const { rows } = await db.query<{ label: string }>(
+    `SELECT min(t.label) AS label FROM crm_mailbox_thread_tags t
+     WHERE ${canReadMailbox('t.mailbox_id', '$1')} AND EXISTS (
+       SELECT 1 FROM crm_mailbox_messages mm WHERE mm.mailbox_id = t.mailbox_id AND ${threadKey} = t.thread_key
+     )
+     GROUP BY t.tag_key ORDER BY t.tag_key`, [viewerId]);
+  return { items: rows.map(row => row.label) };
+}
 
 /** One per accessible thread, independent of the inbox page size. Null means no readable mailbox. */
 export async function countUnreadThreads(viewerId: string): Promise<number | null> {
@@ -94,7 +107,7 @@ export async function countUnreadThreads(viewerId: string): Promise<number | nul
 export async function listThreads(viewerId: string, query: string, unreadOnly: boolean, filters: z.infer<typeof threadFilter>): Promise<InboxThreadSummary[]> {
   const { rows } = await db.query<ThreadMessageRow & {
     mailbox_id: string; mailbox_email: string; thread_key: string; count: string; unread: boolean;
-    status: InboxThreadSummary['status']; assignee_name: string | null;
+    status: InboxThreadSummary['status']; assignee_name: string | null; tags: string[];
   }>(
     `WITH ranked AS (
        SELECT mm.*, m.email AS mailbox_email, ${threadKey} AS thread_key,
@@ -107,17 +120,20 @@ export async function listThreads(viewerId: string, query: string, unreadOnly: b
        WHERE ${canReadMailbox('mm.mailbox_id', '$1')}
        WINDOW thread AS (PARTITION BY mm.mailbox_id, ${threadKey})
      )
-     SELECT r.*, coalesce(t.status, 'open') AS status, assigned.name AS assignee_name
+     SELECT r.*, coalesce(t.status, 'open') AS status, assigned.name AS assignee_name,
+       ${threadTagLabels('r.mailbox_id', 'r.thread_key')} AS tags
      FROM ranked r LEFT JOIN crm_mailbox_thread_team t ON t.mailbox_id = r.mailbox_id AND t.thread_key = r.thread_key
      LEFT JOIN users assigned ON assigned.id = t.assignee_id AND ${canReadMailbox('r.mailbox_id', 'assigned.id')}
      WHERE n = 1 AND matches AND (NOT $3 OR unread)
        AND ($4::text IS NULL OR coalesce(t.status, 'open') = $4)
        AND ($5::text IS NULL OR ($5 = 'mine' AND assigned.id = $1) OR ($5 = 'unassigned' AND assigned.id IS NULL))
+       AND ($6::text IS NULL OR EXISTS (SELECT 1 FROM crm_mailbox_thread_tags tags
+         WHERE tags.mailbox_id = r.mailbox_id AND tags.thread_key = r.thread_key AND tags.tag_key = $6))
      ORDER BY r.occurred_at DESC, r.mailbox_id, r.provider_message_id DESC LIMIT 100`,
-    [viewerId, query, unreadOnly, filters.status, filters.assignment]);
+    [viewerId, query, unreadOnly, filters.status, filters.assignment, filters.tag ? conversationTagKey(filters.tag) : null]);
   return rows.map(row => ({
     ...toThreadMessage(row), mailboxId: row.mailbox_id, mailboxEmail: row.mailbox_email, threadId: row.thread_key, count: Number(row.count),
-    unread: row.unread, status: row.status, assigneeName: row.assignee_name,
+    unread: row.unread, status: row.status, assigneeName: row.assignee_name, tags: row.tags,
   }));
 }
 
@@ -184,8 +200,9 @@ const providerItemId = z.string().min(1).max(2048);
 
 export const inboxEndpoints = [
   route('GET', /^sales\/inbox$/, async ({ query, user }) => inbox(user.id, search(query)), 'marketer'),
+  route('GET', /^sales\/inbox\/tags$/, async ({ user }) => listTagChoices(user.id), 'marketer'),
   route('GET', /^sales\/inbox\/threads$/, async ({ query, user }) => listThreads(user.id, search(query), query.get('unread') === 'true',
-    threadFilter.parse({ status: query.get('status'), assignment: query.get('assignment') })), 'marketer'),
+    threadFilter.parse({ status: query.get('status'), assignment: query.get('assignment'), tag: query.get('tag') })), 'marketer'),
   route('GET', /^sales\/inbox\/thread$/, async ({ query, user }) =>
     readThread(user.id, uuid.parse(query.get('mailboxId')), providerThreadId.parse(query.get('threadId'))), 'marketer'),
   route('PATCH', /^sales\/inbox\/thread$/, async ({ query, user, request }) =>

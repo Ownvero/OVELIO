@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { inboxTeamStatuses } from '@/contracts/mailbox-team';
+import {
+  conversationTagKey, conversationTagLabel, inboxTeamStatuses, maxConversationTagLength, maxConversationTags, printableConversationTag,
+} from '@/contracts/mailbox-team';
 import type { InboxAssignee, InboxTeam, InboxTeamNote, InboxTeamPatch, InboxTeamStatus, SavedReply, SavedReplyInput } from '@/contracts/mailbox-team';
 import { AppError } from '../config';
 import { db, transaction } from '../db';
@@ -10,8 +12,13 @@ import { route } from '../routes/shared';
 
 const queryThread = z.string().min(1).max(1024);
 const uuid = z.uuid();
-const patchInput = z.object({ status: z.enum(inboxTeamStatuses).optional(), assigneeId: uuid.nullable().optional() })
-  .refine(input => input.status !== undefined || input.assigneeId !== undefined, 'Choose a status or assignee.');
+export const conversationTag = z.string().max(256).transform(conversationTagLabel)
+  .pipe(z.string().min(1).max(maxConversationTagLength).refine(printableConversationTag, 'Use a single line of visible text.'));
+const patchInput = z.object({
+  status: z.enum(inboxTeamStatuses).optional(),
+  assigneeId: uuid.nullable().optional(),
+  tag: z.object({ action: z.enum(['add', 'remove']), label: conversationTag }).strict().optional(),
+}).refine(input => input.status !== undefined || input.assigneeId !== undefined || input.tag !== undefined, 'Choose a status, assignee or tag.');
 const plainText = (max: number) => z.string().trim().min(1).max(max).refine(value => !value.includes('\0'), 'Remove unsupported characters.');
 const noteInput = z.object({ body: plainText(4000) });
 const replyInput = z.object({ title: plainText(100), body: plainText(5000) });
@@ -35,12 +42,19 @@ const toNote = (row: NoteRow): InboxTeamNote =>
 
 type TeamRow = {
   owner_id: string; status: InboxTeamStatus; assignee_id: string | null; assignee_name: string | null;
-  assignment_options: InboxAssignee[]; notes: NoteRow[];
+  assignment_options: InboxAssignee[]; notes: NoteRow[]; tags: string[];
 };
+
+/** Only call for a visible thread. Both parameters are SQL expressions supplied by the caller. */
+export function threadTagLabels(mailbox: string, thread: string) {
+  return `ARRAY(SELECT tags.label FROM crm_mailbox_thread_tags tags
+    WHERE tags.mailbox_id = ${mailbox} AND tags.thread_key = ${thread} ORDER BY tags.tag_key)`;
+}
 
 async function readTeam(ref: ThreadRef, client: Sql = db): Promise<InboxTeam> {
   const { rows: [team] } = await client.query<TeamRow>(
     `SELECT v.owner_id, coalesce(t.status, 'open') AS status, assignee.id AS assignee_id, assignee.name AS assignee_name,
+       ${threadTagLabels('v.mailbox_id', '$2')} AS tags,
        CASE WHEN v.owner_id = $3 THEN (
          SELECT coalesce(jsonb_agg(jsonb_build_object('id', member.id, 'name', member.name) ORDER BY lower(member.name), member.id), '[]'::jsonb)
          FROM users member WHERE ${activeMailboxUser('member')} AND (
@@ -59,11 +73,14 @@ async function readTeam(ref: ThreadRef, client: Sql = db): Promise<InboxTeam> {
   );
   if (!team) throw missingThread();
   const canAssign = team.owner_id === ref[2];
+  const canHandle = canAssign || team.assignee_id === ref[2];
   return {
     status: team.status,
     assignee: team.assignee_id && team.assignee_name !== null ? { id: team.assignee_id, name: team.assignee_name } : null,
     canAssign,
-    canChangeStatus: canAssign || team.assignee_id === ref[2],
+    canChangeStatus: canHandle,
+    tags: team.tags,
+    canEditTags: canHandle,
     assignmentOptions: team.assignment_options,
     notes: team.notes.map(toNote),
   };
@@ -73,25 +90,45 @@ async function updateTeam(ref: ThreadRef, input: InboxTeamPatch) {
   const [mailboxId, threadKey, viewerId] = ref;
   return transaction(async client => {
     // Membership edits take the same mailbox lock. Check access in a fresh statement after locking it.
-    await client.query('SELECT id FROM crm_mailboxes WHERE id = $1 FOR UPDATE', [mailboxId]);
+    const locked = await client.query(`SELECT m.id FROM crm_mailboxes m
+      WHERE m.id = $1 AND ${canReadMailbox('m.id', '$2')} FOR UPDATE OF m`, [mailboxId, viewerId]);
+    if (!locked.rowCount) throw missingThread();
     const { rows: [current] } = await client.query<{ owner_id: string; status: InboxTeamStatus; assignee_id: string | null }>(
       `SELECT v.owner_id, coalesce(t.status, 'open') AS status, t.assignee_id
        FROM (${visibleThread}) v LEFT JOIN crm_mailbox_thread_team t ON t.mailbox_id = v.mailbox_id AND t.thread_key = $2`, ref,
     );
     if (!current) throw missingThread();
     const isOwner = current.owner_id === viewerId;
+    const canHandle = isOwner || current.assignee_id === viewerId;
     if (input.assigneeId !== undefined && !isOwner) throw new AppError(403, 'Only the mailbox owner can assign conversations.');
-    if (input.status && !isOwner && current.assignee_id !== viewerId) throw new AppError(403, 'Only the mailbox owner or assignee can change the status.');
+    if (input.status && !canHandle) throw new AppError(403, 'Only the mailbox owner or assignee can change the status.');
+    if (input.tag && !canHandle) throw new AppError(403, 'Only the mailbox owner or assignee can edit conversation tags.');
     if (input.assigneeId) {
       const candidate = await client.query(`SELECT id FROM users candidate
         WHERE id = $2 AND ${canReadMailbox('$1', 'candidate.id')} FOR SHARE`, [mailboxId, input.assigneeId]);
       if (!candidate.rowCount) throw new AppError(400, 'Choose an active mailbox owner or member.');
     }
-    const assigneeId = input.assigneeId === undefined ? current.assignee_id : input.assigneeId;
-    await client.query(`INSERT INTO crm_mailbox_thread_team (mailbox_id, thread_key, status, assignee_id)
-      VALUES ($1, $2, $3, $4) ON CONFLICT (mailbox_id, thread_key) DO UPDATE SET
-      status = excluded.status, assignee_id = excluded.assignee_id, updated_at = now()`,
-    [mailboxId, threadKey, input.status ?? current.status, assigneeId]);
+    if (input.status || input.assigneeId !== undefined) {
+      const assigneeId = input.assigneeId === undefined ? current.assignee_id : input.assigneeId;
+      await client.query(`INSERT INTO crm_mailbox_thread_team (mailbox_id, thread_key, status, assignee_id)
+        VALUES ($1, $2, $3, $4) ON CONFLICT (mailbox_id, thread_key) DO UPDATE SET
+        status = excluded.status, assignee_id = excluded.assignee_id, updated_at = now()`,
+      [mailboxId, threadKey, input.status ?? current.status, assigneeId]);
+    }
+    // A single idempotent change under the membership lock preserves concurrent edits to other tags.
+    if (input.tag) {
+      const key = conversationTagKey(input.tag.label);
+      if (input.tag.action === 'remove') {
+        await client.query('DELETE FROM crm_mailbox_thread_tags WHERE mailbox_id = $1 AND thread_key = $2 AND tag_key = $3',
+          [mailboxId, threadKey, key]);
+      } else {
+        const count = await client.query(`SELECT 1 FROM crm_mailbox_thread_tags
+          WHERE mailbox_id = $1 AND thread_key = $2 AND tag_key <> $3 LIMIT $4`, [mailboxId, threadKey, key, maxConversationTags]);
+        if ((count.rowCount ?? 0) >= maxConversationTags) throw new AppError(400, `A conversation can have up to ${maxConversationTags} tags.`);
+        await client.query(`INSERT INTO crm_mailbox_thread_tags (mailbox_id, thread_key, tag_key, label)
+          VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`, [mailboxId, threadKey, key, input.tag.label]);
+      }
+    }
     return readTeam(ref, client);
   });
 }

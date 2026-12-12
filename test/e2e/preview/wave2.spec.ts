@@ -18,10 +18,10 @@ test('IQ-26 inbox reading, saved replies and team handling fit on desktop and mo
   const summary: InboxThreadSummary = {
     mailboxId, threadId: 'preview-thread', mailboxEmail: 'sales@example.test', id: 'sample-message', subject: 'Website discovery call',
     snippet: 'Could we meet next Tuesday?', direction: 'inbound', contactId: 1, fromEmail: 'casey@example.test',
-    toEmails: 'sales@example.test', at: new Date().toISOString(), count: 1, unread: true, status: 'open', assigneeName: null,
+    toEmails: 'sales@example.test', at: new Date().toISOString(), count: 1, unread: true, status: 'open', assigneeName: null, tags: [],
   };
   const snapshot: InboxThread = { mailboxId, threadId: summary.threadId, readVersion: '42', unread: true, canReply: true, messages: [summary] };
-  const team: InboxTeam = { status: 'open', assignee: null, canAssign: true, canChangeStatus: true, assignmentOptions: [], notes: [] };
+  const team: InboxTeam = { status: 'open', assignee: null, canAssign: true, canChangeStatus: true, canEditTags: true, tags: [], assignmentOptions: [], notes: [] };
   let bodyRequests = 0;
   let fileRequests = 0;
   await page.route(/\/api\/console\/sales\/inbox\/threads(?:\?|$)/, route => route.fulfill({ json: [summary] }));

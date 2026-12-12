@@ -489,7 +489,7 @@ export type InboxThreadMessage = {
 
 export type InboxThreadSummary = InboxThreadMessage & {
   mailboxId: string; mailboxEmail: string; threadId: string; count: number; unread: boolean;
-  status: InboxTeamStatus; assigneeName: string | null;
+  status: InboxTeamStatus; assigneeName: string | null; tags: string[];
 };
 export type InboxThread = {
   mailboxId: string;
