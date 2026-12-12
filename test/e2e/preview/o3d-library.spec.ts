@@ -32,7 +32,7 @@ test('O3D-22 page views keep their search, order and layout across reloads and h
   await expect(pages.first().getByRole('button', { name: 'Stats' })).toBeVisible();
   expect(await horizontalOverflow(page)).toEqual([]);
   await choose(page, /^Status/, 'Unpublished edits');
-  await expect(page.getByText('No pages match your filters')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No pages match your filters', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(pages).toHaveCount(2);
   await page.getByRole('button', { name: 'Grid view' }).click();

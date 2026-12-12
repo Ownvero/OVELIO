@@ -54,7 +54,9 @@ test('O3C-24 and O3C-25 reuse a favourite inside a draft and find it by subject 
   await expect(page.getByRole('status').filter({ hasText: /Saved/ })).toBeVisible();
   await page.getByRole('button', { name: /Continue: Audience/ }).click();
   const subject = 'O3C-25 draft discovery ' + Date.now();
-  await page.getByLabel('Subject', { exact: true }).fill(subject);
+  const saved = page.waitForResponse(response => response.url().includes('/studio/newsletters/') && response.request().method() === 'PATCH' && !!response.request().postData()?.includes(subject));
+  await page.getByRole('textbox', { name: 'Subject Required', exact: true }).fill(subject);
+  expect((await saved).ok()).toBe(true);
   await expect(page.getByRole('status').filter({ hasText: /Saved/ })).toBeVisible();
   await page.goto('/marketing/emails');
   await page.getByRole('searchbox', { name: 'Search drafts' }).fill(subject);
@@ -65,6 +67,6 @@ test('O3C-24 and O3C-25 reuse a favourite inside a draft and find it by subject 
   expect(await horizontalOverflow(page)).toEqual([]);
   await drafts.getByRole('button', { name: /^Resume / }).click();
   await page.waitForURL(draftUrl);
-  await expect(page.getByLabel('Subject', { exact: true })).toHaveValue(subject);
+  await expect(page.getByRole('textbox', { name: 'Subject Required', exact: true })).toHaveValue(subject);
   expect(guard.problems()).toEqual([]);
 });
