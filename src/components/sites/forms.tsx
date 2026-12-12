@@ -19,7 +19,7 @@ import { Link } from '@astryxdesign/core/Link';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Switch } from '@astryxdesign/core/Switch';
-import { Table } from '@astryxdesign/core/Table';
+import { pixel, proportional, Table } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
@@ -29,6 +29,7 @@ import { formCss } from '@/templates/pages/form-css';
 import { api, date, message, number, useResource } from '../client';
 import { loadTeam } from '../shell';
 import { AsyncState, ConfirmDialog, Empty, Modal, PageHeader, Pager, Panel, Snippet, StatusBadge, Tabs } from '../ui';
+import { LibraryStatus, LibraryTools, NoMatches, replaceQuery, useLibrary } from './library';
 
 const fieldTypes: { type: FieldType; label: string }[] = [
   { type: 'text', label: 'Short text' }, { type: 'email', label: 'Email' }, { type: 'phone', label: 'Phone' }, { type: 'textarea', label: 'Long text' },
@@ -43,34 +44,37 @@ const mappingOptions = [
   { value: 'website', label: 'Contact · Website' }, { value: 'custom', label: 'Contact · Custom field…' },
 ];
 
-const statusTone = (status: string) => status === 'published' ? 'success' as const : status === 'draft' ? 'info' as const : 'neutral' as const;
-
 export function FormsList() {
   const router = useRouter();
   const params = useSearchParams();
   const [creating, setCreating] = useState(params.get('create') === 'form');
-  const [showArchived, setShowArchived] = useState(false);
-  const forms = useResource<{ items: FormSummary[] }>(`/sites/forms${showArchived ? '?status=archived' : ''}`);
-  return <div className="ov-stack ov-wide">
-    <PageHeader title="Forms" description="Build lead forms, feedback surveys and scored quizzes for pages, links or embeds."
+  const library = useLibrary('forms');
+  const forms = useResource<{ items: FormSummary[] }>('/sites/forms' + library.apiStatus);
+  const items = library.select(forms.data?.items, item => item.description, item =>
+    library.sort === 'latest' ? (item.lastSubmissionAt ? Date.parse(item.lastSubmissionAt) : 0) : item.submissions);
+  return <div className="ov-stack ov-wide ov-sites-library">
+    <PageHeader title="Forms" description="Manage lead forms, surveys and quizzes, or open their latest submissions"
       actions={<Button label="New form" variant="primary" icon={<Plus size={16} />} onClick={() => setCreating(true)} />} />
-    <div className="ov-sites-toolbar">
-      <Switch label="Show archived forms" value={showArchived} onChange={setShowArchived} />
-      <div className="ov-sites-links"><Link href="/sites/classic-forms" as={NextLink}>Classic forms (audience engine)</Link></div>
-    </div>
-    <Panel>
-      {!forms.data ? <AsyncState loading={forms.loading} error={forms.error} retry={forms.refresh} />
-        : forms.data.items.length ? <Table data={forms.data.items} idKey="id" hasHover columns={[
-          { key: 'name', header: 'Form', renderCell: item => <div className="ov-stack-sm" style={{ gap: 2 }}><Link href={`/sites/forms/${item.id}`} as={NextLink}>{item.name}</Link>{item.description ? <Text type="supporting" color="secondary">{item.description}</Text> : null}</div> },
-          { key: 'status', header: 'Status', renderCell: item => <StatusBadge label={item.status[0].toUpperCase() + item.status.slice(1)} tone={statusTone(item.status)} /> },
-          { key: 'fieldCount', header: 'Fields', renderCell: item => number(item.fieldCount) },
-          { key: 'submissions', header: 'Submissions', renderCell: item => number(item.submissions) },
-          { key: 'lastSubmissionAt', header: 'Last submission', renderCell: item => date(item.lastSubmissionAt) },
-          { key: 'actions', header: '', renderCell: item => <Button size="sm" variant="secondary" label="Open" href={`/sites/forms/${item.id}`} as={NextLink} /> },
-        ]} /> : <Empty title={showArchived ? 'No archived forms' : 'No forms yet'} description="Create a form here, or create a landing page from a template and its form is made for you."
-          action={<Button label="New form" variant="primary" onClick={() => setCreating(true)} />} />}
-    </Panel>
-    {creating ? <NewFormDialog onClose={() => { setCreating(false); if (params.get('create')) router.replace('/sites/forms'); }} onCreated={id => router.push(`/sites/forms/${id}`)} /> : null}
+    <LibraryTools library={library} count={forms.data ? items.length : undefined} />
+    {!forms.data ? <AsyncState loading={forms.loading} error={forms.error} retry={forms.refresh} />
+      : !items.length && library.filtered ? <NoMatches library={library} />
+      : !items.length ? <Panel><Empty title="No forms yet" description="Create a form here or choose a landing page template that includes one."
+        action={<Button label="New form" variant="primary" onClick={() => setCreating(true)} />} /></Panel>
+      : <div className="ov-sites-ledger ov-sites-forms"><Table data={items} idKey="id" hasHover columns={[
+        { key: 'name', header: 'Form', width: proportional(2), renderCell: item => <div className="ov-sites-name-cell">
+          <Link href={`/sites/forms/${item.id}`} as={NextLink}>{item.name}</Link>
+          {item.description ? <Text type="supporting" color="secondary">{item.description}</Text> : null}</div> },
+        { key: 'status', header: 'Status', width: pixel(112), renderCell: item => <LibraryStatus status={item.status} /> },
+        { key: 'fieldCount', header: 'Fields', width: pixel(80), align: 'end', renderCell: item => <span><span className="ov-sites-label">Fields</span>{number(item.fieldCount)}</span> },
+        { key: 'submissions', header: 'Submissions', width: pixel(120), align: 'end', renderCell: item =>
+          <Link href={`/sites/forms/${item.id}?tab=Submissions`} as={NextLink} aria-label={`View submissions for ${item.name} (${number(item.submissions)})`}>
+            <span className="ov-sites-label">Submissions</span>{number(item.submissions)}</Link> },
+        { key: 'lastSubmissionAt', header: 'Last submission', width: pixel(184), renderCell: item =>
+          <span><span className="ov-sites-label">Last submission</span>{date(item.lastSubmissionAt)}</span> },
+        { key: 'actions', header: '', width: pixel(96), align: 'end', renderCell: item => <Button size="sm" variant="secondary" label="Open" href={`/sites/forms/${item.id}`} as={NextLink} /> },
+      ]} /></div>}
+    <div className="ov-sites-links"><Link href="/sites/classic-forms" as={NextLink} color="secondary">Classic forms (audience engine)</Link></div>
+    {creating ? <NewFormDialog onClose={() => { setCreating(false); if (params.get('create')) replaceQuery({ create: '' }); }} onCreated={id => router.push(`/sites/forms/${id}`)} /> : null}
   </div>;
 }
 
@@ -328,7 +332,9 @@ function QuizSettings({ field, onChange }: { field: FormField; onChange: (quiz?:
 
 export function FormEditor({ id }: { id: string }) {
   const router = useRouter();
-  const [tab, setTab] = useState<'Build' | 'Settings' | 'Share' | 'Submissions' | 'Results'>('Build');
+  const params = useSearchParams();
+  const tabs = ['Build', 'Settings', 'Share', 'Submissions', 'Results'] as const;
+  const tab = tabs.find(value => value === params.get('tab')) ?? 'Build';
   const loaded = useResource<FormDetail>(`/sites/forms/${id}`);
   const [form, setForm] = useState<FormDetail>();
   const [selected, setSelected] = useState<string | null>(null);
@@ -371,7 +377,7 @@ export function FormEditor({ id }: { id: string }) {
     {state.error ? <Banner status="error" title={state.error} /> : null}
     {state.notice && !dirty ? <Banner status="success" title={state.notice} /> : null}
     {dirty ? <Banner status="warning" title="Unsaved changes" description="Save to apply them to every page and embed that uses this form." /> : null}
-    <Tabs label="Form sections" value={tab} onChange={setTab} items={['Build', 'Settings', 'Share', 'Submissions', 'Results'] as const} />
+    <Tabs label="Form sections" value={tab} onChange={value => replaceQuery({ tab: value === 'Build' ? '' : value })} items={tabs} />
     {tab === 'Build' ? <div className="ov-sites-form-layout">
       <Panel title="Add a field">
         <div className="ov-sites-palette-list">

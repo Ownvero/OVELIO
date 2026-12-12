@@ -10,44 +10,58 @@ import { CSS } from '@dnd-kit/utilities';
 import { ExternalLink, GitBranch, GripVertical, Plus, Trash2 } from 'lucide-react';
 import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { Link } from '@astryxdesign/core/Link';
 import { Selector } from '@astryxdesign/core/Selector';
-import { Table } from '@astryxdesign/core/Table';
+import { pixel, proportional, Table } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import type { FieldRule, FunnelDetail, FunnelStats, FunnelStep, FunnelSummary, LandingPageSummary, RuleOperator } from '@/contracts/sites';
 import { api, date, message, number, useResource } from '../client';
 import { AsyncState, ConfirmDialog, Empty, Metric, Modal, PageHeader, Panel, StatusBadge } from '../ui';
 import { absoluteUrl, percent } from './shared';
+import { LibraryStatus, LibraryTools, NoMatches, useLibrary } from './library';
 
 const tone = (status: string) => status === 'active' ? 'success' as const : status === 'draft' ? 'info' as const : 'neutral' as const;
 
 export function FunnelsList() {
+  return <Suspense fallback={<AsyncState loading />}><FunnelLibrary /></Suspense>;
+}
+
+function FunnelLibrary() {
+  const library = useLibrary('funnels');
   const router = useRouter();
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
   const [state, setState] = useState<{ busy?: boolean; error?: string }>({});
   const funnels = useResource<{ items: FunnelSummary[] }>('/sites/funnels');
-  return <div className="ov-stack ov-wide">
-    <PageHeader title="Funnels" description="Guide visitors through a sequence of pages and see where they drop off."
+  const items = library.select(funnels.data?.items, item => item.description, item =>
+    library.sort === 'visitors' ? item.visitors : library.sort === 'completions' ? item.completions : item.completionRate ?? -1);
+  return <div className="ov-stack ov-wide ov-sites-library">
+    <PageHeader title="Funnels" description="Compare visits and completions, then open a funnel to see where people leave"
       actions={<Button label="New funnel" variant="primary" icon={<Plus size={16} />} onClick={() => setCreating(true)} />} />
-    <Panel>
-      {!funnels.data ? <AsyncState loading={funnels.loading} error={funnels.error} retry={funnels.refresh} />
-        : funnels.data.items.length ? <Table data={funnels.data.items} idKey="id" hasHover columns={[
-          { key: 'name', header: 'Funnel', renderCell: item => <Link href={`/sites/funnels/${item.id}`} as={NextLink}>{item.name}</Link> },
-          { key: 'status', header: 'Status', renderCell: item => <StatusBadge label={item.status === 'active' ? 'Active' : item.status === 'draft' ? 'Draft' : 'Archived'} tone={tone(item.status)} /> },
-          { key: 'stepCount', header: 'Steps', renderCell: item => number(item.stepCount) },
-          { key: 'visitors', header: 'Entered (30 days)', renderCell: item => number(item.visitors) },
-          { key: 'completions', header: 'Completed', renderCell: item => number(item.completions) },
-          { key: 'completionRate', header: 'Completion rate', renderCell: item => percent(item.completionRate) },
-          { key: 'updatedAt', header: 'Updated', renderCell: item => date(item.updatedAt) },
-        ]} /> : <Empty title="No funnels yet" description="A funnel links landing pages in order, for example: guide download → webinar → demo request."
-          action={<Button label="New funnel" variant="primary" onClick={() => setCreating(true)} />} />}
-    </Panel>
+    <LibraryTools library={library} count={funnels.data ? items.length : undefined} />
+    {!funnels.data ? <AsyncState loading={funnels.loading} error={funnels.error} retry={funnels.refresh} />
+      : !items.length && library.filtered ? <NoMatches library={library} />
+      : !items.length ? <Panel><Empty title="No funnels yet" description="Connect two or more landing pages to track how visitors move between them."
+        action={<Button label="New funnel" variant="primary" onClick={() => setCreating(true)} />} /></Panel>
+      : <div className="ov-sites-ledger ov-sites-funnels"><Table data={items} idKey="id" hasHover columns={[
+        { key: 'name', header: 'Funnel', width: proportional(2), renderCell: item => <div className="ov-sites-name-cell">
+          <Link href={`/sites/funnels/${item.id}`} as={NextLink}>{item.name}</Link>
+          {item.description ? <Text type="supporting" color="secondary">{item.description}</Text> : null}</div> },
+        { key: 'status', header: 'Status', width: pixel(96), renderCell: item => <LibraryStatus status={item.status} /> },
+        { key: 'stepCount', header: 'Steps', width: pixel(72), align: 'end', renderCell: item => <span><span className="ov-sites-label">Steps</span>{number(item.stepCount)}</span> },
+        { key: 'visitors', header: 'Entered', width: pixel(92), align: 'end', renderCell: item => <span><span className="ov-sites-label">Entered</span>{number(item.visitors)}</span> },
+        { key: 'completions', header: 'Completed', width: pixel(108), align: 'end', renderCell: item => <span><span className="ov-sites-label">Completed</span>{number(item.completions)}</span> },
+        { key: 'completionRate', header: 'Completion rate', width: pixel(164), align: 'end', renderCell: item =>
+          <div className="ov-sites-rate"><span className="ov-sites-label">Completion rate</span>
+            {item.completionRate != null ? <span className="ov-sites-rate-track" aria-hidden="true"><span style={{ width: Math.min(item.completionRate, 100) + '%' }} /></span> : null}
+            {percent(item.completionRate)}</div> },
+        { key: 'updatedAt', header: 'Updated', width: pixel(172), renderCell: item => <span><span className="ov-sites-label">Updated</span>{date(item.updatedAt)}</span> },
+      ]} /></div>}
     {creating ? <Modal title="New funnel" onClose={() => setCreating(false)}>
       <form className="ov-stack-sm" onSubmit={async event => {
         event.preventDefault();

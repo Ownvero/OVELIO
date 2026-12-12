@@ -6,7 +6,7 @@ import '@/styles/sites.css';
 import { BarChart3, ExternalLink, Eye, Monitor, MoreHorizontal, Pencil, Plus, Smartphone, Star, Tablet } from 'lucide-react';
 import NextLink from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
@@ -22,7 +22,8 @@ import type { FormSummary, LandingPageSummary, PageStats, PageTemplate, PageTemp
 import { pageTemplateCategories } from '@/contracts/sites';
 import { api, date, message, number, request, useResource } from '../client';
 import { AsyncState, Bars, ConfirmDialog, Distribution, Empty, Metric, Modal, PageHeader, Panel, SlideDrawer, StatusBadge } from '../ui';
-import { absoluteUrl, pageStatusTone, percent } from './shared';
+import { absoluteUrl, percent } from './shared';
+import { LibraryStatus, LibraryTools, NoMatches, replaceQuery, useLibrary } from './library';
 
 /** A scaled, script-free rendering of an HTML document, loaded when the card scrolls into view. */
 export function Thumbnail({ load, label, large = false }: { load: () => Promise<string>; label: string; large?: boolean }) {
@@ -61,14 +62,15 @@ export function templateDocument(key: string) {
 export function LandingPages() {
   const router = useRouter();
   const params = useSearchParams();
-  const [status, setStatus] = useState('active');
-  const [search, setSearch] = useState('');
+  const library = useLibrary('pages');
   const [creating, setCreating] = useState(params.get('create') === 'page');
   const [statsFor, setStatsFor] = useState<LandingPageSummary | null>(null);
   const [confirm, setConfirm] = useState<{ page: LandingPageSummary; action: 'delete' | 'archive' } | null>(null);
   const [notice, setNotice] = useState<{ error?: string; notice?: string }>({});
-  const pages = useResource<{ items: LandingPageSummary[] }>(`/sites/pages${status === 'active' ? '' : `?status=${status}`}`);
-  const items = (pages.data?.items ?? []).filter(item => !search.trim() || `${item.name} ${item.slug}`.toLowerCase().includes(search.trim().toLowerCase()));
+  const pages = useResource<{ items: LandingPageSummary[] }>('/sites/pages' + library.apiStatus);
+  const available = library.status === 'changes' ? pages.data?.items.filter(item => item.hasDraftChanges) : pages.data?.items;
+  const items = library.select(available, item => item.slug + ' ' + item.url, item =>
+    library.sort === 'views' ? item.views : library.sort === 'conversions' ? item.conversions : item.conversionRate ?? -1);
 
   const act = async (label: string, task: () => Promise<unknown>) => {
     setNotice({});
@@ -81,50 +83,40 @@ export function LandingPages() {
     }
   };
 
-  return <div className="ov-stack ov-wide">
-    <PageHeader title="Landing pages" description="Design, publish and measure pages that turn visitors into contacts."
+  return <div className="ov-stack ov-wide ov-sites-library">
+    <PageHeader title="Landing pages" description="Review draft changes and compare how live pages convert visitors"
       actions={<Button label="New landing page" variant="primary" icon={<Plus size={16} />} onClick={() => setCreating(true)} />} />
-    <div className="ov-sites-toolbar">
-      <div>
-        <TextInput label="Search pages" isLabelHidden placeholder="Search by name or address" value={search} onChange={setSearch} width={280} hasClear />
-        <Selector label="Status" isLabelHidden width={170} value={status} onChange={value => setStatus(value ?? 'active')}
-          options={[{ value: 'active', label: 'Drafts and published' }, { value: 'published', label: 'Published' }, { value: 'draft', label: 'Drafts' }, { value: 'archived', label: 'Archived' }]} />
-      </div>
-      <div className="ov-sites-links">
-        <Link href="/sites/funnels" as={NextLink}>Funnels</Link>
-        <Link href="/sites/forms" as={NextLink}>Forms</Link>
-        <Link href="/sites/domains" as={NextLink}>Domains</Link>
-        <Link href="/sites/classic-pages" as={NextLink}>Classic pages (audience engine)</Link>
-      </div>
-    </div>
+    <LibraryTools library={library} count={pages.data ? items.length : undefined} />
     {notice.error ? <Banner status="error" title={notice.error} /> : null}
     {notice.notice ? <Banner status="success" title={notice.notice} /> : null}
     {!pages.data ? <AsyncState loading={pages.loading} error={pages.error} retry={pages.refresh} />
-      : !items.length ? <Panel><Empty title={search ? 'No pages match your search' : status === 'archived' ? 'No archived pages' : 'No landing pages yet'}
-        description="Start from one of the professionally designed templates, then edit it visually."
+      : !items.length && library.filtered ? <NoMatches library={library} />
+      : !items.length ? <Panel><Empty title="No landing pages yet" description="Choose a template or start with a blank page."
         action={<Button label="Choose a template" variant="primary" onClick={() => setCreating(true)} />} /></Panel>
-        : <div className="ov-sites-cards">
-          {items.map(page => <article key={page.id} className="ov-sites-card">
-            <NextLink href={`/studio/page/${page.id}`} aria-label={`Edit ${page.name}`}>
-              <Thumbnail label={`Preview of ${page.name}`} load={() => request<string>(`/api/console/sites/pages/${page.id}/preview`).then(html => html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<div style="position:sticky[^"]*">[^<]*<\/div>/, ''))} />
+        : <div className="ov-sites-cards ov-sites-pages" data-view={library.compact ? 'list' : 'grid'}>
+          {items.map(page => <article key={page.id} className="ov-sites-card" aria-label={page.name}>
+            <NextLink className="ov-sites-artwork" href={`/studio/page/${page.id}`} aria-label={`Edit ${page.name}`}>
+              <PageThumbnail key={page.updatedAt} page={page} />
             </NextLink>
             <div className="ov-sites-card-body">
-              <div className="ov-sites-card-title">
-                <NextLink href={`/studio/page/${page.id}`}>{page.name}</NextLink>
-                <StatusBadge label={page.status === 'published' ? (page.hasDraftChanges ? 'Unpublished changes' : 'Published') : page.status === 'archived' ? 'Archived' : 'Draft'} tone={pageStatusTone(page)} />
+              <div className="ov-sites-identity">
+                <div className="ov-sites-publication">
+                  <LibraryStatus status={page.status} changed={page.hasDraftChanges} />
+                  <span className="ov-sites-timestamp">Edited {date(page.updatedAt)}</span>
+                </div>
+                <div className="ov-sites-card-title"><NextLink href={`/studio/page/${page.id}`}>{page.name}</NextLink></div>
+                {page.status === 'published'
+                  ? <a className="ov-sites-url" href={absoluteUrl(page.url)} target="_blank" rel="noreferrer" title={'Published ' + date(page.publishedAt)}><span>{page.url}</span><ExternalLink size={12} aria-hidden="true" /></a>
+                  : <span className="ov-sites-url"><span>{page.url} · not live</span></span>}
               </div>
-              {page.status === 'published'
-                ? <a className="ov-sites-url" href={absoluteUrl(page.url)} target="_blank" rel="noreferrer">{page.domain ? page.url : page.url} <ExternalLink size={12} aria-hidden="true" /></a>
-                : <span className="ov-sites-url">{page.url} · not live</span>}
-              <div className="ov-sites-kpis" aria-label="Last 30 days">
-                <div><strong>{number(page.views)}</strong><span>Views</span></div>
-                <div><strong>{number(page.conversions)}</strong><span>Conversions</span></div>
-                <div><strong>{percent(page.conversionRate)}</strong><span>Conv. rate</span></div>
-              </div>
-              <Text type="supporting" color="secondary">{page.publishedAt ? `Published ${date(page.publishedAt)}` : `Edited ${date(page.updatedAt)}`}</Text>
+              <dl className="ov-sites-kpis" aria-label="Last 30 days">
+                <div><dt>Views</dt><dd>{number(page.views)}</dd></div>
+                <div><dt>Conversions</dt><dd>{number(page.conversions)}</dd></div>
+                <div><dt>Conv. rate</dt><dd>{percent(page.conversionRate)}</dd></div>
+              </dl>
               <div className="ov-actions">
-                <Button size="sm" variant="secondary" label="Edit" icon={<Pencil size={14} />} href={`/studio/page/${page.id}`} as={NextLink} />
-                <Button size="sm" variant="ghost" label="Stats" icon={<BarChart3 size={14} />} onClick={() => setStatsFor(page)} />
+                <Button size="sm" variant="secondary" label="Edit" icon={<Pencil size={16} />} href={`/studio/page/${page.id}`} as={NextLink} />
+                <Button size="sm" variant="ghost" label="Stats" icon={<BarChart3 size={16} />} onClick={() => setStatsFor(page)} />
                 <DropdownMenu button={{ label: 'More actions', isIconOnly: true, icon: <MoreHorizontal size={16} />, variant: 'ghost', size: 'sm' }} items={[
                   { label: 'Duplicate', onClick: () => void act('Page duplicated.', async () => { const copy = await api<{ id: string }>(`/sites/pages/${page.id}/duplicate`, 'POST', {}); router.push(`/studio/page/${copy.id}`); }) },
                   ...(page.status === 'published' ? [{ label: 'Unpublish', onClick: () => void act('Page unpublished.', () => api(`/sites/pages/${page.id}/unpublish`, 'POST', {})) }] : []),
@@ -138,7 +130,10 @@ export function LandingPages() {
             </div>
           </article>)}
         </div>}
-    {creating ? <TemplateGallery onClose={() => { setCreating(false); if (params.get('create')) router.replace('/sites'); }} onCreated={id => router.push(`/studio/page/${id}`)} /> : null}
+    <div className="ov-sites-links">
+      <Link href="/sites/classic-pages" as={NextLink} color="secondary">Classic pages (audience engine)</Link>
+    </div>
+    {creating ? <TemplateGallery onClose={() => { setCreating(false); if (params.get('create')) replaceQuery({ create: '' }); }} onCreated={id => router.push(`/studio/page/${id}`)} /> : null}
     {statsFor ? <PageStatsDrawer page={statsFor} onClose={() => setStatsFor(null)} /> : null}
     {confirm ? <ConfirmDialog
       title={confirm.action === 'delete' ? `Delete “${confirm.page.name}”?` : `Archive “${confirm.page.name}”?`}
@@ -146,6 +141,13 @@ export function LandingPages() {
       actionLabel={confirm.action === 'delete' ? 'Delete page' : 'Archive page'} onClose={() => setConfirm(null)}
       onConfirm={() => { const target = confirm; setConfirm(null); void act(target.action === 'delete' ? 'Page deleted.' : 'Page archived.', () => api(`/sites/pages/${target.page.id}${target.action === 'delete' ? '' : '/archive'}`, target.action === 'delete' ? 'DELETE' : 'POST', target.action === 'delete' ? undefined : {})); }} /> : null}
   </div>;
+}
+
+// A stable loader keeps sorting or opening a drawer from re-requesting every visible preview.
+function PageThumbnail({ page }: { page: LandingPageSummary }) {
+  const load = useCallback(() => request<string>(`/api/console/sites/pages/${page.id}/preview`)
+    .then(html => html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<div style="position:sticky[^"]*">[^<]*<\/div>/, '')), [page.id]);
+  return <Thumbnail label={`Preview of ${page.name}`} load={load} />;
 }
 
 const blankTemplate: PageTemplateSummary = { key: 'blank', name: 'Blank page', category: 'Lead generation', description: 'An empty canvas with the OVELIO styles.', palette: ['#ffffff', '#1f5c4a'], hasForm: false };
