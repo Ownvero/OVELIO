@@ -29,7 +29,7 @@ export function LoginForm({
   return <main className="ov-login">
     <section className="ov-login-form">
       <Brand />
-      <div className="ov-stack-sm"><Heading level={1}>Sign in</Heading><Text color="secondary">Access your OVELIO workspace.</Text></div>
+      <div className="ov-stack-sm"><Heading level={1}>Sign in</Heading><Text color="secondary">Use your OVELIO workspace account.</Text></div>
       {auth0Enabled ? <div className="ov-stack-sm">
         <form method="GET" action="/api/auth/auth0/login">
           <Button
@@ -59,7 +59,7 @@ export function LoginForm({
         <Divider />
         <Text type="supporting" color="secondary">
           {devPreview
-            ? 'Preview deployment detected without connected backend engines. Launch an interactive sandbox session to test all screens.'
+            ? 'Explore the workspace with sample data. Changes are temporary.'
             : 'Local developer sign-in is enabled for testing.'}
         </Text>
         <Button
@@ -77,6 +77,15 @@ export function LoginForm({
         />
       </div> : null}
     </section>
-    <div className="ov-login-art" aria-hidden="true"><p>Marketing.<br />Connected.</p></div>
+    <div className="ov-login-art" aria-hidden="true">
+      <svg viewBox="0 0 820 1000" preserveAspectRatio="xMidYMid slice" fill="none">
+        <path d="M-100 920 860 -40 M-100 1110 860 150" stroke="#447365" />
+        {Array.from({ length: 22 }, (_, index) =>
+          <circle key={index} cx={740 - index * 22} cy={160 + index * 22} r="280" stroke="#98e8c8" strokeWidth="1.5" />)}
+        <circle cx="278" cy="622" r="207" stroke="#97e2c2" strokeWidth="146" />
+        <circle cx="278" cy="622" r="135" fill="#153830" />
+        <circle cx="648" cy="252" r="48" fill="#f6bf74" />
+      </svg>
+    </div>
   </main>;
 }

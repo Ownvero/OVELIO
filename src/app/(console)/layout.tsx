@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Shell } from '@/components/shell';
@@ -10,5 +11,6 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
   if (!user) redirect('/login');
   const devPreview = isDevPreviewMode();
   const profile = devPreview ? devPreviewCompany() : await company();
-  return <Shell user={user} workspace={{ name: profile.name, accent: profile.accent }} devPreview={devPreview}>{children}</Shell>;
+  const compactRail = (await cookies()).get('ovelio_rail')?.value === 'compact';
+  return <Shell user={user} compactRail={compactRail} workspace={{ name: profile.name, accent: profile.accent }} devPreview={devPreview}>{children}</Shell>;
 }

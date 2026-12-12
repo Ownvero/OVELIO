@@ -2,10 +2,10 @@
 
 // Per-user workspace chrome (Product Engineering): environment indicator, notification bell, starred and recent
 // records, and display preferences. Mounted by the shell; Overview reads the same context.
-import { Bell, Check, Database, Keyboard, Rows3, Rows4, Star } from 'lucide-react';
+import { Bell, Check, Database, Keyboard, Moon, Rows3, Rows4, Star, Sun } from 'lucide-react';
 import NextLink from 'next/link';
 import { usePathname } from 'next/navigation';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Avatar } from '@astryxdesign/core/Avatar';
 import { Button } from '@astryxdesign/core/Button';
@@ -17,7 +17,9 @@ import { Timestamp } from '@astryxdesign/core/Timestamp';
 import type { User } from '@/contracts';
 import type { NotificationList, Preferences, RecordMarks } from '@/contracts/workspace';
 import { recordAt } from '@/contracts/workspace';
+import { useToast } from '@astryxdesign/core/Toast';
 import { api } from './client';
+import { useColorMode } from './providers';
 
 type Workspace = {
   marks: RecordMarks;
@@ -38,6 +40,8 @@ export const useWorkspace = () => useContext(WorkspaceContext);
 /** Loads the signed-in user's marks and preferences once, and records record pages as recents. */
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const toast = useToast();
+  const writes = useRef(Promise.resolve());
   const [marks, setMarks] = useState<RecordMarks>(emptyMarks);
   const [preferences, setPreferences] = useState<Preferences>(defaultPreferences);
   const [preferencesLoaded, setLoaded] = useState(false);
@@ -53,10 +57,17 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     if (record) api<RecordMarks>('/platform/marks/recent', 'POST', record).then(setMarks, () => {});
   }, [pathname]);
 
-  const savePreferences = useCallback(async (patch: Partial<Preferences>) => {
-    setPreferences(current => ({ ...current, ...patch }));
-    setPreferences(await api<Preferences>('/platform/preferences', 'PATCH', patch));
-  }, []);
+  const savePreferences = useCallback((patch: Partial<Preferences>) => {
+    // Keep rapid edits ordered. A rejected write must not appear to be saved.
+    writes.current = writes.current.then(async () => {
+      try {
+        setPreferences(await api<Preferences>('/platform/preferences', 'PATCH', patch));
+      } catch {
+        toast({ body: 'Display settings could not be saved. Try again.', type: 'error' });
+      }
+    });
+    return writes.current;
+  }, [toast]);
 
   const value = useMemo(() => ({ marks, refreshMarks, preferences, savePreferences, preferencesLoaded }),
     [marks, refreshMarks, preferences, savePreferences, preferencesLoaded]);
@@ -82,15 +93,33 @@ export function EnvironmentBadge({ preview }: { preview: boolean }) {
 
 /** Bell with the unread count; the list marks items read when opened from it. */
 export function NotificationBell() {
-  const [data, setData] = useState<NotificationList>({ items: [], unread: 0 });
+  const [list, setData] = useState<NotificationList>();
+  const [loadFailed, setLoadFailed] = useState(false);
+  const toast = useToast();
+  const data = list ?? { items: [], unread: 0 };
+  const revision = useRef(0);
   const [open, setOpen] = useState(false);
-  const load = useCallback(() => { api<NotificationList>('/platform/notifications').then(setData, () => {}); }, []);
+  const load = useCallback(() => {
+    const id = ++revision.current;
+    api<NotificationList>('/platform/notifications').then(next => {
+      if (id === revision.current) { setData(next); setLoadFailed(false); }
+    }, () => { if (id === revision.current) setLoadFailed(true); });
+  }, []);
   useEffect(() => {
     load();
     const timer = window.setInterval(load, 60_000);
     return () => window.clearInterval(timer);
   }, [load]);
-  const markRead = (ids?: string[]) => api<NotificationList>('/platform/notifications/read', 'POST', ids ? { ids } : {}).then(setData, () => {});
+  const markRead = async (ids?: string[]) => {
+    try {
+      const next = await api<NotificationList>('/platform/notifications/read', 'POST', ids ? { ids } : {});
+      ++revision.current;
+      setData(next);
+      setLoadFailed(false);
+    } catch {
+      toast({ body: 'Could not mark notifications as read. Try again.', type: 'error' });
+    }
+  };
   const label = data.unread ? `Notifications, ${data.unread} unread` : 'Notifications';
   return <Popover label="Notifications" placement="below" alignment="end" width={360} isOpen={open}
     onOpenChange={next => { setOpen(next); if (next) load(); }}
@@ -99,12 +128,16 @@ export function NotificationBell() {
         <Text weight="semibold">Notifications</Text>
         {data.unread ? <Button size="sm" variant="ghost" label="Mark all read" onClick={() => void markRead()} /> : null}
       </div>
+      {loadFailed ? <div role="alert" className="ov-actions">
+        <Text type="supporting">Notifications could not refresh</Text>
+        <Button size="sm" label="Try again" onClick={load} />
+      </div> : !list ? <Text type="supporting" role="status">Loading notifications…</Text> : null}
       {data.items.length ? <ul className="ov-notes-list">{data.items.map(item => <li key={item.id} data-unread={!item.read}>
         {item.href ? <NextLink href={item.href} onClick={() => { setOpen(false); if (!item.read) void markRead([item.id]); }}>{item.title}</NextLink>
           : <Text weight="medium">{item.title}</Text>}
         {item.body ? <Text type="supporting" color="secondary">{item.body}</Text> : null}
         <Text type="supporting" color="secondary"><Timestamp value={item.createdAt} format="relative_short" /></Text>
-      </li>)}</ul> : <Text type="supporting" color="secondary">You are all caught up. Won deals, new leads, task reminders and workflow failures appear here.</Text>}
+      </li>)}</ul> : list && !loadFailed ? <Text type="supporting" color="secondary">All caught up. New leads, task reminders and workflow alerts will appear here.</Text> : null}
     </div>}>
     {trigger => <button type="button" {...trigger} className="ov-bell" aria-label={label}>
       <Bell size={18} aria-hidden="true" />
@@ -118,6 +151,7 @@ export function StarToggle() {
   const pathname = usePathname();
   const { marks, refreshMarks } = useWorkspace();
   const record = recordAt(pathname);
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
   if (!record) return null;
   const starred = marks.starred.some(item => item.kind === record.kind && item.recordId === record.recordId);
@@ -130,12 +164,13 @@ export function StarToggle() {
       const done = starred
         ? api(`/platform/marks/star/${record.kind}/${record.recordId}`, 'DELETE')
         : api('/platform/marks/star', 'POST', record);
-      void done.finally(() => { setBusy(false); refreshMarks(); });
+      void done.catch(() => { toast({ body: 'Starred records could not be updated. Try again.', type: 'error' }); }).finally(() => { setBusy(false); refreshMarks(); });
     }} />;
 }
 
 /** The user's avatar opens display preferences. */
-export function AccountMenu({ user, onShortcuts }: { user: User; onShortcuts?: () => void }) {
+export function AccountMenu({ user, showTheme, onShortcuts }: { user: User; showTheme: boolean; onShortcuts?: () => void }) {
+  const { mode, toggle } = useColorMode();
   const { preferences, savePreferences } = useWorkspace();
   const pick = (density: Preferences['density']) => () => { void savePreferences({ density }); };
   return <DropdownMenu hasChevron={false}
@@ -147,7 +182,11 @@ export function AccountMenu({ user, onShortcuts }: { user: User; onShortcuts?: (
         { label: 'Comfortable', icon: preferences.density === 'comfortable' ? <Check size={14} /> : <Rows3 size={14} />, onClick: pick('comfortable') },
         { label: 'Compact', icon: preferences.density === 'compact' ? <Check size={14} /> : <Rows4 size={14} />, onClick: pick('compact') },
       ],
-    }, ...(onShortcuts ? [{
+    }, ...(showTheme ? [{
+      type: 'section' as const,
+      title: 'Appearance',
+      items: [{ label: mode === 'light' ? 'Use dark theme' : 'Use light theme', icon: mode === 'light' ? <Moon size={16} /> : <Sun size={16} />, onClick: toggle }],
+    }] : []), ...(onShortcuts ? [{
       type: 'section' as const,
       title: 'Help',
       items: [{ label: 'Keyboard shortcuts (?)', icon: <Keyboard size={14} />, onClick: onShortcuts }],

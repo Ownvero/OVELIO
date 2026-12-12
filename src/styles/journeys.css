@@ -88,8 +88,36 @@
 .ov-journeys-trigger { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-background-surface); }
 .ov-journeys-row-link { font: inherit; font-weight: 600; color: var(--color-text-accent); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
 .ov-journeys-row-link:hover { text-decoration: underline; }
-.ov-journeys-counts { display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; font-variant-numeric: tabular-nums; }
-.ov-journeys-counts [data-tone="failed"] { color: var(--color-text-error, #c0362c); font-weight: 600; }
+.ov-journeys-list, .ov-journeys-counts, .ov-journeys-counts dd { list-style: none; margin: 0; padding: 0; }
+.ov-journeys-list { container-type: inline-size; }
+.ov-journeys-list li { display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) 34% 22%; gap: 18px; padding: 18px 0; border-top: 1px solid var(--color-border); overflow-wrap: anywhere; }
+.ov-journeys-list li:last-child { padding-bottom: 0; }
+.ov-journeys-summary, .ov-journeys-runs { display: grid; gap: 4px; }
+.ov-journeys-summary .ov-journeys-row-link { font-size: var(--font-size-base); font-weight: 600; }
+.ov-journeys-runs, .ov-journeys-campaign { font-size: var(--font-size-sm); }
+.ov-journeys-runs { text-align: right; }
+.ov-journeys-list a { color: var(--color-text-accent); text-decoration: none; }
+.ov-journeys-list a:hover { text-decoration: underline; }
+.ov-journeys-counts { display: flex; justify-content: space-between; gap: 8px; }
+.ov-journeys-counts dt { color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+.ov-journeys-counts dd { font-size: var(--font-size-lg); font-weight: 500; }
+.ov-journeys-counts a { color: var(--color-text-error); text-decoration: underline; }
+.ov-journeys-search .ov-journeys-filter--wide { flex: 1; }
+.ov-journeys-totals { background: var(--color-background-surface); gap: 0; border: 1px solid var(--color-border); border-radius: var(--radius-container); }
+.ov-journeys-totals > * { padding: 16px 20px; }
+.ov-journeys-totals > * + * { border-left: 1px solid var(--color-border); }
+@container (max-width: 885px) {
+  .ov-journeys-list li { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .ov-journeys-runs { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
+}
+@media (max-width: 900px) {
+  .ov-journeys-page .ov-journeys-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
+  .ov-journeys-totals > * { padding: 12px; }
+  .ov-journeys-totals > :nth-child(3) { border-left: none; }
+  .ov-journeys-totals > :nth-child(n+3) { border-top: 1px solid var(--color-border); }
+  .ov-journeys-search .ov-journeys-filter { width: auto; flex: 1 1 8rem; }
+  .ov-journeys-search .ov-journeys-filter--wide { flex-basis: 100%; }
+}
 
 .ov-journeys-metrics { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
 

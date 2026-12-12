@@ -1,9 +1,9 @@
 'use client';
 
-import { LogOut, Moon, Plus, Search, Sun } from 'lucide-react';
+import { ArrowUpRight, Clock3, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, Sun } from 'lucide-react';
 import NextLink from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { createContext, useContext, useMemo, useState } from 'react';
+import { createContext, useContext, useMemo, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { AppShell } from '@astryxdesign/core/AppShell';
 import { BreadcrumbItem, Breadcrumbs } from '@astryxdesign/core/Breadcrumbs';
@@ -17,6 +17,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { TopNav } from '@astryxdesign/core/TopNav';
 import type { SearchableItem, SearchSource } from '@astryxdesign/core/Typeahead/utils';
 import type { CompanySettings, User } from '@/contracts';
+import { workspaceColours } from './brand-colours';
 import type { SearchResult } from '@/contracts/platform';
 import { api, request, useAction } from './client';
 import { allowed, createActions, entryHref, locate, workspaces } from './nav';
@@ -42,14 +43,11 @@ export function usePreview() {
 }
 
 export function Brand() {
-  return <span className="ov-brand"><span className="ov-brand-mark" aria-hidden="true" />OVELIO</span>;
+  return <span className="ov-brand"><span className="ov-brand-mark" aria-hidden="true" /><span className="ov-wordmark">OVELIO</span></span>;
 }
 
 type CommandMeta = { href: string; group: string; subtitle?: string; aliases: string[] };
 type CommandEntry = SearchableItem<CommandMeta>;
-
-// 2.0 and 3.0 default accents: a company still on a default keeps the theme's accent (and its dark-mode variant).
-const defaultAccents = new Set(['#2457d6', '#275ff0', '#1f5c4a']);
 
 const kindLabel: Record<SearchResult['kind'], string> = {
   contact: 'Contact', company: 'Company', deal: 'Deal', task: 'Task', campaign: 'Campaign', email: 'Email',
@@ -60,8 +58,10 @@ const kindLabel: Record<SearchResult['kind'], string> = {
 function navigationCommands(user: User): CommandEntry[] {
   const entries: CommandEntry[] = [];
   for (const space of workspaces) {
-    if (allowed(user.role, space.role)) {
-      entries.push({ id: 'ws:' + space.id, label: space.label, auxiliaryData: { href: space.href, group: 'Go to', subtitle: space.description, aliases: [] } });
+    const landing = space.items.find(item => item.href === space.href);
+    if (allowed(user.role, landing?.role ?? space.role)) {
+      const label = landing && landing.label !== space.label ? `${space.label} › ${landing.label}` : space.label;
+      entries.push({ id: 'ws:' + space.id, label, auxiliaryData: { href: space.href, group: 'Go to', subtitle: space.description, aliases: landing?.aliases ?? [] } });
     }
     for (const leaf of space.items) {
       if (!allowed(user.role, leaf.role ?? space.role) || leaf.href === space.href) continue;
@@ -101,15 +101,16 @@ function useCommandSource(user: User): { source: SearchSource<CommandEntry>; loo
       bootstrap: () => [...starred, ...recent, ...commands.slice(0, 12)],
       cancel: () => inflight.controller?.abort(),
       async search(query, context) {
-        const local = commands.filter(entry => matches(entry, query)).slice(0, 8);
+        inflight.controller?.abort();
+        const local = [...starred, ...recent, ...commands].filter(entry => matches(entry, query)).slice(0, 8);
         if (query.trim().length < 2) return local;
         context?.update(local);
-        inflight.controller?.abort();
         const controller = new AbortController();
         inflight.controller = controller;
         try {
           const found = await request<{ items: SearchResult[] }>('/api/console/platform/search?q=' + encodeURIComponent(query.trim()), { signal: controller.signal });
-          const records = found.items.map(item => ({
+          const shown = new Set(local.map(item => item.auxiliaryData?.href));
+          const records = found.items.filter(item => !shown.has(item.href)).map(item => ({
             id: 'rec:' + item.kind + ':' + item.id,
             label: item.title,
             auxiliaryData: { href: item.href, group: kindLabel[item.kind], subtitle: item.subtitle, aliases: [] },
@@ -125,13 +126,35 @@ function useCommandSource(user: User): { source: SearchSource<CommandEntry>; loo
   }, [user, marks]);
 }
 
-type ShellProps = { user: User; workspace: Pick<CompanySettings, 'name' | 'accent'>; devPreview?: boolean; children: ReactNode };
+// Breakpoints follow the Astryx mobile drawer and compact control widths.
+function viewport(query: string) {
+  return {
+    subscribe(changed: () => void) {
+      const media = window.matchMedia(query);
+      media.addEventListener('change', changed);
+      return () => media.removeEventListener('change', changed);
+    },
+    read: () => window.matchMedia(query).matches,
+  };
+}
+const desktop = viewport('(min-width: 1024px)');
+const small = viewport('(max-width: 639px)');
+
+type ShellProps = { compactRail?: boolean; user: User; workspace: Pick<CompanySettings, 'name' | 'accent'>; devPreview?: boolean; children: ReactNode };
 
 export function Shell(props: ShellProps) {
   return <WorkspaceProvider><ShellFrame {...props} /></WorkspaceProvider>;
 }
 
-function ShellFrame({ user, workspace, devPreview = false, children }: ShellProps) {
+function ShellFrame({ user, workspace, devPreview = false, compactRail = false, children }: ShellProps) {
+  const isDesktop = useSyncExternalStore(desktop.subscribe, desktop.read, () => true);
+  const isSmall = useSyncExternalStore(small.subscribe, small.read, () => false);
+  const [compact, setCompact] = useState(compactRail);
+  const collapsed = isDesktop && compact;
+  function setRail(value: boolean) {
+    setCompact(value);
+    document.cookie = `ovelio_rail=${value ? 'compact' : 'full'}; Path=/; SameSite=Lax; Max-Age=31536000${location.protocol === 'https:' ? '; Secure' : ''}`;
+  }
   const pathname = usePathname();
   const router = useRouter();
   const { mode, toggle } = useColorMode();
@@ -142,17 +165,18 @@ function ShellFrame({ user, workspace, devPreview = false, children }: ShellProp
   // A sub-page other than the workspace's own landing page (whose href equals the workspace href).
   const onLeaf = Boolean(leaf && leaf.href !== current?.href);
   const { source, lookup } = useCommandSource(user);
-  const normalizedAccent = (workspace.accent ?? '').trim().toLowerCase();
-  const accent = /^#[0-9a-f]{6}$/.test(normalizedAccent) && !defaultAccents.has(normalizedAccent)
-    ? {
-        '--ov-chart': normalizedAccent,
-        '--color-accent': normalizedAccent,
-        '--color-text-accent': normalizedAccent,
-        '--color-icon-accent': normalizedAccent,
-      } as CSSProperties
-    : undefined;
-
-  useShortcuts({ onPalette: () => setPaletteOpen(open => !open), onHelp: () => setShortcutsOpen(true), navigate: href => router.push(href) });
+  const colours = workspaceColours(workspace.accent);
+  const highlight = `light-dark(${colours.light}, ${colours.dark})`;
+  const accent = colours.theme ? undefined : {
+    '--ov-chart': highlight,
+    '--ov-open-bar': 'var(--ov-chart-muted)',
+    '--color-accent': highlight,
+    '--color-text-accent': highlight,
+    '--color-icon-accent': highlight,
+    '--color-accent-muted': `color-mix(in srgb, ${highlight} 12%, var(--color-background-surface))`,
+    '--ov-chart-muted': `color-mix(in srgb, ${highlight} 32%, var(--color-background-surface))`,
+  } as CSSProperties;
+  useShortcuts({ role: user.role, onPalette: () => setPaletteOpen(open => !open), onHelp: () => setShortcutsOpen(true), navigate: href => router.push(href) });
 
   const visible = workspaces.filter(space => allowed(user.role, space.role));
   const creatable = createActions.filter(action => allowed(user.role, action.role));
@@ -169,13 +193,14 @@ function ShellFrame({ user, workspace, devPreview = false, children }: ShellProp
   const grouped = visible.filter(space => space.id === 'crm' || space.id === 'marketing' || space.id === 'sites');
   const single = visible.filter(space => !grouped.includes(space));
 
-  const sideNav = <SideNav
+  const sideNav = <SideNav className="ov-sidebar"
+    collapsible={{ isCollapsed: collapsed, onCollapsedChange: setRail, hasButton: false }}
     footer={<div className="ov-stack-sm ov-sidenav-footer">
-      {user.role === 'admin' ? <SetupLink /> : null}
-      <div className="ov-sidenav-workspace">
+      {!collapsed && user.role === 'admin' ? <SetupLink /> : null}
+      {!collapsed ? <div className="ov-sidenav-workspace">
         <span className="ov-sidenav-avatar" aria-hidden="true">{(workspace.name || 'O').slice(0, 1).toUpperCase()}</span>
         <span><Text weight="semibold">{workspace.name || 'Workspace'}</Text><Text type="supporting" color="secondary">{devPreview ? 'Developer preview' : user.role[0].toUpperCase() + user.role.slice(1)}</Text></span>
-      </div>
+      </div> : null}
       <SideNavItem label="Sign out" icon={LogOut} isDisabled={logout.busy} onClick={() => void logout.run(async () => {
         const result = await request<{ ok: boolean; logoutUrl?: string }>('/api/auth/logout', { method: 'POST' });
         if (result?.logoutUrl) {
@@ -191,7 +216,7 @@ function ShellFrame({ user, workspace, devPreview = false, children }: ShellProp
       <SideNavItem label="My work" href="/my-work" icon={space.icon} isSelected={current?.id === 'home'} />
     </SideNavSection>)}
     {grouped.map(space => <SideNavSection key={space.id} title={space.label}>
-      {navItems(space).map(item => <SideNavItem key={item.href} label={item.label} href={item.href} icon={item.icon} isSelected={isActiveLeaf(item)} />)}
+      {navItems(space).map(item => <SideNavItem key={item.href} label={item.label} href={item.href} icon={item.icon ?? space.icon} isSelected={isActiveLeaf(item)} />)}
     </SideNavSection>)}
     <SideNavSection title="Workspace" isHeaderHidden>
       {single.filter(space => space.id !== 'home').map(space => {
@@ -202,39 +227,43 @@ function ShellFrame({ user, workspace, devPreview = false, children }: ShellProp
     </SideNavSection>
   </SideNav>;
 
-  const topNav = <TopNav label="Workspace"
+  const topNav = <TopNav className="ov-topnav" label="Workspace"
     heading={<NextLink href="/my-work" aria-label="OVELIO home" className="ov-brand-link"><Brand /></NextLink>}
-    startContent={<Breadcrumbs label="Location">
+    startContent={<div className="ov-location">
+      {isDesktop ? <IconButton variant="ghost" label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        icon={collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />} onClick={() => setRail(!collapsed)} /> : null}
+      <Breadcrumbs label="Location">
       <BreadcrumbItem href="/my-work">{workspace.name || 'Workspace'}</BreadcrumbItem>
-      {current ? <BreadcrumbItem href={(onLeaf || isDetail) && allowed(user.role, current.role) ? current.href : undefined} isCurrent={!onLeaf && !isDetail}>{current.label}</BreadcrumbItem> : null}
+      {current ? <BreadcrumbItem href={(onLeaf || isDetail) && allowed(user.role, current.role) ? entryHref(current, user.role) : undefined} isCurrent={!onLeaf && !isDetail}>{current.label}</BreadcrumbItem> : null}
       {onLeaf && leaf ? <BreadcrumbItem href={isDetail ? leaf.href : undefined} isCurrent={!isDetail}>{leaf.label}</BreadcrumbItem> : null}
       {isDetail ? <BreadcrumbItem isCurrent>Details</BreadcrumbItem> : null}
-    </Breadcrumbs>}
+      </Breadcrumbs>
+    </div>}
     endContent={<div className="ov-actions ov-topbar-actions">
       <StarToggle />
       <EnvironmentBadge preview={devPreview} />
       <button type="button" className="ov-cmd-trigger" onClick={() => setPaletteOpen(true)}>
-        <Search size={14} aria-hidden="true" />
-        <span className="ov-cmd-trigger-text" aria-hidden="true">Search…</span><span className="ov-visually-hidden">Search records and pages</span>
+        <Search size={16} aria-hidden="true" />
+        <span className="ov-cmd-trigger-text" aria-hidden="true">Find a record or page</span><span className="ov-visually-hidden">Search records and pages</span>
         <span className="ov-cmd-trigger-kbd" aria-hidden="true"><Kbd keys="mod+k" /></span>
       </button>
-      {creatable.length ? <DropdownMenu
-        button={{ label: 'Create', variant: 'primary', size: 'sm', icon: <Plus size={16} aria-hidden="true" /> }}
+      {creatable.length ? <DropdownMenu hasChevron={!isSmall}
+        button={{ label: 'Create', variant: 'primary', size: 'md', isIconOnly: isSmall, icon: <Plus size={16} aria-hidden="true" /> }}
         items={[...new Set(creatable.map(action => action.group))].map(group => ({
           type: 'section' as const,
           title: group,
           items: creatable.filter(action => action.group === group).map(action => ({ label: action.label, href: action.href })),
         }))}
       /> : null}
-      <IconButton variant="ghost" label={mode === 'light' ? 'Use dark theme' : 'Use light theme'} icon={mode === 'light' ? <Moon size={18} /> : <Sun size={18} />} onClick={toggle} />
+      {!isSmall ? <IconButton variant="ghost" label={mode === 'light' ? 'Use dark theme' : 'Use light theme'} icon={mode === 'light' ? <Moon size={18} /> : <Sun size={18} />} onClick={toggle} /> : null}
       <NotificationBell />
-      <AccountMenu user={user} onShortcuts={() => setShortcutsOpen(true)} />
+      <AccountMenu user={user} showTheme={isSmall} onShortcuts={() => setShortcutsOpen(true)} />
     </div>} />;
 
   return <UserContext.Provider value={user}>
     <PreviewContext.Provider value={devPreview}>
-      <div style={accent}>
-        <AppShell sideNav={sideNav} topNav={topNav} variant="elevated">
+      <div className="ov-console" data-rail={collapsed ? 'compact' : 'full'} style={accent}>
+        <AppShell sideNav={sideNav} topNav={topNav} variant="surface" mobileNav={{ breakpoint: 'lg' }}>
           {current ? <Subnav workspace={current} leaves={leavesOf(current)} activeHref={leaf?.href} /> : null}
           <div className="ov-page">
             {current && !allowed(user.role, leaf?.role ?? current.role)
@@ -242,7 +271,7 @@ function ShellFrame({ user, workspace, devPreview = false, children }: ShellProp
               : children}
           </div>
         </AppShell>
-        <ShortcutsDialog isOpen={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+        <ShortcutsDialog role={user.role} isOpen={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
         <CommandPalette
           isOpen={paletteOpen}
           onOpenChange={setPaletteOpen}
@@ -250,8 +279,14 @@ function ShellFrame({ user, workspace, devPreview = false, children }: ShellProp
           label="Search records, pages and actions"
           emptySearchText="Nothing matches. Try a name, email, deal or page."
           renderItem={item => <div className="ov-cmd-item">
-            <span className="ov-cmd-item-title">{item.label}</span>
-            <span className="ov-cmd-item-meta">{[item.auxiliaryData?.group, item.auxiliaryData?.subtitle].filter(Boolean).join(' · ')}</span>
+            <span className="ov-cmd-kind" aria-hidden="true">
+              {item.auxiliaryData?.group === 'Starred' ? <Star size={16} /> : item.auxiliaryData?.group === 'Recent' ? <Clock3 size={16} />
+                : item.auxiliaryData?.group === 'Create' ? <Plus size={16} /> : <ArrowUpRight size={16} />}
+            </span>
+            <span className="ov-cell">
+              <span className="ov-cmd-item-title">{item.label}</span>
+              <span className="ov-cmd-item-meta">{[item.auxiliaryData?.group, item.auxiliaryData?.subtitle].filter(Boolean).join(' · ')}</span>
+            </span>
           </div>}
           onValueChange={selectedId => {
             const match = lookup.get(selectedId);

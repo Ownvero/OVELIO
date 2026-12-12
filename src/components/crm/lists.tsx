@@ -212,7 +212,7 @@ function ContactIdentity({ contact, onFollowUp }: { contact: CrmContact; onFollo
   const toast = useToast();
   const href = `/crm/contacts/${contact.id}`;
   return <div className="ov-crm-person">
-    <span aria-hidden="true"><Avatar name={contact.name} size={32} /></span>
+    <span aria-hidden="true"><Avatar tooltip={false} name={contact.name} size={32} /></span>
     <span className="ov-crm-person-name">
       <NextLink href={href} title={contact.name}>{contact.name}</NextLink>
       {contact.name !== contact.email ? <span title={contact.email}>{contact.email}</span> : null}

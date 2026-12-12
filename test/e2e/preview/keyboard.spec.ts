@@ -15,8 +15,7 @@ test('UX-03 Ctrl+K opens the command palette, finds a page and Escape closes it'
   expect(guard.problems()).toEqual([]);
 });
 
-test('UX-04 the Create menu opens and is navigable from the keyboard', async ({ page, guard }, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop', 'The Create menu lives in the desktop top bar.');
+test('UX-04 the Create menu opens and is navigable from the keyboard', async ({ page, guard }) => {
   await page.goto('/overview');
   await settle(page);
   // Tab from the top of the page until the Create button has focus.

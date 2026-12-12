@@ -3,24 +3,43 @@
 @import "@astryxdesign/theme-neutral/theme.css";
 @import "@astryxdesign/theme-neutral/fonts.css";
 
-/* OVELIO 3.0 identity: Astryx neutral surfaces, a quiet warm-grey canvas and a deep green accent (visual reference
-   01–08). Unlayered rules override the theme's layered tokens on the theme root only. A company accent set in
-   Settings › Company still overrides the accent (src/components/shell.tsx). */
+/* Astryx Neutral remains the component contract, including portalled surfaces. */
+@import "../styles/workspace.css";
+
 [data-astryx-theme="neutral"] {
-  --color-accent: light-dark(#1f5c4a, #6cc4a4);
-  --color-accent-muted: light-dark(#dcebe4, #1d3a31);
-  --color-text-accent: light-dark(#1a5240, #8fd6bb);
-  --color-icon-accent: light-dark(#1f5c4a, #6cc4a4);
-  --color-on-accent: light-dark(#ffffff, #0b1f19);
-  --color-background-body: light-dark(#f5f6f4, #111413);
-  --ov-canvas: light-dark(#f5f6f4, #111413);
-  --ov-ink-soft: light-dark(#5b645f, #a7b1ac);
+  --color-accent: light-dark(#16624f, #81d7b9);
+  --color-accent-muted: light-dark(#dcefe8, #224139);
+  --color-text-accent: light-dark(#125943, #93e1c4);
+  --color-icon-accent: var(--color-text-accent);
+  --color-on-accent: light-dark(#fff, #092c21);
+  --color-text-primary: light-dark(#192823, #edf3f0);
+  --color-text-secondary: light-dark(#56665f, #adbbb5);
+  --color-icon-primary: var(--color-text-primary);
+  --color-icon-secondary: var(--color-text-secondary);
+  --color-text-error: light-dark(#b23732, #ffada1);
+  --color-text-success: light-dark(#136649, #8cdeb9);
+  --color-background-body: light-dark(#f4f6f5, #101615);
+  --color-background-surface: light-dark(#fff, #1a2220);
+  --color-background-card: var(--color-background-surface);
+  --color-background-muted: light-dark(#f0f4f2, #24302d);
+  --color-background-popover: light-dark(#fff, #202b28);
+  --color-overlay-hover: light-dark(#142f2610, #d6fff412);
+  --color-border: light-dark(#dfe6e2, #34403c);
+  --color-border-emphasized: light-dark(#c5d1ca, #50635b);
+  --color-skeleton: light-dark(#e1e8e4, #36433e);
+  --ov-canvas: var(--color-background-body);
+  --ov-ink-soft: var(--color-text-secondary);
   --ov-chart: var(--color-accent);
   --ov-chart-muted: var(--color-accent-muted);
-  /* Layout rhythm: 4px base, 20px between page blocks, 16px inside panels. */
   --ov-gap: 20px;
   --ov-gap-sm: 12px;
-  --ov-table-head: var(--color-background-surface);
+  --ov-table-head: light-dark(#f5f8f6, #222d2a);
+  --ov-rail: light-dark(#153830, #0d1916);
+  --ov-motion: 150ms cubic-bezier(.2,.7,.3,1);
+  --font-size-sm: max(.8125rem, var(--_scaled-font-size-sm));
+  --font-size-xs: max(.75rem, var(--_scaled-font-size-xs));
+  --radius-container: 14px;
+  --radius-element: 8px;
 }
 
 html, body { min-height: 100%; }
@@ -28,8 +47,8 @@ body { background: var(--color-background-body); color: var(--color-text-primary
 
 /* Page frame */
 .ov-page { display: grid; gap: var(--ov-gap); padding: 24px 32px 48px; max-width: 1560px; margin-inline: auto; width: 100%; min-width: 0; align-content: start; }
-.ov-page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.ov-page-header > div:first-child { display: grid; gap: 4px; min-width: 0; }
+.ov-page-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.ov-page-header > div:first-child { flex: 1 1 20rem; display: grid; gap: 4px; min-width: 0; }
 .ov-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ov-actions--end { justify-content: flex-end; }
 .ov-actions--between { justify-content: space-between; }
@@ -48,9 +67,9 @@ body { background: var(--color-background-body); color: var(--color-text-primary
 
 /* Panels */
 .ov-panel { display: grid; gap: 16px; min-width: 0; }
-.ov-panel-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.ov-panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ov-panel-heading > div:first-child { display: grid; gap: 2px; min-width: 0; }
-.ov-panel-title { font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); letter-spacing: -0.005em; }
+.ov-panel-title { font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); }
 .ov-metric { display: grid; gap: 6px; }
 .ov-metric-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--color-text-secondary); }
 .ov-metric-value { font-size: var(--font-size-3xl); font-weight: var(--font-weight-semibold); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
@@ -106,20 +125,21 @@ body { background: var(--color-background-body); color: var(--color-text-primary
 .ov-cmd-trigger { display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px; border: 1px solid var(--color-border); border-radius: var(--radius-element); background: var(--color-background-surface); color: var(--color-text-secondary); font: inherit; font-size: var(--font-size-sm); cursor: pointer; }
 .ov-cmd-trigger:hover { border-color: var(--color-border-emphasized); color: var(--color-text-primary); }
 
-/* Brand */
-.ov-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: var(--font-weight-bold); letter-spacing: .14em; font-size: var(--font-size-sm); color: var(--color-text-primary); }
-.ov-brand-mark { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, var(--color-background-surface) 0 28%, var(--color-accent) 30% 100%); }
-
 /* Sign in */
-.ov-login { min-height: 100dvh; display: grid; grid-template-columns: minmax(360px, 480px) 1fr; background: var(--color-background-surface); }
-.ov-login-form { display: grid; align-content: center; gap: 32px; padding: 48px; }
+.ov-login { min-height: 100dvh; display: grid; grid-template-columns: minmax(448px, 46%) 1fr; background: var(--color-background-surface); }
+.ov-login-form { display: grid; align-content: center; gap: 28px; padding: clamp(24px, 5vw, 48px); width: min(100%, 480px); justify-self: center; }
 .ov-login-form form { display: grid; gap: 16px; }
-.ov-login-art { position: relative; overflow: hidden; display: grid; place-items: center; background: radial-gradient(120% 90% at 80% 10%, #3f8a70 0%, #1f5c4a 45%, #0f2e25 100%); color: #fff; }
-.ov-login-art p { color: #fff; font-size: clamp(2.4rem, 5vw, 4.25rem); line-height: 1.02; font-weight: 600; letter-spacing: -0.03em; margin: 0; }
-.ov-login-art::before, .ov-login-art::after { content: ""; position: absolute; border: 1px solid rgb(255 255 255 / .16); border-radius: 50%; }
-.ov-login-art::before { width: 70vmin; height: 70vmin; }
-.ov-login-art::after { width: 44vmin; height: 44vmin; }
-
+.ov-login-form .ov-brand { margin-bottom: 16px; }
+.ov-login-form .astryx-button { min-height: 42px; }
+.ov-login-art { position: relative; background: #153830; overflow: hidden; }
+.ov-login-art svg { position: absolute; width: 100%; height: 100%; }
+.ov-brand-editor { display: grid; grid-template-columns: minmax(0, 2fr) minmax(17rem, 1fr); gap: var(--ov-gap); align-items: start; }
+.ov-brand-example { overflow-wrap: anywhere; }
+.ov-brand-example > div { padding: 16px; border-radius: var(--radius-element); background: var(--color-background-muted); white-space: pre-line; }
+.ov-brand-example > div:not(.ov-actions) { display: grid; gap: 4px; }
+.ov-brand-example .ov-actions { padding: 0; background: none; }
+.ov-brand-example .ov-actions > span { flex: 1; text-align: center; border: 1px solid var(--color-border); border-radius: var(--radius-element); padding: 16px; font-weight: 600; }
+@media (max-width: 1200px) { .ov-brand-editor { grid-template-columns: minmax(0, 1fr); } }
 /* Email preview */
 .ov-preview { width: 100%; height: 56dvh; border: 1px solid var(--color-border); border-radius: var(--radius-container); background: #fff; }
 .ov-preview--compact { height: 340px; }
@@ -138,23 +158,24 @@ body { background: var(--color-background-body); color: var(--color-text-primary
 }
 
 /* OVELIO 2.0 shell */
-.ov-brand-link { display: inline-flex; align-items: center; width: 236px; padding-inline: 8px; text-decoration: none; }
-.ov-cmd-item { display: grid; gap: 2px; min-width: 0; }
+
+.ov-cmd-item { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px; align-items: center; min-width: 0; }
+.ov-cmd-kind { display: grid; place-items: center; width: 28px; height: 28px; background: var(--color-background-muted); color: var(--color-text-accent); border-radius: 6px; }
 .ov-cmd-item-title { font-weight: var(--font-weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ov-cmd-item-meta { font-size: var(--font-size-xs); color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Data-dense workspaces (boards, tables, canvases) use the full width. */
 .ov-page:has(> .ov-wide), .ov-page:has(> * > .ov-wide) { max-width: none; }
 @media (max-width: 860px) {
-  .ov-brand-link { width: auto; }
+
   .ov-cmd-trigger .ov-cmd-trigger-text, .ov-cmd-trigger .ov-cmd-trigger-kbd { display: none; }
 }
 
 /* ── Design system pass (UX lane) ────────────────────────────────────────── */
 
 /* Page headers: one title size across workspaces; descriptions stay readable. */
-.ov-page h1 { font-size: var(--font-size-2xl); line-height: 1.2; letter-spacing: -0.015em; }
+.ov-page h1 { font-size: 1.75rem; font-weight: 600; line-height: 1.2; letter-spacing: -.025em; overflow-wrap: anywhere; }
 .ov-page-header > div:first-child > p, .ov-page-header > div:first-child > span:last-child { max-width: 72ch; }
-.ov-page-header .ov-actions { flex-shrink: 0; }
+.ov-page-header .ov-actions { min-width: 0; max-width: 100%; }
 .ov-section-title { font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); }
 
 /* Form controls never exceed their container, whatever fixed width a screen asked for. */
@@ -217,9 +238,9 @@ body { background: var(--color-background-body); color: var(--color-text-primary
 }
 
 @media (max-width: 860px) {
-  :root { --ov-gap: 16px; }
-  .ov-page h1 { font-size: var(--font-size-xl); }
-  .ov-page-header { align-items: flex-start; }
+  [data-astryx-theme="neutral"] { --ov-gap: 16px; }
+  .ov-page h1 { font-size: var(--font-size-2xl); }
+  .ov-page-header { align-items: flex-start; gap: 12px; }
 }
 
 /* Phones: toolbars stack, controls fill the row, actions wrap under the title. */
@@ -236,7 +257,7 @@ body { background: var(--color-background-body); color: var(--color-text-primary
 /* ── Workspace chrome (Product Engineering) ──────────────────────────────── */
 .ov-density { display: contents; }
 .ov-topbar-actions { flex-wrap: nowrap; gap: 6px; }
-.ov-env { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: var(--radius-full); border: 1px solid var(--color-border); background: var(--color-info-muted); color: var(--color-on-info-muted); font: inherit; font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); white-space: nowrap; cursor: pointer; }
+.ov-env { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--color-border); background: var(--color-background-muted); color: var(--color-text-secondary); font: inherit; font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); white-space: nowrap; cursor: pointer; }
 .ov-env:hover { border-color: var(--color-border-emphasized); }
 .ov-env-short { display: none; }
 .ov-bell { position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: var(--radius-element); background: transparent; color: var(--color-text-primary); cursor: pointer; }
@@ -272,15 +293,15 @@ body { background: var(--color-background-body); color: var(--color-text-primary
 
 /* ── OVELIO 3.0 shell (workstream A) ─────────────────────────────────────── */
 /* Workspace sub-navigation: every page of the active workspace as an underlined tab row that scrolls sideways. */
-.ov-subnav { border-bottom: 1px solid var(--color-border); background: var(--color-background-surface); position: sticky; top: 0; z-index: 2; }
-.ov-subnav ul { display: flex; gap: 2px; margin: 0 auto; padding: 0 32px; list-style: none; overflow-x: auto; scrollbar-width: none; max-width: 1560px; }
+.ov-subnav { display: flex; min-width: 0; align-items: center; border-bottom: 1px solid var(--color-border); background: var(--color-background-surface); position: sticky; top: 0; z-index: 2; }
+.ov-subnav ul { display: flex; gap: 2px; margin: 0 auto; padding: 0 24px; list-style: none; overflow-x: auto; scrollbar-width: none; width: 100%; min-width: 0; }
 .ov-page:has(> .ov-wide) { max-width: none; }
 .ov-subnav ul::-webkit-scrollbar { display: none; }
 .ov-subnav li { display: flex; align-items: stretch; flex-shrink: 0; }
 .ov-subnav li[data-divider]::before { content: ""; width: 1px; margin: 12px 8px; background: var(--color-border); }
 .ov-subnav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: var(--color-text-secondary); text-decoration: none; font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); border-bottom: 2px solid transparent; white-space: nowrap; }
 .ov-subnav a:hover { color: var(--color-text-primary); }
-.ov-subnav a[aria-current="page"] { color: var(--color-text-primary); border-bottom-color: var(--color-accent); }
+.ov-subnav a[aria-current="page"] { color: var(--color-text-accent); font-weight: 600; border-bottom-color: var(--color-accent); }
 .ov-subnav a:focus-visible { outline-offset: -2px; }
 @media (max-width: 860px) { .ov-subnav ul { padding: 0 12px; } }
 
@@ -305,7 +326,7 @@ body { background: var(--color-background-body); color: var(--color-text-primary
 .ov-setup-progress { display: grid; gap: 12px; }
 .ov-setup-progress > div:first-child { display: grid; gap: 2px; }
 .ov-setup-bar { height: 8px; border-radius: 999px; background: var(--color-accent-muted); overflow: hidden; }
-.ov-setup-bar > span { display: block; height: 100%; background: var(--color-accent); border-radius: inherit; transition: width .3s; }
+.ov-setup-bar > span { display: block; height: 100%; background: var(--color-accent); border-radius: inherit;  }
 .ov-setup-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .ov-setup-step { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 16px; border: 1px solid var(--color-border); border-radius: var(--radius-container); background: var(--color-background-surface); }
 .ov-setup-step[data-status="done"] { background: transparent; }
@@ -321,15 +342,6 @@ body { background: var(--color-background-body); color: var(--color-text-primary
   .ov-setup-actions { grid-column: 1 / -1; justify-content: flex-start; }
 }
 
-/* Quieter, denser surfaces (visual reference 01–08): flat cards on the warm canvas, tighter page rhythm. */
-.ov-page { padding-top: 20px; }
-.ov-page h1 { font-size: var(--font-size-xl); letter-spacing: -0.01em; }
-.astryx-card { box-shadow: none; }
-@media (max-width: 480px) {
-  .ov-env-short { display: none; }
-  .ov-env { padding: 0 8px; }
-  .ov-topbar-actions { gap: 0; }
-}
 /* Grid children never grow past their track: wide tables scroll inside their own frame instead of pushing the page. */
 .ov-stack > *, .ov-stack-sm > *, .ov-panel > * { min-width: 0; max-width: 100%; }
 .astryx-card { min-width: 0; }

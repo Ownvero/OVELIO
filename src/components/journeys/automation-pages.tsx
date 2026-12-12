@@ -10,7 +10,6 @@ import { Card } from '@astryxdesign/core/Card';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Selector } from '@astryxdesign/core/Selector';
-import { Table } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import type { Workflow } from '@/contracts';
@@ -25,7 +24,7 @@ import { EnrolmentTable } from './flow-builder';
 import { EnrolmentDrawer, FlowDiagram } from './shared';
 
 type Row = {
-  key: string; engine: 'OVELIO' | 'Mautic'; name: string; description: string; href: string; status: string; statusLabel: string; tone: Tone;
+  key: string; flowId?: string; engine: 'OVELIO' | 'Mautic'; name: string; description: string; href: string; status: string; statusLabel: string; tone: Tone;
   trigger: string; counts: FlowSummary['counts'] | null; lastRunAt: string | null; campaignName: string | null; campaignId: string | null; issue?: string;
 };
 
@@ -45,20 +44,58 @@ function useCreateBlank() {
   };
 }
 
+function WorkflowRow({ row }: { row: Row }) {
+  const counts = row.counts;
+  const runs = '/automations/runs?flow=' + row.flowId;
+  return <li>
+    <div className="ov-journeys-summary">
+      <div className="ov-actions">
+        <NextLink href={row.href} className="ov-journeys-row-link">{row.name}</NextLink>
+        <StatusBadge label={row.statusLabel} tone={row.tone} />
+      </div>
+      <Text type="supporting" color="secondary">{row.engine} · {row.trigger}</Text>
+      {row.campaignId ? <NextLink className="ov-journeys-campaign" href={`/marketing/campaigns/${row.campaignId}`}>{row.campaignName}</NextLink> : null}
+      {row.issue ? <Text type="supporting" color="secondary">{row.issue}</Text> : null}
+    </div>
+    {counts ? <>
+      <dl className="ov-journeys-counts">
+        <div><dt>Enrolled</dt><dd>{number(counts.enrolled)}</dd></div>
+        <div><dt>In progress</dt><dd>{number(counts.active + counts.waiting)}</dd></div>
+        <div><dt>Completed</dt><dd>{number(counts.completed)}</dd></div>
+        <div><dt>Failed</dt><dd>{counts.failed ? <NextLink href={runs + '&status=failed'} aria-label={`${counts.failed} failed runs for ${row.name}`}>{number(counts.failed)}</NextLink> : '0'}</dd></div>
+      </dl>
+      <div className="ov-journeys-runs">
+        <Text type="supporting" color="secondary">{row.lastRunAt ? 'Last run ' + date(row.lastRunAt) : 'No runs yet'}</Text>
+        <NextLink href={runs} aria-label={`Run history for ${row.name}`}>Run history</NextLink>
+      </div>
+    </> : <Text type="supporting" color="secondary">See enrolment in the journey’s contact list.</Text>}
+  </li>;
+}
+
 export function WorkflowsList() {
   const native = useResource<{ items: FlowSummary[] }>('/journeys/flows');
   const archived = useResource<{ items: FlowSummary[] }>('/journeys/flows?status=archived');
   const engine = useResource<Workflow[]>('/workflows');
   const blank = useCreateBlank();
-  const [q, setQ] = useState('');
-  const [engineFilter, setEngineFilter] = useState('all');
-  const [status, setStatus] = useState('active');
+  const params = useSearchParams();
+  const q = params.get('q') ?? '';
+  const engineFilter = params.get('engine') ?? 'all';
+  const status = params.get('status') ?? 'active';
+  const filtered = !!q || engineFilter !== 'all' || status !== 'active';
+  function filter(changes: Record<string, string>) {
+    const next = new URLSearchParams(window.location.search);
+    for (const [key, value] of Object.entries(changes)) {
+      if (!value || (key === 'engine' && value === 'all') || (key === 'status' && value === 'active')) next.delete(key);
+      else next.set(key, value);
+    }
+    window.history.replaceState(null, '', window.location.pathname + (next.size ? '?' + next : ''));
+  }
 
   const rows = useMemo<Row[]>(() => {
     const flows = [...(native.data?.items ?? []), ...(archived.data?.items ?? [])].map(flow => {
       const [key, label, tone] = nativeStatus[flow.status];
       return {
-        key: 'flow:' + flow.id, engine: 'OVELIO' as const, name: flow.name, description: flow.description, href: `/automations/flows/${flow.id}`,
+        key: 'flow:' + flow.id, flowId: flow.id, engine: 'OVELIO' as const, name: flow.name, description: flow.description, href: `/automations/flows/${flow.id}`,
         status: key, statusLabel: label + (flow.hasUnpublishedChanges && flow.status !== 'archived' ? ' · draft changes' : ''), tone,
         trigger: flow.triggers.length ? flow.triggers.map(describeTrigger).join(' · ') : 'Manual enrolment',
         counts: flow.counts, lastRunAt: flow.lastRunAt, campaignName: flow.campaignName, campaignId: flow.campaignId,
@@ -73,7 +110,7 @@ export function WorkflowsList() {
     const term = q.trim().toLowerCase();
     return [...flows, ...journeys]
       .filter(row => engineFilter === 'all' || row.engine === engineFilter)
-      .filter(row => status === 'all' ? row.status !== 'archived' : status === 'active' ? row.status !== 'archived' : row.status === status)
+      .filter(row => status === 'failed' ? row.status !== 'archived' && !!row.counts?.failed : status === 'active' || status === 'all' ? row.status !== 'archived' : row.status === status)
       .filter(row => !term || `${row.name} ${row.description} ${row.trigger} ${row.campaignName ?? ''}`.toLowerCase().includes(term));
   }, [native.data, archived.data, engine.data, q, engineFilter, status]);
 
@@ -83,44 +120,39 @@ export function WorkflowsList() {
   }), { live: 0, running: 0, completed: 0, failed: 0 });
 
   return <div className="ov-wide ov-journeys-page">
-    <PageHeader title="Workflows" description="Automations that act on forms, deals, tasks, tags and campaigns, plus segment journeys run by the audience engine."
+    <PageHeader title="Workflows" description="Track OVELIO runs and manage workflows and Mautic journeys."
       actions={<DropdownMenu button={{ label: 'Create workflow', variant: 'primary', icon: <Plus size={16} aria-hidden="true" /> }} items={[
         { label: 'From a template', description: 'Onboarding, nurture, follow-up and more', href: '/automations/templates' },
         { label: 'Blank workflow', description: 'Start with an empty canvas', onClick: () => blank.create({ name: 'Untitled workflow' }) },
         { label: 'Segment journey (Mautic)', description: 'Runs in the audience engine on segment membership', href: '/automations/journeys/new' },
       ]} />} />
     {blank.error ? <Banner status="error" title={blank.error} /> : null}
-    <div className="ov-metrics">
-      <Metric label="Published workflows" value={totals.live} />
-      <Metric label="Contacts in progress" value={totals.running} />
-      <Metric label="Completed" value={totals.completed} />
-      <Metric label="Failed" value={totals.failed} hint={totals.failed ? 'See Run history to retry' : undefined} />
-    </div>
+    {native.data ? <section className="ov-metrics ov-journeys-totals" aria-label="OVELIO workflows, excluding archived">
+      <Metric flat label="Published workflows" value={totals.live} />
+      <Metric flat label="In progress" value={totals.running} />
+      <Metric flat label="Completed" value={totals.completed} />
+      <Metric flat label="Failed" value={totals.failed} />
+    </section> : null}
     <Panel>
       <div className="ov-stack-sm">
-        <div className="ov-journeys-toolbar">
-          <div className="ov-journeys-filter--wide ov-journeys-filter"><TextInput label="Search" value={q} onChange={setQ} placeholder="Name, trigger or campaign" /></div>
-          <div className="ov-journeys-filter"><Selector label="Engine" value={engineFilter} onChange={value => setEngineFilter(value ?? 'all')}
+        <div className="ov-journeys-toolbar ov-journeys-search">
+          <div className="ov-journeys-filter--wide ov-journeys-filter"><TextInput label="Search" value={q} hasClear startIcon="search" onChange={value => filter({ q: value })} placeholder="Name, trigger or campaign" /></div>
+          <div className="ov-journeys-filter"><Selector label="Engine" value={engineFilter} onChange={value => filter({ engine: value ?? 'all' })}
             options={[{ value: 'all', label: 'All engines' }, { value: 'OVELIO', label: 'OVELIO workflows' }, { value: 'Mautic', label: 'Mautic journeys' }]} /></div>
-          <div className="ov-journeys-filter"><Selector label="Status" value={status} onChange={value => setStatus(value ?? 'active')}
-            options={[{ value: 'active', label: 'All but archived' }, { value: 'live', label: 'Published / active' }, { value: 'draft', label: 'Draft' }, { value: 'paused', label: 'Paused' }, { value: 'inactive', label: 'Inactive (Mautic)' }, { value: 'archived', label: 'Archived' }]} /></div>
+          <div className="ov-journeys-filter"><Selector label="Status" value={status} onChange={value => filter({ status: value ?? 'active' })}
+            options={[{ value: 'active', label: 'All but archived' }, { value: 'live', label: 'Published / active' }, { value: 'failed', label: 'Has failed runs' }, { value: 'draft', label: 'Draft' }, { value: 'paused', label: 'Paused' }, { value: 'inactive', label: 'Inactive (Mautic)' }, { value: 'archived', label: 'Archived' }]} /></div>
+          {filtered ? <Button label="Clear filters" variant="ghost" size="sm" onClick={() => filter({ engine: 'all', status: 'active', q: '' })} /> : null}
         </div>
-        {engine.error ? <Banner status="warning" title="Mautic journeys could not be loaded" description={`${engine.error} OVELIO workflows are listed below.`} /> : null}
-        {!native.data ? <AsyncState loading={native.loading} error={native.error} retry={native.refresh} />
-          : rows.length ? <Table data={rows} idKey="key" hasHover columns={[
-            { key: 'name', header: 'Workflow', renderCell: row => <span className="ov-cell">
-              <NextLink href={row.href} className="ov-journeys-row-link">{row.name}</NextLink>
-              <Text type="supporting" color="secondary">{row.trigger}</Text>
-            </span> },
-            { key: 'engine', header: 'Engine', renderCell: row => <StatusBadge label={row.engine} tone={row.engine === 'OVELIO' ? 'info' : 'neutral'} /> },
-            { key: 'status', header: 'Status', renderCell: row => <StatusBadge label={row.statusLabel} tone={row.tone} /> },
-            { key: 'counts', header: 'Enrolled · active · completed · failed', renderCell: row => row.counts
-              ? <span className="ov-journeys-counts"><span>{number(row.counts.enrolled)}</span><span>{number(row.counts.active + row.counts.waiting)}</span><span>{number(row.counts.completed)}</span><span data-tone={row.counts.failed ? 'failed' : undefined}>{number(row.counts.failed)}</span></span>
-              : <Text type="supporting" color="secondary">In the journey’s contact list</Text> },
-            { key: 'lastRunAt', header: 'Last run', renderCell: row => row.lastRunAt ? date(row.lastRunAt) : '—' },
-            { key: 'campaignName', header: 'Campaign', renderCell: row => row.campaignId ? <NextLink href={`/marketing/campaigns/${row.campaignId}`}>{row.campaignName}</NextLink> : '—' },
-          ]} /> : <Empty title={q || engineFilter !== 'all' || status !== 'active' ? 'No workflows match these filters' : 'No workflows yet'}
-            description="Start from a template to welcome new contacts, nurture leads or follow up on deals."
+        {engine.error && engineFilter !== 'OVELIO' ? <div className="ov-actions">
+          <Banner status="warning" title="Mautic journeys could not be loaded" description={engine.error} />
+          <Button label="Retry Mautic" onClick={engine.refresh} />
+        </div> : null}
+        {!native.data && engineFilter !== 'Mautic' ? <AsyncState loading={native.loading} error={native.error} retry={native.refresh} />
+          : status === 'archived' && !archived.data ? <AsyncState loading={archived.loading} error={archived.error} retry={archived.refresh} />
+          : rows.length ? <ul className="ov-journeys-list" aria-label="Workflows and journeys">{rows.map(row => <WorkflowRow key={row.key} row={row} />)}</ul>
+          : engineFilter !== 'OVELIO' && !engine.data ? <AsyncState loading={engine.loading} error={undefined} />
+          : filtered ? <Empty title="No workflows match these filters" description="Try a different name, engine or status." />
+          : <Empty title="No workflows yet" description="Start from a template to welcome new contacts, nurture leads or follow up on deals."
             action={<NextLink href="/automations/templates">Browse templates</NextLink>} />}
       </div>
     </Panel>

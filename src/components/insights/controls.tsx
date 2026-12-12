@@ -2,7 +2,7 @@
 
 // Shared analytics controls: URL-backed date range, comparison and filters; KPI tiles with provenance labels and
 // deltas; the drill-down drawer; CSV export links.
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Download } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Download, SlidersHorizontal } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
@@ -90,25 +90,41 @@ export function InsightsToolbar({ state, filters = ['pipeline', 'owner', 'campai
   const [custom, setCustom] = useState(false);
   const all = (label: string) => ({ value: '', label });
   const data = options.data;
+  const values = { pipeline: state.filters.pipelineId, owner: state.filters.ownerId, campaign: state.filters.campaignId, source: state.filters.source };
+  const active = filters.filter(key => values[key]);
+  const [expanded, setExpanded] = useState(() => active.length > 0);
+  const available = filters.some(key => key !== 'pipeline' || values.pipeline || (data?.pipelines.length ?? 0) > 1);
   return <div className="ov-insights-toolbar" role="region" aria-label="Report filters">
-    <Selector label="Date range" size="sm" width={190} value={state.preset} options={[...presets]}
-      onChange={value => value === 'custom' ? setCustom(true) : state.set({ range: value ?? '30d', from: null, to: null })} />
-    <Selector label="Compare to" size="sm" width={200} value={state.compare}
-      options={[{ value: 'previous', label: 'Previous period' }, { value: 'year', label: 'Same period last year' }, { value: 'none', label: 'No comparison' }]}
-      onChange={value => state.set({ compare: value === 'previous' ? null : value })} />
-    {filters.includes('pipeline') && (data?.pipelines.length ?? 0) > 1 ? <Selector label="Pipeline" size="sm" width={180} value={state.filters.pipelineId}
-      options={[all('All pipelines'), ...(data?.pipelines ?? []).map(item => ({ value: item.id, label: item.name }))]}
-      onChange={value => state.set({ pipeline: value || null })} /> : null}
-    {filters.includes('owner') ? <Selector label="Owner" size="sm" width={170} value={state.filters.ownerId}
-      options={[all('Anyone'), ...(data?.owners ?? []).map(item => ({ value: item.id, label: item.name }))]}
-      onChange={value => state.set({ owner: value || null })} /> : null}
-    {filters.includes('campaign') ? <Selector label="Campaign" size="sm" width={200} value={state.filters.campaignId}
-      options={[all('All campaigns'), ...(data?.campaigns ?? []).map(item => ({ value: item.id, label: item.name }))]}
-      onChange={value => state.set({ campaign: value || null })} /> : null}
-    {filters.includes('source') ? <Selector label="Source" size="sm" width={170} value={state.filters.source}
-      options={[all('All sources'), ...(data?.sources ?? []).map(item => ({ value: item, label: item }))]}
-      onChange={value => state.set({ source: value || null })} /> : null}
+    <div className="ov-insights-period">
+      <Selector label="Date range" size="sm" width="100%" value={state.preset} options={[...presets]}
+        onChange={value => value === 'custom' ? setCustom(true) : state.set({ range: value ?? '30d', from: null, to: null })} />
+      <Selector label="Compare to" size="sm" width="100%" value={state.compare}
+        options={[{ value: 'previous', label: 'Previous period' }, { value: 'year', label: 'Same period last year' }, { value: 'none', label: 'No comparison' }]}
+        onChange={value => state.set({ compare: value === 'previous' ? null : value })} />
+    </div>
+    {available ? <div className="ov-actions">
+      <button type="button" className="ov-insights-more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        <SlidersHorizontal size={15} aria-hidden="true" />Filters{active.length ? ' (' + active.length + ')' : ''}
+      </button>
+      {active.length ? <Button variant="ghost" size="sm" label="Clear filters" onClick={() => state.set(Object.fromEntries(active.map(key => [key, null])))} /> : null}
+    </div> : null}
     {extra}
+    {state.preset === 'custom' ? <Text type="supporting" color="secondary">{state.presetLabel}</Text> : null}
+    {available && expanded ? <div className="ov-insights-dimensions">
+      {filters.includes('pipeline') && (values.pipeline || (data?.pipelines.length ?? 0) > 1) ? <Selector label="Pipeline" size="sm" width="100%" value={state.filters.pipelineId}
+        options={[all('All pipelines'), ...(data?.pipelines ?? []).map(item => ({ value: item.id, label: item.name }))]}
+        onChange={value => state.set({ pipeline: value || null })} /> : null}
+      {filters.includes('owner') ? <Selector label="Owner" size="sm" width="100%" value={state.filters.ownerId}
+        options={[all('Anyone'), ...(data?.owners ?? []).map(item => ({ value: item.id, label: item.name }))]}
+        onChange={value => state.set({ owner: value || null })} /> : null}
+      {filters.includes('campaign') ? <Selector label="Campaign" size="sm" width="100%" value={state.filters.campaignId}
+        options={[all('All campaigns'), ...(data?.campaigns ?? []).map(item => ({ value: item.id, label: item.name }))]}
+        onChange={value => state.set({ campaign: value || null })} /> : null}
+      {filters.includes('source') ? <Selector label="Source" size="sm" width="100%" value={state.filters.source}
+        options={[all('All sources'), ...(data?.sources ?? []).map(item => ({ value: item, label: item }))]}
+        onChange={value => state.set({ source: value || null })} /> : null}
+    </div> : null}
+    {options.error && filters.length ? <AsyncState loading={false} error={options.error} retry={options.refresh} /> : null}
     {custom ? <CustomRange state={state} onClose={() => setCustom(false)} /> : null}
   </div>;
 }
@@ -183,9 +199,9 @@ export function KpiTile({ metric, currency, comparisonLabel, onDrill, hint }: {
       <span className="ov-insights-kpi-value">{formatValue(metric.value, metric.unit, currency)}</span>
       {metric.value == null && metric.unavailable ? <Text type="supporting" color="secondary">{metric.unavailable}</Text>
         : metric.provenance === 'measured' ? <Delta value={metric.value} previous={metric.previous} unit={metric.unit} betterWhen={metric.betterWhen} currency={currency} comparisonLabel={comparisonLabel} />
-          : <Text type="supporting" color="secondary">{hint ?? (metric.provenance === 'snapshot' ? 'As of now' : 'Projection, not a result')}</Text>}
+          : <Text type="supporting" color="secondary">{hint ?? (metric.provenance === 'snapshot' ? 'As of now' : 'Based on win probabilities')}</Text>}
       <div className="ov-insights-kpi-foot">
-        {metric.drill && onDrill ? <button type="button" className="ov-insights-kpi-link" onClick={() => onDrill(metric.drill!)}>View records</button> : <span />}
+        {metric.drill && onDrill ? <button type="button" className="ov-insights-kpi-link" aria-label={`View records for ${metric.label}`} onClick={() => onDrill(metric.drill!)}>View records</button> : <span />}
         <ProvenanceBadge provenance={metric.provenance} />
       </div>
     </div>
@@ -233,7 +249,7 @@ export function DataNotes({ meta }: { meta?: InsightsMeta }) {
   const preview = usePreview();
   if (!meta) return null;
   const notes: string[] = [];
-  if (preview || meta.dataset === 'preview_sample') notes.push('Sample data: every record in the developer preview is demonstration data.');
+  if (preview || meta.dataset === 'preview_sample') notes.push('This preview uses sample data.');
   if (meta.otherCurrencyDeals) notes.push(`${meta.otherCurrencyDeals} deal${meta.otherCurrencyDeals === 1 ? ' is' : 's are'} in another currency and left out of ${meta.currency} totals.`);
   if (!notes.length) return null;
   return <div className="ov-insights-notes" role="note">{notes.map(note => <Text key={note} type="supporting" color="secondary">{note}</Text>)}</div>;
