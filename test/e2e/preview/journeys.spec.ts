@@ -68,7 +68,7 @@ test('UX-10 J2 a deal dragged to another stage is still there after reload', asy
   const saved = await json<{ stageId?: string; deal?: { stageId: string } }>(await page.request.get('/api/console/sales/deals/' + deal.id));
   expect(saved.stageId ?? saved.deal?.stageId).toBe(to.id);
   expect(guard.problems()).toEqual([]);
-  await post(page.request, origin, `/api/console/sales/deals/${deal.id}/archive`, {});
+  expect((await post(page.request, origin, `/api/console/sales/deals/${deal.id}/archive`, { archived: true })).ok()).toBe(true);
 });
 
 test('UX-11 J4 a template email keeps a visual text edit after reload', async ({ page, baseURL, guard }) => {

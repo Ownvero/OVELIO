@@ -89,5 +89,5 @@ test('O3B-20 phone records show open amounts and O3B-21 follow-ups stay linked t
   expect(await horizontalOverflow(page)).toEqual([]);
   expect(guard.problems()).toEqual([]);
   await page.request.delete('/api/console/sales/tasks/' + task.id, { headers });
-  await page.request.post('/api/console/sales/deals/' + deal.id + '/archive', { headers, data: {} });
+  expect((await page.request.post('/api/console/sales/deals/' + deal.id + '/archive', { headers, data: { archived: true } })).ok()).toBe(true);
 });

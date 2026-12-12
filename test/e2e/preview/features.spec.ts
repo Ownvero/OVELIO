@@ -37,7 +37,7 @@ test('UX-21 a won deal notifies its owner through the bell, and Mark all read cl
   await page.getByRole('button', { name: 'Mark all read' }).click();
   await expect(page.getByRole('button', { name: 'Notifications', exact: true })).toBeVisible();
   expect(guard.problems()).toEqual([]);
-  await page.request.post(`/api/console/sales/deals/${deal.id}/archive`, { headers: { origin }, data: {} });
+  expect((await page.request.post(`/api/console/sales/deals/${deal.id}/archive`, { headers: { origin }, data: { archived: true } })).ok()).toBe(true);
 });
 
 test('UX-22 a starred deal is offered in search before typing, and recents follow record pages', async ({ page, baseURL, guard }) => {
