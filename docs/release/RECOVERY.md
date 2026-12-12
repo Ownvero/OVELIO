@@ -1,5 +1,12 @@
 # Operator runbook · V3 candidate
 
+## V3 precautions
+
+[The rehearsal](evidence/completion/README.md) needed additional disk space on Docker VFS. Budget for old and new images, writable layers, all four databases, engine volume copies and decrypted scratch space simultaneously. Check the result of automatic restart and verify every service, even after the archive verifies. The default restore refuses a populated destination. If interrupted, keep the partially restored project isolated, record completed stages and restore to a separate fresh project. Never bypass the non-empty database checks for a normal restore.
+
+A restored workspace invalidates console sessions, unredeemed invitations and portal credentials where those tables exist. Check the restored grant history and reissue access only after identity verification. Reconcile withdrawals, refunds, provider deliveries and membership changes recorded since the snapshot before connecting outbound services. Verify each installation separately.
+
+
 Use an isolated host and synthetic accounts for rehearsal. Review the [release gates](evidence/continuation/README.md) before choosing an image. One Compose project, its keys, networks, database volumes and engine files belong to one installation. Never import a customer database into another customer’s project.
 
 ## Install and identify

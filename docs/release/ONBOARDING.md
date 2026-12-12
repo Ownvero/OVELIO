@@ -3,7 +3,7 @@
 ## Onboarding checklist (first week)
 
 1. **Install and secure** — [install](INSTALL.md), confirm `/api/health` shows `deployment` + `postgresql`, enable
-   Auth0 if the customer uses SSO, invite the team in Settings › Team with the least role they need
+   Auth0 if the customer uses SSO, invite the team in Settings › Workspaces › Invitations with the least role they need
    (`analyst` reads, `marketer` creates and edits, `admin` manages settings, team and integrations).
 2. **Sending domain** — configure the SMTP relay, then Marketing › Deliverability: SPF, DKIM and DMARC must show measured
    values before any marketing send. Send a test to a seed inbox.
@@ -20,7 +20,7 @@
 
 ## Demonstration workflows (developer preview or a fresh install)
 
-Each script uses only real product actions; nothing is pre-faked.
+Use synthetic addresses and local test data only. Embedded preview adapters simulate integrations. Provider acceptance requires a separate authorised exercise.
 
 1. **Lead to revenue (15 min).** Publish the "SaaS demo request" page → submit its form from a private window → the
    contact appears in CRM with consent evidence and source → routing assigns a rep → the rep books a meeting from the

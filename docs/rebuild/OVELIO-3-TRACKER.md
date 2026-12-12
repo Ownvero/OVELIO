@@ -1,5 +1,10 @@
 # OVELIO 3.0 tracker
 
+## Consolidated evaluation · 12 December 2026
+
+Continue from [draft PR 7](https://github.com/Ownvero/OVELIO/pull/7), branch `codex/ovelio-v3-completion-20261212`. Runtime `c0de032a07d4b2e20b16d18c93f6b7f2c2331d5b` follows audited `7558dd2`. [BUILD_PROGRESS](../../BUILD_PROGRESS.md) retains outstanding work. [Evidence](../release/evidence/completion/README.md) separates native services from preview cases. The integrated migration ledger contains 62 entries. Preserve 081, 085, 089 and 095–099. No production acceptance or root licensing approval. Consult the [current register](../release/CAPABILITIES.md) before using older figures below.
+
+
 The working record for the OVELIO 3.0 product and UX overhaul. The 2.0 tracker ([TRACKER.md](TRACKER.md)) stays the
 reference for platform contracts (§2), lane conventions and earlier decisions; everything here builds on it.
 

@@ -2,11 +2,21 @@
 
 **Marketing. Connected.** A self-hosted CRM, sales, marketing and analytics platform: contacts and companies, deal pipelines and tasks, a visual email studio, landing pages and funnels, campaigns and workflow automation, and revenue attribution, in one product with seven workspaces (Home, CRM, Marketing, Sites & Forms, Automation, Reports, Settings).
 
-**12 December update** · [Explore the seven workspaces](#working-across-pages) · [Checks and remaining limits](docs/release/evidence/experience/README.md)
+**V3 evaluation build · release on hold** · [Evidence](docs/release/evidence/completion/README.md) · [Commercial handover](docs/release/COMMERCIAL-HANDOVER.md) · [Outstanding defects](docs/release/DEFECTS.md)
 
-[V3 evidence and release decision](docs/release/evidence/continuation/README.md) · [Capability register](docs/release/CAPABILITIES.md) · [Recovery guide](docs/release/RECOVERY.md)
+For a **new local installation** with no existing project, run `sh deploy/install.sh`. Open [Setup](http://localhost:3100/setup) using the generated private administrator credentials in `.env`. Local mail is routed to Mailpit. Keep the candidate isolated. For existing data use the [upgrade and recovery procedure](docs/release/INSTALL.md).
 
-## Run locally
+- **CRM** supports [reviewed field recovery, bulk lifecycle changes, mapped opportunity files and sourced company shortlists](docs/release/IMPORTS.md).
+- **CRM → Orders** manages [orders, customer codes, paid courses, moderation and partner reconciliation](docs/release/ORDERS.md). Verify identity before handing out a code.
+- **Settings → Workspaces** manages separate sign-in links, expiring local invitations and pipeline transfer. Each client needs an independent installation. [Operator instructions](docs/release/OPERATIONS.md).
+- **Marketing → Deliverability** includes [held deliveries, relay pacing and signed receipt intake](docs/release/DELIVERY.md). Unknown outcomes require investigation before retrying.
+- Supported browsers can install the web app from HTTPS or localhost. It requires a connection. Browser shortcuts open My work, Contacts or Inbox and use the same authorisation checks. Native clients are outstanding.
+
+**Workspace guide** · [Explore the seven workspaces](#working-across-pages) · [Checks and remaining limits](docs/release/evidence/experience/README.md)
+
+[Earlier V3 evidence](docs/release/evidence/continuation/README.md) · [Capability register](docs/release/CAPABILITIES.md) · [Recovery guide](docs/release/RECOVERY.md)
+
+## Manual local installation
 
 Use Docker Engine with the Docker Compose v2 plugin (v2.24.4 or newer), and OpenSSL.
 
@@ -190,7 +200,7 @@ The integration and browser suites require the local Compose stack and use synth
 
 OVELIO 3.0 additions:
 
-- The Excel importer accepts first-sheet values only. A committed import has no per-job undo.
+- The Excel importer accepts first-sheet values only. Eligible new imports have seven-day field recovery. Later edits, withdrawals and linked identities are preserved. See [import recovery](docs/release/IMPORTS.md).
 - Newsletter recurrence prepares a draft for approval. The two-way experiment has no automatic winner or remainder send.
 - Public newsletter links require the archive to be enabled globally and on the issue, a regular campaign, a finished send and a positive Listmonk send count. That count records handoff to the messenger. Keep private issues out of the public archive. Individual subscriber web views require completion and subscriber validation but are independent of public opt-in.
 - Upgrade the app and `deploy/Caddyfile` together. Keep Listmonk private. Direct access to the engine bypasses the application’s publication checks. Apply the additive `084_crm_conversation_tags.sql` migration with the normal migrator before resuming traffic. Verify the archive index, a previously published issue and a scheduled issue in isolation. If reverting to an older proxy, block newsletter web views until the guard is restored.

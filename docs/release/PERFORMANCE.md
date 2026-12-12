@@ -1,5 +1,27 @@
 # Performance evidence (PERF-01)
 
+## 12 December candidate measurements
+
+Linux AMD64 was shared with build and browser jobs. Node reported five logical CPUs on an AMD EPYC 9V74 host and 19 GB host memory. The environment quota was four CPUs and 16 GiB. PostgreSQL 17.12 ran over a Unix socket. These results are observations under concurrent workload. They are unsuitable as a latency guarantee or comparison with dedicated hardware.
+
+Run `node --import tsx scripts/bench.ts --scale 0.2 --iterations 10 --audience` only against an isolated, newly migrated database. [Raw measurements](evidence/completion/PERF-01.json) include 100,000 local contact consent projections, 10,000 deals, 100,000 unsent messages, 60 campaigns, 400,000 events, 60,000 activities and 12,000 tasks. Ten thousand suppressions left exactly 90,000 eligible keys on each iteration. Each read had one warm-up and ten timed calls, so p95 equals the maximum.
+
+| Read | p50 ms | p95 ms |
+|---|---:|---:|
+| Default open deal board | 147.5 | 203.8 |
+| One owner’s board | 16.6 | 25.1 |
+| Quarter forecast | 162.4 | 358.5 |
+| Local audience excluding suppressed keys | 23.2 | 32.5 |
+| Indexed messages for one contact | 0.4 | 0.5 |
+| Marketing overview, 90 days | 267.0 | 382.6 |
+
+Eight-way writes completed 5,000 events at 2,012/s and 1,000 each of deal creation at 464/s, moves at 362/s and task creation at 1,573/s. The run finished without a failed assertion. The database occupied 276 MB. This isolates application SQL. It does not measure 100,000 engine identities, a populated shared-mailbox index, full campaign launches, attachment storage or SMTP delivery.
+
+With the synthetic stack, run `node --import tsx scripts/bench-engine-reads.ts --local-fixture`. [100 HTTP reads](evidence/completion/engine-reads.json) across ten simultaneous requests took 7.160 s, approximately 14/s, with no failures. CSV p95 was 345 ms. Links, pixels, link charts and pixel charts had p95 of 1,211, 1,200, 1,236 and 1,053 ms respectively. Five links and five pixels were created and removed. Ordinary traffic and concurrent import latency remain uncharacterised. [C28](DEFECTS.md) records separate job deadlines missed under contention.
+
+## Earlier benchmark
+
+
 `scripts/bench.ts` seeds synthetic records (names prefixed "Bench", `example.test` addresses) into an **empty, migrated**
 PostgreSQL database and times the same server functions the console calls. It refuses to run on a database that holds
 deals. CI repeats it on every push (job `performance`, PostgreSQL 17.9) and prints the JSON in the job summary.

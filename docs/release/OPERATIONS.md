@@ -1,4 +1,22 @@
-# Operating OVELIO 2.0
+# Operating OVELIO V3
+
+Use [installation and upgrade](INSTALL.md), [imports](IMPORTS.md), [delivery](DELIVERY.md), [orders](ORDERS.md) and [disaster recovery](RECOVERY.md) together. Avoid enabling external senders, callbacks or live payments during evaluation.
+
+## Client accounts and access
+
+1. Provision a separate project, hostname, engine accounts, secrets, volumes, backups and storage for each client. Use separate hosts or browser profiles. Cookies are scoped to hosts and paths, so ports alone cannot isolate sign-ins. A saved link has no authority to provision, suspend, transfer or erase a client.
+2. In **Settings → Workspaces → Client links**, enter the HTTPS origin only. Links are personal to the administrator. Validate the hostname before signing in at the destination. Removing the shortcut has no effect on remote access.
+3. In **Invitations**, choose analyst or marketer. Pass the one-time code privately after verifying identity. It expires after 24 hours. Use **Use an invitation** at the destination login. Revoke unused invitations and disable accounts in Team when access ends. Role changes revoke prior sessions. Review separate provider grants as well.
+4. In **Pipeline snapshots**, export one pipeline, inspect the JSON for confidential names, then paste it into the target installation and review the proposed stages. Confirm only after checking currency and required fields. Conflicting names require manual resolution. Identical configuration is safe to repeat. Records, credentials, settings, forms, sites and automations do not transfer.
+5. Before restoring service after a rollback, quarantine outbound network traffic, compare post-snapshot consent withdrawals, erasures, provider receipts and payment events, and invalidate any recent grants. Restore removes console sessions and clears invitation and portal credentials. Test login and isolation before re-enabling the worker.
+
+## Daily checks
+
+Check the commit, mode and storage from `/api/health`. Inspect Settings connection health and worker status, delivery holds, scheduler lag and dead jobs. Check queue age as well as counts. A complete directory reconciliation pass rests for five minutes before cycling again. Explicit sync work and suppression polling have independent schedules. Treat unknown relay or checkout outcomes as unresolved until independently reconciled. Review successful and refused privileged changes against the audit trail. Back up before changing versions or identity keys.
+
+## Network boundaries
+
+Set `OVELIO_WEBHOOK_ORIGINS` to approved HTTPS origins for workflow POSTs. Use `OVELIO_MAUTIC_ASSETS` and `OVELIO_MAUTIC_HOOKS` for distinct comma-separated, canonical, complete HTTPS targets without query strings, fragments or credentials. Only approve destinations with controlled DNS and no redirects. Removing a destination from configuration does not deactivate an existing hook inside the engine. Disable those hooks directly before rotating destinations. Restrict outbound access to trusted networks and endpoints independently of application checks.
 
 ## Services in one installation
 
@@ -58,7 +76,6 @@ Prices vary by provider and region, so this document does not quote them.
   Whoever distributes those images must offer their corresponding source; Listmonk's AGPL also requires a source offer
   to network users if you modify it. OVELIO never copies their code.
 - Umami (MIT): keep its copyright and permission notice.
-- OVELIO's own interface and server dependencies are MIT, BSD-3-Clause, ISC, Apache-2.0 or OFL (fonts); keep their
-  notices. `npm sbom --omit=dev --sbom-format spdx` produces the runtime inventory for a release.
+- Keep package notices and review the actual licence inventory, including transitive and embedded dependencies. `npm sbom --omit=dev --sbom-format spdx` produces the runtime inventory for a release.
 - The terms on which OVELIO's own code is sold (for example a perpetual licence per installation) are set by its owner.
   Nothing in the runtime checks a licence, phones home or depends on vendor infrastructure.

@@ -1,3 +1,15 @@
+# V3 consolidated candidate · 12 December 2026
+
+**Hold for internal review.** [Draft PR 7](https://github.com/Ownvero/OVELIO/pull/7) carries the advanced continuation plus 8 new migrations, bringing the ledger to 62. Read the [current checks](evidence/completion/README.md) before installation.
+
+- Review and undo eligible contact changes for seven days. Map an opportunity spreadsheet to existing contacts and stages. Archive unchanged deals by batch. Research companies with recorded source rights.
+- Protect workflow re-entry and shared mailbox reads against stale authority. Existing sessions close on role change. New Mautic remote files and callbacks require explicit HTTPS approval. Configure production workflow destinations before upgrading.
+- Review uncertain sends before retrying. Configure signed delivery evidence separately from suppression callbacks.
+- Create local invitations, client sign-in shortcuts and portable pipeline snapshots. Record orders, issue customer access, teach scheduled lessons, moderate discussions and reconcile partner commissions.
+- Updated installation, responsive layouts, browser manifest, operator runbooks, package pins and vulnerability inventories. No stable tag or commercial licence is issued.
+
+See [rollout gates](COMMERCIAL-HANDOVER.md) and [recovery](RECOVERY.md). The following dated entries retain earlier evidence and known limitations at each checkpoint.
+
 # OVELIO 3.0.0 follow-up and performance update · 12 December 2026
 
 For isolated evaluation. Commercial distribution and stable release remain on hold. [Verification and constraints](evidence/performance/README.md) · [Comparison](COMPARISON.md) · [Feature inventory](CAPABILITIES.md) · [Defects](DEFECTS.md)

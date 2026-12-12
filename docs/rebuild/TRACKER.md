@@ -1,5 +1,8 @@
 # OVELIO 2.0 rebuild tracker
 
+V3 continuation is tracked in [the V3 tracker](OVELIO-3-TRACKER.md) and [the integration record](../../BUILD_PROGRESS.md). Preserve this earlier platform record and migration history.
+
+
 One page every lane works from. The lead owns this file; lanes report status in their final summary and the lead
 updates it at merge. Older parity work (Mautic/Listmonk/Umami engine parity) stays in [../parity/](../parity/README.md).
 

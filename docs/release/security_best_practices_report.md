@@ -1,5 +1,18 @@
 # Security and distribution review · 11 December 2026
 
+## 12 December candidate review
+
+**Keep external release on hold.** [Updated package findings](evidence/completion/IMAGES.md) supersede earlier totals for this candidate. The following controls are supported by local tests.
+
+- SEC-C03 covers additional ownership and revocation cases. Workflow enrolment and queued execution check publisher authority. A role change forces authentication. Reads of shared conversations and mailbox exports check membership after directory enrichment. A13, A14 and F18 reject stale or unauthorised mutations. Some resources still rely on workspace-wide role access. There is no universal per-object certification.
+- SEC-C04 now uses a connection-time address check for workflow HTTP calls. It rejects private and reserved IPs, embedded credentials and redirects. Production requires an exact HTTPS origin. Secrets are omitted from exported workflow views. Engine-originated fetches have separate complete destination lists. The operator must restrict DNS, egress and redirects and audit already configured hooks. The application does not mediate upstream sockets.
+- SEC-C06 still requires independent review of authored content, custom domains, parser differentials and files. IQ-18 exercises sandboxed SVG retrieval. Portal, invite and snapshot tests check unrelated identities and unsupported fields. Customer codes still depend on operator identity verification and a secure handoff channel.
+- SEC-C07 requires an outbound freeze after restore. Reapply newer unsubscribes, suppressions, erasures and cancellations, then reconcile provider receipts, manual payments and outstanding SMTP holds. A database dump alone cannot recover later facts. Keep the restored copy isolated until that comparison is complete. Protect short-lived import preimages and rotate leaked signing secrets.
+- SEC-C08 includes completed local image inventories, critical and high findings, and an unresolved source and distribution review. Both npm audits were clean. No permissions for commercial distribution can be inferred from a passing test or the repository being accessible.
+
+The earlier review below records the prior runtime and historical findings.
+
+
 **Hold external release.** This is a defensive source review plus regression and local installation testing. It does not certify every path, transitive component or deployment. Compare controls against [OWASP authorisation](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) and [session management guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html). Only synthetic accounts and local sinks were used for acceptance.
 
 ## Findings and actions
