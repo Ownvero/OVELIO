@@ -24,7 +24,7 @@ Commands included `npm run lint`, `npm run typecheck`, `npm test`, `npm run buil
 - Synthetic Mautic contacts and segments reached Listmonk and Mailpit. A withdrawal excluded the recipient on the next send. Tracking and attribution were tested separately. No proof of a full campaign-to-paid-conversion join.
 - ORD-01–11 cover repeated orders, trial, fulfilment, access, delayed lessons, refunds, moderation, referrals and erasure. ORD-06 exercises a customer on a phone-sized browser. The site-to-live-checkout-to-course chain remains open.
 - F02, F03 and F07 verify no session in client links, invitation controls and pipeline transfer. Provisioning, two independent customer browsers, transfer and full snapshot transport remain open.
-- [Local data volume](PERF-01.json) and [engine HTTP measurements](engine-reads.json) have different populations. See [performance notes](../../PERFORMANCE.md).
+- [Local data volume](PERF-01.json), [engine HTTP measurements](engine-reads.json) and [100,024 Mautic contacts](bench-directory.json) have different populations. The exact AMD64 package passed 80 timed directory reads on the isolated engine copy. See [performance notes](../../PERFORMANCE.md).
 
 ## Installation and recovery boundaries
 
