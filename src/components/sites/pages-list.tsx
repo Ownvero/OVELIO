@@ -23,10 +23,10 @@ import { pageTemplateCategories } from '@/contracts/sites';
 import { api, date, message, number, request, useResource } from '../client';
 import { AsyncState, Bars, ConfirmDialog, Distribution, Empty, Metric, Modal, PageHeader, Panel, SlideDrawer, StatusBadge } from '../ui';
 import { absoluteUrl, percent } from './shared';
-import { LibraryStatus, LibraryTools, NoMatches, replaceQuery, useLibrary } from './library';
+import { LibraryPager, LibraryStatus, LibraryTools, NoMatches, replaceQuery, useLibrary, useLibraryResults } from './library';
 
 /** A scaled, script-free rendering of an HTML document, loaded when the card scrolls into view. */
-export function Thumbnail({ load, label, large = false }: { load: () => Promise<string>; label: string; large?: boolean }) {
+export function Thumbnail({ load, label, large = false, visibleOnly = false }: { load: (signal: AbortSignal) => Promise<string>; label: string; large?: boolean; visibleOnly?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [html, setHtml] = useState<string>();
   const [scale, setScale] = useState(0.25);
@@ -37,15 +37,19 @@ export function Thumbnail({ load, label, large = false }: { load: () => Promise<
     resize();
     const sizes = new ResizeObserver(resize);
     sizes.observe(element);
-    let started = false;
+    const controller = new AbortController();
     const visible = new IntersectionObserver(entries => {
-      if (started || !entries.some(entry => entry.isIntersecting)) return;
-      started = true;
-      load().then(setHtml, () => setHtml('<p style="font:14px sans-serif;padding:24px">Preview unavailable</p>'));
-    }, { rootMargin: '200px' });
+      if (controller.signal.aborted || !entries.some(entry => entry.isIntersecting)) return;
+      visible.disconnect();
+      load(controller.signal).then(html => {
+        if (!controller.signal.aborted) setHtml(html);
+      }, () => {
+        if (!controller.signal.aborted) setHtml('<p style="font:14px sans-serif;padding:24px">Preview unavailable</p>');
+      });
+    }, { rootMargin: visibleOnly ? '0px' : '200px' });
     visible.observe(element);
-    return () => { sizes.disconnect(); visible.disconnect(); };
-  }, [load]);
+    return () => { controller.abort(); sizes.disconnect(); visible.disconnect(); };
+  }, [load, visibleOnly]);
   return <div ref={box} className={'ov-sites-thumb' + (large ? ' ov-sites-thumb--lg' : '')} style={{ ['--ov-sites-scale' as string]: scale }} aria-label={label} role="img">
     {html ? <iframe title={label} srcDoc={html} sandbox="" loading="lazy" tabIndex={-1} aria-hidden="true" /> : null}
   </div>;
@@ -67,11 +71,8 @@ export function LandingPages() {
   const [statsFor, setStatsFor] = useState<LandingPageSummary | null>(null);
   const [confirm, setConfirm] = useState<{ page: LandingPageSummary; action: 'delete' | 'archive' } | null>(null);
   const [notice, setNotice] = useState<{ error?: string; notice?: string }>({});
-  const pages = useResource<{ items: LandingPageSummary[] }>('/sites/pages' + library.apiStatus);
-  const available = library.status === 'changes' ? pages.data?.items.filter(item => item.hasDraftChanges) : pages.data?.items;
-  const items = library.select(available, item => item.slug + ' ' + item.url, item =>
-    library.sort === 'views' ? item.views : library.sort === 'conversions' ? item.conversions : item.conversionRate ?? -1);
-
+  const pages = useLibraryResults<LandingPageSummary>(library);
+  const items = pages.data?.items ?? [];
   const act = async (label: string, task: () => Promise<unknown>) => {
     setNotice({});
     try {
@@ -86,7 +87,7 @@ export function LandingPages() {
   return <div className="ov-stack ov-wide ov-sites-library">
     <PageHeader title="Landing pages" description="Review draft changes and compare how live pages convert visitors"
       actions={<Button label="New landing page" variant="primary" icon={<Plus size={16} />} onClick={() => setCreating(true)} />} />
-    <LibraryTools library={library} count={pages.data ? items.length : undefined} />
+    <LibraryTools library={library} count={pages.data?.total} />
     {notice.error ? <Banner status="error" title={notice.error} /> : null}
     {notice.notice ? <Banner status="success" title={notice.notice} /> : null}
     {!pages.data ? <AsyncState loading={pages.loading} error={pages.error} retry={pages.refresh} />
@@ -95,16 +96,16 @@ export function LandingPages() {
         action={<Button label="Choose a template" variant="primary" onClick={() => setCreating(true)} />} /></Panel>
         : <div className="ov-sites-cards ov-sites-pages" data-view={library.compact ? 'list' : 'grid'}>
           {items.map(page => <article key={page.id} className="ov-sites-card" aria-label={page.name}>
-            <NextLink className="ov-sites-artwork" href={`/studio/page/${page.id}`} aria-label={`Edit ${page.name}`}>
+            {!library.compact ? <NextLink prefetch={false} className="ov-sites-artwork" href={`/studio/page/${page.id}`} aria-label={`Edit ${page.name}`}>
               <PageThumbnail key={page.updatedAt} page={page} />
-            </NextLink>
+            </NextLink> : null}
             <div className="ov-sites-card-body">
               <div className="ov-sites-identity">
                 <div className="ov-sites-publication">
                   <LibraryStatus status={page.status} changed={page.hasDraftChanges} />
                   <span className="ov-sites-timestamp">Edited {date(page.updatedAt)}</span>
                 </div>
-                <div className="ov-sites-card-title"><NextLink href={`/studio/page/${page.id}`}>{page.name}</NextLink></div>
+                <div className="ov-sites-card-title"><NextLink prefetch={false} href={`/studio/page/${page.id}`}>{page.name}</NextLink></div>
                 {page.status === 'published'
                   ? <a className="ov-sites-url" href={absoluteUrl(page.url)} target="_blank" rel="noreferrer" title={'Published ' + date(page.publishedAt)}><span>{page.url}</span><ExternalLink size={12} aria-hidden="true" /></a>
                   : <span className="ov-sites-url"><span>{page.url} · not live</span></span>}
@@ -130,6 +131,7 @@ export function LandingPages() {
             </div>
           </article>)}
         </div>}
+    <LibraryPager library={library} total={pages.data?.total} />
     <div className="ov-sites-links">
       <Link href="/sites/classic-pages" as={NextLink} color="secondary">Classic pages (audience engine)</Link>
     </div>
@@ -143,11 +145,11 @@ export function LandingPages() {
   </div>;
 }
 
-// A stable loader keeps sorting or opening a drawer from re-requesting every visible preview.
+// Opening the stats drawer does not need to reload the thumbnails.
 function PageThumbnail({ page }: { page: LandingPageSummary }) {
-  const load = useCallback(() => request<string>(`/api/console/sites/pages/${page.id}/preview`)
+  const load = useCallback((signal: AbortSignal) => request<string>(`/api/console/sites/pages/${page.id}/preview`, { signal })
     .then(html => html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<div style="position:sticky[^"]*">[^<]*<\/div>/, '')), [page.id]);
-  return <Thumbnail label={`Preview of ${page.name}`} load={load} />;
+  return <Thumbnail visibleOnly label={`Preview of ${page.name}`} load={load} />;
 }
 
 const blankTemplate: PageTemplateSummary = { key: 'blank', name: 'Blank page', category: 'Lead generation', description: 'An empty canvas with the OVELIO styles.', palette: ['#ffffff', '#1f5c4a'], hasForm: false };

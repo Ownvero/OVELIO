@@ -29,7 +29,7 @@ import { formCss } from '@/templates/pages/form-css';
 import { api, date, message, number, useResource } from '../client';
 import { loadTeam } from '../shell';
 import { AsyncState, ConfirmDialog, Empty, Modal, PageHeader, Pager, Panel, Snippet, StatusBadge, Tabs } from '../ui';
-import { LibraryStatus, LibraryTools, NoMatches, replaceQuery, useLibrary } from './library';
+import { LibraryPager, LibraryStatus, LibraryTools, NoMatches, replaceQuery, useLibrary, useLibraryResults } from './library';
 
 const fieldTypes: { type: FieldType; label: string }[] = [
   { type: 'text', label: 'Short text' }, { type: 'email', label: 'Email' }, { type: 'phone', label: 'Phone' }, { type: 'textarea', label: 'Long text' },
@@ -49,13 +49,12 @@ export function FormsList() {
   const params = useSearchParams();
   const [creating, setCreating] = useState(params.get('create') === 'form');
   const library = useLibrary('forms');
-  const forms = useResource<{ items: FormSummary[] }>('/sites/forms' + library.apiStatus);
-  const items = library.select(forms.data?.items, item => item.description, item =>
-    library.sort === 'latest' ? (item.lastSubmissionAt ? Date.parse(item.lastSubmissionAt) : 0) : item.submissions);
+  const forms = useLibraryResults<FormSummary>(library);
+  const items = forms.data?.items ?? [];
   return <div className="ov-stack ov-wide ov-sites-library">
     <PageHeader title="Forms" description="Manage lead forms, surveys and quizzes, or open their latest submissions"
       actions={<Button label="New form" variant="primary" icon={<Plus size={16} />} onClick={() => setCreating(true)} />} />
-    <LibraryTools library={library} count={forms.data ? items.length : undefined} />
+    <LibraryTools library={library} count={forms.data?.total} />
     {!forms.data ? <AsyncState loading={forms.loading} error={forms.error} retry={forms.refresh} />
       : !items.length && library.filtered ? <NoMatches library={library} />
       : !items.length ? <Panel><Empty title="No forms yet" description="Create a form here or choose a landing page template that includes one."
@@ -73,6 +72,7 @@ export function FormsList() {
           <span><span className="ov-sites-label">Last submission</span>{date(item.lastSubmissionAt)}</span> },
         { key: 'actions', header: '', width: pixel(96), align: 'end', renderCell: item => <Button size="sm" variant="secondary" label="Open" href={`/sites/forms/${item.id}`} as={NextLink} /> },
       ]} /></div>}
+    <LibraryPager library={library} total={forms.data?.total} />
     <div className="ov-sites-links"><Link href="/sites/classic-forms" as={NextLink} color="secondary">Classic forms (audience engine)</Link></div>
     {creating ? <NewFormDialog onClose={() => { setCreating(false); if (params.get('create')) replaceQuery({ create: '' }); }} onCreated={id => router.push(`/sites/forms/${id}`)} /> : null}
   </div>;

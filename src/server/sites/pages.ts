@@ -10,6 +10,7 @@ import { audit } from '../events';
 import type { DomainRow, FormRow, PageRow, VariantRow } from './data';
 import { domainsById, iso, pageUrl, requirePage, slugify, uniqueSlug, uuidPattern } from './data';
 import { createForm } from './forms';
+import { libraryRows, type LibraryFilter } from './library';
 import { assertBookingLinksLive, hydrateBookingLinks } from './booking-links';
 import { catalogTemplate } from './templates';
 import { hydratePage, renderDocument } from './render';
@@ -114,29 +115,46 @@ export async function pageMetrics(ids: string[], days = 30): Promise<Map<string,
 
 export const rate = (conversions: number, visitors: number) => visitors > 0 ? Math.round((conversions / visitors) * 1000) / 10 : null;
 
-type ListRow = PageRow & { design_version: number; design_updated_at: Date };
+type ListRow = Pick<PageRow, 'id' | 'name' | 'slug' | 'domain_id' | 'design_id' | 'template_key' | 'status' | 'published_at' | 'published_version'>
+  & { design_version: number; edited_at: Date };
 
-function toSummary(row: ListRow, domains: Map<string, DomainRow>, metrics: Map<string, PageMetric>): LandingPageSummary {
-  const domain = row.domain_id ? domains.get(row.domain_id) ?? null : null;
-  const metric = metrics.get(row.id) ?? { views: 0, visitors: 0, conversions: 0 };
+function toSummary(row: ListRow, domain: Pick<DomainRow, 'hostname' | 'home_page_id'> | undefined, metric: PageMetric = { views: 0, visitors: 0, conversions: 0 }): LandingPageSummary {
   return {
     id: row.id, name: row.name, slug: row.slug, status: row.status, url: pageUrl(row, domain), domainId: row.domain_id, domain: domain?.hostname ?? null,
     templateKey: row.template_key, designId: row.design_id, publishedAt: iso(row.published_at), publishedVersion: row.published_version,
-    updatedAt: iso(row.design_updated_at > row.updated_at ? row.design_updated_at : row.updated_at)!,
+    updatedAt: iso(row.edited_at)!,
     hasDraftChanges: row.status === 'published' && row.published_version !== row.design_version,
     views: metric.views, visitors: metric.visitors, conversions: metric.conversions, conversionRate: rate(metric.conversions, metric.visitors),
   };
 }
 
-export async function listPages(filter: { status?: string; q?: string } = {}): Promise<LandingPageSummary[]> {
-  const rows = await db.query<ListRow>(
-    `SELECT p.*, d.version AS design_version, d.updated_at AS design_updated_at FROM landing_pages p JOIN designs d ON d.id = p.design_id
-     WHERE ($1::text IS NULL AND p.status <> 'archived' OR p.status = $1) AND ($2::text IS NULL OR p.name ILIKE '%' || $2 || '%' OR p.slug ILIKE '%' || $2 || '%')
-     ORDER BY greatest(p.updated_at, d.updated_at) DESC LIMIT 500`,
-    [filter.status || null, filter.q?.trim() || null],
-  );
-  const [domains, metrics] = await Promise.all([domainsById(rows.rows.map(row => row.domain_id)), pageMetrics(rows.rows.map(row => row.id))]);
-  return rows.rows.map(row => toSummary(row, domains, metrics));
+export async function pageLibrary(filter: LibraryFilter = {}) {
+  const result = await libraryRows<ListRow & Pick<DomainRow, 'hostname' | 'home_page_id'> & { views: string; visitors: string; conversions: string }>(filter, {
+    matches: `SELECT p.id, lower(p.name) AS name_key, greatest(p.updated_at, d.updated_at) AS edited_at
+      FROM landing_pages p JOIN designs d ON d.id = p.design_id LEFT JOIN site_domains domain ON domain.id = p.domain_id
+      WHERE (($1::text IS NULL AND p.status <> 'archived') OR p.status = $1
+        OR ($1 = 'changes' AND p.status = 'published' AND p.published_version IS DISTINCT FROM d.version))
+        AND ($2::text IS NULL OR strpos(lower(p.name), lower($2)) > 0 OR strpos(p.slug, lower($2)) > 0
+          OR strpos(CASE WHEN domain.id IS NULL THEN '/s/' || p.slug
+            ELSE 'https://' || domain.hostname || '/' || CASE WHEN domain.home_page_id = p.id THEN '' ELSE p.slug END END, lower($2)) > 0)`,
+    measures: `SELECT count(*) FILTER (WHERE type = 'page.viewed') AS views,
+        count(DISTINCT visitor_id) FILTER (WHERE type = 'page.viewed') AS visitors,
+        count(DISTINCT coalesce(visitor_id, id::text)) FILTER (WHERE type = 'page.converted') AS conversions
+      FROM events WHERE entity_type = 'page' AND entity_id = selected.id::text AND type IN ('page.viewed', 'page.converted')
+        AND occurred_at >= now() - interval '30 days'`,
+    metricOrder: filter.sort === 'views' ? 'views DESC, ' : filter.sort === 'conversions' ? 'conversions DESC, '
+      : filter.sort === 'rate' ? 'round(100.0 * conversions / nullif(visitors, 0), 1) DESC NULLS LAST, ' : null,
+    details: `p.name, p.slug, p.domain_id, p.design_id, p.template_key, p.status, p.published_at, p.published_version,
+      d.version AS design_version, domain.hostname, domain.home_page_id`,
+    joins: `LEFT JOIN landing_pages p ON p.id = ranked.id LEFT JOIN designs d ON d.id = p.design_id
+      LEFT JOIN site_domains domain ON domain.id = p.domain_id`,
+  });
+  return { ...result, items: result.items.map(row => toSummary(row, row.hostname ? row : undefined,
+    { views: Number(row.views), visitors: Number(row.visitors), conversions: Number(row.conversions) })) };
+}
+
+export async function listPages(filter: LibraryFilter = {}): Promise<LandingPageSummary[]> {
+  return (await pageLibrary(filter)).items;
 }
 
 const toVariant = (row: VariantRow): PageVariant => ({
@@ -146,7 +164,7 @@ const toVariant = (row: VariantRow): PageVariant => ({
 export async function getPage(id: string): Promise<LandingPageDetail> {
   const page = await requirePage(id);
   const row = (await db.query<ListRow>(
-    'SELECT p.*, d.version AS design_version, d.updated_at AS design_updated_at FROM landing_pages p JOIN designs d ON d.id = p.design_id WHERE p.id = $1', [id],
+    'SELECT p.*, d.version AS design_version, greatest(p.updated_at, d.updated_at) AS edited_at FROM landing_pages p JOIN designs d ON d.id = p.design_id WHERE p.id = $1', [id],
   )).rows[0];
   const [domains, metrics, variants, funnels, redirects] = await Promise.all([
     domainsById([page.domain_id]), pageMetrics([id]),
@@ -156,7 +174,7 @@ export async function getPage(id: string): Promise<LandingPageDetail> {
       'SELECT r.id, r.from_slug, d.hostname, r.hits FROM page_redirects r LEFT JOIN site_domains d ON d.id = r.domain_id WHERE r.page_id = $1 ORDER BY r.created_at DESC', [id]),
   ]);
   return {
-    ...toSummary(row, domains, metrics),
+    ...toSummary(row, page.domain_id ? domains.get(page.domain_id) : undefined, metrics.get(id)),
     seoTitle: page.seo_title, seoDescription: page.seo_description, ogImageUrl: page.og_image_url, canonicalUrl: page.canonical_url,
     faviconUrl: page.favicon_url, noindex: page.noindex, utmDefaults: page.utm_defaults ?? {}, abEnabled: page.ab_enabled, controlWeight: page.control_weight,
     tracking: page.tracking === 'none' ? 'none' : 'standard',

@@ -9,6 +9,7 @@ import type { Sql } from '../db';
 import { getContacts } from '../directory';
 import { audit } from '../events';
 import type { FormRow } from './data';
+import { libraryRows, type LibraryFilter } from './library';
 import { defaultFormSettings, formSettings, iso, uuidPattern } from './data';
 
 const fieldKey = z.string().trim().regex(/^[a-z][a-z0-9_]{0,39}$/, 'Field keys use lowercase letters, numbers and underscores, starting with a letter.');
@@ -148,13 +149,26 @@ const toSummary = (row: FormRow, counts: Map<string, CountRow>): FormSummary => 
   submissions: Number(counts.get(row.id)?.total ?? 0), lastSubmissionAt: iso(counts.get(row.id)?.last_at), updatedAt: iso(row.updated_at)!,
 });
 
-export async function listForms(filter: { status?: string; q?: string } = {}): Promise<FormSummary[]> {
-  const rows = await db.query<FormRow>(
-    `SELECT * FROM forms WHERE ($1::text IS NULL AND status <> 'archived' OR status = $1) AND ($2::text IS NULL OR name ILIKE '%' || $2 || '%') ORDER BY updated_at DESC LIMIT 500`,
-    [filter.status || null, filter.q?.trim() || null],
-  );
-  const counts = await submissionCounts(rows.rows.map(row => row.id));
-  return rows.rows.map(row => toSummary(row, counts));
+export async function formLibrary(filter: LibraryFilter = {}) {
+  type ListRow = Pick<FormRow, 'id' | 'name' | 'description' | 'status'> & { field_count: number; edited_at: Date; submissions: string; last_at: Date | null };
+  const result = await libraryRows<ListRow>(filter, {
+    matches: `SELECT f.id, lower(f.name) AS name_key, f.updated_at AS edited_at FROM forms f
+      WHERE (($1::text IS NULL AND f.status <> 'archived') OR f.status = $1)
+        AND ($2::text IS NULL OR strpos(lower(f.name), lower($2)) > 0 OR strpos(lower(f.description), lower($2)) > 0)`,
+    measures: `SELECT count(*) FILTER (WHERE status = 'accepted') AS submissions, max(created_at) AS last_at
+      FROM form_submissions WHERE form_id = selected.id`,
+    metricOrder: filter.sort === 'latest' ? 'last_at DESC NULLS LAST, ' : filter.sort === 'submissions' ? 'submissions DESC, ' : null,
+    details: 'f.name, f.description, f.status, jsonb_array_length(f.fields) AS field_count',
+    joins: 'LEFT JOIN forms f ON f.id = ranked.id',
+  });
+  return { ...result, items: result.items.map((row): FormSummary => ({
+    id: row.id, name: row.name, status: row.status, description: row.description, fieldCount: row.field_count,
+    submissions: Number(row.submissions), lastSubmissionAt: iso(row.last_at), updatedAt: iso(row.edited_at)!,
+  })) };
+}
+
+export async function listForms(filter: LibraryFilter = {}): Promise<FormSummary[]> {
+  return (await formLibrary(filter)).items;
 }
 
 export async function getFormDetail(id: string): Promise<FormDetail> {

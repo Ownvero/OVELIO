@@ -13,13 +13,14 @@ import { route } from '../routes/shared';
 import { iso, requirePage } from './data';
 import { audit } from '../events';
 import { publishChecks } from './checks';
+import { libraryFilter } from './library';
 import { sanitizePageCss, sanitizePageHtml } from './sanitize';
 import { renderDocument } from './render';
 import { addDomain, listDomains, removeDomain, updateDomain, verifyDomain } from './domains';
-import { choiceResults, createForm, deleteForm, duplicateForm, formInput, getFormDetail, listForms, listSubmissions, searchForms, submissionsCsv, updateForm } from './forms';
+import { choiceResults, createForm, deleteForm, duplicateForm, formInput, getFormDetail, formLibrary, listSubmissions, searchForms, submissionsCsv, updateForm } from './forms';
 import { deleteFunnel, funnelStats, getFunnel, listFunnels, pageStats, saveFunnel, searchFunnels } from './funnels';
 import {
-  addVariant, createPage, deletePage, deleteRedirect, deleteVariant, listPublications, restorePublication, designFor, draftPreview, duplicatePage, getPage, listPages, listVersions, loadDesign,
+  addVariant, createPage, deletePage, deleteRedirect, deleteVariant, listPublications, restorePublication, designFor, draftPreview, duplicatePage, getPage, pageLibrary, listVersions, loadDesign,
   publishPage, restoreVersion, saveDesign, saveNamedVersion, searchPages, setPageStatus, updatePageSettings, updateVariant,
 } from './pages';
 import { seedSites } from './seed';
@@ -167,7 +168,7 @@ export const sitesModule: LaneModule = {
     }, 'marketer'),
 
     // Landing pages
-    route('GET', path('pages'), async ({ query }) => ({ items: await listPages({ status: query.get('status') ?? undefined, q: query.get('q') ?? undefined }) })),
+    route('GET', path('pages'), async ({ query }) => pageLibrary(libraryFilter(query, 'pages'))),
     route('POST', path('pages'), async ({ request, user }) => createPage(await readBody(request, createPageInput), user), 'marketer'),
     route('GET', path('pages/:id'), async context => getPage(pageId(context))),
     route('PATCH', path('pages/:id'), async context => updatePageSettings(pageId(context), await readBody(context.request, settingsInput), context.user), 'marketer'),
@@ -219,7 +220,7 @@ export const sitesModule: LaneModule = {
     }, 'marketer'),
 
     // Forms
-    route('GET', path('forms'), async ({ query }) => ({ items: await listForms({ status: query.get('status') ?? undefined, q: query.get('q') ?? undefined }) })),
+    route('GET', path('forms'), async ({ query }) => formLibrary(libraryFilter(query, 'forms'))),
     route('POST', path('forms'), async ({ request, user }) => {
       const created = await createForm(await readBody(request, formInput), user);
       return getFormDetail(created.id);
