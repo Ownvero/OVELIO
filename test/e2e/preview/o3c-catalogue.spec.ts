@@ -47,9 +47,9 @@ test('O3C-28 choose a goal and industry on a phone, compare results and reuse a 
   const draft = page.url();
   const filters = page.getByRole('group', { name: 'Match a newsletter template' });
   await expect(page.locator('.ov-studio-choice-item')).toHaveCount(12);
-  await filters.getByText('All goals', { exact: true }).click();
+  await filters.getByRole('combobox', { name: 'Campaign goal' }).click();
   await page.getByRole('option', { name: /Promote an event/ }).click();
-  await filters.getByText('All industries', { exact: true }).click();
+  await filters.getByRole('combobox', { name: 'Industry' }).click();
   await page.getByRole('option', { name: /Retail & e-commerce/ }).click();
   const results = page.locator('.ov-studio-choice-item');
   await expect(results).toHaveCount(3);

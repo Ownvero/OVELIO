@@ -83,6 +83,14 @@ export function FollowUps({ close, changed }: { close: () => void; changed: () =
   const [position, setPosition] = useState(0);
   const { data, error, loading, refresh } = useResource<FollowUpPage>(path + '?offset=' + offset);
   const top = useRef<HTMLDivElement>(null);
+  // Closing a batch should cost one dashboard read, even after many saves or an out-of-date queue.
+  const closed = useRef(false);
+  function finish() {
+    if (closed.current) return;
+    closed.current = true;
+    close();
+    changed();
+  }
   const resetFocus = () => {
     top.current?.focus({ preventScroll: true });
     top.current?.scrollIntoView({ block: 'nearest' });
@@ -101,7 +109,7 @@ export function FollowUps({ close, changed }: { close: () => void; changed: () =
     resetFocus();
   }
   const deal = data?.items[position];
-  return <SlideDrawer title="Follow-up queue" subtitle="Your open deals without a task · Overdue and at-risk deals first" onClose={close} width={530}>
+  return <SlideDrawer title="Follow-up queue" subtitle="Your open deals without a task · Overdue and at-risk deals first" onClose={finish} width={530}>
     <div tabIndex={-1} ref={top} className="ov-review-top" role="status">
       {saved ? <div className="ov-review-saved">
         <CheckCircle2 aria-hidden="true" size={18} />
@@ -111,13 +119,13 @@ export function FollowUps({ close, changed }: { close: () => void; changed: () =
     </div>
     {loading || !data ? <AsyncState loading={loading} error={error} retry={reload} /> : !deal ?
       <Empty title="Every open deal has a next step" description="You have no open deals without a task."
-        action={<Button label="Back to My work" onClick={close} />} /> :
+        action={<Button label="Back to My work" onClick={finish} />} /> :
       <Review key={deal.id} deal={deal} position={data.offset + position + 1} total={data.total} reload={reload}
         skip={() => move(data.offset + position + 1)} previous={() => move(data.offset + position - 1)}
         save={task => {
+          if (closed.current) { changed(); return; }
           setSaved(task);
           setPlanned(value => value + 1);
-          changed();
           const next = data.offset + position < data.total - 1 ? data.offset + position : 0;
           setPosition(0);
           if (offset === next) refresh();

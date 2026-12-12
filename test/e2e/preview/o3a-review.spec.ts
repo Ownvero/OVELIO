@@ -16,6 +16,7 @@ test('PERF-02 Contacts stays idle until keyboard focus or pointer intent, then o
   expect(fetched.size).toBe(0);
   const href = (await first.getAttribute('href'))!;
   await first.focus();
+  await expect.poll(() => fetched.has(href)).toBe(true);
   await first.press('Enter');
   await expect(page).toHaveURL(new RegExp(href + '$'));
   await settle(page);
@@ -43,6 +44,8 @@ test('O3A-18 phone review skips without changes, saves one linked task and advan
   await drawer.getByLabel('Task title').fill('Agree the next step');
   await drawer.getByRole('button', { name: 'In one hour' }).click();
   expect(await horizontalOverflow(page)).toEqual([]);
+  let dashboardReads = 0;
+  page.on('request', req => { if (new URL(req.url()).pathname === '/api/console/crm/my-work') dashboardReads++; });
   const posted = page.waitForResponse(res => res.url().endsWith(path) && res.request().method() === 'POST');
   await drawer.getByRole('button', { name: 'Save and next' }).click();
   const response = await posted;
@@ -52,6 +55,11 @@ test('O3A-18 phone review skips without changes, saves one linked task and advan
     await expect(drawer).toContainText('1 task saved');
     await expect(drawer).toContainText(second.name);
     expect((await list()).total).toBe(before.total - 1);
+    expect(dashboardReads).toBe(0);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => dashboardReads).toBe(1);
+    await page.getByRole('button', { name: 'Review deals' }).click();
+    await expect(drawer).toContainText(second.name);
     await page.reload();
     await expect(drawer).toContainText(second.name);
     const task = await json<CrmTask>(await page.request.get('/api/console/sales/tasks/' + id));

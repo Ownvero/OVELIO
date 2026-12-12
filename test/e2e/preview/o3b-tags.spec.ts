@@ -82,7 +82,7 @@ test('O3B-24 keyboard tagging, duplicate feedback, unread and tag filters and ph
   await expect(remove).toHaveCount(0);
   await expect(input).toBeFocused();
   await drawer.getByRole('button', { name: 'Close', exact: true }).click();
-  await expect(page.getByText('No matching conversations')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No matching conversations', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(open).toBeVisible();
   expect(edits).toEqual([{ tag: { action: 'add', label: 'First visit' } }, { tag: { action: 'remove', label: 'First visit' } }]);

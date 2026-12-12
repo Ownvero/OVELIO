@@ -40,6 +40,13 @@ test('O3A-16 a small overdue deal is still found below 501 healthy ones and rece
     const data: MyWork = await myWork(viewer);
     assert.ok(data.atRiskDeals.some(row => row.id === id && row.overdue));
     assert.ok(data.atRiskDeals.every(row => row.health === 'at_risk'));
+    const first = await call('GET') as {items: Deal[]};
+    const next = await call('GET', undefined, viewer, 10) as {items: Deal[]; offset: number};
+    assert.equal(next.offset, 10);
+    assert.equal(new Set([...first.items, ...next.items].map(row => row.id)).size, 20);
+    const stale = await call('GET', undefined, viewer, 750) as {items: Deal[]; offset: number};
+    assert.equal(stale.offset, 0);
+    assert.deepEqual(stale.items.map(row => row.id), first.items.map(row => row.id));
     await db.query(`UPDATE deals SET expected_close_date = null, created_at = now() - interval '22 days' WHERE id = $1`, [id]);
     await db.query(`INSERT INTO deal_stage_history (deal_id, to_stage_id, changed_at) SELECT id,stage_id,now() FROM deals WHERE id=$1`, [id]);
     await db.query(`INSERT INTO activities (type,contact_id) VALUES ('call',2)`);

@@ -35,19 +35,19 @@ export async function riskPreview(owner: string, now: number) {
 async function followUps(owner: string, offset: number): Promise<FollowUpPage> {
   const now = Date.now();
   const limit = 10;
+  const order = 'past_due DESC, at_risk DESC, expected_close_date, currency, amount DESC, id';
   const result = await db.query<DealQueryRow & { total: string }>(`
     WITH candidates AS (
-      SELECT d.id, count(*) OVER () AS total,
-        row_number() OVER (ORDER BY (${overdue}) IS TRUE DESC, ${risk} IS TRUE DESC,
-          d.expected_close_date, d.currency, d.amount DESC, d.id) AS position
+      SELECT d.id, d.expected_close_date, d.currency, d.amount, count(*) OVER () AS total,
+        (${overdue}) IS TRUE AS past_due, ${risk} IS TRUE AS at_risk
       FROM deals d JOIN pipeline_stages s ON s.id = d.stage_id
       WHERE ${owned} AND ${noOpenTask}
     ), batch AS (
-      SELECT * FROM candidates ORDER BY position LIMIT $3 OFFSET $4
+      SELECT * FROM candidates ORDER BY ${order} LIMIT $3 OFFSET $4
     )
     SELECT chosen.*, b.total FROM batch b
     JOIN LATERAL (${dealSelect} WHERE d.id = b.id AND ${owned}) chosen ON true
-    ORDER BY b.position`, [owner, new Date(now), limit, offset]);
+    ORDER BY b.past_due DESC, b.at_risk DESC, b.expected_close_date, b.currency, b.amount DESC, b.id`, [owner, new Date(now), limit, offset]);
   if (!result.rows.length && offset) return followUps(owner, 0);
   return { offset, total: Number(result.rows[0]?.total ?? 0), items: result.rows.map(row => toDeal(row, now)) };
 }
