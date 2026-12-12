@@ -10,6 +10,7 @@ import { route } from '../routes/shared';
 import type { Entry } from '../routes/shared';
 import { catalogEndpoints } from './catalog';
 import { discussionEndpoints } from './discussion';
+import { partnerEndpoints } from './referrals';
 import { orderEndpoints } from './orders';
 import { addDays, issueInvoice, loadInvoice, recordPayment, recordRefund, voidInvoice } from './invoices';
 import { accountingFields, accountingRows, revenueOverview } from './overview';
@@ -51,6 +52,7 @@ const asOf = (query: URLSearchParams) => query.get('asOf') ? isoDate.parse(query
 export const revenueEndpoints: Entry[] = [
   ...catalogEndpoints,
   ...orderEndpoints,
+  ...partnerEndpoints,
   ...discussionEndpoints,
   /* Proposals */
   route('GET', /^revenue\/quotes$/, async ({ query }) => ({

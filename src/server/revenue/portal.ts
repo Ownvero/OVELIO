@@ -8,6 +8,7 @@ import { isDevPreviewMode, requestOrigin } from '../dev-preview';
 import { audit } from '../events';
 import { escapeHtml as e } from '../sites/render';
 import { addPost, discussion } from './discussion';
+import { attribute, referralOffer } from './referrals';
 import { portalDigest } from './orders';
 import { shell } from './public';
 import { formatMoney, newToken, tokenPattern, uuid, workspace } from './shared';
@@ -16,7 +17,7 @@ const path = '/portal/access';
 type Member = { id: string; name: string; email: string; contact_id: string };
 type OrderRow = {
   id: string; number: string; product_name: string; invoice_number: string; token: string; total: string; amount_refunded: string;
-  amount_paid: string; currency: string; status: string; ends_at: Date | null;
+  partner: string | null; amount_paid: string; currency: string; status: string; ends_at: Date | null;
 };
 type Enrolment = {
   id: string; course_id: string; title: string; lessons: Lesson[]; days: number; ends_at: Date;
@@ -79,11 +80,16 @@ function lessons(member: Member, course: Enrolment, conversation: string) {
     <p class="fine">Certificate ${course.certificate}</p></aside>` : ''}${conversation}</section>`;
 }
 
-function orderSummary(row: OrderRow) {
+function orderSummary(row: OrderRow, offer: Awaited<ReturnType<typeof referralOffer>>) {
   return `<article><div class="meta">ORD-${row.number} · ${e(row.status)}</div>
     <strong>${e(row.product_name)} · ${formatMoney(Number(row.total), row.currency)}</strong>
     <div>Paid ${formatMoney(Number(row.amount_paid), row.currency)}${Number(row.amount_refunded) ? ' · Refunded ' + formatMoney(Number(row.amount_refunded), row.currency) : ''}</div>
-    <a href="/pay/${e(row.token)}">View invoice ${e(row.invoice_number)}</a></article>`;
+    <a href="/pay/${e(row.token)}">View invoice ${e(row.invoice_number)}</a>
+    ${row.partner ? `<p class="fine">Referral recorded for ${e(row.partner)}</p>` :
+      offer && ['Trial','Awaiting payment'].includes(row.status) && !Number(row.amount_paid) ? `<form method="post">
+        <input type="hidden" name="order" value="${row.id}"><input type="hidden" name="ref" value="${offer.id}">
+        <p>Referred by ${e(offer.title)}? If you choose to credit this order, the partner can earn ${offer.percent}% when you pay within ${offer.days} days. Your price stays the same. This choice is final.</p>
+        <button name="action" value="refer">Credit this referral</button></form>` : ''}</article>`;
 }
 
 async function page(body: string, status = 200) {
@@ -107,7 +113,8 @@ export async function memberPage(request: Request) {
     const member = await lookup(client, request);
     if (!member) return;
     const orders = await client.query<OrderRow>(`SELECT o.id, o.number, o.product_name, o.invoice_number, i.token, o.total,
-      o.amount_refunded, o.amount_paid, o.currency, o.status, o.ends_at FROM rev_order_access o
+      o.amount_refunded, o.amount_paid, o.currency, o.status, o.ends_at, p.title AS partner FROM rev_order_access o
+      LEFT JOIN rev_referrals r ON r.order_id = o.id LEFT JOIN rev_partners p ON p.id = r.partner_id
       JOIN rev_invoices i ON i.id = o.invoice_id WHERE o.member_id = $1 ORDER BY o.number DESC`, [member.id]);
     const courses = await client.query<Enrolment>(enrollmentSql + ' ORDER BY o.number DESC', [member.id]);
     const appointments = await client.query<{ title: string; starts_at: Date; status: string }>(`SELECT title, starts_at, status FROM calendar_appointments
@@ -117,7 +124,8 @@ export async function memberPage(request: Request) {
       ORDER BY accepted_at DESC`, [member.contact_id, member.email]);
     const conversations: string[] = [];
     for (const c of courses.rows) conversations.push(await discussion(client, member.id, c.id, c.course_id));
-    return { member, conversations, orders: orders.rows, courses: courses.rows, appointments: appointments.rows, agreements: agreements.rows };
+    const offer = await referralOffer(client, member.id, new URL(request.url).searchParams.get('ref'));
+    return { member, offer, conversations, orders: orders.rows, courses: courses.rows, appointments: appointments.rows, agreements: agreements.rows };
   });
   if (!data) return login();
   const { member, courses, orders, agreements, appointments } = data;
@@ -126,7 +134,7 @@ export async function memberPage(request: Request) {
     <form method="post"><button class="secondary" name="action" value="logout">Sign out</button></form></section>
     ${retry ? '<p role="alert" class="notice err">That answer did not match. Read the lesson and try again.</p>' : ''}
     ${courses.map((c, i) => lessons(member, c, data.conversations[i])).join('')}
-    <section class="card"><h2>Orders and invoices</h2>${orders.map(orderSummary).join('')}</section>
+    <section class="card"><h2>Orders and invoices</h2>${orders.map(order => orderSummary(order, data.offer)).join('')}</section>
     ${appointments.length ? `<section class="card"><h2>Upcoming appointments</h2>${appointments.map(a => `<p>${e(a.title)} · ${date(a.starts_at)} · ${e(a.status)}</p>`).join('')}</section>` : ''}
     ${agreements.length ? `<section class="card"><h2>Signed agreements</h2>${agreements.map(a => `<p>${e(a.number)} · ${e(a.title)} · ${date(a.accepted_at)}</p>`).join('')}</section>` : ''}`);
 }
@@ -144,7 +152,8 @@ export async function memberAction(request: Request, form: Record<string, string
       if (member) await audit(null, 'portal.login', 'member', member.id, '', client);
       return Boolean(member);
     });
-    return valid ? redirect(request, token) : login('This code has expired or is invalid.');
+    const ref = uuid.safeParse(new URL(request.url).searchParams.get('ref'));
+    return valid ? redirect(request, token, ref.success ? '?ref=' + ref.data : '') : login('This code has expired or is invalid.');
   }
   const result = await transaction(async client => {
     const member = await lookup(client, request, true);
@@ -157,6 +166,7 @@ export async function memberAction(request: Request, form: Record<string, string
     // Serialize with the posting of refunds before taking the current entitlement snapshot.
     await client.query(`SELECT i.id FROM rev_invoices i JOIN rev_orders o ON o.invoice_id = i.id
       WHERE o.member_id = $1 AND o.id = $2 FOR SHARE OF i`, [member.id, orderId]);
+    if (form.action === 'refer') return await attribute(client, member.id, orderId, form.ref) ? '' : 'denied';
     const course = (await client.query<Enrolment>(enrollmentSql + ' AND o.id = $2', [member.id, orderId])).rows[0];
     if (!course) return 'denied';
     if (form.action === 'post') {
@@ -179,6 +189,6 @@ export async function memberAction(request: Request, form: Record<string, string
     return '#course-' + course.id;
   });
   if (result === 'login') return login('Your session has ended. Request another code to continue.');
-  if (result === 'denied') return page('<p>That lesson is unavailable. <a href="/portal/access">Return to your account</a></p>', 403);
+  if (result === 'denied') return page('<p>That action is unavailable. <a href="/portal/access">Return to your account</a></p>', 403);
   return redirect(request, result === 'logout' ? '' : undefined, result === 'logout' ? '' : result);
 }

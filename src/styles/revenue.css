@@ -43,3 +43,9 @@
 .ov-revenue-bucket:focus-visible { outline: 2px solid var(--color-text-accent); outline-offset: 2px; }
 .ov-revenue-imports { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; }
 .ov-revenue-imports input[type="file"] { max-width: 100%; font: inherit; }
+
+.ov-orders-select { display: none; }
+@media (max-width: 600px) {
+  .ov-orders-tabs { display: none; }
+  .ov-orders-select { display: block; }
+}

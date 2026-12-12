@@ -16,9 +16,10 @@ import { ContactPicker, type RecordOption } from '../crm/common';
 import NextLink from '../intent-link';
 import { useUser } from '../shell';
 import { AsyncState, ConfirmDialog, Empty, Feedback, FormActions, PageHeader, Pager, Panel, Rows, SlideDrawer, StatusBadge, Tabs } from '../ui';
+import { Referrals } from './referrals';
 import { cash } from './common';
 
-const views = ['Orders', 'Courses', 'Discussions'] as const;
+const views = ['Orders', 'Courses', 'Discussions', 'Partners'] as const;
 const total = (product: Product) => priceLine({ name: product.name, quantity: 1, unitPrice: product.unitPrice, taxRate: product.taxRate }).total;
 
 export function OrderDesk() {
@@ -44,11 +45,13 @@ function OrdersPage() {
   const create = <Button label={open === 'order' ? 'New order' : 'New course'} icon={<Plus size={16} />} variant="primary"
     isDisabled={!ready || !active.length} onClick={() => setEditing(open)} />;
   return <div className="ov-stack">
-    <PageHeader title="Orders" description="Invoice a customer, fulfil their purchase and manage course access." actions={view === 'Discussions' ? undefined : create} />
-    <Tabs label="Order management" items={views} value={view} onChange={setView} />
+    <PageHeader title="Orders" description="Invoice a customer, fulfil their purchase and manage course access." actions={view === 'Orders' || view === 'Courses' ? create : undefined} />
+    <div className="ov-orders-tabs"><Tabs label="Order management" items={views} value={view} onChange={setView} /></div>
+    <div className="ov-orders-select"><Selector label="Order management" value={view} options={views.map(value => ({ value, label: value }))}
+      onChange={name => setView(name as typeof views[number])} /></div>
     {!ready ? <AsyncState loading={products.loading || courses.loading} error={products.error || courses.error} retry={() => { products.refresh(); courses.refresh(); }} /> :
       !active.length ? <Panel><NextLink href="/sales/products">Add a one-time product with a positive price to start.</NextLink></Panel> : null}
-    {view === 'Discussions' ? <Moderation /> : view === 'Orders' ? <Panel>
+    {view === 'Partners' ? <Referrals /> : view === 'Discussions' ? <Moderation /> : view === 'Orders' ? <Panel>
       <div className="ov-toolbar">
         <form className="ov-actions" onSubmit={event => { event.preventDefault(); setSearch(query.trim()); setPage(1); }}>
           <TextInput label="Find an order" isLabelHidden value={query} placeholder="Customer, order or invoice" type="search" onChange={setQuery} />

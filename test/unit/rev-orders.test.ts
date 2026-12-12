@@ -220,3 +220,58 @@ test('ORD-08 reuse a hosted checkout until expiry and reconcile an older session
     delete process.env.STRIPE_SECRET_KEY;
   }
 });
+
+test('ORD-09 opt-in order attribution, partner isolation, reviewed payouts and partial refund recovery', async () => {
+  const { input } = await setup();
+  const order = await consoleCall<Order>('orders', { ...input, courseId: null });
+  const cookie = await signIn(order);
+  const create = (contactId: number) => consoleCall<{ id: string }>('partners', {
+    title: 'Referral programme', contactId, days: 30, percent: 12.5,
+  });
+  const mine = await create(contact.id);
+  const affiliate = await create(other.id);
+  const link = 'http://localhost/portal/access?ref=' + affiliate.id;
+  const { GET } = await import('../../src/app/(public)/portal/access/route');
+  const page = await GET(new Request(link, { headers: { cookie } }));
+  assert.match(await page.text(), /Referral programme/);
+  const claim = (ref: string) => portal(cookie, { action: 'refer', order: order.id, ref });
+  assert.equal((await claim(mine.id)).status, 403);
+  assert.equal((await claim(affiliate.id)).status, 303);
+  assert.equal((await claim(affiliate.id)).status, 403);
+  const ledger = async () => (await consoleCall<{ items: { id: string; earned: number; paid: number; balance: number }[] }>('commissions')).items.find(row => row.id === order.id)!;
+  const record = (action: string, amount: number, reference?: string) => consoleCall('commissions/' + order.id, { action, amount, reference });
+  assert.equal((await ledger()).earned, 0);
+  await assert.rejects(record('approve', 2.5), /changed/);
+  const invoice = await consoleCall<{ payments: { id: string }[] }>('invoices/' + order.invoiceId + '/payments', { amount: 20 });
+  const refund = (amount: number) => consoleCall('payments/' + invoice.payments[0].id + '/refund', { amount });
+  assert.equal((await ledger()).earned, 2.5);
+  await assert.rejects(record('pay', 2.5, 'bank 100'), /approval/);
+  await record('approve', 2.5);
+  await refund(4);
+  assert.equal((await ledger()).earned, 2);
+  await assert.rejects(record('pay', 2, 'bank 100'), /approval/);
+  await record('approve', 2);
+  const results = await Promise.allSettled([record('pay', 2, 'bank 100'), record('pay', 2, 'bank 101')]);
+  assert.equal(results.filter(r => r.status === 'fulfilled').length, 1);
+  await refund(16);
+  assert.equal((await ledger()).balance, -2);
+  await record('recover', 2, 'recovery 1');
+  assert.equal((await ledger()).balance, 0);
+  assert.equal((await ledger()).paid, 0);
+});
+
+test('ORD-10 expired and disabled referrals cannot earn new commissions', async () => {
+  const { input } = await setup();
+  const order = await consoleCall<Order>('orders', { ...input, courseId: null });
+  const cookie = await signIn(order);
+  const affiliate = await consoleCall<{ id: string }>('partners', { title: 'Short offer', contactId: other.id, days: 1, percent: 10 });
+  const ref = affiliate.id;
+  assert.equal((await portal(cookie, { action: 'refer', order: order.id, ref })).status, 303);
+  await db.query("UPDATE rev_referrals SET expires_at = now() - interval '1 hour' WHERE order_id = $1", [order.id]);
+  await consoleCall('invoices/' + order.invoiceId + '/payments', { amount: 20 });
+  const line = (await consoleCall<{ items: { id: string; earned: number }[] }>('commissions')).items.find(row => row.id === order.id)!;
+  assert.equal(line.earned, 0);
+  await consoleCall('partners/' + ref + '/stop', {});
+  const otherOrder = await consoleCall<Order>('orders', { ...input, courseId: null, requestId: randomUUID() });
+  assert.equal((await portal(cookie, { action: 'refer', order: otherOrder.id, ref })).status, 403);
+});
