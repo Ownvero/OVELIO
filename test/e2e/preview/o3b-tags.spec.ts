@@ -162,3 +162,24 @@ test('O3B-26 phone tag matching only appears for multiple choices and restores t
   expect(edits).toEqual([]);
   expect(guard.problems()).toEqual([]);
 });
+
+test('O3B-27 the phone picker exposes every full inbox label and retains view across breakpoints', async ({ page, guard }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/sales/inbox');
+  const view = page.getByRole('combobox', { name: /Inbox view/ }).or(page.getByRole('button', { name: /^Inbox view/ }));
+  await view.press('Enter');
+  for (const name of ['Threads', 'Activity', 'Response', 'Live chat', 'Texts']) {
+    await expect(page.getByRole('option', { name, exact: true })).toBeVisible();
+  }
+  await page.getByRole('option', { name: 'Live chat', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Chat settings' })).toBeVisible();
+  expect(await horizontalOverflow(page)).toEqual([]);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(page.getByRole('radio', { name: 'Live chat' })).toBeChecked();
+  await page.getByRole('radio', { name: 'Threads', exact: true }).click();
+  await expect(page.getByRole('switch', { name: 'Unread only' })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(view).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Unread only' })).toBeVisible();
+  expect(guard.problems()).toEqual([]);
+});

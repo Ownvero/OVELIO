@@ -144,6 +144,10 @@ function viewport(query: string) {
 const desktop = viewport('(min-width: 1024px)');
 const small = viewport('(max-width: 639px)');
 
+export function useSmallScreen() {
+  return useSyncExternalStore(small.subscribe, small.read, () => false);
+}
+
 type ShellProps = { compactRail?: boolean; user: User; workspace: Pick<CompanySettings, 'name' | 'accent'>; devPreview?: boolean; children: ReactNode };
 
 export function Shell(props: ShellProps) {
@@ -152,7 +156,7 @@ export function Shell(props: ShellProps) {
 
 function ShellFrame({ user, workspace, devPreview = false, compactRail = false, children }: ShellProps) {
   const isDesktop = useSyncExternalStore(desktop.subscribe, desktop.read, () => true);
-  const isSmall = useSyncExternalStore(small.subscribe, small.read, () => false);
+  const isSmall = useSmallScreen();
   const [compact, setCompact] = useState(compactRail);
   const collapsed = isDesktop && compact;
   function setRail(value: boolean) {

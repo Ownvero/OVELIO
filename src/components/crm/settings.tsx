@@ -33,7 +33,7 @@ import { taskTypeLabels } from '@/contracts/crm';
 import { conversationTagKey, inboxTeamStatusLabels, inboxTeamStatuses, maxConversationTags } from '@/contracts/mailbox-team';
 import { mergeTags } from '@/contracts/merge-tags';
 import { api, message, number, saveFile, useAction, useResource } from '../client';
-import { useUser } from '../shell';
+import { useSmallScreen, useUser } from '../shell';
 import { AsyncState, ConfirmDialog, Empty, Feedback, FormActions, Modal, PageHeader, Panel, SlideDrawer, StatusBadge, Toolbar } from '../ui';
 import { ContactPicker, relative, shortDate, dateTime } from './common';
 import type { Member, RecordOption } from './common';
@@ -723,7 +723,13 @@ function MailboxThreads({ query, unreadOnly, status, assignment, tags, tagMatch,
 }
 
 /** `chatId` opens a live chat directly, as linked from chat notifications. */
+const inboxViews = [
+  { value: 'conversations', label: 'Threads' }, { value: 'activity', label: 'Activity' },
+  { value: 'response', label: 'Response' }, { value: 'chat', label: 'Live chat' }, { value: 'texts', label: 'Texts' },
+];
+
 export function SalesInbox({ chatId, initiallyUnread = false }: { chatId?: string; initiallyUnread?: boolean }) {
+  const small = useSmallScreen();
   const [view, setView] = useState(chatId ? 'chat' : 'conversations');
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
@@ -760,13 +766,11 @@ export function SalesInbox({ chatId, initiallyUnread = false }: { chatId?: strin
           hasClear value={search} onChange={value => { setSearch(value.slice(0, 200)); if (!value) setQuery(''); }} />
         <Button type="submit" label="Search" />
       </form> : undefined}>
-        <SegmentedControl label="Inbox view" value={view} onChange={setView}>
-          <SegmentedControlItem value="conversations" label="Threads" />
-          <SegmentedControlItem value="activity" label="Activity" />
-          <SegmentedControlItem value="response" label="Response" />
-          <SegmentedControlItem value="chat" label="Live chat" />
-          <SegmentedControlItem value="texts" label="Texts" />
-        </SegmentedControl>
+        {small ?
+          <Selector label="Inbox view" isLabelHidden value={view} options={inboxViews} onChange={value => { if (value) setView(value); }} /> :
+          <SegmentedControl label="Inbox view" value={view} onChange={setView}>
+            {inboxViews.map(item => <SegmentedControlItem key={item.value} {...item} />)}
+          </SegmentedControl>}
         {view === 'conversations' ? <Switch label="Unread only" value={unreadOnly} onChange={setUnreadOnly} ref={unreadFilter} /> : null}
       </Toolbar>
       {view === 'conversations' ? <>
