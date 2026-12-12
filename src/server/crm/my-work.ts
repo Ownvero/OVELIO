@@ -4,10 +4,9 @@
 import type { User } from '@/contracts';
 import type { Deal, MyWork, MyWorkStage } from '@/contracts/crm';
 import { db } from '../db';
-import { canReadMailbox } from '../mailbox-access';
 import { route } from '../routes/shared';
 import type { Entry } from '../routes/shared';
-import { listThreads } from './inbox';
+import { countUnreadThreads } from './inbox';
 import { listLeads } from './leads';
 import { dealSelect, loadPipelines, taskSelect, toDeal } from './shared';
 import type { DealQueryRow, TaskQueryRow } from './shared';
@@ -15,7 +14,7 @@ import { mapTasks } from './tasks';
 
 export async function myWork(user: Pick<User, 'id' | 'name'>): Promise<MyWork> {
   const now = Date.now();
-  const [dealRows, pipelineRows, priorityRows, upcomingRows, taskCounts, leads, newLeads, pipelines, mailbox, any] = await Promise.all([
+  const [dealRows, pipelineRows, priorityRows, upcomingRows, taskCounts, leads, newLeads, pipelines, unreadThreads, any] = await Promise.all([
     // Bound the detailed risk preview, never the dashboard totals.
     db.query<DealQueryRow>(`${dealSelect} WHERE d.owner_id = $1 AND d.status = 'open' AND d.archived_at IS NULL ORDER BY d.amount DESC, d.id LIMIT 500`, [user.id]),
     db.query<{ stage_id: string; currency: string; count: string; total: string; weighted: string }>(
@@ -37,7 +36,7 @@ export async function myWork(user: Pick<User, 'id' | 'name'>): Promise<MyWork> {
       `SELECT count(*) FROM lead_qualifications l JOIN record_owners o ON o.object = 'contact' AND o.record_id = l.contact_id
        WHERE o.owner_id = $1 AND l.status = 'new'`, [user.id]),
     loadPipelines(),
-    db.query(`SELECT 1 FROM crm_mailboxes m WHERE ${canReadMailbox('m.id', '$1')} LIMIT 1`, [user.id]),
+    countUnreadThreads(user.id),
     db.query(`SELECT EXISTS (SELECT 1 FROM deals WHERE archived_at IS NULL) OR EXISTS (SELECT 1 FROM lead_qualifications) AS any`),
   ]);
   const deals: Deal[] = dealRows.rows.map(row => toDeal(row, now));
@@ -50,9 +49,6 @@ export async function myWork(user: Pick<User, 'id' | 'name'>): Promise<MyWork> {
     const row = same.find(item => item.stage_id === stage.id);
     return { stageId: stage.id, name: stage.name, count: Number(row?.count ?? 0), total: Number(row?.total ?? 0), weighted: Number(row?.weighted ?? 0) };
   }) : [];
-  const unreadThreads = mailbox.rows[0]
-    ? (await listThreads(user.id, '', true, { status: null, assignment: null })).length
-    : null;
   return {
     user: { id: user.id, name: user.name },
     currency,

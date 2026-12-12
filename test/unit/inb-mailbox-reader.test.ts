@@ -208,3 +208,26 @@ test('INB-18 Outlook sends a reply only after Graph confirms the exact CRM recip
   assert.equal(sent.status, 'sent', sent.reason);
   assert.equal(fetched.mock.callCount(), 3);
 });
+
+test('O3A-15 the unread total covers every thread and respects membership and per-viewer receipts', async () => {
+  const { countUnreadThreads } = await import('../../src/server/crm/inbox');
+  const { id } = await mailbox();
+  const start = await countUnreadThreads(owner.id);
+  const shared = await countUnreadThreads(member.id);
+  assert.equal(await countUnreadThreads(outsider.id), null);
+  await db.query(
+    `INSERT INTO crm_mailbox_messages (mailbox_id, provider_message_id, thread_id, direction, subject)
+     SELECT $1, 'bulk-' || n, 'thread-' || n, 'inbound', 'Unread' FROM generate_series(1, 103) n`, [id]);
+  await message(id, 'extra-1');
+  await message(id, 'extra-2');
+  assert.equal(await countUnreadThreads(owner.id), start! + 104);
+  assert.equal(await countUnreadThreads(member.id), shared! + 104);
+  const params = { mailboxId: id, threadId };
+  const snapshot = await call<InboxThread>(owner, 'GET', 'thread', params);
+  await call(owner, 'PATCH', 'thread', params, { read: true, through: snapshot.readVersion });
+  assert.equal(await countUnreadThreads(owner.id), start! + 103);
+  assert.equal(await countUnreadThreads(member.id), shared! + 104);
+  await db.query('DELETE FROM crm_mailbox_members WHERE mailbox_id = $1', [id]);
+  assert.equal(await countUnreadThreads(member.id), shared);
+  assert.equal(await countUnreadThreads(outsider.id), null);
+});

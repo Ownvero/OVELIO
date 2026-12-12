@@ -673,6 +673,7 @@ function MailboxThreads({ query, unreadOnly, status, assignment, focusFilter }: 
   const threads = useResource<InboxThreadSummary[]>(`/sales/inbox/threads${params.size ? `?${params}` : ''}`);
   const [selected, setSelected] = useState<InboxThreadSummary | null>(null);
   return <>
+    {threads.data?.length === 100 ? <Text type="supporting" color="secondary">Showing the latest 100 matching threads. Search to find older conversations.</Text> : null}
     {!threads.data ? <AsyncState loading={threads.loading} error={threads.error} retry={threads.refresh} /> : threads.data.length ? (
       <ul className="ov-rows" aria-label="Mailbox conversations">
         {threads.data.map(thread => {
@@ -708,11 +709,11 @@ function MailboxThreads({ query, unreadOnly, status, assignment, focusFilter }: 
 }
 
 /** `chatId` opens a live chat directly, as linked from chat notifications. */
-export function SalesInbox({ chatId }: { chatId?: string }) {
+export function SalesInbox({ chatId, initiallyUnread = false }: { chatId?: string; initiallyUnread?: boolean }) {
   const [view, setView] = useState(chatId ? 'chat' : 'conversations');
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
-  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [unreadOnly, setUnreadOnly] = useState(initiallyUnread);
   const [status, setStatus] = useState<string | null>(null);
   const [assignment, setAssignment] = useState<string | null>(null);
   const unreadFilter = useRef<HTMLInputElement>(null);

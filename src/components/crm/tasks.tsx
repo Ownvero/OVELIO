@@ -18,7 +18,7 @@ import { AsyncState, Empty, Feedback, PageHeader, Panel, Tabs } from '../ui';
 import { RescheduleMenu, TaskDrawer, TaskLine, useTeam } from './common';
 
 const views: { value: TaskView; label: string }[] = [
-  { value: 'mine', label: 'My tasks' }, { value: 'today', label: 'Today' }, { value: 'overdue', label: 'Overdue' },
+  { value: 'mine', label: 'My tasks' }, { value: 'due', label: 'My day' }, { value: 'today', label: 'Today' }, { value: 'overdue', label: 'Overdue' },
   { value: 'upcoming', label: 'Upcoming' }, { value: 'completed', label: 'Completed' }, { value: 'all', label: 'All' }, { value: 'reminders', label: 'Due reminders' },
 ];
 
@@ -37,10 +37,10 @@ function bucket(task: CrmTask) {
 }
 const order = ['Overdue', 'Today', 'Tomorrow', 'This week', 'Later', 'No due date', 'Completed'];
 
-export function SalesTasks({ initialCreate = false, initialTask }: { initialCreate?: boolean; initialTask?: string }) {
+export function SalesTasks({ initialCreate = false, initialTask, initialView = 'mine' }: { initialCreate?: boolean; initialTask?: string; initialView?: TaskView }) {
   const router = useRouter();
   const { members } = useTeam();
-  const [view, setView] = useState<TaskView>('mine');
+  const [view, setView] = useState<TaskView>(initialView);
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
@@ -62,12 +62,22 @@ export function SalesTasks({ initialCreate = false, initialTask }: { initialCrea
     <PageHeader title="Tasks" description="Calls, emails, meetings and follow-ups for you and your team."
       actions={<Button label="New task" variant="primary" icon={<Plus size={16} />} onClick={() => setDrawer('new')} />} />
     <Tabs label="Task views" value={label(views.find(item => item.value === view)!)} items={views.map(label)}
-      onChange={value => { setView(views.find(item => label(item) === value)?.value ?? 'mine'); setSelected([]); }} />
+      onChange={value => {
+        const next = views.find(item => label(item) === value)?.value ?? 'mine';
+        const url = new URL(location.href);
+        if (next === 'mine') url.searchParams.delete('view');
+        else url.searchParams.set('view', next);
+        window.history.replaceState(null, '', url);
+        setView(next);
+        setSelected([]);
+      }} />
     <Feedback error={action.error} />
+    {view === 'due' ? <Text color="secondary">Your overdue tasks and everything else due today.</Text> : null}
+    {items.length === 500 ? <Text type="supporting" color="secondary">Showing the first 500 matching tasks. Search to narrow the list.</Text> : null}
     {view === 'reminders' ? <Text color="secondary"><BellRing size={14} aria-hidden="true" /> Tasks whose reminder time has passed. Complete them or dismiss the reminder.</Text> : null}
     <Panel>
       <div className="ov-toolbar">
-        <form onSubmit={event => { event.preventDefault(); setSearch(query.trim()); }}>
+        <form onSubmit={event => { event.preventDefault(); setSearch(query.trim()); setSelected([]); }}>
           <TextInput label="Search tasks" isLabelHidden type="search" startIcon="search" placeholder="Search tasks or deals" width={260} value={query} onChange={setQuery} />
         </form>
         {openIds.length ? <div className="ov-actions">
@@ -109,7 +119,7 @@ export function SalesTasks({ initialCreate = false, initialTask }: { initialCrea
             </div>)}
           </section>)}
     </Panel>
-    {drawer ? <TaskDrawer task={drawer === 'new' ? undefined : drawer} onClose={() => { setDrawer(null); if (initialCreate || initialTask) router.replace('/sales/tasks'); }}
-      onSaved={() => { setDrawer(null); tasks.refresh(); if (initialCreate || initialTask) router.replace('/sales/tasks'); }} /> : null}
+    {drawer ? <TaskDrawer task={drawer === 'new' ? undefined : drawer} onClose={() => { setDrawer(null); if (initialCreate || initialTask) router.replace(view === 'mine' ? '/sales/tasks' : '/sales/tasks?view=' + view); }}
+      onSaved={() => { setDrawer(null); tasks.refresh(); if (initialCreate || initialTask) router.replace(view === 'mine' ? '/sales/tasks' : '/sales/tasks?view=' + view); }} /> : null}
   </div>;
 }

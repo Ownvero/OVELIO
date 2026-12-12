@@ -63,8 +63,8 @@ export function CrmLeads() {
   const { members } = useTeam();
   const action = useAction();
   const initialOwner = params.get('owner') === 'me' ? 'me' : '';
-  const [tab, setTab] = useState<TabName>('Open');
-  const [filters, setFilters] = useState<Filters>({ status: 'open', ownerId: initialOwner, source: '', q: '', overdue: '' });
+  const [tab, setTab] = useState<TabName>(params.get('status') === 'new' ? 'New' : 'Open');
+  const [filters, setFilters] = useState<Filters>({ status: tabStatus[tab], ownerId: initialOwner, source: '', q: '', overdue: '' });
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<number[]>([]);

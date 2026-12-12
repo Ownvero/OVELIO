@@ -127,6 +127,10 @@ test('O3B-06 My Work shows only the viewer\'s own deals, tasks and leads', async
   assert.ok(dev.leads.every(lead => lead.ownerId === DEV.id && (lead.status === 'new' || lead.status === 'working')));
   assert.ok(dev.kpis.weightedPipeline <= dev.kpis.openPipeline);
   assert.ok(dev.kpis.tasksOverdue >= 1);
+  const day = (await call<{ items: CrmTask[] }>('GET', 'sales/tasks', undefined, 'view=due', DEV)).body;
+  assert.equal(day.items.length, dev.kpis.tasksOverdue + dev.kpis.tasksToday);
+  assert.ok(day.items.every(task => task.assigneeId === DEV.id));
+  assert.ok(day.items.some(task => task.id === mine.body.id));
 });
 
 test('O3B-07 rescheduling and completing a task is durable, and completing twice is harmless', async () => {

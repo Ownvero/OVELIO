@@ -75,6 +75,22 @@ const threadFilter = z.object({
   assignment: z.enum(['mine', 'unassigned']).nullable(),
 });
 
+/** One per accessible thread, independent of the inbox page size. Null means no readable mailbox. */
+export async function countUnreadThreads(viewerId: string): Promise<number | null> {
+  const { rows: [row] } = await db.query<{ readable: boolean; unread: string }>(
+    `WITH accessible AS (
+       SELECT m.id FROM crm_mailboxes m WHERE ${canReadMailbox('m.id', '$1')}
+     ), unread AS (
+       SELECT mm.mailbox_id, ${threadKey} AS key
+       FROM crm_mailbox_messages mm JOIN accessible a ON a.id = mm.mailbox_id
+       LEFT JOIN crm_mailbox_thread_reads r ON r.mailbox_id = mm.mailbox_id AND r.thread_key = ${threadKey} AND r.user_id = $1
+       WHERE mm.direction = 'inbound' AND mm.ingest_order > coalesce(r.read_through, 0)
+       GROUP BY mm.mailbox_id, ${threadKey}
+     )
+     SELECT EXISTS (SELECT 1 FROM accessible) AS readable, count(*) AS unread FROM unread`, [viewerId]);
+  return row.readable ? Number(row.unread) : null;
+}
+
 export async function listThreads(viewerId: string, query: string, unreadOnly: boolean, filters: z.infer<typeof threadFilter>): Promise<InboxThreadSummary[]> {
   const { rows } = await db.query<ThreadMessageRow & {
     mailbox_id: string; mailbox_email: string; thread_key: string; count: string; unread: boolean;

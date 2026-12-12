@@ -2,7 +2,7 @@
 // job ('crm.task_reminder') at remind_at that stamps reminded_at, which puts the task under "Due reminders".
 import { z } from 'zod';
 import type { User } from '@/contracts';
-import type { CrmTask, TaskPage, TaskView } from '@/contracts/crm';
+import { taskViews, type CrmTask, type TaskPage, type TaskView } from '@/contracts/crm';
 import { AppError } from '../config';
 import { db } from '../db';
 import type { Sql } from '../db';
@@ -81,6 +81,7 @@ export async function loadTask(id: string): Promise<CrmTask> {
 
 const viewWhere: Record<TaskView, string> = {
   mine: `t.status = 'open' AND t.assignee_id = $1`,
+  due: `t.status = 'open' AND t.assignee_id = $1 AND t.due_at < date_trunc('day', now()) + interval '1 day'`,
   today: `t.status = 'open' AND t.due_at >= date_trunc('day', now()) AND t.due_at < date_trunc('day', now()) + interval '1 day'`,
   overdue: `t.status = 'open' AND t.due_at < now()`,
   upcoming: `t.status = 'open' AND (t.due_at IS NULL OR t.due_at >= date_trunc('day', now()) + interval '1 day')`,
@@ -90,12 +91,12 @@ const viewWhere: Record<TaskView, string> = {
 };
 
 export async function listTasks(user: User, query: URLSearchParams): Promise<TaskPage> {
-  const view = (z.enum(['mine', 'today', 'overdue', 'upcoming', 'completed', 'all', 'reminders']).optional().parse(query.get('view') || undefined) ?? 'mine') as TaskView;
+  const view = (z.enum(taskViews).optional().parse(query.get('view') || undefined) ?? 'mine') as TaskView;
   const values: unknown[] = [user.id];
   const where = [viewWhere[view], '$1::uuid IS NOT NULL'];
   const add = (sql: string, value: unknown) => { values.push(value); where.push(sql.replaceAll('?', '$' + values.length)); };
   const assignee = query.get('assigneeId');
-  if (assignee && view !== 'mine' && view !== 'reminders') {
+  if (assignee && view !== 'mine' && view !== 'due' && view !== 'reminders') {
     if (assignee === 'none') where.push('t.assignee_id IS NULL');
     else add('t.assignee_id = ?', assignee === 'me' ? user.id : uuid.parse(assignee));
   }

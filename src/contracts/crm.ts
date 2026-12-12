@@ -191,7 +191,8 @@ export type ActivityInput = {
 export type TaskType = 'todo' | 'call' | 'email' | 'meeting' | 'follow_up';
 export type TaskPriority = 'low' | 'normal' | 'high';
 export type TaskStatus = 'open' | 'done' | 'cancelled';
-export type TaskView = 'mine' | 'today' | 'overdue' | 'upcoming' | 'completed' | 'all' | 'reminders';
+export const taskViews = ['mine', 'due', 'today', 'overdue', 'upcoming', 'completed', 'all', 'reminders'] as const;
+export type TaskView = (typeof taskViews)[number];
 
 export type CrmTask = {
   id: string;
