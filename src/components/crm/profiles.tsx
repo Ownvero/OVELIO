@@ -5,7 +5,7 @@
 // available on its own tab through the legacy ContactView.
 import '@/styles/crm.css';
 import { CalendarPlus, Mail, PhoneCall, Plus } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';

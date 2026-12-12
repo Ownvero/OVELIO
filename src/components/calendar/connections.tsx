@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Text } from '@astryxdesign/core/Text';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import type { CalendarConflict, CalendarConnection } from '@/contracts/calendar';
 import { calendarConflictLabels } from '@/contracts/calendar';
 import { api, date, useAction, useResource } from '../client';

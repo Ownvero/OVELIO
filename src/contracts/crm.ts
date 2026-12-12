@@ -600,6 +600,8 @@ export type LeadConversion = { deal: Deal; created: boolean };
 
 export type MyWorkStage = { stageId: string; name: string; count: number; total: number; weighted: number };
 
+export type FollowUpPage = { total: number; offset: number; items: Deal[] };
+
 export type MyWork = {
   user: { id: string; name: string };
   currency: string;
@@ -610,6 +612,8 @@ export type MyWork = {
     openDeals: number;
     /** Owned open deals in the currency used for the pipeline total. */
     currencyDeals: number;
+    /** Owned open deals across currencies with no open task assigned to anyone. */
+    withoutTask: number;
     tasksToday: number;
     tasksOverdue: number;
     newLeads: number;

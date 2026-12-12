@@ -3,7 +3,7 @@
 // Per-user workspace chrome (Product Engineering): environment indicator, notification bell, starred and recent
 // records, and display preferences. Mounted by the shell; Overview reads the same context.
 import { Bell, Check, Database, Keyboard, Moon, Rows3, Rows4, Star, Sun } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';

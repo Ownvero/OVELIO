@@ -6,7 +6,7 @@ import {
   Webhook, Workflow,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useEffect, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';

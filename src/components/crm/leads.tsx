@@ -6,7 +6,7 @@
 // lifecycle stage through the existing stage endpoint when the workspace has one.
 import '@/styles/crm.css';
 import { ArrowRightLeft, Handshake, Plus, UserPlus } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';

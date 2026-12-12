@@ -5,7 +5,7 @@
 // and export. Creating, importing and editing reuse the audience forms.
 import '@/styles/crm.css';
 import { ArrowDown, ArrowUp, CalendarPlus, Columns3, Combine, Copy, Download, MoreHorizontal, Plus, SlidersHorizontal, Upload } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Avatar } from '@astryxdesign/core/Avatar';
@@ -27,12 +27,16 @@ import type { Stage, Tag } from '@/contracts';
 import type { CrmCompanyPage, CrmContact, CrmContactPage } from '@/contracts/crm';
 import type { SavedView } from '@/contracts/platform';
 import { api, saveFile, useAction, useResource } from '../client';
-import { CompanyForm, ContactForm, ImportForm } from '../audience';
+import dynamic from 'next/dynamic';
 import { useUser } from '../shell';
 import { AsyncState, ConfirmDialog, DataTable, Empty, Feedback, FilterBar, FilterRow, FormActions, Modal, PageHeader, Pager, Panel, SlideDrawer, StatusBadge, Toolbar } from '../ui';
 import type { Tone } from '../ui';
 import { OwnerSelect, TaskDrawer, followUpDefaults, money, relative, shortDate, useTeam } from './common';
 import type { TaskDefaults } from './common';
+
+const CompanyForm = dynamic(() => import('../audience').then(module => module.CompanyForm));
+const ContactForm = dynamic(() => import('../audience').then(module => module.ContactForm));
+const ImportForm = dynamic(() => import('../audience').then(module => module.ImportForm));
 
 const consentTone: Record<string, [string, Tone]> = { opted_in: ['Opted in', 'success'], unknown: ['No consent', 'neutral'], suppressed: ['Suppressed', 'error'] };
 

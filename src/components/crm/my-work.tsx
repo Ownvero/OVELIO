@@ -4,7 +4,7 @@ import '@/styles/crm.css';
 import '@/styles/insights.css';
 import '@/styles/workday.css';
 import { ArrowUpRight, Building2, CalendarPlus, Handshake, Inbox, ListTodo, Phone, Plus, UserPlus, UsersRound } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Avatar } from '@astryxdesign/core/Avatar';
 import { Button } from '@astryxdesign/core/Button';
@@ -13,13 +13,18 @@ import { Text } from '@astryxdesign/core/Text';
 import { useToast } from '@astryxdesign/core/Toast';
 import type { CrmTask, Deal, DealPage, MyWork, MyWorkStage, Pipeline } from '@/contracts/crm';
 import { leadStatusLabels, taskTypeLabels } from '@/contracts/crm';
-import { CompanyForm, ContactForm } from '../audience';
+import { useSearchParams } from 'next/navigation';
+import { FollowUps } from './follow-ups';
+import dynamic from 'next/dynamic';
 import { useResource } from '../client';
 import { BarList } from '../insights/charts';
 import { useUser } from '../shell';
 import { AsyncState, Empty, PageHeader, Pager, Panel, SkeletonRows, SlideDrawer, StatusBadge } from '../ui';
 import { ActivityLogger, ContactPicker, DealDrawer, RescheduleMenu, TaskDrawer, TaskLine, dateTime, followUpDefaults, money, relative, shortDate } from './common';
 import type { RecordOption, TaskDefaults } from './common';
+
+const CompanyForm = dynamic(() => import('../audience').then(module => module.CompanyForm));
+const ContactForm = dynamic(() => import('../audience').then(module => module.ContactForm));
 
 const todayLabel = () => new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
 const watchDate = (change: () => void) => {
@@ -154,6 +159,13 @@ type Drawer = 'choose' | 'contact' | 'company' | 'deal' | 'call' | { task?: CrmT
 export function MyWorkPage() {
   const canEdit = useUser().role !== 'analyst';
   const { data, error, loading, refresh } = useResource<MyWork>('/crm/my-work');
+  const reviewing = useSearchParams().get('review') === 'follow-ups';
+  function review(enabled: boolean) {
+    const url = new URL(window.location.href);
+    if (enabled) url.searchParams.set('review', 'follow-ups');
+    else url.searchParams.delete('review');
+    window.history.replaceState(null, '', url);
+  }
   const [drawer, setDrawer] = useState<Drawer | null>(null);
   const pipelines = useResource<{ items: Pipeline[] }>(drawer === 'deal' && canEdit ? '/sales/pipelines' : null);
   const toast = useToast();
@@ -180,6 +192,12 @@ export function MyWorkPage() {
     {!data ? <Panel>{loading ? <SkeletonRows rows={5} columns={3} label="Loading my work" /> :
       <Empty title="My work could not load" description={error} action={<Button label="Try again" onClick={refresh} />} />}</Panel> : <>
       <Summary data={data} canEdit={canEdit} onPipeline={() => setDrawer({ pipeline: true })} />
+      {canEdit && data.kpis.withoutTask > 0 ? <div className="ov-follow-up-banner">
+        <CalendarPlus size={21} aria-hidden="true" />
+        <div><strong>{dealCount(data.kpis.withoutTask)} {data.kpis.withoutTask === 1 ? 'has' : 'have'} no open task</strong>
+          <span>Plan the next step for each deal, starting with the most urgent.</span></div>
+        <Button label="Review deals" variant="primary" icon={<ArrowUpRight size={16} />} onClick={() => review(true)} />
+      </div> : null}
       {canEdit && !data.hasData ? <Panel title="Get started" description="Add the people you work with and your first deal.">
         <div className="ov-actions">
           <Button label="Import contacts" icon={<UsersRound size={16} />} href="/crm" />
@@ -191,11 +209,12 @@ export function MyWorkPage() {
         <Agenda data={data} refresh={refresh} onEdit={canEdit ? task => setDrawer({ task }) : undefined} onNew={newTask} />
         <PipelineSummary data={data} show={canEdit ? stage => setDrawer({ pipeline: true, stage }) : undefined} create={() => setDrawer('deal')} />
         <WaitingLeads data={data} plan={plan} />
-        <Panel title="Deals at risk" description={data.kpis.openDeals > 500 ? 'Up to six flagged among your 500 highest-value open deals.' : 'Up to six stalled, overdue or inactive deals.'}>
+        <Panel title="Deals at risk" description="Up to six stalled, overdue or inactive deals.">
           {data.atRiskDeals.length ? <DealList deals={data.atRiskDeals} risk plan={plan} /> : <Empty title="No risks in this selection" />}
         </Panel>
       </div>
     </>}
+    {canEdit && reviewing ? <FollowUps close={() => review(false)} changed={refresh} /> : null}
     {canEdit && drawer === 'choose' ? <SlideDrawer title="Quick add" onClose={close}>
       <div className="ov-crm-mywork-quick">
         <Button label="Add contact" icon={<UserPlus size={16} />} onClick={() => setDrawer('contact')} />

@@ -96,3 +96,39 @@
   .ov-day-agenda { max-height: none; }
   .ov-day .ov-page-header > .ov-actions > button { flex: 1; }
 }
+
+.ov-follow-up-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 20px;
+  border: 1px solid color-mix(in srgb, var(--color-text-accent) 25%, var(--color-border));
+  border-radius: var(--radius-container);
+  background: color-mix(in srgb, var(--color-text-accent) 6%, var(--color-background-surface));
+}
+.ov-follow-up-banner > svg { color: var(--color-text-accent); flex: none; }
+.ov-follow-up-banner > div { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.ov-follow-up-banner > div > span, .ov-review-count, .ov-review-context, .ov-review small { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.ov-review { display: grid; gap: 14px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.ov-review-record { background: var(--color-background-muted); border-radius: var(--radius-container); padding: 16px; display: grid; gap: 8px; font-size: var(--font-size-sm); overflow-wrap: anywhere; }
+.ov-review-record h2 { font-size: var(--font-size-lg); margin: 0; line-height: 1.35; letter-spacing: -.015em; }
+.ov-review-record h2 a { color: var(--color-text-primary); text-decoration: none; }
+.ov-review-record h2 a:hover { text-decoration: underline; }
+.ov-review-record p { margin: 2px 0 0; padding-top: 10px; border-top: 1px solid var(--color-border); }
+.ov-review-record a, .ov-review-saved a { color: var(--color-text-accent); text-underline-offset: 3px; }
+.ov-review-record .ov-actions strong { font-size: var(--font-size-base); }
+.ov-review-context { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.ov-review-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-top: 1px solid var(--color-border); padding-top: 16px; }
+.ov-review-controls > :last-child { margin-inline-start: auto; }
+.ov-review-top:empty { margin-bottom: -16px; }
+.ov-review-top, .ov-review { overflow-wrap: anywhere; min-width: 0; }
+.ov-review-saved { display: flex; align-items: flex-start; gap: 8px; font-size: var(--font-size-sm); }
+.ov-review-saved svg { color: var(--color-text-accent); flex-shrink: 0; }
+.ov-review-saved a { display: block; }
+@media (max-width: 639px) {
+  .ov-follow-up-banner { padding: 14px; gap: 10px; }
+  .ov-follow-up-banner > svg, .ov-follow-up-banner > div > span { display: none; }
+  .ov-follow-up-banner strong { line-height: 1.4; }
+  .ov-review-record { padding: 12px; }
+  .ov-review { gap: 12px; }
+}

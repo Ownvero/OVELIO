@@ -1,7 +1,7 @@
 'use client';
 
 import { Plus, Workflow as WorkflowIcon } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';

@@ -4,7 +4,7 @@
 // and due reminders.
 import '@/styles/crm.css';
 import { BellRing, Plus } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';

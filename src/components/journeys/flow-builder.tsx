@@ -2,7 +2,7 @@
 
 import '@xyflow/react/dist/style.css';
 import { ArrowLeft, FlaskConical, LayoutGrid, Pause, Play, Save, Send } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useRouter } from 'next/navigation';
 import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {

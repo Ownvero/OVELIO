@@ -3,7 +3,7 @@
 // Sales › Proposals: the list, the proposal editor (draft → send → accepted/declined with the signature record), and
 // the deal page's Products & proposals panel.
 import { Copy, ExternalLink, FileSignature, Plus, Send } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';

@@ -1,7 +1,7 @@
 'use client';
 
 import { CalendarClock, Copy, ExternalLink, Link2, Package, Plus, Trash2 } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';

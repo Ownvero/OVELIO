@@ -6,7 +6,7 @@ import '@/styles/crm.css';
 import {
   AlarmClock, Building2, CalendarClock, CheckCircle2, CircleDot, Mail, MessageSquare, NotebookPen, Phone, Trophy, UserRound, Users, XCircle,
 } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Avatar } from '@astryxdesign/core/Avatar';
@@ -260,7 +260,7 @@ const reminderChoices = [
   { value: '60', label: '1 hour before' }, { value: '1440', label: '1 day before' },
 ];
 
-const toLocalInput = (iso: string | null | undefined) => {
+export const toLocalInput = (iso: string | null | undefined) => {
   if (!iso) return undefined;
   const date = new Date(iso);
   const pad = (value: number) => String(value).padStart(2, '0');

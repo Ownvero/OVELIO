@@ -160,8 +160,7 @@ export async function listLeads(filters: LeadFilters, options: { page?: number; 
     const leads = (await toLeads(rows)).filter(lead => `${lead.name} ${lead.email} ${lead.company}`.toLowerCase().includes(needle));
     return { items: leads.slice((page - 1) * limit, page * limit), total: leads.length, counts: countsOut, scanned: rows.length >= SCAN_LIMIT };
   }
-  const total = Number((await db.query<{ count: string }>(
-    `SELECT count(*) FROM lead_qualifications l LEFT JOIN record_owners o ON o.object = 'contact' AND o.record_id = l.contact_id ${clause}`, values)).rows[0].count);
+  const total = filters.status === 'open' ? countsOut.new + countsOut.working : countsOut[filters.status ?? 'all'];
   const rows = (await db.query<LeadRow>(`${leadSelect} ${clause} ${order} LIMIT ${limit} OFFSET ${(page - 1) * limit}`, values)).rows;
   return { items: await toLeads(rows), total, counts: countsOut };
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { useState } from 'react';
 import { Selector } from '@astryxdesign/core/Selector';
 import type { ChannelInboxItem, MessagingChannel } from '@/contracts/channels';

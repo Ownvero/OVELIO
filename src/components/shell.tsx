@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowUpRight, Clock3, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, Sun } from 'lucide-react';
-import NextLink from 'next/link';
+import NextLink from '@/components/intent-link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useContext, useMemo, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
@@ -68,6 +68,10 @@ function navigationCommands(user: User): CommandEntry[] {
       entries.push({ id: 'leaf:' + leaf.href, label: `${space.label} › ${leaf.label}`, auxiliaryData: { href: leaf.href, group: 'Go to', aliases: leaf.aliases ?? [] } });
     }
   }
+  if (allowed(user.role, 'marketer')) entries.push({
+    id: 'review:deals', label: 'Follow-up queue',
+    auxiliaryData: { href: '/my-work?review=follow-ups', group: 'Go to', subtitle: 'Review deals without an open task', aliases: ['review deals', 'follow up', 'next steps', 'unplanned'] },
+  });
   for (const action of createActions) {
     if (!allowed(user.role, action.role)) continue;
     entries.push({ id: 'new:' + action.href, label: `Create ${action.label.toLowerCase()}`, auxiliaryData: { href: action.href, group: 'Create', aliases: ['new', 'add'] } });
