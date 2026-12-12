@@ -109,7 +109,8 @@ test('IQ-26 inbox reading, saved replies and team handling fit on desktop and mo
   await page.keyboard.press('Escape');
   await expect(drawer).toBeHidden();
   await page.reload();
-  await page.getByText('Response', { exact: true }).click();
+  await page.getByRole('combobox', { name: /Inbox view/ }).or(page.getByRole('button', { name: /^Inbox view/ })).click();
+  await page.getByRole('option', { name: 'Response', exact: true }).click();
   await expect(page.getByText('Median first reply')).toBeVisible();
   await evidence(page, testInfo, '/sales/inbox-response-mobile');
   expect(guard.problems()).toEqual([]);
