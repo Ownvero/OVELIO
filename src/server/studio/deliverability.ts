@@ -1,12 +1,12 @@
 // Deliverability report: sender authentication (SPF, DKIM, DMARC), bounce and complaint rates, suppression growth,
 // list hygiene and broken links in a design. Every check reports a measured value or "unavailable" with the reason;
 // nothing infers inbox placement from SMTP acceptance.
-import { lookup } from 'node:dns';
+import { guardedLookup, isPublicAddress } from '../outbound';
+export { isPublicAddress } from '../outbound';
 import { resolveTxt } from 'node:dns/promises';
 import http from 'node:http';
 import https from 'node:https';
-import { BlockList, isIP } from 'node:net';
-import type { LookupFunction } from 'node:net';
+import { isIP } from 'node:net';
 import type { Campaign, Page } from '@/contracts';
 import type { DeliverabilityCheck, LinkCheck } from '@/contracts/studio';
 import { db } from '../db';
@@ -130,39 +130,10 @@ export async function reputationChecks(): Promise<DeliverabilityCheck[]> {
 // Link checks with an SSRF guard: public http(s) only, default ports, every resolved address must be public, no
 // redirects followed, short timeouts.
 
-const blocked = new BlockList();
-for (const [network, prefix] of [
-  ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24],
-  ['192.0.2.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 4], ['240.0.0.0', 4],
-] as const) blocked.addSubnet(network, prefix, 'ipv4');
-for (const [network, prefix] of [['::', 128], ['::1', 128], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8], ['64:ff9b::', 96], ['2001:db8::', 32]] as const) {
-  blocked.addSubnet(network, prefix, 'ipv6');
-}
-
-export function isPublicAddress(address: string): boolean {
-  const family = isIP(address);
-  if (!family) return false;
-  // IPv4-mapped IPv6 (::ffff:10.0.0.1) is judged by its IPv4 address.
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address);
-  if (mapped) return isPublicAddress(mapped[1]);
-  if (family === 6 && /^::ffff:/i.test(address)) return false;
-  return !blocked.check(address, family === 4 ? 'ipv4' : 'ipv6');
-}
-
-const guardedLookup: LookupFunction = (hostname, options, callback) => {
-  lookup(hostname, { ...options, all: true }, (error, addresses) => {
-    if (error) return callback(error, '', 4);
-    const list = addresses as { address: string; family: number }[];
-    if (!list.length || list.some(item => !isPublicAddress(item.address))) return callback(new Error('resolves to a private or reserved address'), '', 4);
-    if ((options as { all?: boolean }).all) return (callback as unknown as (error: null, addresses: { address: string; family: number }[]) => void)(null, list);
-    callback(null, list[0].address, list[0].family);
-  });
-};
-
 function request(url: URL, method: 'HEAD' | 'GET'): Promise<{ code: number; location?: string }> {
   return new Promise((resolve, reject) => {
     const client = url.protocol === 'https:' ? https : http;
-    const req = client.request(url, { method, lookup: guardedLookup, timeout: 4000, headers: { 'user-agent': 'OVELIO link check', accept: '*/*' }, agent: false }, response => {
+    const req = client.request(url, { method, lookup: guardedLookup, signal: AbortSignal.timeout(4000), timeout: 4000, headers: { 'user-agent': 'OVELIO link check', accept: '*/*' }, agent: false }, response => {
       resolve({ code: response.statusCode ?? 0, location: response.headers.location });
       response.destroy();
     });
@@ -176,7 +147,8 @@ export async function checkLink(raw: string): Promise<LinkCheck> {
   let url: URL;
   try { url = new URL(raw); } catch { return { url: raw, status: 'broken', code: null, detail: 'Not a valid address.' }; }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return { url: raw, status: 'skipped', code: null, detail: 'Only http and https links are checked.' };
-  if (url.port && url.port !== '80' && url.port !== '443') return { url: raw, status: 'skipped', code: null, detail: 'Links on non-standard ports are not checked.' };
+  if (url.username || url.password) return { url: url.origin, status: 'skipped', code: null, detail: 'Remove credentials from the link.' };
+  if (url.port) return { url: raw, status: 'skipped', code: null, detail: 'Links on non-standard ports are not checked.' };
   const host = url.hostname.replace(/^\[|\]$/g, '');
   if (isIP(host) && !isPublicAddress(host)) return { url: raw, status: 'skipped', code: null, detail: 'Private and reserved addresses are never requested.' };
   try {

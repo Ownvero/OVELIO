@@ -4,8 +4,7 @@
 // logged as skipped/failed with the reason.
 
 import { createHash, createHmac, randomUUID } from 'node:crypto';
-import { lookup } from 'node:dns/promises';
-import { isIP } from 'node:net';
+import { postWebhook, UnsafeTarget } from '../outbound';
 import type { DirectoryContact, PlatformEvent } from '@/contracts/platform';
 import type {
   AutomationSettings, ConditionGroup, ConditionOperator, DryRunResult, DryRunStep, FlowGraph, FlowHandle, FlowNode, FlowTrigger,
@@ -60,14 +59,16 @@ export type EnrolmentRow = {
   updated_at: Date; finished_at: Date | null; parent_enrolment_id: string | null; depth: number; quota_day: string | null;
 };
 
-type VersionRow = { graph: FlowGraph; triggers: FlowTrigger[]; reentry: ReentryRule };
+type VersionRow = { authorised: boolean; graph: FlowGraph; triggers: FlowTrigger[]; reentry: ReentryRule };
 
 export function nextOf(graph: FlowGraph, nodeId: string, handle: FlowHandle = 'next'): string | null {
   return graph.edges.find(edge => edge.source === nodeId && edge.sourceHandle === handle)?.target ?? null;
 }
 
 export async function loadVersion(flowId: string, version: number, client: Sql = db): Promise<VersionRow | null> {
-  const result = await client.query<VersionRow>('SELECT graph, triggers, reentry FROM journey_flow_versions WHERE flow_id = $1 AND version = $2', [flowId, version]);
+  const result = await client.query<VersionRow>(`SELECT v.graph, v.triggers, v.reentry,
+     EXISTS (SELECT 1 FROM users u WHERE u.id = v.published_by AND u.disabled_at IS NULL AND u.role IN ('admin','marketer')) AS authorised
+     FROM journey_flow_versions v WHERE v.flow_id = $1 AND v.version = $2`, [flowId, version]);
   return result.rows[0] ?? null;
 }
 
@@ -137,20 +138,13 @@ export async function enrol(input: EnrolInput): Promise<{ id: string | null; rea
   }
   const version = await loadVersion(flow.id, flow.published_version);
   if (!version) throw new AppError(409, 'The published version of this workflow is missing.');
+  if (!version.authorised) return { id: null, reason: 'The publisher no longer has permission. Publish a new version.' };
   const event = input.event ?? null;
   if (event && input.matchedVersion !== flow.published_version && !await matchingTrigger(version.triggers, event)) {
     return { id: null, reason: 'The event no longer matches the active version.' };
   }
   const contactId = input.contactId && input.contactId > 0 ? input.contactId : null;
   if (contactId && !(await getContact(contactId))) return { id: null, reason: 'That contact was not found.' };
-  if (contactId) {
-    const last = (await db.query<{ status: string }>(
-      `SELECT status FROM journey_enrolments WHERE flow_id = $1 AND contact_id = $2 AND NOT (status = 'exited' AND quota_day IS NULL AND error LIKE $3)
-       ORDER BY enrolled_at DESC LIMIT 1`, [flow.id, contactId, QUOTA_SKIPPED + '%'],
-    )).rows[0];
-    if (last && version.reentry === 'once') return { id: null, reason: 'Already went through this workflow (it runs once per contact).' };
-    if (last && (last.status === 'active' || last.status === 'waiting')) return { id: null, reason: 'Already in this workflow.' };
-  }
   const eventKey = event ? `event:${flow.id}:${event.id}:${contactId ?? 0}` : null;
   const entryKey = version.reentry === 'once' && contactId
     ? `once:${flow.id}:${contactId}`
@@ -160,7 +154,24 @@ export async function enrol(input: EnrolInput): Promise<{ id: string | null; rea
   const trigger = entryLabels[input.triggerType] ?? `Trigger: ${triggerSpec(input.triggerType as FlowTrigger['type']).label}`;
 
   return transaction(async client => {
-    const locked = (await client.query<FlowRow>('SELECT * FROM journey_flows WHERE id = $1 FOR UPDATE', [flow.id])).rows[0] ?? flow;
+    const locked = (await client.query<FlowRow>('SELECT * FROM journey_flows WHERE id = $1 FOR UPDATE', [flow.id])).rows[0];
+    if (!locked || locked.status !== 'published' || locked.published_version !== flow.published_version) {
+      return { id: null, reason: 'The active workflow changed during enrolment.' };
+    }
+    // Recheck all runs under the same lock as quota reservation. A newer skipped
+    // run must not hide an earlier active one, even for an every-time trigger.
+    if (contactId) {
+      const cooldown = Number(start?.config.cooldownHours ?? 0);
+      const prior = (await client.query<{ active: boolean; cooling: boolean }>(
+        `SELECT bool_or(status IN ('active', 'waiting')) AS active,
+           max(finished_at) + make_interval(hours => $4) > now() AS cooling FROM journey_enrolments
+         WHERE flow_id = $1 AND contact_id = $2 AND NOT (status = 'exited' AND quota_day IS NULL AND coalesce(error, '') LIKE $3)
+         HAVING count(*) > 0`, [flow.id, contactId, QUOTA_SKIPPED + '%', cooldown],
+      )).rows[0];
+      if (prior && version.reentry === 'once') return { id: null, reason: 'Already went through this workflow (it runs once per contact).' };
+      if (prior?.active) return { id: null, reason: 'Already in this workflow.' };
+      if (cooldown && prior?.cooling) return { id: null, reason: `Wait ${cooldown} hours after the previous run ends before re-entry.` };
+    }
     const day = await quotaDay(client, locked);
     const base = { contactId, entityType: 'flow', entityId: flow.id, campaignId: flow.campaign_id, source: `flow:${flow.id}`, actorId: input.actorId ?? null };
     if (!day) {
@@ -463,31 +474,6 @@ async function ownerFor(ctx: StepContext): Promise<string | null> {
   return ctx.flow.owner_id ?? ctx.flow.created_by ?? null;
 }
 
-function isPrivateAddress(ip: string): boolean {
-  const lower = ip.toLowerCase();
-  if (lower.includes(':')) {
-    if (lower.startsWith('::ffff:')) return isPrivateAddress(lower.slice(7));
-    return lower === '::1' || lower === '::' || lower.startsWith('fc') || lower.startsWith('fd') || lower.startsWith('fe80');
-  }
-  const [a, b] = lower.split('.').map(Number);
-  return a === 10 || a === 127 || a === 0 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
-    || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
-}
-
-/** Webhooks may not reach the private network (engines, database) unless the operator allows it. */
-async function assertPublicTarget(url: URL) {
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new StepError('Only http and https webhooks are allowed.', false);
-  if (process.env.OVELIO_WEBHOOK_ALLOW_PRIVATE === 'true') return;
-  const host = url.hostname.replace(/^\[|\]$/g, '');
-  let addresses: string[];
-  try {
-    addresses = isIP(host) ? [host] : (await lookup(host, { all: true })).map(item => item.address);
-  } catch {
-    throw new StepError(`Could not resolve ${host}.`, true);
-  }
-  if (!addresses.length || addresses.some(isPrivateAddress)) throw new StepError('Webhooks cannot be sent to private or internal network addresses.', false);
-}
-
 /** Signs `timestamp.body` with HMAC-SHA256; receivers recompute it with the shared secret. */
 export function webhookSignature(secret: string, timestamp: string, body: string) {
   return 'sha256=' + createHmac('sha256', secret).update(`${timestamp}.${body}`).digest('hex');
@@ -496,7 +482,6 @@ export function webhookSignature(secret: string, timestamp: string, body: string
 async function sendWebhook(node: FlowNode, ctx: StepContext): Promise<Outcome> {
   let url: URL;
   try { url = new URL(String(node.config.url ?? '')); } catch { throw new StepError('The webhook URL is not valid.', false); }
-  await assertPublicTarget(url);
   const secret = String(node.config.secret ?? '');
   if (secret.length < 16) throw new StepError('The webhook has no signing secret.', false);
   const body = JSON.stringify({
@@ -512,29 +497,24 @@ async function sendWebhook(node: FlowNode, ctx: StepContext): Promise<Outcome> {
     sentAt: new Date().toISOString(),
   });
   const timestamp = String(Math.floor(Date.now() / 1000));
-  let response: Response;
+  let status: number;
   try {
-    response = await fetch(url, {
-      method: 'POST',
-      body,
-      redirect: 'manual',
-      signal: AbortSignal.timeout(10_000),
-      headers: {
-        'content-type': 'application/json',
-        'user-agent': 'OVELIO-Workflows/1.0',
-        'x-ovelio-timestamp': timestamp,
-        'x-ovelio-signature': webhookSignature(secret, timestamp, body),
-        'x-ovelio-delivery': `${ctx.enrolment.id}:${ctx.seq}`,
-      },
+    status = await postWebhook(url, body, {
+      'content-type': 'application/json',
+      'user-agent': 'OVELIO-Workflows/1.0',
+      'x-ovelio-timestamp': timestamp,
+      'x-ovelio-signature': webhookSignature(secret, timestamp, body),
+      'x-ovelio-delivery': `${ctx.enrolment.id}:${ctx.seq}`,
     });
   } catch (error) {
+    if (error instanceof UnsafeTarget) throw new StepError(error.message, false);
     const name = (error as Error).name;
-    throw new StepError(name === 'TimeoutError' || name === 'AbortError' ? `${url.host} did not answer within 10 seconds.` : `Could not reach ${url.host}: ${(error as Error).message}`, true);
+    throw new StepError(name === 'TimeoutError' || name === 'AbortError' ? `${url.host} did not answer within 10 seconds.` : `Could not reach ${url.host}.`, true);
   }
-  if (!response.ok) {
-    throw new StepError(`${url.host} answered HTTP ${response.status}.`, response.status >= 500 || response.status === 408 || response.status === 429);
+  if (status < 200 || status >= 300) {
+    throw new StepError(`${url.host} answered HTTP ${status}.`, status >= 500 || status === 408 || status === 429);
   }
-  return { status: 'ok', detail: `Delivered to ${url.host} (HTTP ${response.status}).` };
+  return { status: 'ok', detail: `Delivered to ${url.host} (HTTP ${status}).` };
 }
 
 async function execute(node: FlowNode, ctx: StepContext): Promise<Outcome> {
@@ -945,10 +925,14 @@ export async function runStep(data: { enrolmentId: string; seq: number }, contex
     await transaction(client => finish(client, flow, enrolment, flow.status === 'archived' ? 'exited' : 'failed', reason));
     return;
   }
+  if (!version.authorised) {
+    await transaction(client => finish(client, flow, enrolment, 'failed', 'The publisher no longer has permission. Publish a new version.'));
+    return;
+  }
   const checkReplies = enrolment.contact_id && stopsOnReply(version.graph);
   if (checkReplies && await stopForReply({ enrolmentId: enrolment.id })) return;
   // A reply can also land during an action. Never reschedule a run that has already exited.
-  const stillCurrent = async (client: Sql) => !checkReplies || (await client.query(
+  const stillCurrent = async (client: Sql) => (await client.query(
     `SELECT 1 FROM journey_enrolments WHERE id = $1 AND step_seq = $2 AND status IN ('active', 'waiting') FOR UPDATE`, [enrolment.id, data.seq],
   )).rows.length > 0;
   await db.query(`UPDATE journey_step_logs SET status = 'ok' WHERE enrolment_id = $1 AND status = 'waiting'`, [enrolment.id]);

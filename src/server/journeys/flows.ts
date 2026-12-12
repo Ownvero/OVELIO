@@ -3,8 +3,9 @@ import type {
   Enrolment, EnrolmentDetail, EnrolResult, FlowDetail, FlowGraph, FlowInput, FlowSummary, FlowTrigger, FlowVersion, GoalStat, NodeStats, ReentryRule,
   StepLog,
 } from '@/contracts/journeys';
-import { blankGraph, describeNode, flowTemplates, nodeSpec, validateFlow } from '@/contracts/journeys';
+import { savedSigningSecret, blankGraph, describeNode, flowTemplates, nodeSpec, validateFlow } from '@/contracts/journeys';
 import { AppError } from '../config';
+import { webhookPolicy } from '../outbound';
 import { db, transaction } from '../db';
 import type { Sql } from '../db';
 import { getContacts } from '../directory';
@@ -77,6 +78,28 @@ async function flowRow(id: string): Promise<SummaryRow> {
   return result.rows[0];
 }
 
+function exposedGraph(graph: FlowGraph, copy = false): FlowGraph {
+  return { ...graph, nodes: graph.nodes.map(node => {
+    if (node.type !== 'webhook') return node;
+    return { ...node, config: { ...node.config, secret: copy || !node.config.secret ? '' : savedSigningSecret } };
+  }) };
+}
+
+function writableGraph(graph: FlowGraph, current?: FlowGraph): FlowGraph {
+  return { ...graph, nodes: graph.nodes.map(node => {
+    if (node.type !== 'webhook') return node;
+    const { secret, url } = node.config;
+    if (typeof url === 'string' && URL.canParse(url)) {
+      const target = new URL(url);
+      if (target.username || target.password) throw new AppError(422, 'Remove credentials from the webhook URL.');
+    }
+    if (secret !== savedSigningSecret) return node;
+    const previous = current?.nodes.find(other => other.id === node.id && other.type === 'webhook' && other.config.url === url);
+    if (!previous?.config.secret) throw new AppError(422, 'Enter a new signing secret for this destination.');
+    return { ...node, config: { ...node.config, secret: previous.config.secret } };
+  }) };
+}
+
 export async function getFlow(id: string): Promise<FlowDetail> {
   const row = await flowRow(id);
   const versions = await db.query<{ version: number; published_at: Date; name: string | null; graph: FlowGraph; triggers: FlowTrigger[] }>(
@@ -104,7 +127,7 @@ export async function getFlow(id: string): Promise<FlowDetail> {
   });
   return {
     ...summary,
-    graph,
+    graph: exposedGraph(graph),
     versions: versions.rows.map(version => ({
       version: version.version, publishedAt: new Date(version.published_at).toISOString(), publishedBy: version.name,
       steps: version.graph.nodes.length - 1, triggers: version.triggers.length,
@@ -115,7 +138,12 @@ export async function getFlow(id: string): Promise<FlowDetail> {
   };
 }
 
-export async function getVersion(id: string, version: number, client: Sql = db): Promise<FlowVersion> {
+export async function getVersion(id: string, version: number) {
+  const snapshot = await readVersion(id, version);
+  return { ...snapshot, graph: exposedGraph(snapshot.graph) };
+}
+
+async function readVersion(id: string, version: number, client: Sql = db): Promise<FlowVersion> {
   const result = await client.query<{ version: number; graph: FlowGraph; triggers: FlowTrigger[]; reentry: ReentryRule; published_at: Date; name: string | null }>(
     `SELECT v.*, u.name FROM journey_flow_versions v LEFT JOIN users u ON u.id = v.published_by WHERE v.flow_id = $1 AND v.version = $2`, [id, version],
   );
@@ -141,7 +169,7 @@ export async function createFlow(input: FlowInput & { templateKey?: string }, ac
     `INSERT INTO journey_flows (name, description, triggers, reentry, graph, campaign_id, owner_id, template_key, created_by)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
     [(input.name ?? template?.name ?? 'Untitled workflow').trim() || 'Untitled workflow', input.description ?? template?.description ?? '',
-      JSON.stringify(triggers), input.reentry ?? template?.reentry ?? 'once', JSON.stringify(graph), input.campaignId ?? null,
+      JSON.stringify(triggers), input.reentry ?? template?.reentry ?? 'once', JSON.stringify(writableGraph(graph)), input.campaignId ?? null,
       input.ownerId ?? actorId, template?.key ?? null, actorId],
   );
   await syncCampaignAsset(result.rows[0].id, null, input.campaignId ?? null, input.name ?? template?.name ?? 'Workflow');
@@ -157,7 +185,7 @@ export async function updateFlow(id: string, input: FlowInput, actorId: string |
        daily_enrolment_cap = $9, cap_action = $10, updated_at = now()
      WHERE id = $1`,
     [id, input.name?.trim() || current.name, input.description ?? current.description, JSON.stringify(input.triggers ?? current.triggers),
-      input.reentry ?? current.reentry, JSON.stringify(input.graph ?? current.graph),
+      input.reentry ?? current.reentry, JSON.stringify(input.graph ? writableGraph(input.graph, current.graph) : current.graph),
       input.campaignId === undefined ? current.campaign_id : input.campaignId, input.ownerId === undefined ? current.owner_id : input.ownerId,
       input.dailyEnrolmentCap === undefined ? current.daily_enrolment_cap : input.dailyEnrolmentCap, input.capAction ?? current.cap_action],
   );
@@ -177,12 +205,19 @@ async function publishSnapshot(id: string, actorId: string | null, rollback?: Ro
       throw new AppError(409, 'The active version changed. Reload this workflow before rolling it back.');
     }
     if (rollback?.to === current.published_version) throw new AppError(409, 'This version is already active.');
-    const snapshot = rollback ? await getVersion(id, rollback.to, client) : current;
+    const snapshot = rollback ? await readVersion(id, rollback.to, client) : current;
     const errors = validateFlow(snapshot.graph, snapshot.triggers, { flowId: id }).filter(issue => issue.level === 'error');
     if (errors.length) {
       const first = errors[0];
       const node = first.nodeId ? snapshot.graph.nodes.find(item => item.id === first.nodeId) : undefined;
       throw new AppError(422, `Fix ${errors.length} problem${errors.length === 1 ? '' : 's'} before publishing. ${node ? `${nodeSpec(node.type).label}: ` : ''}${first.message}`);
+    }
+    for (const node of snapshot.graph.nodes) {
+      if (node.type !== 'webhook') continue;
+      const url = new URL(String(node.config.url));
+      if (process.env.OVELIO_ENV === 'production' || process.env.OVELIO_WEBHOOK_ORIGINS || url.username || url.password || url.hash) {
+        try { webhookPolicy(url); } catch (error) { throw new AppError(422, (error as Error).message); }
+      }
     }
     const next = await client.query<{ version: number }>('SELECT coalesce(max(version), 0) + 1 AS version FROM journey_flow_versions WHERE flow_id = $1', [id]);
     const version = Number(next.rows[0].version);
@@ -243,12 +278,12 @@ export async function duplicateFlow(id: string, actorId: string | null): Promise
   const current = await flowRow(id);
   return createFlow({
     name: `Copy of ${current.name}`.slice(0, 120), description: current.description, triggers: current.triggers, reentry: current.reentry,
-    graph: current.graph, campaignId: current.campaign_id, ownerId: actorId,
+    graph: exposedGraph(current.graph, true), campaignId: current.campaign_id, ownerId: actorId,
   }, actorId);
 }
 
 export async function restoreVersion(id: string, version: number, actorId: string | null): Promise<FlowDetail> {
-  const snapshot = await getVersion(id, version);
+  const snapshot = await readVersion(id, version);
   return updateFlow(id, { graph: snapshot.graph, triggers: snapshot.triggers, reentry: snapshot.reentry }, actorId);
 }
 

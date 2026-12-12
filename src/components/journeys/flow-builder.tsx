@@ -323,6 +323,8 @@ function Builder({ initial }: { initial: FlowDetail }) {
         <aside className="ov-journeys-panel" aria-label="Step settings">
           {selected && selected.data.type === 'start'
             ? <TriggerPanel triggers={triggers} reentry={reentry} lookups={lookups} readOnly={readOnly} onTriggers={setTriggers} onReentry={setReentry}
+                cooldownHours={Number(selected.data.config.cooldownHours ?? 0)}
+                onCooldown={cooldownHours => updateConfig(selected.id, { ...selected.data.config, cooldownHours })}
                 stopOnReply={selected.data.config.stopOnReply === true}
                 onStopOnReply={stopOnReply => updateConfig(selected.id, { ...selected.data.config, stopOnReply })} />
             : selected

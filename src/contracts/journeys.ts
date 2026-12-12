@@ -4,6 +4,9 @@
 
 /* ── Flows ────────────────────────────────────────────────────────────────────────────────────────────────── */
 
+// A write-only credential. A client may preserve it only on the same node and URL.
+export const savedSigningSecret = '••••••••••••••••';
+
 export const flowStatuses = ['draft', 'published', 'paused', 'archived'] as const;
 export type FlowStatus = (typeof flowStatuses)[number];
 
@@ -428,6 +431,9 @@ export function nodeIssues(node: FlowNode): string[] {
   const issues: string[] = [];
   switch (node.type) {
     case 'start':
+      if (c.cooldownHours !== undefined && (!Number.isInteger(c.cooldownHours) || Number(c.cooldownHours) < 0 || Number(c.cooldownHours) > 8760)) {
+        issues.push('Choose a whole number of hours from 0 to 8760 before re-entry.');
+      }
       if (c.stopOnReply !== undefined && typeof c.stopOnReply !== 'boolean') issues.push('Choose whether to stop on email reply.');
       break;
     case 'wait':

@@ -146,3 +146,27 @@ test('revoking a connected mailbox blocks both queued delivery and pre-step chec
   await engine.runStep(step, { attempt: 1 });
   assert.equal((await flows.getEnrolment(step.enrolmentId)).status, 'waiting');
 });
+
+test('SEC-C03 a queued action and a fresh enrolment lose authority on publisher demotion', async () => {
+  const scenario = await setup(marketer.id);
+  const step = await scenario.enrol();
+  await db.query("UPDATE users SET role = 'analyst' WHERE id = $1", [marketer.id]);
+  try {
+    await engine.runStep(step, { attempt: 1 });
+    const stopped = await flows.getEnrolment(step.enrolmentId);
+    assert.equal(stopped.status, 'failed');
+    assert.match(stopped.error ?? '', /publisher/i);
+    const next = await engine.enrol({ flowId: scenario.flow.id, contactId: scenario.contact.id, triggerType: 'manual' });
+    assert.equal(next.id, null);
+    assert.match(next.reason ?? '', /publisher/i);
+  } finally {
+    await db.query("UPDATE users SET role = 'marketer' WHERE id = $1", [marketer.id]);
+  }
+});
+
+test('D08 competing manual entries cannot create overlapping active runs for one contact', async () => {
+  const { flow, contact } = await setup(admin.id);
+  const entries = await Promise.all(Array.from({ length: 5 }, () =>
+    engine.enrol({ flowId: flow.id, contactId: contact.id, triggerType: 'manual' })));
+  assert.equal(entries.filter(entry => entry.id).length, 1);
+});

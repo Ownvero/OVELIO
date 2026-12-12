@@ -161,7 +161,8 @@ Preview contacts and other engine sample data stay in memory per instance even w
 | --- | --- |
 | `SMTP_OVELIO_PASSWORD` | Gateway account for OVELIO's own email (sales, sequences, automations, test sends). `deploy/init-env.sh` generates it; add it to an older `.env` or native sends report that the account is missing |
 | `MAILBOX_ENCRYPTION_KEY`, `GOOGLE_CLIENT_ID`/`SECRET`, `MICROSOFT_CLIENT_ID`/`SECRET` | Gmail and Outlook mailbox connections for Sales (OAuth clients registered with each provider) |
-| `OVELIO_WEBHOOK_ALLOW_PRIVATE` | `true` lets workflow webhooks call private network addresses |
+| `OVELIO_WEBHOOK_ORIGINS` | Approved HTTPS origins for workflow POSTs, comma-separated, no paths or trailing slashes. Required in production. A blank list blocks outbound workflow delivery there. Configure before upgrading and keep network restrictions in place. |
+| `OVELIO_WEBHOOK_ALLOW_PRIVATE` | Local test harness only. Permits literal loopback outside production. |
 | `STRIPE_SECRET_KEY` | Card payments on invoices through Stripe Checkout (use a `sk_test_` key until you go live). Without it, invoices show your bank transfer instructions and payments are recorded by hand |
 | `STRIPE_WEBHOOK_SECRET` | Signing secret of a Stripe webhook pointed at `<APP_ORIGIN>/api/public/stripe/webhook` with `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `payment_intent.payment_failed` and `charge.refunded`. Card payments are only marked paid when Stripe confirms them here |
 | `OVELIO_CLICK_TRACKING` | `false` sends links in OVELIO's own marketing and sales email unchanged. By default they go through signed `/r/` redirects so workflow A/B splits can be judged on clicks |
