@@ -1,0 +1,36 @@
+# V3 integration record · 12 December 2026
+
+Release remains on hold. Work is on `codex/ovelio-v3-completion-20261212`. Use synthetic records and local sinks. Preserve independent installations, no shared customer database, no credentials or backup data in Git.
+
+## Recovery and ownership
+
+Read all 24 remote branch tips, six PRs and the 345-commit graph. `7558dd24451420f912c633f87d704b5f0a451d4e` contains main, PR 6 and the previous V3 changes. Nine non-ancestor engineering branches have no unmatched right-side patches under `git log --cherry-pick --right-only HEAD...REF`. PR 5 remains distinct. Preserve its proposed terms for owner review separately. The current tree has newer notices, dependency evidence and runtime packaging. Do not apply its proposed root grant automatically.
+
+Principal owns integration, security, measurement and release evidence. Reserved additive migrations 081 platform, 085 import journal, 089 delivery, 095 opportunity batches, 096–097 commerce, 098+ integration. Reference engines are read-only. Do not edit applied migrations. The original [tracker](docs/rebuild/OVELIO-3-TRACKER.md), [capabilities](docs/release/CAPABILITIES.md) and [defect register](docs/release/DEFECTS.md) remain the evidence ledger.
+
+## Acceptance backlog
+
+Each item requires an authorised path and denial tests, persistence across reload, a usable empty/error state and the named evidence. These are closure conditions, not claims of delivery.
+
+| IDs | Acceptance |
+|---|---|
+| Defects C11, C12 | Parallel mailbox export during writes without failure or unauthorised rows. Measure links/pixels on native stack with timing and errors. |
+| Defects C14, C15 | Recheck actors on reads, writes and jobs. Exercise connection-time egress, session revocation, import conflicts and current consent. Verify across real engines. |
+| Defects C16–C19 | Record provider approvals, human UAT and hardware separately. Obtain distribution approval and independent review. Inventory and resolve exact platform image findings. Keep prior fixes under regression. |
+| A06–09, A16, A22 | Round-trip typed fields, bulk tags/stages, joined segment predicates, scoring actions, inline edits and cross-channel timeline with permissions. |
+| A13–14, A30 | Preview mapped records, commit once, preserve provenance, reverse changed and unchanged batches safely. Deny foreign records, stale sessions and jobs. |
+| A25, A29 | Version estimates through accepted invoices, verify signed checkout/refund replay and reconcile actual balances. |
+| B02, B08, B11 | Verify editor history and responsive clients, recurring feed approval, disjoint sample, winner timing and single remainder. |
+| B13–16 | Signed events, suppressions, ambiguous handoff holds, auditable retries, attributed reporting and real relay acceptance. |
+| C02, C06, C12–14 | Exercise nested layout and reusable site navigation, publish rollback, canonical/sitemap, custom TLS and controlled media on real domains. |
+| D05, D08, D12 | Exercise consent at execution, re-entry races, versioned exits, deterministic logs, outcomes and retry boundaries. |
+| E01, E04–05, E07–09, E12, E14 | Cross-channel triage with per-thread rights, revocation, call/recording consent, inbox load, approved provider round trips, calendar conflicts and review moderation. |
+| F01–04, F07–08 | Isolate client stacks, exercise switched login and revoked invitations, verify erasure, portable configuration without secrets or customer data, idempotent selective remap and branding. |
+| F10, F12–16 | Separate orders, paid access, revoked customer sessions, lesson progress, moderated discussions and refund-safe referral ledger. |
+| F11, F17–18 | Test approved posts with receipts, budget reads, reviewed actions and consent-safe prospect imports with documented source rights. No live publication or spending. |
+| G06, G09–12 | Trace attributable results, review catalogue and four viewport/theme states, keyboard, screen reader, installation and native device checks. |
+| H02–04, H08–09 | Session lifecycle, real OIDC, media/network restrictions, native AMD64 stack recovery, source inventory, scans and rights disposition. |
+
+## Checkpoints
+
+* Baseline at 7558dd2 on Linux AMD64, Node 24.22.3. Clean npm install, 540/540 unit tests (143.047 s), 219 Playwright cases discovered. Historical 518 and 209 counts describe an earlier run. Baseline production build and Compose acquisition started separately.
