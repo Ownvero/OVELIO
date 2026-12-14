@@ -23,4 +23,12 @@ SELECT to_regclass('public.rev_members') IS NOT NULL AS has_portal \gset
 \if :has_portal
 UPDATE rev_members SET code_hash = NULL, code_expires = NULL, session_hash = NULL, session_expires = NULL;
 \endif
+SELECT to_regclass('public.department_members') IS NOT NULL AS has_delegations \gset
+\if :has_delegations
+UPDATE department_members SET delegate_until=NULL, granted_by=NULL;
+\endif
+SELECT to_regclass('public.agency_posts') IS NOT NULL AS has_publications \gset
+\if :has_publications
+UPDATE agency_posts SET status='cancelled' WHERE status='approved';
+\endif
 COMMIT;

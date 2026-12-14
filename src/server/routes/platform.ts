@@ -1,3 +1,4 @@
+import { mediaEndpoints } from '../agency/media';
 import { enterpriseEndpoints } from '../enterprise';
 // Lead-owned platform endpoints shared by every workspace: global search, team directory, saved views, event timeline.
 import { z } from 'zod';
@@ -58,6 +59,7 @@ async function globalSearch(query: string, role: Role, user: Parameters<typeof l
 
 export const platformEndpoints: Entry[] = [
   ...enterpriseEndpoints,
+  ...mediaEndpoints,
   ...workspaceAdminEndpoints,
   ...agencyEndpoints,
   // OVELIO 3.0 first-run setup (O3A-): state from the workspace's real configuration; admins skip, resume or confirm steps.

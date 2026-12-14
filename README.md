@@ -299,3 +299,9 @@ docker compose -p ovelio-recovery up -d --wait --wait-timeout 600
 ```
 
 Recover in a fresh project with the original credentials and image. Keep it isolated from outbound delivery and customer traffic while checking sign-in, records, media and pending jobs. Confirm `/api/health` reports the expected commit and PostgreSQL before returning traffic. To encrypt an existing backup, use `sh deploy/encrypted-backup.sh seal NEW_DIR "$RECIPIENT" OLD_DIR`. This leaves the source intact. Store only verified copies on trusted media. Production uses the same Compose file selection described above.
+
+## V3.1 private evaluation
+
+Use the **Operating mode** selector in the sidebar to switch between Business (My work), Agency (clients, team capacity and financials) and Enterprise (departments, session management and governance history). The choice is personal and does not grant permissions. The home logo opens your selected dashboard. Only administrators can assign a department. A delegated marketer can end other non-administrator sessions in that department for up to 30 days. Changes to either party’s role or activation end the delegation.
+
+[Agency social and advertising setup](docs/release/AGENCY-MEDIA.md) · [Engineering register](docs/release/V31.md). Keep the candidate isolated. Review the [recovery procedure](docs/release/RECOVERY.md) **before** recreating a previous Mautic installation.
