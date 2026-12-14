@@ -1,6 +1,6 @@
 import type { User } from '@/contracts';
 import { AppError } from '../config';
-import { atomic, type Sql } from '../db';
+import { atomic, db, type Sql } from '../db';
 
 type Operator = Pick<User, 'id' | 'role'>;
 type RecordType = 'contact' | 'company';
@@ -46,26 +46,99 @@ export type EditScope = {
   tasks?: string[];
 };
 
+type RecordColumns = Partial<Record<'ownerId' | 'contactId' | 'companyId' | 'dealId' | 'taskId', string>>;
+
+/** All arguments are SQL column expressions or binding placeholders supplied by server code. */
+export function recordVisible(viewer: string, columns: RecordColumns) {
+  const { ownerId = 'NULL', contactId = 'NULL', companyId = 'NULL', dealId = 'NULL', taskId = 'NULL' } = columns;
+  return `crm_record_visible(${viewer}, ${ownerId}, ${contactId}, ${companyId}, ${dealId}, ${taskId})`;
+}
+
+export const activityColumns = { contactId: 'a.contact_id', companyId: 'a.company_id', dealId: 'a.deal_id' };
+
+export async function assertCanRead(actor: Operator, scope: EditScope = {}) {
+  const contacts = [...(scope.contacts ?? []), ...(scope.contactId ? [scope.contactId] : [])];
+  const found = await db.query(
+    `SELECT 1 FROM users u WHERE u.id=$1 AND u.role=$2 AND u.disabled_at IS NULL
+      AND ${recordVisible('$1', { companyId: '$3', dealId: '$4' })}
+      AND NOT EXISTS (SELECT 1 FROM unnest($5::bigint[]) c(id) WHERE NOT ${recordVisible('$1', { contactId: 'c.id' })})
+      AND NOT EXISTS (SELECT 1 FROM unnest($6::uuid[]) t(id) WHERE NOT ${recordVisible('$1', { taskId: 't.id' })})`,
+    [actor.id, actor.role, scope.companyId ?? null, scope.dealId ?? null, contacts, scope.tasks ?? []],
+  );
+  if (!found.rows.length) throw new AppError(403, actor.role === 'admin' ? 'An active administrator is required.' : 'You do not have access to these records.');
+}
+
+export async function hiddenRecordIds(actor: Operator, object: RecordType): Promise<Set<number>> {
+  await assertCanRead(actor);
+  const rows = await db.query<{ record_id: string }>(
+    `SELECT r.record_id FROM public.record_owners r WHERE r.object=$2 AND NOT ${recordVisible('$1', { ownerId: 'r.owner_id' })}`,
+    [actor.id, object]);
+  return new Set(rows.rows.map(row => Number(row.record_id)));
+}
+
+export async function visibleRecordIds(actor: Operator, object: RecordType, ids: number[]): Promise<number[]> {
+  const result = await db.query<{ id: string }>(
+    `SELECT r.id FROM unnest($1::bigint[]) WITH ORDINALITY r(id, ord)
+      JOIN users u ON u.id=$2 AND u.role=$3 AND u.disabled_at IS NULL
+      WHERE ${recordVisible('$2', object === 'contact' ? { contactId: 'r.id' } : { companyId: 'r.id' })} ORDER BY r.ord`,
+    [ids, actor.id, actor.role]);
+  return result.rows.map(row => Number(row.id));
+}
+
+export async function hiddenEntityIds(actor: Operator, object: 'deal' | 'task'): Promise<Set<string>> {
+  await assertCanRead(actor);
+  const table = object === 'deal' ? 'deals' : 'tasks';
+  const result = await db.query<{ id: string }>(
+    `SELECT r.id FROM ${table} r WHERE NOT ${recordVisible('$1', object === 'deal' ? { dealId: 'r.id' } : { taskId: 'r.id' })}`,
+    [actor.id]);
+  return new Set(result.rows.map(row => row.id));
+}
+
 export async function lockEditScope(client: Sql, actor: Operator, scope: EditScope) {
-  const contacts = scope.contacts ?? (scope.contactId ? [scope.contactId] : []);
-  await lockEditableRecords(client, actor, 'contact', contacts);
-  if (scope.companyId) await lockEditableRecords(client, actor, 'company', [scope.companyId]);
-  if (scope.dealId) {
-    const deal = (await client.query<{ owner_id: string | null }>('SELECT owner_id FROM deals WHERE id=$1 FOR UPDATE', [scope.dealId])).rows[0];
-    if (!deal) throw new AppError(404, 'That deal was not found.');
-    if (actor.role !== 'admin' && deal.owner_id && deal.owner_id !== actor.id) {
-      throw new AppError(403, 'You can only change deals you own or unassigned deals.');
-    }
-  }
+  await checkOperator(client, actor);
+  const contacts = new Set(scope.contacts);
+  const companies = new Set<number>();
+  const deals = new Set<string>();
+  if (scope.contactId) contacts.add(scope.contactId);
+  if (scope.companyId) companies.add(scope.companyId);
+  if (scope.dealId) deals.add(scope.dealId);
+  type Party = { contact_id: string | null; company_id: string | null };
+  const collect = (row: Party) => {
+    if (row.contact_id) contacts.add(Number(row.contact_id));
+    if (row.company_id) companies.add(Number(row.company_id));
+  };
+
+  // Lock the old relationships as well as proposed ones. A caller cannot detach
+  // someone else's contact, clear a hidden deal, or complete its assigned task.
   if (scope.tasks?.length) {
     const ids = [...new Set(scope.tasks)];
-    const rows = await client.query<{ assignee_id: string | null }>(
-      'SELECT assignee_id FROM tasks WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE', [ids]);
+    const rows = await client.query<Party & { assignee_id: string | null; deal_id: string | null }>(
+      'SELECT assignee_id, contact_id, company_id, deal_id FROM tasks WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE', [ids]);
     if (rows.rows.length !== ids.length) throw new AppError(404, 'That task was not found.');
-    if (actor.role !== 'admin' && rows.rows.some(row => row.assignee_id && row.assignee_id !== actor.id)) {
-      throw new AppError(403, 'You can only change tasks assigned to you or unassigned tasks.');
+    for (const row of rows.rows) {
+      if (actor.role !== 'admin' && row.assignee_id && row.assignee_id !== actor.id) {
+        throw new AppError(403, 'You can only change tasks assigned to you or unassigned tasks.');
+      }
+      collect(row);
+      if (row.deal_id) deals.add(row.deal_id);
     }
   }
+  if (deals.size) {
+    const rows = await client.query<Party & { owner_id: string | null }>(
+      'SELECT owner_id, contact_id, company_id FROM deals WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE', [[...deals]]);
+    if (rows.rows.length !== deals.size) throw new AppError(404, 'That deal was not found.');
+    for (const row of rows.rows) {
+      if (actor.role !== 'admin' && row.owner_id && row.owner_id !== actor.id) {
+        throw new AppError(403, 'You can only change deals you own or unassigned deals.');
+      }
+      collect(row);
+    }
+    const linked = await client.query<{ contact_id: string }>(
+      'SELECT contact_id FROM deal_contacts WHERE deal_id=ANY($1::uuid[]) ORDER BY contact_id FOR SHARE', [[...deals]]);
+    for (const row of linked.rows) contacts.add(Number(row.contact_id));
+  }
+  if (contacts.size) await lockEditableRecords(client, actor, 'contact', [...contacts]);
+  if (companies.size) await lockEditableRecords(client, actor, 'company', [...companies]);
 }
 
 // Both nested record services and their audit, event and job writes share the
