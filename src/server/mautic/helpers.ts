@@ -11,7 +11,7 @@ export type Config = { url?: string; username?: string; password?: string; fetch
 export type SuppressionReason = 'unsubscribe' | 'bounce' | 'complaint' | 'erasure' | 'manual';
 
 export type ContactQuery = {
-  page?: number; limit?: number; search?: string; segmentId?: number; tag?: string;
+  excludeIds?: ReadonlySet<number>; page?: number; limit?: number; search?: string; segmentId?: number; tag?: string;
   orderBy?: ContactSortKey; orderByDir?: 'asc' | 'desc';
 };
 

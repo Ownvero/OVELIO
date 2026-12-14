@@ -429,6 +429,7 @@ export const studioModule: LaneModule = {
       const result = await db.query<MessageRow>(
         `SELECT m.id, m.to_email, m.subject, m.status, m.status_reason, m.category, m.created_at, m.sent_at, u.name AS creator
          FROM messages m LEFT JOIN users u ON u.id = m.created_by WHERE m.design_id = $1 AND m.category = 'test' AND m.mailbox_id IS NULL AND m.created_by = $2
+           AND crm_record_visible($2,NULL,m.contact_id,NULL,NULL,NULL)
            AND EXISTS (SELECT 1 FROM users member WHERE member.id = $2 AND member.disabled_at IS NULL AND member.role IN ('admin','marketer')) ORDER BY m.created_at DESC LIMIT 50`, [params[0], user.id]);
       return { items: result.rows.map(toMessage) };
     }, 'marketer'),
@@ -436,6 +437,7 @@ export const studioModule: LaneModule = {
       const row = (await db.query<MessageRow>(
         `SELECT m.id, m.to_email, m.subject, m.status, m.status_reason, m.category, m.created_at, m.sent_at, u.name AS creator, m.html, m.text_body,
            m.from_email, m.from_name FROM messages m LEFT JOIN users u ON u.id = m.created_by WHERE m.id = $1 AND m.design_id IS NOT NULL AND m.category = 'test' AND m.mailbox_id IS NULL AND m.created_by = $2
+           AND crm_record_visible($2,NULL,m.contact_id,NULL,NULL,NULL)
            AND EXISTS (SELECT 1 FROM users member WHERE member.id = $2 AND member.disabled_at IS NULL AND member.role IN ('admin','marketer'))`, [params[0], user.id])).rows[0];
       if (!row) throw new AppError(404, 'That message was not found.');
       return { ...toMessage(row), html: row.html ?? '', text: row.text_body ?? '', fromEmail: row.from_email ?? '', fromName: row.from_name ?? '' };

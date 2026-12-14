@@ -4,7 +4,8 @@ import { z } from 'zod';
 import type { Consent, ConsentEvent, Contact, ContactSortKey, ContactView, ContactViewInput, ImportMapping, ImportPreview, ImportRun, ImportStatus, ContactDetail, ContactInput, DncEntry, Subscriber, SuppressionRecord, User } from '../contracts';
 import { recordActivity } from './activity';
 import { audit } from './events';
-import { checkOperator, lockEditableRecords, ownsContact } from './crm/record-access';
+import { recordViewer, type RecordViewer } from './record-viewer';
+import { assertCanEdit, assertCanRead, hiddenRecordIds, checkOperator, lockEditableRecords, ownsContact } from './crm/record-access';
 import { devPreviewContacts, isDevPreviewMode } from './dev-preview';
 import {
   confirmChange, finishChange, pendingChange, previousOutcome, recheckChange,
@@ -97,7 +98,7 @@ export async function manualSuppress(email: string, reason: Reason, evidence: st
   await recordActivity('Email address suppressed', '/audience?tab=Suppressions');
 }
 
-export async function listSuppressions(): Promise<SuppressionRecord[]> {
+export async function listSuppressions(viewer = recordViewer()): Promise<SuppressionRecord[]> {
   const result = await db.query<{
     email_key: string;
     reason: SuppressionRecord['reason'];
@@ -108,8 +109,9 @@ export async function listSuppressions(): Promise<SuppressionRecord[]> {
     `SELECT s.email_key, s.reason, s.comment, s.created_at, cs.contact_id
      FROM suppressions s
      LEFT JOIN contact_state cs ON cs.email_key = s.email_key
+     WHERE $1::uuid IS NULL OR (cs.contact_id IS NOT NULL AND crm_record_visible($1,NULL,cs.contact_id,NULL,NULL,NULL))
      ORDER BY s.created_at DESC
-     LIMIT 200`,
+     LIMIT 200`, [viewer?.role === 'admin' ? null : viewer?.id ?? null],
   );
   const records: SuppressionRecord[] = [];
   for (const row of result.rows) {
@@ -169,7 +171,7 @@ class ExistingContact extends AppError {}
 
 // Imports share the lock with everything else that reads or writes consent, but each one also holds a lock for its own address,
 // so many imported rows can be written at the same time while any single address is still handled one at a time.
-export async function saveContact(input: ConsentInput, id?: number, options: { parallel?: boolean; createOnly?: boolean; plan?: PreparedChange; actor?: User } = {}) {
+export async function saveContact(input: ConsentInput, id?: number, options: { parallel?: boolean; createOnly?: boolean; plan?: PreparedChange; actor?: RecordViewer } = {}) {
   const { consent, evidence, ...fields } = input;
   fields.email = fields.email.trim().toLowerCase();
   if (consent === 'opted_in' && !evidence?.trim()) throw new AppError(400, 'Record where and when the contact consented.');
@@ -236,7 +238,8 @@ export async function setConsent(id: number, action: 'opted_in' | 'suppressed', 
   return contactDetail(id);
 }
 
-export async function contactDetail(id: number): Promise<ContactDetail> {
+export async function contactDetail(id: number, viewer = recordViewer()): Promise<ContactDetail> {
+  if (viewer) await assertCanRead(viewer, { contactId: id });
   const [contact, segments, activity, state, notes, workflowIds, linkedCompanies, devices, consentRows] = await Promise.all([
     mautic.contact(id),
     mautic.contactSegments(id),
@@ -294,7 +297,7 @@ export async function contactDetail(id: number): Promise<ContactDetail> {
     activity,
     notes,
     workflowIds,
-    linkedCompanies,
+    linkedCompanies: viewer ? filterCompanyLinks(linkedCompanies, await hiddenRecordIds(viewer, 'company')) : linkedCompanies,
     devices,
     consentHistory,
     mailingListIds,
@@ -304,12 +307,13 @@ export async function contactDetail(id: number): Promise<ContactDetail> {
   };
 }
 
-export async function sendContactEmail(contactId: number, emailId: number) {
+export async function sendContactEmail(contactId: number, emailId: number, actor = recordViewer()) {
   const contact = await mautic.contact(contactId);
   if (!contact.email) throw new AppError(409, 'Add an email address before sending.');
   if (!await checkRecipient(contact.email)) {
     throw new AppError(409, 'Record active marketing consent and ensure the contact is not suppressed before sending email.');
   }
+  if (actor) await assertCanEdit(actor, { contactId });
   await mautic.sendEmailToContact(emailId, contactId);
   await recordActivity('Direct journey email sent to contact', `/audience/${contactId}`);
   return { sent: true };
@@ -325,8 +329,19 @@ export async function clearContactBounces(contactId: number) {
   return contactDetail(contactId);
 }
 
-export async function contactDirectory(options: { search?: string; page?: number; limit?: number; segmentId?: number; tag?: string; orderBy?: ContactSortKey; orderByDir?: 'asc' | 'desc' }) {
-  const page = await mautic.contacts(options);
+function filterCompanyLinks<T extends { id: number }>(links: T[], hidden: Set<number>) {
+  return links.filter(item => !hidden.has(item.id));
+}
+
+export async function contactDirectory(options: { search?: string; page?: number; limit?: number; segmentId?: number; tag?: string; orderBy?: ContactSortKey; orderByDir?: 'asc' | 'desc' }, viewer = recordViewer()) {
+  const excludeIds = viewer && await hiddenRecordIds(viewer, 'contact');
+  // Leave room for search, segment and ordering parameters in the engine URL.
+  // Never retry a scoped request without its constraint.
+  if (excludeIds && [...excludeIds].join('%2C').length > 4800) {
+    throw new AppError(403, 'This directory is too large for an ownership filter. Ask an administrator to run the search.');
+  }
+  const page = await mautic.contacts({ ...options, excludeIds });
+  if (viewer) await assertCanRead(viewer, { contacts: page.items.map(row => row.id) });
   const keys = page.items.filter(item => item.email).map(item => emailKey(item.email));
   const muted = await db.query<{ email_key: string }>(`SELECT email_key FROM suppressions WHERE email_key = ANY($1::text[])`, [keys]);
   const blocked = new Set(muted.rows.map(row => row.email_key));
@@ -1067,16 +1082,16 @@ const toView = (row: ViewRow): ContactView => ({
 });
 const viewColumns = 'id, name, search, sort_by, sort_dir, created_by, updated_at';
 
-export async function listContactViews(): Promise<ContactView[]> {
-  return (await db.query<ViewRow>(`SELECT ${viewColumns} FROM contact_views ORDER BY lower(name)`)).rows.map(toView);
+export async function listContactViews(viewer = recordViewer()): Promise<ContactView[]> {
+  return (await db.query<ViewRow>(`SELECT ${viewColumns} FROM contact_views WHERE $1::uuid IS NULL OR created_by=$1 ORDER BY lower(name)`, [viewer?.role === 'admin' ? null : viewer?.id ?? null])).rows.map(toView);
 }
 
-export async function saveContactView(input: ContactViewInput, userId?: string, id?: string): Promise<ContactView> {
+export async function saveContactView(input: ContactViewInput, userId?: string, id?: string, viewer = recordViewer()): Promise<ContactView> {
   try {
     const result = id
       ? await db.query<ViewRow>(
-        `UPDATE contact_views SET name = $2, search = $3, sort_by = $4, sort_dir = $5, updated_at = now() WHERE id = $1 RETURNING ${viewColumns}`,
-        [id, input.name, input.search, input.sortBy, input.sortDir])
+        `UPDATE contact_views SET name = $2, search = $3, sort_by = $4, sort_dir = $5, updated_at = now() WHERE id = $1 AND ($6::uuid IS NULL OR created_by=$6) RETURNING ${viewColumns}`,
+        [id, input.name, input.search, input.sortBy, input.sortDir, viewer?.role === 'admin' ? null : viewer?.id ?? null])
       : await db.query<ViewRow>(
         `INSERT INTO contact_views (name, search, sort_by, sort_dir, created_by) VALUES ($1, $2, $3, $4, $5) RETURNING ${viewColumns}`,
         [input.name, input.search, input.sortBy, input.sortDir, userId ?? null]);
@@ -1088,8 +1103,8 @@ export async function saveContactView(input: ContactViewInput, userId?: string, 
   }
 }
 
-export async function deleteContactView(id: string) {
-  await db.query('DELETE FROM contact_views WHERE id = $1', [id]);
+export async function deleteContactView(id: string, viewer = recordViewer()) {
+  await db.query('DELETE FROM contact_views WHERE id = $1 AND ($2::uuid IS NULL OR created_by=$2)', [id, viewer?.role === 'admin' ? null : viewer?.id ?? null]);
 }
 
 export async function exportContacts() {

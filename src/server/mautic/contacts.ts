@@ -75,7 +75,7 @@ export function contactsApi(client: Client) {
   }
 
   return {
-    async contacts({ page = 1, limit = 25, search, segmentId, tag, orderBy, orderByDir }: ContactQuery = {}): Promise<Page<Contact>> {
+    async contacts({ excludeIds, page = 1, limit = 25, search, segmentId, tag, orderBy, orderByDir }: ContactQuery = {}): Promise<Page<Contact>> {
       if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1) {
         throw new UpstreamError(service, 400, 'Choose a valid contact page.');
       }
@@ -98,7 +98,11 @@ export function contactsApi(client: Client) {
         orderBy: column ?? 'l.date_added,l.id', orderByDir: (orderByDir ?? 'desc').toUpperCase(),
       });
       if (filters.length) base.set('search', filters.join(' '));
-      if (!wantsAnonymous) conditions(base, [['l.date_identified', 'isNotNull']]);
+      const where: Where[] = wantsAnonymous ? [] : [['l.date_identified', 'isNotNull']];
+      // Mautic 7.2.4 CommonRepository.php:1612,1669-1684 accepts CSV notIn.
+      // Apply ownership before counting or paging, never trust the engine alone.
+      if (excludeIds?.size) where.push(['l.id', 'notIn', [...excludeIds].map(requiredId).join(',')]);
+      conditions(base, where);
       // The engine may cap one response, so a large page is read in chunks of maxPage.
       const found: Contact[] = [];
       let count = 0;
@@ -110,6 +114,7 @@ export function contactsApi(client: Client) {
         query.set('limit', String(size));
         const response = await request(queryPath('/contacts', query));
         const batch = items(response.contacts).map(toContact);
+        if (batch.some(row => excludeIds?.has(row.id))) throw new UpstreamError(service, 502, 'Unexpected contact directory response.');
         count = total(response);
         found.push(...batch);
         if (batch.length < size) break;

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { InsightsOptions, ReportKey } from '@/contracts/insights';
 import { db } from '../db';
 import type { LaneModule } from '../platform/types';
-import { route } from '../routes/shared';
+import { route } from './access';
 import { attribution, lookbackDays } from './attribution';
 import { exportKeys, exportReport } from './csv';
 import { drill, parseDrill } from './drill';

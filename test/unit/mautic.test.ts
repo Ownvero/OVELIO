@@ -1461,3 +1461,16 @@ test('H04-06 operator audit flags inherited hooks and assets without revealing t
   truncated = true;
   await assert.rejects(api.destinationAudit(), { status: 502 });
 });
+
+test('C14-31 apply exclusions in the engine before counting and reject ignored constraints', async () => {
+  const api = client(request => {
+    const query = new URL(request.url).searchParams;
+    assert.equal(query.get('where[0][col]'), 'l.date_identified');
+    assert.equal(query.get('where[1][col]'), 'l.id');
+    assert.equal(query.get('where[1][expr]'), 'notIn');
+    assert.equal(query.get('where[1][val]'), '11,12');
+    assert.equal(query.get('start'), '20');
+    return Response.json({ total: 21, contacts: { 11: contact(11, 'hidden@example.test') } });
+  });
+  await assert.rejects(api.contacts({ page: 2, limit: 20, excludeIds: new Set([11, 12]) }), /Unexpected contact directory response/);
+});

@@ -118,7 +118,8 @@ export async function stopHoldback(id: string, actor: string) {
 
 async function authorised(actor: string | null, client: Sql) {
   return (await client.query(`SELECT 1 FROM users WHERE id=$1 AND disabled_at IS NULL
-    AND role IN ('admin','marketer') FOR SHARE`, [actor])).rows.length > 0;
+    AND role IN ('admin','marketer')
+    AND (role='admin' OR NOT EXISTS (SELECT 1 FROM record_owners WHERE owner_id<>$1)) FOR SHARE`, [actor])).rows.length > 0;
 }
 
 // A reserved campaign is read back only. A timeout or crash between reserving

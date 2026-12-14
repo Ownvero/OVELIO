@@ -8,7 +8,7 @@ import {
   removeContactDnc, sendContactEmail, setConsent, updateMailingList, updateMembership,
 } from '@/server/audience';
 import { AppError } from '@/server/config';
-import { assertCanEdit, editRecords } from '@/server/crm/record-access';
+import { assertCanRead, assertCanEdit, editRecords, hiddenRecordIds } from '@/server/crm/record-access';
 import { rateLimit } from '@/server/auth';
 import { assertDeliveryReady } from '@/server/delivery';
 import { json, readBody } from '@/server/http';
@@ -49,7 +49,7 @@ const triggerEvents = z.array(z.object({
 
 export const audienceEndpoints: Entry[] = [
   /* ── Audience: Contacts, Notes, Consent, Suppressions, Bulk ──────────────── */
-  route('GET', /^contacts$/, async ({ query }) => contactDirectory({
+  route('GET', /^contacts$/, async ({ query, user }) => contactDirectory({
     search: z.string().trim().max(300).optional().parse(query.get('q') ?? undefined),
     page: page(query),
     segmentId: query.has('segmentId') ? numberId.parse(query.get('segmentId')) : undefined,
@@ -57,12 +57,12 @@ export const audienceEndpoints: Entry[] = [
     tag: z.string().trim().max(70).optional().parse(query.get('tag') ?? undefined),
     orderBy: z.enum(contactSortKeys).optional().parse(query.get('orderBy') ?? undefined),
     orderByDir: z.enum(['asc', 'desc']).optional().parse(query.get('orderByDir') ?? undefined),
-  }), 'marketer'),
-  route('GET', /^contact-views$/, async () => listContactViews(), 'marketer'),
+  }, user), 'marketer'),
+  route('GET', /^contact-views$/, async ({ user }) => listContactViews(user), 'marketer'),
   route('POST', /^contact-views$/, async ({ request, user }) => json(await saveContactView(await readBody(request, contactView), user.id), 201), 'marketer'),
-  route('PATCH', /^contact-views\/([0-9a-f-]{36})$/, async context => saveContactView(await readBody(context.request, contactView), context.user.id, z.uuid().parse(context.params[0])), 'marketer'),
+  route('PATCH', /^contact-views\/([0-9a-f-]{36})$/, async context => saveContactView(await readBody(context.request, contactView), context.user.id, z.uuid().parse(context.params[0]), context.user), 'marketer'),
   route('DELETE', /^contact-views\/([0-9a-f-]{36})$/, async context => {
-    await deleteContactView(z.uuid().parse(context.params[0]));
+    await deleteContactView(z.uuid().parse(context.params[0]), context.user);
     return new Response(null, { status: 204 });
   }, 'marketer'),
   route('POST', /^contacts$/, async ({ request, user }) => {
@@ -92,7 +92,7 @@ export const audienceEndpoints: Entry[] = [
   route('GET', /^contacts\/export$/, async () => new Response(await exportContacts(), {
     headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="ovelio-contacts.csv"', 'Cache-Control': 'no-store' },
   }), 'admin'),
-  route('GET', /^contacts\/(\d+)$/, async context => contactDetail(id(context)), 'marketer'),
+  route('GET', /^contacts\/(\d+)$/, async context => contactDetail(id(context), context.user), 'marketer'),
   route('PATCH', /^contacts\/(\d+)$/, async context => {
     const contactId = id(context);
     const input = await readBody(context.request, contactFields.partial());
@@ -151,15 +151,21 @@ export const audienceEndpoints: Entry[] = [
     await recordActivity(`Contact score adjusted (${delta > 0 ? '+' : ''}${delta})`, `/audience/${id(context)}`);
     return contactDetail(id(context));
   }, 'marketer'),
-  route('GET', /^contacts\/(\d+)\/timeline$/, async context => mautic.contactTimeline(id(context), {
-    search: z.string().trim().max(200).optional().parse(context.query.get('q') ?? undefined),
-    include: z.array(z.string().max(60)).max(60).parse(context.query.getAll('include')),
-    exclude: z.array(z.string().max(60)).max(60).parse(context.query.getAll('exclude')),
-    page: page(context.query),
-    limit: context.query.has('limit') ? z.coerce.number().int().min(1).max(100).parse(context.query.get('limit')) : undefined,
-    dir: z.enum(['asc', 'desc']).optional().parse(context.query.get('dir') ?? undefined),
-  }), 'marketer'),
-  route('GET', /^contacts\/(\d+)\/notes$/, async context => mautic.contactNotes(id(context)), 'marketer'),
+  route('GET', /^contacts\/(\d+)\/timeline$/, async context => {
+    await assertCanRead(context.user, { contactId: id(context) });
+    return mautic.contactTimeline(id(context), {
+      search: z.string().trim().max(200).optional().parse(context.query.get('q') ?? undefined),
+      include: z.array(z.string().max(60)).max(60).parse(context.query.getAll('include')),
+      exclude: z.array(z.string().max(60)).max(60).parse(context.query.getAll('exclude')),
+      page: page(context.query),
+      limit: context.query.has('limit') ? z.coerce.number().int().min(1).max(100).parse(context.query.get('limit')) : undefined,
+      dir: z.enum(['asc', 'desc']).optional().parse(context.query.get('dir') ?? undefined),
+    });
+  }, 'marketer'),
+  route('GET', /^contacts\/(\d+)\/notes$/, async context => {
+    await assertCanRead(context.user, { contactId: id(context) });
+    return mautic.contactNotes(id(context));
+  }, 'marketer'),
   route('POST', /^contacts\/(\d+)\/notes$/, async context => {
     const input = await readBody(context.request, z.object({
       text: z.string().trim().min(1).max(2000),
@@ -183,7 +189,7 @@ export const audienceEndpoints: Entry[] = [
     await assertCanEdit(context.user, { contactId: id(context) });
     await rateLimit('direct-email:' + context.user.id, 20, 60);
     await assertDeliveryReady();
-    return sendContactEmail(id(context), emailId);
+    return sendContactEmail(id(context), emailId, context.user);
   }, 'marketer'),
   route('DELETE', /^contacts\/(\d+)\/bounces$/, async context => {
     await assertCanEdit(context.user, { contactId: id(context) });
@@ -253,7 +259,7 @@ export const audienceEndpoints: Entry[] = [
   }, 'marketer'),
 
   /* ── Audience: Suppressions, Segments, Lists, Tags, Stages, Companies, Scoring */
-  route('GET', /^suppressions$/, async () => listSuppressions(), 'marketer'),
+  route('GET', /^suppressions$/, async ({ user }) => listSuppressions(user), 'marketer'),
   route('POST', /^suppressions$/, async ({ request }) => {
     const input = await readBody(request, z.object({
       email,
@@ -312,9 +318,11 @@ export const audienceEndpoints: Entry[] = [
     await mautic.deleteStage(id(context));
     return new Response(null, { status: 204 });
   }, 'marketer'),
-  route('GET', /^companies$/, async ({ query }) => mautic.companies({
-    search: z.string().trim().max(120).optional().parse(query.get('q') ?? undefined),
-  }), 'marketer'),
+  route('GET', /^companies$/, async ({ query, user }) => {
+    const rows = await mautic.companies({ search: z.string().trim().max(120).optional().parse(query.get('q') ?? undefined) });
+    const hidden = await hiddenRecordIds(user, 'company');
+    return rows.filter(row => !hidden.has(row.id));
+  }, 'marketer'),
   route('POST', /^companies$/, async ({ request }) => json(await mautic.createCompany(await readBody(request, z.object({
     name, email: email.or(z.literal('')).optional(), website: url.optional(),
     industry: z.string().trim().max(100).optional(), city: z.string().trim().max(100).optional(), country: z.string().trim().max(100).optional(),

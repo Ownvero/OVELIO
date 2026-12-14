@@ -1,5 +1,6 @@
 import { rateLimit, requireUser } from '@/server/auth';
-import { assertOrigin } from '@/server/config';
+import { recordBoundary } from '@/server/record-boundary';
+import { AppError, assertOrigin } from '@/server/config';
 import { assertPreviewOrigin, handleDevPreviewConsole, isDevPreviewMode } from '@/server/dev-preview';
 import { json, respondError } from '@/server/http';
 import { drainAfterResponse } from '@/server/platform/after';
@@ -50,8 +51,8 @@ async function dispatch(request: Request, context: { params: Promise<{ path: str
       if (request.method !== 'GET') assertPreviewOrigin(request);
       if (!found) {
         // Sample data stands in for the engines here, under the role the engine endpoint requires in production.
-        await requireUser(find(engineEndpoints, request.method, joined)?.entry.role ?? 'analyst');
-        return await handleDevPreviewConsole(request, path);
+        const viewer = await requireUser(find(engineEndpoints, request.method, joined)?.entry.role ?? 'analyst');
+        return await recordBoundary(viewer, request.method, joined, () => handleDevPreviewConsole(request, path));
       }
     }
     if (!found) return json({ error: 'This action could not be found.' }, 404);
@@ -60,7 +61,12 @@ async function dispatch(request: Request, context: { params: Promise<{ path: str
       assertOrigin(request);
       await rateLimit('console:write:' + user.id, 180, 60);
     }
-    const result = await found.entry.handler({ request, user, params: found.match.slice(1), query: new URL(request.url).searchParams });
+    const result = await recordBoundary(user, request.method, joined, () =>
+      found.entry.handler({ request, user, params: found.match.slice(1), query: new URL(request.url).searchParams }));
+    if (request.method === 'GET' && !preview) {
+      const current = await requireUser(found.entry.role);
+      if (current.id !== user.id || current.role !== user.role) throw new AppError(403, 'Your session changed while loading.');
+    }
     return result instanceof Response ? result : json(result);
   } catch (error) {
     return respondError('console', error);

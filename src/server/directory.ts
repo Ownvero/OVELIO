@@ -5,6 +5,8 @@
 
 import type { Contact, ContactDetail } from '@/contracts';
 import type { ContactUpsert, DirectoryCompany, DirectoryContact } from '@/contracts/platform';
+import { recordViewer, type RecordViewer } from './record-viewer';
+import { assertCanRead, assertCanEdit, hiddenRecordIds, visibleRecordIds } from './crm/record-access';
 import { AppError } from './config';
 import {
   devPreviewAdjustPoints, devPreviewCompanies, devPreviewContacts, devPreviewCreateCompany, devPreviewLinkCompany,
@@ -43,20 +45,23 @@ async function engines() {
   return { mautic, audience };
 }
 
-export async function searchContacts(query: string, limit = 10): Promise<DirectoryContact[]> {
+export async function searchContacts(query: string, limit = 10, viewer: RecordViewer | undefined = recordViewer()): Promise<DirectoryContact[]> {
   const q = query.trim().toLowerCase();
   if (preview()) {
+    const excluded = viewer && await hiddenRecordIds(viewer, 'contact');
     return devPreviewContacts()
+      .filter(item => !excluded?.has(item.id))
       .filter(item => !q || `${item.email} ${item.firstName} ${item.lastName} ${item.company}`.toLowerCase().includes(q))
       .slice(0, limit)
       .map(toDirectoryContact);
   }
   const { audience } = await engines();
-  const page = await audience.contactDirectory({ search: q || undefined, limit, page: 1 });
+  const page = await audience.contactDirectory({ search: q || undefined, limit, page: 1 }, viewer);
   return page.items.map(toDirectoryContact);
 }
 
-export async function getContact(id: number): Promise<DirectoryContact | null> {
+export async function getContact(id: number, viewer: RecordViewer | undefined = recordViewer()): Promise<DirectoryContact | null> {
+  if (viewer) await assertCanRead(viewer, { contactId: id });
   if (preview()) {
     const found = devPreviewContacts().find(item => item.id === id);
     return found ? toDirectoryContact(found) : null;
@@ -73,8 +78,10 @@ export async function getContact(id: number): Promise<DirectoryContact | null> {
 // Only identical, already-authorised in-flight reads share work. There is no cache
 // after completion and no sharing of message rows, sessions or viewer membership.
 const inboxReads = new Map<string, Promise<Map<number, DirectoryContact>>>();
-export async function inboxContacts(ids: number[]) {
-  if (preview() || !ids.length) return getContacts(ids);
+export async function inboxContacts(ids: number[], viewer: RecordViewer | undefined = recordViewer()) {
+  if (preview() || !ids.length) return getContacts(ids, viewer);
+  if (viewer) ids = await visibleRecordIds(viewer, 'contact', ids);
+  if (!ids.length) return new Map<number, DirectoryContact>();
   const unique = [...new Set(ids)].sort((a, b) => a - b);
   const key = unique.join(',');
   const active = inboxReads.get(key);
@@ -88,7 +95,8 @@ export async function inboxContacts(ids: number[]) {
 }
 
 /** Looks up several contacts at once. Missing ids are left out of the map. Keep lists small in production (one engine call each). */
-export async function getContacts(ids: number[]): Promise<Map<number, DirectoryContact>> {
+export async function getContacts(ids: number[], viewer: RecordViewer | undefined = recordViewer()): Promise<Map<number, DirectoryContact>> {
+  if (viewer) ids = await visibleRecordIds(viewer, 'contact', ids);
   const unique = [...new Set(ids.filter(id => Number.isInteger(id) && id > 0))];
   const found = new Map<number, DirectoryContact>();
   if (preview()) {
@@ -96,7 +104,7 @@ export async function getContacts(ids: number[]): Promise<Map<number, DirectoryC
     return found;
   }
   for (let start = 0; start < unique.length; start += 8) {
-    const batch = await Promise.all(unique.slice(start, start + 8).map(id => getContact(id)));
+    const batch = await Promise.all(unique.slice(start, start + 8).map(id => getContact(id, viewer)));
     for (const contact of batch) if (contact) found.set(contact.id, contact);
   }
   return found;
@@ -104,12 +112,15 @@ export async function getContacts(ids: number[]): Promise<Map<number, DirectoryC
 
 export async function findContactByEmail(email: string): Promise<DirectoryContact | null> {
   const normalized = email.trim().toLowerCase();
+  const viewer = recordViewer();
   if (preview()) {
     const found = devPreviewContacts().find(item => item.email === normalized);
+    if (found && viewer) await assertCanRead(viewer, { contactId: found.id });
     return found ? toDirectoryContact(found) : null;
   }
   const { mautic } = await engines();
   const found = await mautic.findContact(normalized);
+  if (found && viewer) await assertCanRead(viewer, { contactId: found.id });
   return found ? toDirectoryContact(found) : null;
 }
 
@@ -121,7 +132,10 @@ export async function upsertContact(input: ContactUpsert): Promise<{ contact: Di
   const email = input.email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new AppError(400, 'Enter a valid email address.');
   if (input.consent === 'opted_in' && !input.evidence?.trim()) throw new AppError(400, 'Record where and when the contact consented.');
+  const actor = recordViewer();
   if (preview()) {
+    const existing = devPreviewContacts().find(item => item.email === email);
+    if (actor) await assertCanEdit(actor, { contactId: existing?.id });
     const consent = input.consent === 'opted_in' && !devPreviewSuppressed(email) ? 'opted_in' : undefined;
     const { contact, created } = devPreviewUpsertContact({ ...input, email, consent });
     return { contact: toDirectoryContact(contact), created };
@@ -137,7 +151,7 @@ export async function upsertContact(input: ContactUpsert): Promise<{ contact: Di
   if (input.tags?.length) fields.tags = [...new Set([...(existing?.tags ?? []), ...input.tags])];
   if (input.customFields && Object.keys(input.customFields).length) fields.customFields = input.customFields;
   const consent = input.consent === 'opted_in' && !existing?.suppressed ? 'opted_in' as const : undefined;
-  const saved = await audience.saveContact({ ...(fields as { email: string }), consent, evidence: consent ? input.evidence : undefined }, existing?.id);
+  const saved = await audience.saveContact({ ...(fields as { email: string }), consent, evidence: consent ? input.evidence : undefined }, existing?.id, { actor });
   return { contact: toDirectoryContact(saved), created: !existing };
 }
 
@@ -182,16 +196,18 @@ export async function canEmail(email: string): Promise<{ allowed: boolean; reaso
     : { allowed: false, reason: 'No consent is recorded, or the address is suppressed.' };
 }
 
-export async function searchCompanies(query: string, limit = 10): Promise<DirectoryCompany[]> {
+export async function searchCompanies(query: string, limit = 10, viewer: RecordViewer | undefined = recordViewer()): Promise<DirectoryCompany[]> {
   const q = query.trim().toLowerCase();
+  const excluded = viewer && await hiddenRecordIds(viewer, 'company');
   if (preview()) {
-    return devPreviewCompanies().filter(item => !q || `${item.name} ${item.website}`.toLowerCase().includes(q)).slice(0, limit).map(toDirectoryCompany);
+    return devPreviewCompanies().filter(item => !excluded?.has(item.id)).filter(item => !q || `${item.name} ${item.website}`.toLowerCase().includes(q)).slice(0, limit).map(toDirectoryCompany);
   }
   const { mautic } = await engines();
-  return (await mautic.companies({ search: q || undefined })).slice(0, limit).map(toDirectoryCompany);
+  return (await mautic.companies({ search: q || undefined })).filter(item => !excluded?.has(item.id)).slice(0, limit).map(toDirectoryCompany);
 }
 
-export async function getCompanies(ids: number[]): Promise<Map<number, DirectoryCompany>> {
+export async function getCompanies(ids: number[], viewer: RecordViewer | undefined = recordViewer()): Promise<Map<number, DirectoryCompany>> {
+  if (viewer) ids = await visibleRecordIds(viewer, 'company', ids);
   const unique = new Set(ids);
   const all = preview() ? devPreviewCompanies() : await (await engines()).mautic.companies();
   return new Map(all.filter(item => unique.has(item.id)).map(item => [item.id, toDirectoryCompany(item)]));
@@ -205,6 +221,8 @@ export async function createCompany(input: { name: string; website?: string; ind
 }
 
 export async function linkContactToCompany(contactId: number, companyId: number): Promise<void> {
+  const actor = recordViewer();
+  if (actor) await assertCanEdit(actor, { contactId, companyId });
   if (preview()) return devPreviewLinkCompany(contactId, companyId);
   const { mautic } = await engines();
   await mautic.addContactToCompany(companyId, contactId);

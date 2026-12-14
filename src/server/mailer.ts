@@ -13,6 +13,7 @@ import type { CompanySettings } from '@/contracts';
 import type { DirectoryContact } from '@/contracts/platform';
 import { renderMergeTags } from '@/contracts/merge-tags';
 import { AppError, requiredEnv } from './config';
+import { recordViewer } from './record-viewer';
 import { db, transaction } from './db';
 import { devPreviewCompany, isDevPreviewMode } from './dev-preview';
 import { canEmail, findContactByEmail } from './directory';
@@ -267,12 +268,21 @@ export async function sendEmail(input: SendInput): Promise<SendResult> {
     const latest = changed || (await db.query<Stored>('SELECT status, status_reason FROM messages WHERE id = $1', [messageId])).rows[0];
     return { messageId, status: latest.status, reason: latest.status_reason, duplicate: false };
   };
-  if (input.createdBy && !(await db.query(
-    "SELECT 1 FROM users WHERE id = $1 AND disabled_at IS NULL AND role IN ('admin','marketer')", [input.createdBy],
-  )).rows.length) return finish('blocked', 'Sender permission is no longer active.');
   if (input.verifyAuthority && !await input.verifyAuthority()) {
     return finish('blocked', 'The sender no longer has permission for this action.');
   }
+  // Rendering and delegated checks may span an ownership change or withdrawal.
+  // Resolve both IDs and re-read permission at the last local handoff point.
+  const viewer = recordViewer();
+  const sender = input.createdBy ?? viewer?.id;
+  if (viewer && sender !== viewer.id) return finish('blocked', 'Sender identity changed.');
+  if (input.contactId && contact?.id !== input.contactId) return finish('blocked', 'Recipient identity changed.');
+  const latest = await canEmail(to);
+  if (!latest.allowed) return finish('blocked', 'Recipient permission changed.');
+  if (sender && !(await db.query(
+    `SELECT 1 FROM users WHERE id=$1 AND disabled_at IS NULL AND role IN ('admin','marketer')
+       AND crm_record_visible($1,NULL,$2,NULL,NULL,NULL)`, [sender, contactId],
+  )).rows.length) return finish('blocked', 'Sender permission is no longer active.');
   try {
     const unsubscribe = values.unsubscribe_url;
     await transport.sendMail({
