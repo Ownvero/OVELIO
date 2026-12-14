@@ -440,6 +440,61 @@ function MailboxAccessDialog({ mailbox, onClose }: { mailbox: Mailbox; onClose: 
   </Modal>;
 }
 
+type MailboxHandoff = {
+  id: string; mailboxId: string; sender: string; recipient: string; subject: string; createdAt: string; ready: boolean;
+};
+
+function MailboxHandoffs() {
+  const handoffs = useResource<MailboxHandoff[]>('/sales/inbox/handoffs');
+  const [review, setReview] = useState<MailboxHandoff>();
+  const [reference, setReference] = useState('');
+  const [outcome, setOutcome] = useState<string | null>(null);
+  const action = useAction();
+  if (!handoffs.data) return <AsyncState loading={handoffs.loading} error={handoffs.error} retry={handoffs.refresh} />;
+  if (!handoffs.data.length) return null;
+  return <Panel title="Check unconfirmed sends" description="Check Sent mail and the provider logs before recording a decision. Matching sends stay on hold until you confirm the outcome."
+    action={<Button label="Refresh sends" size="sm" onClick={handoffs.refresh} />}>
+    <ul className="ov-rows">
+      {handoffs.data.map(item => <li key={item.id}>
+        <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+          <Text weight="semibold">{item.subject}</Text>
+          <Text type="supporting" color="secondary">{item.sender} → {item.recipient} · {dateTime(item.createdAt)}</Text>
+          {!item.ready ? <Text type="supporting">Allow five minutes for the provider to respond, then refresh.</Text> : null}
+        </span>
+        <Button label="Review send" size="sm" isDisabled={!item.ready} onClick={() => {
+          setReference('');
+          setOutcome(null);
+          setReview(item);
+        }} />
+      </li>)}
+    </ul>
+    {review ? <Modal title="Confirm email outcome" onClose={() => setReview(undefined)}>
+      <form className="ov-stack-sm" onSubmit={event => {
+        event.preventDefault();
+        if (!outcome || reference.trim().length < 3) return;
+        void action.run(async () => {
+          await api('/sales/inbox/handoffs?mailboxId=' + review.mailboxId, 'POST', { messageId: review.id, outcome, reference });
+          setReview(undefined);
+          handoffs.refresh();
+        }, 'Outcome saved. No message was sent.');
+      }}>
+        <Text>{review.subject} · {review.recipient}</Text>
+        <Text type="supporting">Leave this unresolved if delivery is uncertain. A failed outcome will allow a new send.</Text>
+        <Selector label="Confirmed outcome" options={[{ value: 'sent', label: 'Provider accepted' }, { value: 'failed', label: 'Provider rejected' }]}
+          value={outcome} onChange={setOutcome} placeholder="Choose an outcome" />
+        <TextInput label="Provider log reference" value={reference} onChange={setReference} isRequired
+          description="Keep the original evidence. Only its reference hash is stored in the audit log." />
+        <Feedback error={action.error} />
+        <FormActions>
+          <Button label="Cancel" onClick={() => setReview(undefined)} isDisabled={action.busy} />
+          <Button type="submit" variant="primary" label="Record outcome" isLoading={action.busy}
+            isDisabled={!outcome || reference.trim().length < 3 || reference.trim().length > 120} />
+        </FormActions>
+      </form>
+    </Modal> : null}
+  </Panel>;
+}
+
 export function MailboxSettings({ connected, error }: { connected?: string; error?: string }) {
   const user = useUser();
   const overview = useResource<MailboxOverview>('/mailboxes');
@@ -466,6 +521,7 @@ export function MailboxSettings({ connected, error }: { connected?: string; erro
           <Text type="supporting" color="secondary">Redirect URI to register with {provider.provider === 'google' ? 'Google Cloud' : 'Microsoft Entra'}: <code className="ov-crm-code">{provider.redirectUri}</code></Text>
         </Panel>)}
       </div>
+      {data.mailboxes.some(item => item.userId === user.id && item.status !== 'revoked') ? <MailboxHandoffs /> : null}
       <Panel title={data.canManageAll ? 'Workspace mailbox connections' : 'Your mailboxes'}>
         {data.mailboxes.length ? <ul className="ov-rows">
           {data.mailboxes.map(item => {

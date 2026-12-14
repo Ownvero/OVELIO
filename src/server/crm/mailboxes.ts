@@ -300,37 +300,62 @@ export function mimeMessage(input: { from: string; to: string; subject: string; 
   ].join('\r\n');
 }
 
+// Persist before the provider call. If the process dies after submission,
+// a later request (including with a fresh key) encounters the pending hold.
 export async function sendFromMailbox(mailboxId: string, input: {
   contactId: number; to: string; subject: string; body: string; dealId: string | null; reply?: ProviderReply; idempotencyKey?: string;
 }, user: { id: string }): Promise<SalesEmailResult> {
-  return transaction(async client => {
+  const html = textToHtml(input.body);
+  const pending = 'Awaiting confirmation. Check Sent mail, then review this send in Settings → Mailboxes.';
+  const claim = await transaction(async client => {
     const row = await ownedMailbox(uuid.parse(mailboxId), user.id, client);
-    if (input.idempotencyKey) {
-      const { rows: [saved] } = await client.query<{ id: string; status: SalesEmailResult['status']; status_reason: string }>(
-        'SELECT id, status, status_reason FROM messages WHERE mailbox_id = $1 AND idempotency_key = $2', [row.id, input.idempotencyKey]);
-      if (saved) return { status: saved.status, reason: saved.status_reason, messageId: saved.id, via: row.id };
+    const saved = (await client.query<{ id: string; status: SalesEmailResult['status']; status_reason: string; matches: boolean }>(
+      `SELECT id, status, status_reason, (to_email=$3 AND subject=$4 AND html=$5 AND contact_id=$6) AS matches
+       FROM messages WHERE mailbox_id=$1 AND (idempotency_key=$2 OR (status='unconfirmed' AND to_email=$3 AND subject=$4))
+       ORDER BY (idempotency_key=$2) DESC NULLS LAST LIMIT 1`,
+      [row.id, input.idempotencyKey ?? null, input.to, input.subject, html, input.contactId])).rows[0];
+    if (saved) {
+      if (!saved.matches) throw new AppError(409, 'A different message uses this request ID or is awaiting confirmation. Review Settings → Mailboxes.');
+      return { duplicate: true as const, result: { status: saved.status, reason: saved.status_reason, messageId: saved.id, via: row.id } };
     }
-    const html = textToHtml(input.body);
-    const record = async (status: SalesEmailResult['status'], reason: string, providerId: string | null) => (await client.query<{ id: string }>(
+    const messageId = (await client.query<{ id: string }>(
       `INSERT INTO messages (category, status, status_reason, to_email, contact_id, from_email, subject, html, text_body, source,
-        provider_message_id, created_by, sent_at, mailbox_id, idempotency_key)
-       VALUES ('sales', $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, CASE WHEN $1 = 'sent' THEN now() END, $12, $13) RETURNING id`,
-      [status, reason, input.to, input.contactId, row.email, input.subject, html, htmlToText(html), `mailbox:${row.id}`,
-        providerId, user.id, row.id, input.idempotencyKey ?? null])).rows[0].id;
-    const permission = await canEmail(input.to);
-    if (!permission.allowed) {
-      const reason = `Not sent: ${permission.reason ?? 'this address may not be emailed.'}`;
-      return { status: 'blocked', reason, messageId: await record('blocked', reason, null), via: row.id };
-    }
+        created_by, mailbox_id, idempotency_key)
+       VALUES ('sales', 'unconfirmed', $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
+      [pending, input.to, input.contactId, row.email, input.subject, html, htmlToText(html), `mailbox:${row.id}`,
+        user.id, row.id, input.idempotencyKey ?? null])).rows[0].id;
+    return { duplicate: false as const, messageId };
+  });
+  if (claim.duplicate) return claim.result;
+  const { messageId } = claim;
+  const permission = await canEmail(input.to);
+  return transaction(async client => {
+    const row = await ownedMailbox(mailboxId, user.id, client);
+    const open = await client.query("SELECT 1 FROM messages WHERE id=$1 AND status='unconfirmed' FOR UPDATE", [messageId]);
+    if (!open.rows.length) throw new AppError(409, 'The handoff has already been reviewed.');
+    const record = async (status: SalesEmailResult['status'], reason: string, providerId?: string) => {
+      await client.query(`UPDATE messages SET status=$2, status_reason=$3, provider_message_id=$4,
+        sent_at=CASE WHEN $2='sent' THEN now() END WHERE id=$1`, [messageId, status, reason, providerId ?? null]);
+      return { status, reason, messageId, via: row.id };
+    };
+    if (!permission.allowed) return record('blocked', `Not sent: ${permission.reason ?? 'this address may not be emailed.'}`);
     let receipt: { providerId: string; threadId: string };
+    let dispatched = false;
     try {
-      receipt = await sendThroughProvider(row, input.to, input.subject, html, client, input.reply);
+      receipt = await sendThroughProvider(row, input.to, input.subject, html, client, async () => {
+        // Token refresh, reply headers or draft creation can outlive access.
+        const current = await client.query(
+          `SELECT 1 FROM users u WHERE u.id=$1 AND ${activeMailboxUser('u')} FOR SHARE`, [user.id]);
+        if (!current.rows.length) throw new AppError(403, 'Mailbox access changed before sending.');
+        dispatched = true;
+      }, input.reply);
+      if (!receipt.providerId || !receipt.threadId) return record('unconfirmed', pending);
     } catch (error) {
-      const reason = `Delivery failed: ${(error as Error).message.slice(0, 200)}`;
-      return { status: 'failed', reason, messageId: await record('failed', reason, null), via: row.id };
+      if (dispatched) return record('unconfirmed', pending);
+      const detail = error instanceof AppError ? error.message.slice(0, 200) : 'The provider could not prepare the message.';
+      return record('failed', `Delivery failed: ${detail}`);
     }
-    const reason = `Sent from ${row.email}.`;
-    const messageId = await record('sent', reason, receipt.providerId);
+    const result = await record('sent', `Sent from ${row.email}.`, receipt.providerId);
     const activityId = await logActivity({
       type: 'email', direction: 'outbound', subject: input.subject, body: input.body.slice(0, 5000), contactId: input.contactId,
       dealId: input.dealId, messageId, authorId: user.id, mailboxId: row.id,
@@ -341,9 +366,37 @@ export async function sendFromMailbox(mailboxId: string, input: {
        ON CONFLICT (mailbox_id, provider_message_id) DO UPDATE SET activity_id = EXCLUDED.activity_id`,
       [row.id, receipt.providerId, receipt.threadId, input.contactId, input.subject, input.body.slice(0, 500), row.email, input.to, activityId],
     );
-    return { status: 'sent', reason, messageId, via: row.id };
+    return result;
   });
 }
+
+const handoffEndpoints: Entry[] = [
+  route('GET', /^sales\/inbox\/handoffs$/, async ({ user }) => (await db.query(
+    `SELECT m.id, m.mailbox_id AS "mailboxId", m.to_email AS recipient, m.from_email AS sender,
+       m.subject, m.created_at AS "createdAt", m.created_at < now() - interval '5 minutes' AS ready
+     FROM messages m WHERE m.status='unconfirmed' AND m.mailbox_id IS NOT NULL
+       AND ${canReadMailbox('m.mailbox_id', '$1', true)} ORDER BY m.created_at LIMIT 100`, [user.id])).rows, 'marketer'),
+  route('POST', /^sales\/inbox\/handoffs$/, async ({ user, query, request }) => {
+    const mailboxId = uuid.parse(query.get('mailboxId'));
+    const input = await readBody(request, z.strictObject({
+      messageId: uuid, outcome: z.enum(['sent', 'failed']), reference: z.string().trim().min(3).max(120),
+    }));
+    return transaction(async client => {
+      await ownedMailbox(mailboxId, user.id, client);
+      const result = await client.query(
+        `UPDATE messages SET status=$3, status_reason='Manually confirmed by the mailbox owner.',
+          sent_at=CASE WHEN $3='sent' THEN created_at END
+         WHERE id=$1 AND mailbox_id=$2 AND status='unconfirmed' AND created_at < now() - interval '5 minutes'
+           AND ${canReadMailbox('messages.mailbox_id', '$4', true)}
+         RETURNING id`, [input.messageId, mailboxId, input.outcome, user.id]);
+      if (!result.rows.length) throw new AppError(409, 'Wait five minutes before review or refresh to see the current result.');
+      // Avoid copying confidential evidence into the workspace audit log.
+      await audit(user.id, 'mailbox_confirm_' + input.outcome, 'message', input.messageId,
+        'Evidence SHA-256 ' + createHash('sha256').update(input.reference).digest('hex'), client);
+      return { reviewed: true };
+    });
+  }, 'marketer'),
+];
 
 const gmailMessages = 'https://gmail.googleapis.com/gmail/v1/users/me/messages';
 const graphMessages = 'https://graph.microsoft.com/v1.0/me/messages';
@@ -368,11 +421,12 @@ async function gmailReplyHeaders(reply: ProviderReply, token: string): Promise<R
 
 type Recipient = { emailAddress?: { address?: string } };
 
-async function sendThroughProvider(row: MailboxRow, to: string, subject: string, html: string, client: Sql, reply?: ProviderReply) {
+async function sendThroughProvider(row: MailboxRow, to: string, subject: string, html: string, client: Sql, beforeSend: () => Promise<void>, reply?: ProviderReply) {
   const token = await accessToken(row, client);
   if (row.provider === 'google') {
     const headers = reply ? await gmailReplyHeaders(reply, token) : undefined;
     const raw = Buffer.from(mimeMessage({ from: row.email, to, subject, html, reply: headers })).toString('base64url');
+    await beforeSend();
     const sent = await providerJson<{ id: string; threadId: string }>(gmailMessages + '/send', token, {
       method: 'POST', body: JSON.stringify({ raw, threadId: reply?.threadId }),
     });
@@ -396,7 +450,9 @@ async function sendThroughProvider(row: MailboxRow, to: string, subject: string,
       || draft.ccRecipients?.length || draft.bccRecipients?.length)) {
     throw new AppError(409, 'Outlook did not confirm this conversation and its approved recipient.');
   }
-  await providerJson(replyMessagePath(graphMessages, draft.id) + '/send', token, { method: 'POST' });
+  const target = replyMessagePath(graphMessages, draft.id) + '/send';
+  await beforeSend();
+  await providerJson(target, token, { method: 'POST' });
   return { providerId: draft.id, threadId: draft.conversationId };
 }
 
@@ -596,6 +652,7 @@ export const mailboxEndpoints: Entry[] = [
     });
     return new Response(null, { status: 204 });
   }, 'marketer'),
+  ...handoffEndpoints,
   ...inboxEndpoints,
   ...inboxResponseReportEndpoints,
   ...inboxTeamEndpoints,

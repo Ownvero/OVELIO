@@ -136,20 +136,21 @@ export function textToHtml(body: string) {
   return body.trim().split(/\n{2,}/).map(paragraph => `<p>${escapeHtml(paragraph).replace(/\n/g, '<br>')}</p>`).join('\n');
 }
 
-export async function sendSalesEmail(contactId: number, input: { subject: string; body: string; dealId?: string | null; via?: string }, user: User): Promise<SalesEmailResult> {
+export async function sendSalesEmail(contactId: number, input: { subject: string; body: string; dealId?: string | null; via?: string; requestId?: string }, user: User): Promise<SalesEmailResult> {
   await assertCanEdit(user, { contactId, dealId: input.dealId });
   const contact = await getContact(contactId);
   if (!contact) throw new AppError(404, 'That contact was not found.');
   if (!contact.email) throw new AppError(409, 'Add an email address to this contact first.');
+  const idempotencyKey = input.requestId ? `sales:${user.id}:${input.requestId}` : undefined;
   if (input.via && input.via !== 'gateway') {
     const { sendFromMailbox } = await import('./mailboxes');
-    return sendFromMailbox(input.via, { contactId, to: contact.email, subject: input.subject, body: input.body, dealId: input.dealId ?? null }, user);
+    return sendFromMailbox(input.via, { contactId, idempotencyKey, to: contact.email, subject: input.subject, body: input.body, dealId: input.dealId ?? null }, user);
   }
   const result = await sendEmail({
     to: contact.email, subject: input.subject, html: textToHtml(input.body), category: 'sales', source: `sales:${user.id}`,
-    contactId, replyTo: user.email, fromName: user.name, createdBy: user.id,
+    contactId, idempotencyKey, replyTo: user.email, fromName: user.name, createdBy: user.id,
   });
-  if (result.status === 'sent') {
+  if (result.status === 'sent' && !result.duplicate) {
     await logActivity({ type: 'email', direction: 'outbound', subject: input.subject, body: input.body.slice(0, 5000), contactId, dealId: input.dealId ?? null, messageId: result.messageId, authorId: user.id });
   }
   return { status: result.status, reason: result.reason, messageId: result.messageId, via: 'gateway' };
@@ -181,7 +182,7 @@ export const peopleEndpoints: Entry[] = [
   route('GET', /^crm\/contacts\/(\d+)\/profile$/, async ({ params, user }) => contactProfile(Number(params[0]), user.id), 'marketer'),
   route('POST', /^crm\/contacts\/(\d+)\/email$/, async ({ request, params, user }) => {
     const input = await readBody(request, z.object({
-      subject: z.string().trim().min(1).max(200), body: z.string().trim().min(1).max(50_000), dealId: uuid.nullable().optional(), via: z.string().max(40).optional(),
+      subject: z.string().trim().min(1).max(200), body: z.string().trim().min(1).max(50_000), dealId: uuid.nullable().optional(), via: z.string().max(40).optional(), requestId: uuid.optional(),
     }));
     return sendSalesEmail(Number(params[0]), input, user);
   }, 'marketer'),

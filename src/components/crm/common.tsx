@@ -7,7 +7,7 @@ import {
   AlarmClock, Building2, CalendarClock, CheckCircle2, CircleDot, Mail, MessageSquare, NotebookPen, Phone, Trophy, UserRound, Users, XCircle,
 } from 'lucide-react';
 import NextLink from '@/components/intent-link';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Avatar } from '@astryxdesign/core/Avatar';
 import { Banner } from '@astryxdesign/core/Banner';
@@ -422,6 +422,7 @@ export function EmailDrawer({ contact, dealId, onClose, onDone }: { contact: { i
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState(`Hi {{contact.first_name | there}},\n\n\n\nBest,\n${user.name}`);
   const [result, setResult] = useState<SalesEmailResult>();
+  const attempt = useRef<{ payload: string; id: string | undefined } | null>(null);
   const action = useAction();
   return <SlideDrawer title={`Email ${contact.name}`} subtitle={contact.email} onClose={onClose} width={600}>
     {result ? <div className="ov-stack-sm">
@@ -429,8 +430,12 @@ export function EmailDrawer({ contact, dealId, onClose, onDone }: { contact: { i
       <FormActions><Button label="Close" variant="primary" onClick={onDone} /></FormActions>
     </div> : <form className="ov-stack-sm" onSubmit={event => {
       event.preventDefault();
+      const input = { subject: subject.trim(), body, dealId: dealId ?? null, via };
+      const payload = JSON.stringify([contact.id, input]);
+      if (attempt.current?.payload !== payload) attempt.current = { payload, id: crypto.randomUUID?.() };
+      const requestId = attempt.current.id;
       void action.run(async () => {
-        setResult(await api<SalesEmailResult>(`/crm/contacts/${contact.id}/email`, 'POST', { subject: subject.trim(), body, dealId: dealId ?? null, via }));
+        setResult(await api<SalesEmailResult>(`/crm/contacts/${contact.id}/email`, 'POST', { ...input, requestId }));
       });
     }}>
       <Selector label="Send from" value={via} onChange={value => setVia(value || 'gateway')} options={[

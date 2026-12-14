@@ -234,3 +234,36 @@ test('O3A-15 the unread total covers every thread and respects membership and pe
   assert.equal(await countUnreadThreads(member.id), beforeGrant);
   assert.equal(await countUnreadThreads(outsider.id), null);
 });
+
+test('B14-08 an ambiguous Gmail reply survives retries with a new request ID and requires an owner decision', async t => {
+  const { id: mailboxId } = await mailbox();
+  await message(mailboxId);
+  const params = { mailboxId, threadId };
+  const input = { body: 'Please check the handoff.', requestId: randomUUID() };
+  let sends = 0;
+  t.mock.method(globalThis, 'fetch', async (target: string | URL) => {
+    if (new URL(target).pathname.endsWith('/messages/send')) {
+      sends++;
+      throw new Error('Connection lost after request');
+    }
+    return Response.json({ threadId, payload: { headers: [{ name: 'Message-ID', value: '<original@example.test>' }] } });
+  });
+  const result = await call<SalesEmailResult>(owner, 'POST', 'reply', params, input);
+  assert.equal(result.status, 'unconfirmed');
+  assert.deepEqual(await call(owner, 'POST', 'reply', params, { ...input, requestId: randomUUID() }), result);
+  assert.equal(sends, 1);
+  const list = (user: User) => call<{ id: string }[]>(user, 'GET', 'handoffs', params);
+  assert.deepEqual(await list(member), []);
+  assert.deepEqual(await list(outsider), []);
+  assert.equal((await list(owner))[0]?.id, result.messageId);
+  const resolve = (user: User) => call(user, 'POST', 'handoffs', params, { messageId: result.messageId, outcome: 'sent', reference: 'case-101' });
+  await assert.rejects(resolve(owner), { status: 409 });
+  await db.query("UPDATE messages SET created_at = now() - interval '10 minutes' WHERE id = $1", [result.messageId]);
+  await assert.rejects(resolve(member), { status: 404 });
+  await assert.rejects(resolve(outsider), { status: 404 });
+  await resolve(owner);
+  assert.deepEqual(await list(owner), []);
+  assert.equal((await call<SalesEmailResult>(owner, 'POST', 'reply', params, input)).status, 'sent');
+  await assert.rejects(resolve(owner), { status: 409 });
+  assert.equal(sends, 1);
+});
