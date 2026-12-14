@@ -79,8 +79,12 @@ jobs:
           docker compose -p ovelio-restored ps --all || true
 
   recovery:
-    # C17 / C29. A dedicated native AMD64 host keeps this independent of acceptance and performance.
-    runs-on: ubuntu-24.04
+    # C17 / C29. Native GitHub-hosted runners. Each job verifies its local image architecture.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
       NEXT_TELEMETRY_DISABLED: 1
@@ -115,7 +119,11 @@ jobs:
 
   image-security:
     # C19. Rebuild the same references without starting any containers or publishing any images.
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
