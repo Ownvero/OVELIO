@@ -219,6 +219,8 @@ test('CAL-13 deleted or moved copies and new overlapping busy events are flagged
   await connect(teammate, 'google', true);
   const { rows: [type] } = await db.query<{ id: string }>(
     "INSERT INTO calendar_booking_types (owner_id, slug, name, duration_minutes) VALUES ($1, 'conflict-fixture', 'Conflict fixture', 60) RETURNING id", [teammate.id]);
+  const { assignOwner } = await import('../../src/server/crm/people');
+  await assignOwner('contact', [1], teammate.id, owner);
   const removed = await appointment(type.id, base);
   const moved = await appointment(type.id, base + 2 * hour);
   const overlapped = await appointment(type.id, base + 4 * hour);
@@ -268,6 +270,10 @@ test('CAL-13 deleted or moved copies and new overlapping busy events are flagged
 
   const listed = await consoleEndpoint<{ items: CalendarConflict[] }>(teammate, 'GET', 'calendar/conflicts');
   assert.equal(listed.items.length, 3);
+  await assignOwner('contact', [1], owner.id, owner);
+  assert.equal((await consoleEndpoint<{ items: CalendarConflict[] }>(teammate, 'GET', 'calendar/conflicts')).items.length, 0);
+  await assert.rejects(consoleEndpoint(teammate, 'POST', 'calendar/conflicts/' + listed.items[0].id + '/review'), /not found/);
+  await assignOwner('contact', [1], teammate.id, owner);
   assert.equal((await consoleEndpoint<{ items: CalendarConflict[] }>(owner, 'GET', 'calendar/conflicts')).items.length, 0);
   const overview = await consoleEndpoint<CalendarOverview>(teammate, 'GET', 'calendar');
   assert.equal(overview.meetings.find(item => item.id === overlapped)?.externalConflict, true);

@@ -6,7 +6,7 @@ import { assertCanRead } from './crm/record-access';
 // These engines work with whole mailing lists, segments or submissions.
 // A post-filter on an aggregate, export or side effect cannot protect a
 // cross-owner record. Fail closed until a scoped engine API is available.
-const workspaceAudience = /^(?:overview|campaigns|bounces|tx|forms|workflows|lists|segments|point-triggers|point-actions|studio\/newsletters|sites\/forms\/[^/]+\/(?:results|submissions(?:\.csv)?))(?:\/|$)/;
+const workspaceAudience = /^(?:overview|campaigns|bounces|tx|forms|workflows|lists|segments|point-triggers|point-actions|studio\/(?:newsletters|audience|deliverability)|sites\/forms\/[^/]+\/(?:results|submissions(?:\.csv)?))(?:\/|$)/;
 
 async function checkpoint(actor: RecordViewer, path: string) {
   const row = (await db.query<{ revision: string; restricted: boolean }>(

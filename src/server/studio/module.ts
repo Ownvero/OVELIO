@@ -330,7 +330,7 @@ export const studioModule: LaneModule = {
     route('POST', new RegExp(`^studio/newsletters/${uuid}/duplicate$`), async ({ params, user }) => json(await duplicateDraft(params[0], user.id), 201), 'marketer'),
     route('POST', new RegExp(`^studio/newsletters/${uuid}/(archive|unarchive)$`), async ({ params, user }) => setArchived(params[0], params[1] === 'archive', user.id), 'marketer'),
     route('GET', new RegExp(`^studio/newsletters/${uuid}/render$`), async ({ params, query }) =>
-      renderDraft(params[0], query.get('contactId') ? z.coerce.number().int().min(1).parse(query.get('contactId')) : null, query.get('variant') === 'B')),
+      renderDraft(params[0], query.get('contactId') ? z.coerce.number().int().min(1).parse(query.get('contactId')) : null, query.get('variant') === 'B'), 'marketer'),
     route('GET', new RegExp(`^studio/newsletters/${uuid}/experiment$`), async ({ params }) => {
       const draft = await getDraft(params[0]);
       if (draft.samplePercent) {
@@ -406,7 +406,7 @@ export const studioModule: LaneModule = {
       return compileDesign(input.kind, input.source, { preheader: input.preheader });
     }, 'marketer'),
     route('GET', new RegExp(`^studio/designs/${uuid}/render$`), async ({ params, query }) =>
-      render(params[0], query.get('contactId') ? z.coerce.number().int().min(1).parse(query.get('contactId')) : null)),
+      render(params[0], query.get('contactId') ? z.coerce.number().int().min(1).parse(query.get('contactId')) : null), 'marketer'),
     route('GET', /^studio\/sample-contacts$/, async ({ query }) => {
       const found = await searchContacts(z.string().max(120).parse(query.get('q') ?? ''), 50);
       return { items: found.map(toSample) };

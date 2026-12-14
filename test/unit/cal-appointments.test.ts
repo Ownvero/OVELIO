@@ -117,3 +117,23 @@ test('CAL-06 future appointments queue a reminder and completion outcomes are id
   assert.equal((await listEvents({ entityId: completed.id, types: ['appointment.completed'] })).length, 1);
   assert.equal((await listEvents({ entityId: absent.id, types: ['appointment.no_show'] })).length, 1);
 });
+
+test('C14-36 an appointment, private feed and write follow guest ownership and host revocation', async () => {
+  await consoleEndpoint(teammate, 'PATCH', 'calendar/availability', hours);
+  const type = await bookingType('cal-ownership', [teammate.id]);
+  const [slot] = (await publicBooking(type.slug)).slots;
+  const meeting = await book(type.slug, guest(slot, 'cal-hidden'), origin);
+  const { path } = await consoleEndpoint<{ path: string }>(teammate, 'POST', 'calendar/feed');
+  const token = tokenOf(path);
+  const visible = async () => (await consoleEndpoint<CalendarOverview>(teammate, 'GET', 'calendar')).meetings.find(item => item.id === meeting.id);
+  const row = await visible();
+  assert.ok(row);
+  assert.ok((await (await calendarFeed(token)).text()).includes(meeting.id));
+  await db.query("INSERT INTO record_owners(object,record_id,owner_id) VALUES('contact',$1,$2)", [row.contactId, owner.id]);
+  assert.equal(await visible(), undefined);
+  assert.ok(!(await (await calendarFeed(token)).text()).includes(meeting.id));
+  await assert.rejects(consoleEndpoint(teammate, 'PATCH', 'calendar/appointments/' + meeting.id, { status: 'cancelled' }), { status: 403 });
+  await db.query("UPDATE users SET role='analyst' WHERE id=$1", [teammate.id]);
+  await db.query("UPDATE users SET role='marketer' WHERE id=$1", [teammate.id]);
+  await assert.rejects(calendarFeed(token), { status: 404 });
+});

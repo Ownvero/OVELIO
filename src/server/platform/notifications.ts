@@ -6,16 +6,27 @@ import { db } from '../db';
 import type { Sql } from '../db';
 import { schedulePlatformJob } from './jobs';
 
-export type NotifyInput = { userIds: (string | null | undefined)[]; kind: string; title: string; body?: string; href?: string | null; dedupeKey?: string };
+export type NotifyInput = { userIds: (string | null | undefined)[]; kind: string; title: string; body?: string; href?: string | null; dedupeKey?: string;
+  contactId?: number | null; companyId?: number | null; dealId?: string | null; taskId?: string; appointmentId?: string };
+
+const permitted = `crm_record_visible($1,NULL,contact_id,company_id,deal_id,task_id)
+  AND (kind NOT IN ('task.assigned','task.reminder') OR task_id IS NOT NULL)
+  AND (kind<>'deal.won' OR deal_id IS NOT NULL)
+  AND (kind<>'calendar.conflict' OR EXISTS (
+    SELECT 1 FROM calendar_appointments a WHERE a.id=notifications.appointment_id AND a.host_id=$1
+      AND crm_record_visible($1,NULL,a.contact_id,NULL,a.deal_id,NULL)
+  ))`;
 
 /** Creates a notification for each distinct recipient. Returns how many were new. */
 export async function notify(input: NotifyInput, client: Sql = db): Promise<number> {
   let created = 0;
   for (const userId of new Set(input.userIds.filter((id): id is string => Boolean(id)))) {
     const result = await client.query(
-      `INSERT INTO notifications (user_id, kind, title, body, href, dedupe_key) VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO notifications (user_id, kind, title, body, href, dedupe_key, contact_id, company_id, deal_id, task_id, appointment_id)
+       SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11 WHERE crm_record_visible($1,NULL,$7,$8,$9,$10)
        ON CONFLICT (user_id, dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING`,
-      [userId, input.kind, input.title.slice(0, 200), (input.body ?? '').slice(0, 500), input.href ?? null, input.dedupeKey ?? null],
+      [userId, input.kind, input.title.slice(0, 200), (input.body ?? '').slice(0, 500), input.href ?? null, input.dedupeKey ?? null,
+        input.contactId ?? null, input.companyId ?? null, input.dealId ?? null, input.taskId ?? null, input.appointmentId ?? null],
     );
     created += result.rowCount ?? 0;
   }
@@ -26,8 +37,8 @@ type Row = { id: string; kind: string; title: string; body: string; href: string
 
 export async function listNotifications(userId: string, limit = 30): Promise<NotificationList> {
   const [items, unread] = await Promise.all([
-    db.query<Row>(`SELECT id, kind, title, body, href, read_at, created_at FROM notifications WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2`, [userId, limit]),
-    db.query<{ count: string }>(`SELECT count(*)::text AS count FROM notifications WHERE user_id = $1 AND read_at IS NULL`, [userId]),
+    db.query<Row>(`SELECT id, kind, title, body, href, read_at, created_at FROM notifications WHERE user_id = $1 AND ${permitted} ORDER BY created_at DESC LIMIT $2`, [userId, limit]),
+    db.query<{ count: string }>(`SELECT count(*)::text AS count FROM notifications WHERE user_id = $1 AND ${permitted} AND read_at IS NULL`, [userId]),
   ]);
   return {
     unread: Number(unread.rows[0]?.count ?? 0),
@@ -40,8 +51,8 @@ export async function listNotifications(userId: string, limit = 30): Promise<Not
 
 /** Marks the given notifications (or all of them) read for this user. */
 export async function markNotificationsRead(userId: string, ids?: string[]) {
-  if (ids?.length) await db.query(`UPDATE notifications SET read_at = now() WHERE user_id = $1 AND read_at IS NULL AND id = ANY($2::uuid[])`, [userId, ids]);
-  else await db.query(`UPDATE notifications SET read_at = now() WHERE user_id = $1 AND read_at IS NULL`, [userId]);
+  if (ids?.length) await db.query(`UPDATE notifications SET read_at = now() WHERE user_id = $1 AND ${permitted} AND read_at IS NULL AND id = ANY($2::uuid[])`, [userId, ids]);
+  else await db.query(`UPDATE notifications SET read_at = now() WHERE user_id = $1 AND ${permitted} AND read_at IS NULL`, [userId]);
 }
 
 async function admins() {
@@ -55,10 +66,11 @@ export const TASK_REMINDER_JOB = 'platform.task_reminder';
 /** Turns one platform event into notifications. Idempotent through dedupe keys. */
 export async function notifyFromEvent(event: PlatformEvent) {
   const props = event.properties ?? {};
+  const records = { contactId: event.contactId, companyId: event.companyId, dealId: event.dealId };
   if (event.type === 'task.created' && event.entityId) {
     const assignee = typeof props.assigneeId === 'string' ? props.assigneeId : null;
     if (assignee && assignee !== event.actorId) {
-      await notify({ userIds: [assignee], kind: 'task.assigned', title: `Task assigned to you: ${text(props.title, 'Untitled task')}`,
+      await notify({ userIds: [assignee], kind: 'task.assigned', taskId: event.entityId, title: `Task assigned to you: ${text(props.title, 'Untitled task')}`,
         body: 'Someone else assigned you this task.', href: '/sales/tasks', dedupeKey: `task.assigned:${event.entityId}` });
     }
     const task = (await db.query<{ remind_at: Date | null }>(`SELECT remind_at FROM tasks WHERE id = $1`, [event.entityId])).rows[0];
@@ -68,7 +80,7 @@ export async function notifyFromEvent(event: PlatformEvent) {
   if (event.type === 'form.submitted' && event.entityId) {
     const form = (await db.query<{ name: string; created_by: string | null }>(`SELECT name, created_by FROM forms WHERE id::text = $1`, [event.entityId])).rows[0];
     const recipients = form?.created_by ? [form.created_by] : await admins();
-    await notify({ userIds: recipients, kind: 'form.lead', title: `New lead from ${text(props.formName, form?.name ?? 'a form')}`,
+    await notify({ userIds: recipients, kind: 'form.lead', ...records, title: `New lead from ${text(props.formName, form?.name ?? 'a form')}`,
       body: 'A visitor submitted the form.', href: event.contactId ? `/crm/contacts/${event.contactId}` : '/sites/forms', dedupeKey: `form.lead:${event.id}` });
     return;
   }
@@ -76,14 +88,14 @@ export async function notifyFromEvent(event: PlatformEvent) {
     const flow = (await db.query<{ name: string; owner_id: string | null; created_by: string | null }>(
       `SELECT name, owner_id, created_by FROM journey_flows WHERE id::text = $1`, [event.entityId])).rows[0];
     const owner = flow?.owner_id ?? flow?.created_by;
-    await notify({ userIds: owner ? [owner] : await admins(), kind: 'flow.failed', title: `Workflow failed: ${text(props.flowName, flow?.name ?? 'workflow')}`,
+    await notify({ userIds: owner ? [owner] : await admins(), kind: 'flow.failed', ...records, title: `Workflow failed: ${text(props.flowName, flow?.name ?? 'workflow')}`,
       body: text(props.error, 'A step failed. Open the run history to retry it.'), href: `/automations/flows/${event.entityId}`, dedupeKey: `flow.failed:${event.id}` });
     return;
   }
   if (event.type === 'deal.won' && event.dealId) {
     const deal = (await db.query<{ name: string; owner_id: string | null }>(`SELECT name, owner_id FROM deals WHERE id = $1`, [event.dealId])).rows[0];
     if (!deal?.owner_id) return;
-    await notify({ userIds: [deal.owner_id], kind: 'deal.won', title: `Deal won: ${deal.name}`, body: 'Congratulations, the deal closed won.',
+    await notify({ userIds: [deal.owner_id], kind: 'deal.won', ...records, title: `Deal won: ${deal.name}`, body: 'Congratulations, the deal closed won.',
       href: `/sales/deals/${event.dealId}`, dedupeKey: `deal.won:${event.dealId}` });
   }
 }
@@ -98,6 +110,6 @@ export async function runTaskReminderNotification(data: { taskId: string }) {
     await schedulePlatformJob(TASK_REMINDER_JOB, data.taskId, data, { runAt: at });
     return;
   }
-  await notify({ userIds: [task.assignee_id ?? task.created_by], kind: 'task.reminder', title: `Reminder: ${task.title}`,
+  await notify({ userIds: [task.assignee_id ?? task.created_by], kind: 'task.reminder', taskId: data.taskId, title: `Reminder: ${task.title}`,
     body: 'This task’s reminder is due.', href: '/sales/tasks', dedupeKey: `task.reminder:${data.taskId}:${at.toISOString()}` });
 }

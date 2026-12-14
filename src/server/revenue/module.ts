@@ -95,7 +95,7 @@ export const revenueModule: LaneModule = {
     const owner = await ownerOf(event.entityType, event.entityId);
     if (!owner?.owner) return;
     const href = owner.quote_id ? `/sales/proposals/${owner.quote_id}` : '/sales/invoices';
-    await notify({ userIds: [owner.owner], kind: event.type, ...make(owner.number), href, dedupeKey: `${event.type}:${event.id}` });
+    await notify({ userIds: [owner.owner], kind: event.type, contactId: event.contactId, companyId: event.companyId, dealId: event.dealId, ...make(owner.number), href, dedupeKey: `${event.type}:${event.id}` });
   },
   search: searchRevenue,
   seedPreview: seedRevenuePreview,

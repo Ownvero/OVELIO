@@ -58,3 +58,16 @@ test('UX-22 record pages are recognised for recents and stars', () => {
   assert.equal(recordAt('/sales/deals/1d5d1e0a-9a00-4d1b-a5cb-08dccbf200e1')?.kind, 'deal');
   assert.equal(recordAt('/sales/deals'), null);
 });
+
+test('C14-37 notification content, counts and reminders follow reassignment', async () => {
+  const task = await createTask({ title: 'Private assignment', assigneeId: maya, actorId: dev, source: 'test' });
+  const notice = { userIds: [maya], title: 'Private title', kind: 'task.assigned', taskId: task.id };
+  assert.equal(await notify(notice), 1);
+  const before = await listNotifications(maya);
+  assert.ok(before.items.some(item => item.title === notice.title));
+  await db.query('UPDATE tasks SET assignee_id=$2 WHERE id=$1', [task.id,dev]);
+  assert.equal(await notify(notice), 0);
+  const afterTransfer = await listNotifications(maya);
+  assert.ok(!afterTransfer.items.some(item => item.title === notice.title));
+  assert.equal(afterTransfer.unread, before.unread - 1);
+});

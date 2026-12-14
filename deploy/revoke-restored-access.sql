@@ -25,6 +25,10 @@ SELECT to_regclass('public.crm_mailbox_routing') IS NOT NULL AS has_routing \gse
 DELETE FROM crm_mailbox_routing;
 UPDATE crm_mailbox_thread_team SET assignee_id=NULL WHERE assignee_id IS NOT NULL;
 \endif
+SELECT to_regclass('public.calendar_feeds') IS NOT NULL AS has_feeds \gset
+\if :has_feeds
+DELETE FROM calendar_feeds;
+\endif
 SELECT to_regclass('public.calendar_connections') IS NOT NULL AS has_calendars \gset
 \if :has_calendars
 UPDATE calendar_connections SET refresh_token_enc='',access_token_enc='',access_expires_at=now(),

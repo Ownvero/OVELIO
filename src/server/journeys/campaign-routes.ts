@@ -1,3 +1,4 @@
+import { route as reportRoute } from '../insights/access';
 // /api/console/journeys/campaigns endpoints: the campaign hub (lane 4), its lifecycle (JRN-30..32), ledger (JRN-33),
 // calendar (JRN-34) and kits (JRN-35).
 import { z } from 'zod';
@@ -114,7 +115,7 @@ export const campaignEndpoints: Entry[] = [
     destination: z.url({ protocol: /^https?$/ }).max(1000),
     source: utmPart.optional(), medium: utmPart.optional(), content: utmPart.optional(), term: utmPart.optional(),
   })), user.id), 'marketer'),
-  route('GET', pattern('campaigns/:id/performance'), async ({ params }) => campaignPerformance(params[0])),
+  reportRoute('GET', pattern('campaigns/:id/performance'), async ({ params }) => campaignPerformance(params[0])),
   route('GET', pattern('campaigns/:id/timeline'), async ({ params }) => ({ items: await listEvents({ campaignId: params[0], limit: 60 }) })),
   route('GET', pattern('campaigns/:id/ledger'), async ({ params }) => campaignLedger(params[0])),
   route('GET', pattern('campaigns/:id/ledger/export'), async ({ params }) => ledgerCsv(params[0])),

@@ -10,6 +10,7 @@ const { db } = await import('../../src/server/db');
 const { crmModule } = await import('../../src/server/crm/module');
 const { devPreviewCompany } = await import('../../src/server/dev-preview');
 const { setMailTransport } = await import('../../src/server/mailer');
+const { assignOwner } = await import('../../src/server/crm/people');
 const { upsertContact } = await import('../../src/server/directory');
 setMailTransport(null);
 after(async () => { setMailTransport(undefined); await db.close(); });
@@ -36,6 +37,7 @@ test('O3B-15 only administrators configure a public HTTPS review destination and
   for (const url of ['http://reviews.ownvero.co.uk', 'https://review:password@reviews.ownvero.co.uk', 'https://localhost/', 'https://127.0.0.1/', 'https://[::1]', 'https://x.local/', 'https://example.com', 'https://a.co.uk/{{contact.email}}']) {
     await assert.rejects(configure(url), { status: 400 });
   }
+  await assignOwner('contact', [1, 2], marketer.id, admin);
   await configure('');
   await assert.rejects(send(1, (await view(1)).requestKey), { status: 409 });
   await configure(validUrl);
@@ -56,9 +58,12 @@ test('O3B-15 only administrators configure a public HTTPS review destination and
 
 test('O3B-16 a review email respects consent, suppression and a missing relay, with an audited result and compliant footer', async () => {
   await configure(validUrl);
-  await assert.rejects(send(1, (await view(1)).requestKey), { status: 403 });
-  const { assignOwner } = await import('../../src/server/crm/people');
-  await assignOwner('contact', [1, 4], marketer.id, admin);
+  await assignOwner('contact', [1], marketer.id, admin);
+  const granted = (await view(1)).requestKey;
+  await assignOwner('contact', [1], admin.id, admin);
+  await assert.rejects(view(1), { status: 403 });
+  await assert.rejects(send(1, granted), { status: 403 });
+  await assignOwner('contact', [1, 2, 4, 5], marketer.id, admin);
   for (const contactId of [1, 4, 5]) {
     const first = await view(contactId);
     await send(contactId, first.requestKey);

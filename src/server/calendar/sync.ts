@@ -163,7 +163,7 @@ async function flag(client: Sql, target: SyncTarget, item: Flag) {
     [item.appointmentId, target.userId, target.provider, item.kind, eventKey(target.provider, item.eventId)]);
   if (!created) return;
   await notify({
-    userIds: [target.userId], kind: 'calendar.conflict', title: `Calendar conflict: ${item.title}`,
+    userIds: [target.userId], kind: 'calendar.conflict', appointmentId: item.appointmentId, title: `Calendar conflict: ${item.title}`,
     body: conflictBody(item.kind, calendarProviderConfig(target.provider).label),
     href: `/sales/calendar#meeting-${item.appointmentId}`, dedupeKey: `calendar.conflict:${created.id}`,
   }, client);

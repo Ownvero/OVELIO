@@ -1,3 +1,4 @@
+import { lockEditScope } from '../crm/record-access';
 import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import type { User } from '@/contracts';
@@ -51,7 +52,7 @@ async function overview(user: User): Promise<CalendarOverview> {
          WHERE k.appointment_id = a.id AND k.reviewed_at IS NULL) AS external_conflict
        FROM calendar_appointments a JOIN users u ON u.id = a.host_id
        JOIN calendar_booking_types t ON t.id = a.booking_type_id
-       WHERE ($2 OR a.host_id = $1 OR t.owner_id = $1) AND a.starts_at >= now() - interval '30 days'
+       WHERE ($2 OR a.host_id = $1 OR t.owner_id = $1) AND crm_record_visible($1,NULL,a.contact_id,NULL,a.deal_id,NULL) AND a.starts_at >= now() - interval '30 days'
        ORDER BY CASE WHEN a.starts_at >= now() THEN 0 ELSE 1 END, abs(extract(epoch FROM (a.starts_at - now()))) LIMIT 200`, [user.id, admin]),
     db.query<{ id: string; name: string }>(`SELECT u.id, u.name FROM users u WHERE ${activeHost} AND ($2 OR u.id = $1) ORDER BY u.name`, [user.id, admin]),
     db.query('SELECT 1 FROM calendar_feeds WHERE owner_id = $1', [user.id]),
@@ -100,7 +101,9 @@ async function updateMeeting(user: User, id: string, input: z.infer<typeof meeti
       `SELECT a.* FROM calendar_appointments a JOIN calendar_booking_types t ON t.id = a.booking_type_id
        WHERE a.id = $1 AND ($3 OR a.host_id = $2 OR t.owner_id = $2) FOR UPDATE OF a`, [id, user.id, user.role === 'admin']);
     if (!current) throw new AppError(404, 'That appointment was not found.');
+    await lockEditScope(client, user, { contactId: Number(current.contact_id), dealId: current.deal_id });
     if (input.dealId) {
+      await lockEditScope(client, user, { dealId: input.dealId });
       const { rowCount } = await client.query(`SELECT 1 FROM deals d WHERE d.id = $1 AND d.archived_at IS NULL AND
         (d.contact_id = $2 OR EXISTS (SELECT 1 FROM deal_contacts dc WHERE dc.deal_id = d.id AND dc.contact_id = $2))`, [input.dealId, current.contact_id]);
       if (!rowCount) throw new AppError(400, 'Choose an active deal associated with this guest.');
@@ -120,7 +123,7 @@ async function openConflicts(user: User): Promise<{ items: CalendarConflict[] }>
   const { rows } = await db.query<ConflictRow>(
     `SELECT k.id, k.appointment_id, a.title, a.starts_at, k.provider, k.kind, k.detected_at FROM calendar_conflicts k
      JOIN calendar_appointments a ON a.id = k.appointment_id
-     WHERE k.host_id = $1 AND k.reviewed_at IS NULL ORDER BY k.detected_at DESC LIMIT 100`, [user.id]);
+     WHERE k.host_id = $1 AND crm_record_visible($1,NULL,a.contact_id,NULL,a.deal_id,NULL) AND k.reviewed_at IS NULL ORDER BY k.detected_at DESC LIMIT 100`, [user.id]);
   return { items: rows.map(row => ({ id: row.id, appointmentId: row.appointment_id, title: row.title, startsAt: row.starts_at.toISOString(),
     provider: row.provider, kind: row.kind, detectedAt: row.detected_at.toISOString() })) };
 }
@@ -148,7 +151,11 @@ export async function calendarFeed(token: string) {
     `SELECT f.owner_id FROM calendar_feeds f JOIN users u ON u.id = f.owner_id WHERE f.token_hash = $1 AND ${activeHost}`, [hash(token)]);
   if (!feed) throw new AppError(404, 'Calendar feed not found.');
   const { rows } = await db.query<AppointmentRow>(`SELECT * FROM calendar_appointments WHERE host_id = $1
+    AND crm_record_visible($1,NULL,contact_id,NULL,deal_id,NULL)
     AND starts_at >= now() - interval '90 days' AND status = 'booked' ORDER BY starts_at LIMIT 1000`, [feed.owner_id]);
+  const current = await db.query(`SELECT 1 FROM calendar_feeds f JOIN users u ON u.id=f.owner_id
+     WHERE f.token_hash=$1 AND f.owner_id=$2 AND ${activeHost}`, [hash(token), feed.owner_id]);
+  if (!current.rows.length) throw new AppError(404, 'Calendar feed not found.');
   const stamp = icsDate(new Date());
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//OVELIO//Appointments//EN', 'CALSCALE:GREGORIAN',
     ...rows.flatMap(row => ['BEGIN:VEVENT', `UID:${row.id}@ovelio`, `DTSTAMP:${stamp}`, `DTSTART:${icsDate(row.starts_at)}`,
@@ -177,7 +184,9 @@ export const calendarModule: LaneModule = {
       updateMeeting(user, uuid.parse(params[0]), await readBody(request, meetingInput)), 'marketer'),
     route('GET', /^calendar\/conflicts$/, async ({ user }) => openConflicts(user), 'marketer'),
     route('POST', /^calendar\/conflicts\/([a-f0-9-]{36})\/review$/, async ({ params, user }) => {
-      const { rowCount } = await db.query('UPDATE calendar_conflicts SET reviewed_at = now() WHERE id = $1 AND host_id = $2 AND reviewed_at IS NULL',
+      const { rowCount } = await db.query(`UPDATE calendar_conflicts k SET reviewed_at = now() FROM calendar_appointments a
+        WHERE k.id=$1 AND k.host_id=$2 AND k.reviewed_at IS NULL AND k.appointment_id=a.id
+        AND crm_record_visible($2,NULL,a.contact_id,NULL,a.deal_id,NULL)`,
         [uuid.parse(params[0]), user.id]);
       if (!rowCount) throw new AppError(404, 'That calendar conflict was not found.');
       return new Response(null, { status: 204 });
