@@ -1,5 +1,14 @@
 # OVELIO V3.1 product outcomes · §§05–16
 
+**Internal.2 update.** See [engineering verification and limits](REMEDIATION.md). The original scope and scoring below remain visible for comparison. None of the following checks approves an entire business journey.
+
+| Outcomes | What changed | Still to demonstrate |
+|---|---|---|
+| 05.08 and 08.06 | [Permissions](REMEDIATION.md#permissions-and-delivery) apply before paging, on related records and at delivery. Restored credentials and old grants are invalidated. | Cross-owner engine features that refuse access, full adversarial coverage at handoff and independent review. |
+| 06.03–06.06 and 08.01–08.07 | [Catalogue and kit evidence](evidence/publication/README.md) covers editable destinations, dedicated appointment types, eligibility, draft actions and detached sends. [Recovery](IMPORTS.md) preserves uncertain write outcomes. | Approve every destination and recipient, review adverse responses, check real rendering and reconcile unknown provider states. |
+| 10.09 | [Two-project assertions](../../test/recovery/verify-isolation.ts) cover both directions of authentication, credentials, data and media. [Recovery procedures](../../test/recovery/README.md) cover native installations and previous-image rollback. | Independent operator rehearsal with the exact delivered archives and separately managed keys. |
+| 12 and 13 | Assignment changes withhold ambiguous historical grants. Publication checks lock the operator, client and post through the provider call. | Client and contractor acceptance, live platform adjudication, booking and brand review. |
+
 This register follows the brief in order. Each numbered row covers one top-level requirement. Rows 15.03a–h break down the eight partner requests within 15.03. The first source review covered a354694. Subsequent work added host project controls, provider tests and a PACTORA pre-body limit through [b7b5a5f](https://github.com/Ownvero/OVELIO/commit/b7b5a5f38831e62ca6605a97824dcce048a8ba41). Use the [engineering register](V31.md) for subsequent changes, exact run results, infrastructure gates and the release decision.
 
 **VERIFIED** means the cited evidence supports the stated local outcome. **PARTIAL** means an implementation covers part of the request or still needs engineering verification. **MISSING** means the requested capability has no matching implementation. **EXTERNALLY BLOCKED** means a specific external dependency prevents acceptance. Rows with both engineering and external gaps retain PARTIAL.

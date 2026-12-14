@@ -2,7 +2,7 @@
 
 **Marketing. Connected.** A self-hosted CRM, sales, marketing and analytics platform: contacts and companies, deal pipelines and tasks, a visual email studio, landing pages and funnels, campaigns and workflow automation, and revenue attribution, in one product with seven workspaces (Home, CRM, Marketing, Sites & Forms, Automation, Reports, Settings).
 
-**V3.1 private evaluation · release on hold** · [Decision and evidence](docs/release/V31.md) · [Acceptance checklist](docs/release/ACCEPTANCE-31.md) · [Commercial handover](docs/release/COMMERCIAL-HANDOVER.md) · [Outstanding defects](docs/release/DEFECTS.md)
+**V3.1 internal.2 · NO-GO for founder testing** · [Decision and evidence](docs/release/REMEDIATION.md) · [Acceptance checklist](docs/release/ACCEPTANCE-31.md) · [Commercial handover](docs/release/COMMERCIAL-HANDOVER.md) · [Outstanding defects](docs/release/DEFECTS.md)
 
 For a **new local installation** with no existing project, run `sh deploy/install.sh`. Open [Setup](http://localhost:3100/setup) using the generated private administrator credentials in `.env`. Local mail is routed to Mailpit. Keep the candidate isolated. For existing data use the [upgrade and recovery procedure](docs/release/INSTALL.md).
 
@@ -305,7 +305,7 @@ Recover in a fresh project with the original credentials and image. Keep it isol
 
 Use the **Operating mode** selector in the sidebar to switch between Business (My work), Agency (clients, team capacity and financials) and Enterprise (departments, session management and governance history). The choice is personal and does not grant permissions. The home logo opens your selected dashboard. Only administrators can assign a department. A delegated marketer can end other non-administrator sessions in that department for up to 30 days. Changes to either party’s role or activation end the delegation.
 
-[Agency social and advertising setup](docs/release/AGENCY-MEDIA.md) · [Engineering register](docs/release/V31.md). Keep the candidate isolated. Review the [recovery procedure](docs/release/RECOVERY.md) **before** recreating a previous Mautic installation.
+[Agency social and advertising setup](docs/release/AGENCY-MEDIA.md) · [Engineering register](docs/release/REMEDIATION.md). Keep the candidate isolated. Review the [recovery procedure](docs/release/RECOVERY.md) **before** recreating a previous Mautic installation.
 
 A demotion or disabled account can permanently retire approvals and provider connections. An administrator must grant fresh access after verification. In **Settings → Mailboxes**, only the mailbox owner can reconcile an uncertain Gmail or Outlook handoff older than five minutes. Check provider records first. Leave an unknown outcome held.
 

@@ -1,5 +1,7 @@
 # OVELIO 2.0 rebuild tracker
 
+V3.1 internal.2 extends the existing completion branch. Use the [remediation register](../release/REMEDIATION.md) for current verification and release gates. Preserve the historical platform contracts and migration numbers below.
+
 V3 continuation is tracked in [the V3 tracker](OVELIO-3-TRACKER.md) and [the integration record](../../BUILD_PROGRESS.md). Preserve this earlier platform record and migration history.
 
 

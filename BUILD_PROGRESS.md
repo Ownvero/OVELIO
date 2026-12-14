@@ -1,5 +1,7 @@
 # V3.1 integration record · 14 December 2026
 
+**Internal.2 remains on hold.** The [remediation register](docs/release/REMEDIATION.md) records the baseline rerun, permission boundaries, interrupted-import journal, fairness measurements, installation and rollback checks, publication inventory and remaining security work. The migration ledger adds 118–124 after all 75 original files. The 97-row product register remains a separate scope assessment. No merge, tag or public release.
+
 **HOLD.** Use [the current decision](docs/release/V31.md), [outcome matrix](docs/release/MISSION.md), [defects](docs/release/DEFECTS.md) and [acceptance procedure](docs/release/ACCEPTANCE-31.md) before the historical records below. Dedicated branch `codex/ovelio-v3.1-completion-20261214` extends PR 7. No changes to main, root terms or applied migrations.
 
 | Lane | Integrated changes | Verification boundary |

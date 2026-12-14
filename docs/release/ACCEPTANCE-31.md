@@ -2,11 +2,22 @@
 
 **Gate closed.** Engineering can run isolated synthetic checks. Defer founder access until the engineering owner closes the [blocking defects](DEFECTS.md) and approves a fresh, restricted installation. Keep this form unmarked until each observer has evidence. Record the runtime revision, image IDs, architecture, empty project identifier, operator, date and redacted evidence path for each item. Stop on unauthorised data, duplicate delivery, inconsistent balances or a failed restore. Keep the original project intact.
 
+## Before granting access
+
+1. Read the [current NO-GO decision](REMEDIATION.md). Require written closure of internal security and engineering blockers against a single revision and the two image receipts. Until then reserve the scripts for engineering rehearsals.
+2. After clearance, nominate a test owner and a stop contact. Use a fresh isolated host and the matching [installation procedure](INSTALL.md). Confirm loopback access, no external SMTP relay and no real provider or payment credentials. Use a disposable browser profile and synthetic identities. Leave customer backups offline.
+3. Verify the reported commit, deployment mode and PostgreSQL storage at `/api/health`. On the same host open [setup](http://localhost:3100/setup) using the generated private administrator account. Create separate operator, analyst and contractor accounts. Check [Mailpit](http://localhost:8025) is empty. Record only redacted results.
+4. Stop the exercise on cross-client access, a revoked action succeeding, any unexpected recipient or charge, unresolved delivery replay, lost records or a failed restore. Isolate the affected project, preserve its encrypted evidence and record the first failure and last confirmed action. Never retry an uncertain send to see whether it worked.
+5. Review each item with an observer. Record pass, fail or blocked together with the role, expected result, observed result and a private evidence reference. A blocked item stays open. Keep external integrations disabled until separately authorised.
+
 ## Environment and controls
 
-- [ ] Match every package digest to a trusted release record. Check service health, database versions, all 75 migration entries, private bindings and the local mail sink. Repeat independently on AMD64 and native ARM64.
+- [ ] Match every package digest to a trusted release record. Check service health, database versions, all 82 migration entries and their file hashes, private bindings and the local mail sink. Repeat independently on AMD64 and native ARM64.
 - [ ] Create two independent projects with separate databases, volume sets, hostnames, signing keys and administrator credentials. Confirm the first account and its sessions cannot enter the second. Verify a role change and department revocation across an existing browser and an ongoing operation. Confirm revoked invitations and mailbox grants fail.
 - [ ] In a fresh browser switch Business, Agency and Enterprise, follow each home link and reload. Review desktop, tablet and phone, light and dark settings, keyboard order, focus, announcements, zoom, errors, empty states and recovery. Record assistance required and any dead ends. Check the [native clients](../../mobile/README.md) on signed physical-device builds separately.
+
+- [ ] Open a second user's assigned contact, deal, appointment, notification and mailbox from saved URLs, search and exports. Require refusal or no record in the results. Share only the mailbox, then only the contact. Require both permissions to see linked private messages. Reassign mid-export and verify no private rows after revocation.
+- [ ] Restore into a new project with all external services disabled. Verify the old cookie, invite, portal token and mailbox grant are rejected. Check [interrupted import decisions](IMPORTS.md), newer withdrawals and unknown delivery receipts before issuing fresh grants. Rehearse rollback with the previous images and **pre-upgrade** snapshot in a third empty project.
 
 ## Business journeys
 
@@ -15,6 +26,8 @@
 - [ ] Inspect sample claims, consent, accessible labels and unsubscribe controls on an email and two linked pages. Reorder a column by keyboard, publish to an isolated address, submit a conditional form and roll back. Verify shared menu and canonical address. Install a kit as drafts and inspect every recipient and destination before enabling a workflow.
 - [ ] In a closed local mail sink run B11 with at least four eligible addresses. Record the initial and reserved cohorts, timing, tracked clicks, tie policy and suppression after sampling. Check zero duplicates and no suppressed delivery after restart. Inspect ambiguous sends in the engine before any manual resolution.
 - [ ] Place a mixed order, complete one line, activate the learner portal, open materials, answer a choice question and verify progress and the certificate. Record a refund and check the correct access changes. Never use real funds. See [order controls](ORDERS.md).
+
+- [ ] Use the [publication inventory](evidence/publication/README.md). Replace sample links, countdowns and copy. Try a missing form, stale booking type and withdrawn opt-in. Require safe refusal, then follow the configured action end to end against local fixtures. Confirm the 20 separate messages have no automatic dispatch.
 
 ## Agency and recovery
 

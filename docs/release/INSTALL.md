@@ -82,7 +82,7 @@ COMPOSE_PROJECT_NAME=ovelio-restored sh deploy/restore.sh /secure/backups/ovelio
 docker compose -p ovelio-restored up -d --wait --wait-timeout 420
 ```
 
-Keep each backup with its matching `.env` in encrypted storage. [Encrypted backup commands](../../README.md#backup-and-restore). Restore requires a new project name with no containers or project volumes. If interrupted, keep the partial project isolated and retry in a new one. The restore invalidates console and customer sessions, outstanding portal codes, open team invitations, chat visitor tokens, pending OAuth requests and analytics API keys. Reissue these after reviewing access. Existing chat histories remain available to operators. Before enabling traffic or workers, reconcile withdrawals, erasures, role changes, payment receipts and uncertain sends made since the snapshot. Review provider grants, stored connections, public links and webhooks independently. Verify a fresh-project restore locally. [Current evidence](V31.md) identifies rehearsal overrides.
+Keep each backup with its matching `.env` in encrypted storage. [Encrypted backup commands](../../README.md#backup-and-restore). Restore requires a new project name with no containers or project volumes. If interrupted, keep the partial project isolated and retry in a new one. The restore invalidates console and customer sessions, outstanding portal codes, open team invitations, chat visitor tokens, pending OAuth requests and analytics API keys. Reissue these after reviewing access. Existing chat histories remain available to operators. Before enabling traffic or workers, reconcile withdrawals, erasures, role changes, payment receipts and uncertain sends made since the snapshot. Review provider grants, stored connections, public links and webhooks independently. Verify a fresh-project restore locally. [Current evidence](REMEDIATION.md) identifies rehearsal overrides.
 
 ## 6. Upgrades and rollback
 
@@ -138,7 +138,7 @@ mkdir source
 tar -xzf ovelio-3.1.0-internal.2-source.tar.gz -C source --strip-components=1
 cd source
 cat ../README.md
-cat docs/release/V31.md
+cat docs/release/REMEDIATION.md
 ```
 
 If using standalone files, independently verify the exact source and platform image hashes, then extract the source into an empty `source/` directory beside the image tar as above. Keep the trusted outer record off the installation host.
@@ -163,4 +163,4 @@ The preflight uses a simulated Docker CLI and checks the supplied bytes. Run `sh
 
 Require `ready`, the expected runtime commit, `deployment` mode and `postgresql` storage. Verify engine health, successful completion of initialization jobs and package version `2.4.72-1~deb12u1` on all four Apache rows. Sign in at `http://localhost:3100/setup` with the private administrator credentials in `.env`. Confirm local delivery at `http://localhost:8025`. Keep the host isolated if any check fails. Preserve the environment file, images and project for diagnosis. Restarting a first-install helper over partially created resources can fail.
 
-A source build uses `sh deploy/install.sh` as described in section 2. Rebuilding changes image identities. Verify the resulting images and rerun the [acceptance plan](ACCEPTANCE-31.md) before granting access. Keep commercial distribution on hold pending the [release decision](V31.md).
+A source build uses `sh deploy/install.sh` as described in section 2. Rebuilding changes image identities. Verify the resulting images and rerun the [acceptance plan](ACCEPTANCE-31.md) before granting access. Keep commercial distribution on hold pending the [release decision](REMEDIATION.md).
