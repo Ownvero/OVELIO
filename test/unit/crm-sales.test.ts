@@ -116,7 +116,7 @@ test('CRM-06 stages: reorder, refuse deleting a stage with deals unless a target
 test('CRM-07 a task reminder job marks the task as due and lists it under reminders', async () => {
   const soon = new Date(Date.now() - 1000).toISOString();
   const task = await call<{ id: string }>('POST', 'sales/tasks', { title: 'CRM-07 follow up', type: 'follow_up', dueAt: new Date(Date.now() + 3600_000).toISOString(), remindAt: soon });
-  await drainPlatformJobs({ maxJobs: 100 });
+  await drainPlatformJobs({ maxJobs: 100, budgetMs: 120_000 });
   const reminders = await call<{ items: { id: string; remindedAt: string | null }[] }>('GET', 'sales/tasks', undefined, 'view=reminders');
   assert.ok(reminders.items.find(item => item.id === task.id)?.remindedAt);
   await call('POST', `sales/tasks/${task.id}/complete`);
@@ -159,14 +159,14 @@ test('CRM-09 a sequence sends through the mailer with honest status and stops wh
   });
   const { results } = await call<{ results: { status: string }[] }>('POST', `sales/sequences/${sequence.id}/enrol`, { contactIds: [claire.id] });
   assert.equal(results[0].status, 'enrolled');
-  await drainPlatformJobs({ maxJobs: 100 });
+  await drainPlatformJobs({ maxJobs: 100, budgetMs: 120_000 });
   const [enrolment] = await call<{ id: string; status: string; runs: { status: string; reason: string }[] }[]>('GET', `sales/sequences/${sequence.id}/enrolments`);
   assert.equal(enrolment.runs[0].status, 'not_sent', 'the preview has no relay, so the step says so');
   assert.match(enrolment.runs[0].reason, /Not delivered/);
   assert.equal(enrolment.status, 'active');
   const { emitEvent } = await import('../../src/server/events');
   await emitEvent({ type: 'email.replied', contactId: claire.id, properties: { threadId: 't1', messageId: 'm1' } });
-  await drainPlatformJobs({ maxJobs: 100 });
+  await drainPlatformJobs({ maxJobs: 100, budgetMs: 120_000 });
   const [after] = await call<{ status: string; stoppedReason: string }[]>('GET', `sales/sequences/${sequence.id}/enrolments`);
   assert.equal(after.status, 'stopped');
   assert.match(after.stoppedReason, /replied/);

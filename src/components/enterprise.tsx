@@ -61,9 +61,9 @@ export function Enterprise() {
           <Rows>{data.departments.map(d => <li key={d.id}><span>{d.name}</span><Text type="supporting">{data.people.filter(p => p.department === d.id).length} members</Text></li>)}</Rows>
         </Panel>
         {options.length ? <Panel title="Assign a member" description="Each person can belong to one department. Delegates can end other members’ console sessions. They gain no additional record access.">
-          <Selector label="Team member" value={member || null} onChange={value => { setMember(value ?? ''); setDays('0'); }}
+          <Selector hasClear label="Team member" value={member || null} onChange={value => { setMember(value ?? ''); setDays('0'); }}
             options={data.people.filter(p => p.role !== 'admin').map(p => ({ label: p.name, value: p.id }))} />
-          <Selector label="Department" value={department || null} onChange={value => setDepartment(value ?? '')} options={options} />
+          <Selector hasClear label="Department" value={department || null} onChange={value => setDepartment(value ?? '')} options={options} />
           {selected?.role === 'marketer' ? <Selector label="Allow session management" value={days} onChange={value => setDays(value ?? '0')}
             options={['0','1','7','30'].map(value => ({ label: value === '0' ? 'No authority' : value === '1' ? '1 day' : value + ' days', value }))} /> : null}
           <div className="ov-actions">

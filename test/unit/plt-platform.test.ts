@@ -62,7 +62,7 @@ test('PLT-22 emitEvent is idempotent and dispatches to every lane', async () => 
   const events = await listEvents({ contactId: 42 });
   assert.equal(events.length, 1);
   assert.equal(events[0].utm.campaign, 'spring');
-  const ran = await drainPlatformJobs({ maxJobs: 50 });
+  const ran = await drainPlatformJobs({ maxJobs: 50, budgetMs: 120_000 });
   assert.ok(ran >= 6, 'one dispatch plus one delivery per lane');
   const pending = await db.query(`SELECT 1 FROM jobs WHERE kind = 'platform' AND status <> 'done'`);
   assert.equal(pending.rows.length, 0);

@@ -84,6 +84,8 @@ export function revokeSessions(actor: string, userId: string) {
       !(await sql.query('SELECT 1 FROM department_members WHERE user_id=$1 AND department_id=$2 FOR SHARE', [userId, rights.department])).rows.length))) {
       throw new AppError(403, 'You do not have access to end these sessions.');
     }
+    // Fence sign-ins that verified credentials before this transaction obtained the user lock.
+    await sql.query('UPDATE users SET access_version=access_version+1 WHERE id=$1', [userId]);
     const deleted = await sql.query('DELETE FROM sessions WHERE user_id=$1 RETURNING user_id', [userId]);
     const revoked = deleted.rows.length;
     await audit(actor, 'revoke-sessions', 'department', rights.department ?? 'installation', target.name + ' · ' + userId + ' · ' + revoked + ' sessions ended', sql);
