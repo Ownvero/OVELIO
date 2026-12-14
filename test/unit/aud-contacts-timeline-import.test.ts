@@ -226,7 +226,7 @@ function importHandler(state: ImportState) {
         processed, created: Number(state.row.created) + created, updated: Number(state.row.updated) + updated,
         skipped: Number(state.row.skipped) + skipped, errors: Number(state.row.errors) + errors,
       });
-      return [];
+      return [state.row];
     }
     if (/INSERT INTO contact_import_issues/.test(sql)) {
       for (const issue of JSON.parse(values![1] as string)) state.issues.set(issue.row, issue);
@@ -234,7 +234,7 @@ function importHandler(state: ImportState) {
     }
     if (/INSERT INTO contact_imports/.test(sql)) return [state.row];
     if (/INSERT INTO jobs/.test(sql)) { state.jobs.push({ key: (values![1] as string) }); return []; }
-    if (/SET status = 'running'/.test(sql)) { state.row.status = 'running'; return []; }
+    if (/SET status = 'running'/.test(sql)) { state.row.status = 'running'; return [state.row]; }
     if (/SET status = 'done'/.test(sql)) {
       Object.assign(state.row, { status: 'done', csv: state.row.dry_run ? state.row.csv : '' });
       return [{ created: state.row.created, updated: state.row.updated }];
@@ -338,7 +338,7 @@ test('AUD-10 more than 500 rows import in batches and the job queues itself when
   await withImportEngine(state, engine, async () => {
     // First slice: the clock jumps past the deadline after three batches, so progress is saved and a continuation is queued.
     let ticks = 0;
-    await runContactImport('i1', () => (++ticks > 4 ? 1e12 : 0));
+    await runContactImport('i1', () => (++ticks > 3 ? 1e12 : 0));
     assert.equal(state.row.status, 'running');
     assert.equal(state.row.processed, 120);
     assert.deepEqual(state.jobs, [{ key: 'contact_import:i1:120' }]);
@@ -381,7 +381,7 @@ test('O3B-11 duplicate addresses cannot race in the import worker or reappear af
   const engine: Engine = { existing: new Set(), writes: [] };
   await withImportEngine(state, engine, async () => {
     let ticks = 0;
-    await runContactImport('i1', () => (++ticks > 2 ? 1e12 : 0));
+    await runContactImport('i1', () => (++ticks > 1 ? 1e12 : 0));
     assert.equal(state.row.processed, 40);
     await runContactImport('i1');
     assert.deepEqual([state.row.created, state.row.updated, state.row.skipped, state.row.errors], [39, 0, 2, 0]);

@@ -436,7 +436,8 @@ function Connections({ data, refresh, loading }: { data: SettingsData; refresh: 
       <Feedback error={retry.error} notice={retry.notice} />
       <Rows>{data.failedJobs.map(job => <li key={job.id}>
         <span><Text weight="medium">{job.kind.replaceAll('_', ' ').replaceAll('-', ' ')}</Text><Text type="supporting" color="secondary">{job.attempts} attempts · {date(job.at)}</Text></span>
-        <Button size="sm" label="Retry" isDisabled={retry.busy} onClick={() => void retry.run(async () => { await api(`${path}/jobs/${job.id}/retry`, 'POST'); refresh(); }, 'Job queued for retry.')} />
+        {job.kind === 'contact_import' ? <Text type="supporting">Review Import history before submitting a new file.</Text> :
+          <Button size="sm" label="Retry" isDisabled={retry.busy} onClick={() => void retry.run(async () => { await api(`${path}/jobs/${job.id}/retry`, 'POST'); refresh(); }, 'Job queued for retry.')} />}
       </li>)}</Rows>
     </Panel> : null}
   </div>;

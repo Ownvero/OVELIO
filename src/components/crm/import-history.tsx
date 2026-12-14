@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
+import { TextInput } from '@astryxdesign/core/TextInput';
 import { Text } from '@astryxdesign/core/Text';
 import type { ImportRun, ImportUndoSummary } from '@/contracts';
 import { api, date, number, saveFile, useAction, useResource } from '../client';
@@ -37,6 +38,9 @@ export function ImportHistory({ onClose, onBack, onImported }: Props) {
 export function UndoReview({ run, onClose, onBack, onImported }: Props & { run: ImportRun }) {
   const path = '/crm/imports/' + run.id + '/undo';
   const review = useResource<ImportUndoSummary>(path);
+  const [sourceRow, setSourceRow] = useState('');
+  const [engineId, setEngineId] = useState('');
+  const [verified, setVerified] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [progress, setProgress] = useState<ImportUndoSummary>();
   const current = progress ?? review.data;
@@ -46,6 +50,17 @@ export function UndoReview({ run, onClose, onBack, onImported }: Props & { run: 
     stopped.current = false;
     return () => { stopped.current = true; };
   }, []);
+  async function reconcile() {
+    if (!verified) return;
+    const result = await api<ImportUndoSummary>(path + '/reconcile', 'POST', {
+      row: Number(sourceRow), contactId: Number(engineId), confirm: true,
+    });
+    setProgress(result);
+    setConfirmed(false);
+    setSourceRow('');
+    setEngineId('');
+    setVerified(false);
+  }
   async function undo() {
     if (!confirmed || !current?.pending) return;
     stopped.current = false;
@@ -64,7 +79,7 @@ export function UndoReview({ run, onClose, onBack, onImported }: Props & { run: 
     </div>
     {!current ? <AsyncState loading={review.loading} error={review.error} retry={review.refresh} /> : <>
       <div className="ov-stack-sm" role="status">
-        <Text weight="semibold">{current.pending ? number(current.pending) + ' rows to review' : 'Review finished'}</Text>
+        <Text weight="semibold">{current.pending ? number(current.pending) + ' rows to review' : current.uncertain ? 'Check unconfirmed changes' : 'Review finished'}</Text>
         {current.reviewed ? <Text>{number(current.restoredFields)} fields restored · {number(current.withdrawn)} opt-ins withdrawn · {number(current.conflicts)} rows with conflicts</Text> : null}
         {current.uncertain ? <Text>Check {number(current.uncertain)} unconfirmed rows in the audience engine. Undo skips these rows.</Text> : null}
       </div>
@@ -73,6 +88,17 @@ export function UndoReview({ run, onClose, onBack, onImported }: Props & { run: 
         <Button label="Download rows to check" size="sm" isDisabled={action.busy}
           onClick={() => void action.run(async () => saveFile(await api<string>(path + '/issues'), 'contact-import-review.csv', 'text/csv'))} />
       </> : null}
+      {current.uncertain ? <details>
+        <summary>Verify an unconfirmed row</summary>
+        <div className="ov-stack-sm">
+          <Text type="supporting">Compare the original file with the audience engine’s history. Only confirm a write you can independently verify. This makes eligible fields available for undo. It never grants consent.</Text>
+          <TextInput label="Source row" value={sourceRow} onChange={value => { setSourceRow(value); setVerified(false); }} isDisabled={action.busy} />
+          <TextInput label="Audience contact ID" value={engineId} onChange={value => { setEngineId(value); setVerified(false); }} isDisabled={action.busy} />
+          <CheckboxInput label="I verified this import wrote the selected contact." value={verified} isDisabled={action.busy} onChange={setVerified} />
+          <Button label="Confirm engine write" size="sm" isDisabled={action.busy || !verified || !/^[0-9]+$/.test(sourceRow) || !/^[0-9]+$/.test(engineId)}
+            onClick={() => void action.run(reconcile, 'Engine write verified. Review eligible changes before undoing them.')} />
+        </div>
+      </details> : null}
       {current.pending ? <>
         <Text>Undo restores fields that still match this import. It keeps later edits and never reinstates email permission.</Text>
         {current.created ? <Text type="supporting" color="secondary">New contacts ({number(current.created)}) keep their email address and linked records. Undo clears the other fields this import added.</Text> : null}

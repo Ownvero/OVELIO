@@ -166,3 +166,171 @@ test('C15 fresh consent recorded outside the import supersedes the grant being u
   assert.equal(review.withdrawn, 0);
   assert.equal(await checkRecipient(email), true);
 });
+
+test('C15-11 a demotion followed by reinstatement never revives an existing upload', async () => {
+  const id = await prepare('email\nretired-grant@example.test');
+  const before = writes.length;
+  await db.query("UPDATE users SET role='analyst' WHERE id=$1", [operator.id]);
+  await db.query("UPDATE users SET role='marketer' WHERE id=$1", [operator.id]);
+  await runContactImport(id);
+  assert.equal((await getImport(id, operator)).status, 'failed');
+  assert.equal(writes.length, before);
+});
+
+test('C28-04 released and reclaimed leases protect dispatch, checkpoints and bounded turns across stored pages', async () => {
+  const { claimJob, finishJob } = await import('../../src/server/jobs');
+  await db.query('DELETE FROM jobs');
+  const data = Array.from({ length: 503 }, (_, i) => 'bad' + i);
+  data[0] = 'first-row@example.test';
+  data[501] = 'FIRST-row@example.test';
+  const id = await prepare(['email', ...data].join('\n'));
+  const countPages = async () => (await db.query('SELECT count(*)::int AS n FROM contact_import_pages WHERE import_id=$1', [id])).rows[0].n;
+  assert.ok(await countPages() > 1);
+  const before = writes.length;
+  const stale = await claimJob('bulk');
+  assert.ok(stale?.kind === 'contact_import');
+  await db.query("UPDATE jobs SET locked_at=now()-interval '11 minutes' WHERE id=$1", [stale.id]);
+  let job = await claimJob('bulk');
+  assert.ok(job?.kind === 'contact_import');
+  await runContactImport(id, Date.now, stale);
+  assert.equal(writes.length, before);
+  assert.equal((await getImport(id, operator)).processed, 0);
+  await runContactImport(id, () => 0, job, 2);
+  await finishJob(job);
+  const part = await getImport(id, operator);
+  assert.equal(part.processed, 40);
+  await db.query("UPDATE contact_imports SET csv='broken source' WHERE id=$1", [id]);
+  for (let i = 0; i < 20; i++) {
+    job = await claimJob('bulk');
+    if (!job) break;
+    assert.ok(job.kind === 'contact_import');
+    await runContactImport(id, () => 0, job, 2);
+    await finishJob(job);
+  }
+  const end = await getImport(id, operator);
+  assert.deepEqual([end.status, end.created, end.errors, end.skipped, end.processed], ['done', 1, 501, 1, 503]);
+  assert.equal(writes.length, before + 1);
+  assert.equal(await countPages(), 0);
+  assert.match(await importIssuesCsv(id, operator), /Duplicate email in this upload. See row 2/);
+});
+
+test('C15-12 manual confirmation reconciles only the independently matched row, carries withdrawals and grants no opt-in', async () => {
+  const { reconcileImport } = await import('../../src/server/audience');
+  const email = 'lost-consent@example.test';
+  lost.add(email);
+  const batch = await run('email,first_name,consent\n' + email + ',Saved,opted_in');
+  const contact = (await mautic.findContact(email))!;
+  assert.equal((await undoImport(batch.id, operator)).uncertain, 1);
+  await assert.rejects(reconcileImport(batch.id, operator, 2, contact.id - 1), { status: 409 });
+  await mautic.updateContact(contact.id, { email, firstName: 'Later' });
+  await assert.rejects(reconcileImport(batch.id, operator, 2, contact.id), { status: 409 });
+  await mautic.updateContact(contact.id, { email, firstName: 'Saved' });
+  blocked.add(email);
+  const before = writes.length;
+  const review = await reconcileImport(batch.id, operator, 2, contact.id);
+  assert.deepEqual([review.uncertain, review.pending, review.granted], [0, 1, 0]);
+  assert.equal((await reconcileImport(batch.id, operator, 2, contact.id)).pending, 1);
+  assert.equal(writes.length, before);
+  assert.equal((await db.query('SELECT reason FROM suppressions WHERE email_key=$1', [emailKey(email)])).rows[0]?.reason, 'unsubscribe');
+  assert.equal((await undoImport(batch.id, operator, true)).restoredFields, 1);
+  assert.equal((await mautic.contact(contact.id)).firstName, '');
+  assert.equal(await checkRecipient(email), false);
+});
+
+test('C15-13 an earlier manual suppression cannot defeat an erasure tombstone on reimport', async () => {
+  const { receiveSuppression } = await import('../../src/server/audience');
+  const email = 'erased-after-manual@example.test';
+  await receiveSuppression(email, 'manual', 'Do not contact');
+  await receiveSuppression(email, 'erasure', 'Erased');
+  const before = writes.length;
+  const batch = await run('email,first_name\n' + email + ',No');
+  assert.equal(batch.errors, 1);
+  assert.equal(writes.length, before);
+});
+
+test('C28-05 elapsed budget yields after a single active group and terminal failure retains a reviewable journal', async () => {
+  const { claimJob, finishJob, retryDeadJob } = await import('../../src/server/jobs');
+  await db.query('DELETE FROM jobs');
+  const id = await prepare('email,first_name\n' + Array.from({ length: 45 }, (_, n) => 'budget-' + n + '@example.test,Person').join('\n'));
+  const job = await claimJob('bulk');
+  assert.ok(job?.kind === 'contact_import');
+  let now = 0;
+  await runContactImport(id, () => now += 2_001, job, 2);
+  assert.equal((await getImport(id, operator)).processed, 2);
+  await db.query("UPDATE jobs SET attempts=7 WHERE id=$1", [job.id]);
+  const final = await claimJob('bulk');
+  assert.ok(final?.kind === 'contact_import');
+  await finishJob(final, new Error('Simulated outage'));
+  const failed = await getImport(id, operator);
+  assert.deepEqual([failed.created, failed.processed, failed.status], [2, 2, 'failed']);
+  assert.equal((await undoImport(id, operator)).pending, 2);
+  await assert.rejects(retryDeadJob(final.id), { status: 404 });
+  assert.equal((await db.query('SELECT 1 FROM contact_import_pages WHERE import_id=$1', [id])).rowCount, 0);
+});
+
+test('C15-14 a real import remembers an observed withdrawal even after the upstream flag disappears', async () => {
+  const email = 'recent-withdrawal@example.test';
+  await run('email,consent\n' + email + ',opted_in');
+  blocked.add(email);
+  await run('email,consent\n' + email + ',opted_in', true);
+  const local = async () => (await db.query('SELECT 1 FROM suppressions WHERE email_key=$1', [emailKey(email)])).rowCount;
+  assert.equal(await local(), 0, 'The dry run must not mutate local consent.');
+  const result = await run('email,consent\n' + email + ',opted_in');
+  assert.equal(result.errors, 1);
+  assert.equal(await local(), 1);
+  blocked.delete(email);
+  assert.equal(await checkRecipient(email), false);
+});
+
+test('C15-15 changing and restoring user authority during an engine lookup fences the write', async t => {
+  const id = await prepare('email\nchanging-authority@example.test');
+  const before = writes.length;
+  t.mock.method(mautic, 'findContact', async () => {
+    await db.query('UPDATE users SET access_version=access_version+1 WHERE id=$1', [operator.id]);
+    return null;
+  }, { times: 1 });
+  await runContactImport(id);
+  assert.equal((await getImport(id, operator)).status, 'failed');
+  assert.equal(writes.length, before);
+});
+
+test('C15-16 a lost acknowledgement during undo cannot roll back withdrawal or replay an already restored field', async t => {
+  const email = 'interrupted-undo@example.test';
+  const result = await run('email,first_name,consent\n' + email + ',Imported,opted_in');
+  const before = writes.length;
+  const patch = mautic.updateContact;
+  t.mock.method(mautic, 'updateContact', async (id: number, input: ContactInput) => {
+    await patch(id, input);
+    throw new Error('Lost response');
+  }, { times: 1 });
+  await assert.rejects(undoImport(result.id, operator, true), { status: 409 });
+  assert.equal(await checkRecipient(email), false);
+  assert.match(await undoIssuesCsv(result.id, operator), /Unconfirmed undo/);
+  const retry = await undoImport(result.id, operator, true);
+  assert.deepEqual([retry.withdrawn, retry.reviewed, retry.pending], [1, 1, 0]);
+  assert.equal(writes.length, before + 1);
+  assert.equal((await mautic.findContact(email))?.firstName, '');
+});
+
+test('C28-06 recovery after the final full page checkpoint needs no more source rows', async () => {
+  const id = await prepare(['email', ...Array.from({ length: 200 }, (_, i) => 'bad' + i)].join('\n'));
+  await db.query("UPDATE contact_imports SET status='running', processed=total, errors=total WHERE id=$1", [id]);
+  await runContactImport(id);
+  const done = await getImport(id, operator);
+  assert.deepEqual([done.status, done.errors, done.processed], ['done', 200, 200]);
+  assert.equal((await db.query('SELECT 1 FROM contact_import_pages WHERE import_id=$1', [id])).rowCount, 0);
+});
+
+test('C15-17 upgrade maintenance retires orphaned legacy imports without touching current uploads', async () => {
+  const legacy = await prepare('email\nlegacy-abandoned@example.test\nsecond@example.test');
+  const current = await prepare('email\nactive@example.test');
+  const before = writes.length;
+  await db.query("UPDATE contact_imports SET status='running', created=1, processed=1, run_id=NULL, started_access_version=NULL WHERE id=$1", [legacy]);
+  await db.query("DELETE FROM jobs WHERE payload->>'importId'=$1", [legacy]);
+  await maintainJobs();
+  const stopped = await getImport(legacy, operator);
+  assert.deepEqual([stopped.status, stopped.created, stopped.processed], ['failed', 1, 1]);
+  assert.equal((await db.query('SELECT csv FROM contact_imports WHERE id=$1', [legacy])).rows[0].csv, '');
+  assert.equal((await getImport(current, operator)).status, 'queued');
+  assert.equal(writes.length, before);
+});

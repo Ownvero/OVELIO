@@ -49,3 +49,21 @@ test('C28-02 a stale worker cannot renew or finish a reclaimed job, and future w
   await enqueue('contact_import', '1', { importId: '1' });
   assert.equal(await claimJob(0), undefined);
 });
+
+test('C28-03 both import lanes prefer their own oldest work, steal idle capacity and preserve the general queue', async () => {
+  await db.query(`INSERT INTO jobs (kind,dedupe_key,payload,run_at)
+      SELECT 'contact_import','batch:'||n, jsonb_build_object('importId',n::text,'lane','bulk'), now() - interval '1 hour'
+      FROM generate_series(1,1000) n`);
+  await enqueue('contact_import', 'small', { importId: 'short', lane: 'interactive' });
+  await enqueue('suppress', '3', { contactId: 3, reason: 'manual' });
+  const first = await claimJob('interactive');
+  assert.ok(first?.kind === 'contact_import');
+  assert.equal(first.payload.importId, 'short');
+  const bulk = await claimJob('bulk');
+  assert.ok(bulk?.kind === 'contact_import');
+  assert.equal(bulk.payload.importId, '1');
+  const stolen = await claimJob('interactive');
+  assert.ok(stolen?.kind === 'contact_import');
+  assert.equal(stolen.payload.importId, '2');
+  assert.equal((await claimJob(0))?.kind, 'suppress');
+});

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { AppError } from './config';
-import { db } from './db';
+import { db, transaction } from './db';
+import { failImport } from './contact-import-run';
 import type { Sql } from './db';
 
 export type JobData = {
@@ -10,7 +11,7 @@ export type JobData = {
   unsuppress: { contactId: number; emailKey: string };
   campaign_refresh: { campaignId: number; runId: string };
   erase: { contactId: number };
-  contact_import: { importId: string };
+  contact_import: { importId: string; runId?: string; lane?: 'interactive' | 'bulk' };
   /** OVELIO 2.0 module jobs, dispatched by name through src/server/platform/jobs.ts. */
   platform: { handler: string; data: unknown };
 };
@@ -42,14 +43,15 @@ const rotation: (keyof JobData)[] = [
   'suppress', 'platform', 'segment_sync', 'erase', 'campaign_refresh', 'unsuppress', 'contact_sync', 'platform',
 ];
 
-export async function claimJob(slot?: 'import' | number): Promise<Job | undefined> {
+export async function claimJob(slot?: 'import' | 'interactive' | 'bulk' | number): Promise<Job | undefined> {
+  if (slot === 'interactive' || slot === 'bulk') return await take('contact_import', slot) ?? take('contact_import');
   if (slot === 'import') return take('contact_import');
   if (slot === undefined) return take();
   return await take(rotation[slot % rotation.length]) ?? take('general');
 }
 
-async function take(kind?: keyof JobData | 'general'): Promise<Job | undefined> {
-  const condition = !kind ? '' : kind === 'general' ? "AND kind <> 'contact_import'" : 'AND kind = $2';
+async function take(kind?: keyof JobData | 'general', lane?: 'bulk' | 'interactive'): Promise<Job | undefined> {
+  const condition = lane ? "AND kind='contact_import' AND payload->>'lane'=$2" : !kind ? '' : kind === 'general' ? "AND kind <> 'contact_import'" : 'AND kind = $2';
   const result = await db.query<Job>(
     `UPDATE jobs SET status = 'working', locked_at = now(), lease_id = $1, attempts = attempts + 1
      WHERE id = (
@@ -57,7 +59,7 @@ async function take(kind?: keyof JobData | 'general'): Promise<Job | undefined> 
          (status = 'working' AND locked_at < now() - interval '10 minutes')) ${condition}
        ORDER BY run_at, id FOR UPDATE SKIP LOCKED LIMIT 1
      ) RETURNING id, kind, payload, attempts, generation, lease_id`,
-    kind && kind !== 'general' ? [randomUUID(), kind] : [randomUUID()],
+    kind && kind !== 'general' ? [randomUUID(), lane ?? kind] : [randomUUID()],
   );
   return result.rows[0];
 }
@@ -74,7 +76,7 @@ export async function renewLease(job: Job): Promise<boolean> {
 
 export async function finishJob(job: Job, error?: unknown) {
   const delay = Math.min(3600, 2 ** job.attempts * 10);
-  await db.query(
+  const finish = (client: Sql) => client.query<{status: string}>(
     `UPDATE jobs SET
       status = CASE WHEN generation <> $3 THEN 'pending' WHEN $4::text IS NULL THEN 'done'
         WHEN attempts >= 8 THEN 'dead' ELSE 'pending' END,
@@ -82,18 +84,33 @@ export async function finishJob(job: Job, error?: unknown) {
       run_at = CASE WHEN generation <> $3 THEN greatest(run_at, now()) ELSE now() + make_interval(secs => $5) END,
       finished_at = CASE WHEN generation = $3 AND ($4::text IS NULL OR attempts >= 8) THEN now() ELSE NULL END,
       locked_at = NULL, lease_id = NULL, last_error = $4
-     WHERE id = $1 AND lease_id = $2`,
+     WHERE id = $1 AND lease_id = $2 RETURNING status`,
     [job.id, job.lease_id, job.generation, error ? (error as Error).name ?? 'Error' : null, delay],
   );
+  if (job.kind === 'contact_import' && error && job.attempts >= 8) {
+    await transaction(async client => {
+      if ((await finish(client)).rows[0]?.status === 'dead') {
+        await failImport(client, job.payload.importId, job.payload.runId ?? null);
+      }
+    });
+  } else await finish(db);
 }
 
 export async function maintainJobs() {
   await db.query('DELETE FROM sessions WHERE expires_at < now()');
   await db.query("DELETE FROM rate_limits WHERE window_start < now() - interval '2 days'");
+  // A pre-upgrade upload may already have exhausted its retries. No
+  // worker will reclaim a dead job. Close those legacy runs in small batches.
+  const legacy = await db.query<{ id: string }>(
+    "SELECT id FROM contact_imports WHERE run_id IS NULL AND status IN ('queued','running') ORDER BY created_at LIMIT 20",
+  );
+  for (const row of legacy.rows) await transaction(client => failImport(client, row.id, null));
   // An import that was uploaded and never started holds the whole CSV; keep it a week, then drop it (its issue rows cascade).
   await db.query("DELETE FROM contact_imports WHERE status = 'draft' AND created_at < now() - interval '7 days'");
   await db.query(`DELETE FROM contact_import_changes c USING contact_imports i
       WHERE i.id = c.import_id AND i.finished_at < now() - interval '7 days'`);
+  await db.query(`DELETE FROM contact_imports WHERE dry_run AND status IN ('done','failed')
+      AND finished_at < now() - interval '7 days'`);
   // A removal marker only matters while an engine could still show the old entry.
   await db.query("DELETE FROM suppression_removals WHERE removed_at < now() - interval '90 days'");
   await db.query("DELETE FROM jobs WHERE status = 'done' AND finished_at < now() - interval '30 days'");
@@ -120,7 +137,7 @@ export async function deadJobs() {
 export async function retryDeadJob(id: string) {
   try {
     const result = await db.query(
-      "UPDATE jobs SET status = 'pending', attempts = 0, run_at = now(), finished_at = NULL, last_error = NULL WHERE id = $1 AND status = 'dead' RETURNING id",
+      "UPDATE jobs SET status = 'pending', attempts = 0, run_at = now(), finished_at = NULL, last_error = NULL WHERE id = $1 AND status = 'dead' AND kind <> 'contact_import' RETURNING id",
       [id],
     );
     if (!result.rows.length) throw new AppError(404, 'This job is no longer waiting for a retry.');

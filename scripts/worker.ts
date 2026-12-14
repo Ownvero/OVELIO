@@ -20,14 +20,14 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => { running = false; });
 }
 
-async function run(job: Job) {
+async function run(job: Job, parallel: number) {
   switch (job.kind) {
     case 'contact_sync': return syncContact(job.payload.contactId);
     case 'segment_sync': return syncSegment(job.payload.segmentId, job.payload.page);
     case 'suppress': return propagateSuppression(job.payload.contactId, job.payload.reason);
     case 'unsuppress': return applySuppressionRemoval(job.payload.contactId, job.payload.emailKey);
     case 'erase': return eraseContact(job.payload.contactId);
-    case 'contact_import': return runContactImport(job.payload.importId);
+    case 'contact_import': return runContactImport(job.payload.importId, Date.now, job, parallel);
     case 'campaign_refresh': return runCampaignRefresh(job.payload.campaignId, job.payload.runId);
     case 'platform': return runPlatformJob(job.payload, job.attempts);
   }
@@ -112,11 +112,11 @@ async function maintenanceLoop() {
   }
 }
 
-async function consume(imports: boolean) {
+async function consume(lane?: 'interactive' | 'bulk') {
   let slot = 0;
   while (running) {
     try {
-      const job = await claimJob(imports ? 'import' : slot++);
+      const job = await claimJob(lane ?? slot++);
       if (!job) {
         await wait(750);
         continue;
@@ -128,7 +128,7 @@ async function consume(imports: boolean) {
       }, 60_000);
       let failure: unknown;
       try {
-        await run(job);
+        await run(job, lane === 'bulk' ? 2 : 1);
       } catch (error) {
         logError('job-' + job.kind, error);
         failure = error ?? new Error('Job failed');
@@ -143,7 +143,7 @@ async function consume(imports: boolean) {
   }
 }
 
-// Exactly one import consumer per worker. A slow engine sweep or CSV batch cannot occupy
-// the consumer for suppressions, campaigns and other jobs. Drain all three on shutdown.
-await Promise.all([maintenanceLoop(), consume(true), consume(false)]);
+// Four concurrent rows at most. Two single-row consumers keep short uploads
+// moving while the two-row consumer favours bulk work. Idle slots help either.
+await Promise.all([maintenanceLoop(), consume('interactive'), consume('interactive'), consume('bulk'), consume()]);
 await db.close();

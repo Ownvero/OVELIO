@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { User } from '@/contracts';
 import {
   assertImportReady, checkImportMapping, createImportDraft, discardImport, duplicateImportRows, getImport, importIssuesCsv,
-  importRecord, importRowInput, listImports, parseContactCsv, startImport, undoImport, undoIssuesCsv,
+  importRecord, importRowInput, listImports, parseContactCsv, reconcileImport, startImport, undoImport, undoIssuesCsv,
 } from '../audience';
 import { AppError } from '../config';
 import { transaction } from '../db';
@@ -82,6 +82,12 @@ export const importEndpoints: Entry[] = [
     new Response(await undoIssuesCsv(uuid.parse(params[0]), user), { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'no-store' } }), 'marketer'),
   route('GET', /^crm\/imports\/([0-9a-f-]{36})\/undo$/, async ({ params, user }) =>
     undoImport(uuid.parse(params[0]), user), 'marketer'),
+  route('POST', /^crm\/imports\/([0-9a-f-]{36})\/undo\/reconcile$/, async ({ request, params, user }) => {
+    const input = await readBody(request, z.strictObject({
+      row: z.number().int().min(2).max(200001), contactId: z.number().int().positive(), confirm: z.literal(true),
+    }));
+    return reconcileImport(uuid.parse(params[0]), user, input.row, input.contactId);
+  }, 'marketer'),
   route('POST', /^crm\/imports\/([0-9a-f-]{36})\/undo$/, async ({ request, params, user }) => {
     const { confirm } = await readBody(request, z.object({ confirm: z.boolean().optional() }));
     if (!confirm) throw new AppError(400, 'Confirm the import reversal before proceeding.');

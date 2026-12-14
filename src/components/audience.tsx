@@ -352,7 +352,7 @@ export function ImportForm({ onClose, onImported }: { onClose: () => void; onImp
   }
   const issues = run && run.skipped + run.errors > 0;
   const committed = run?.status === 'done' && !run.dryRun;
-  const frozen = action.busy || !!watching || committed;
+  const frozen = action.busy || !!watching || committed || run?.status === 'failed';
   const emailMapped = Object.values(mapping).includes('email');
   const percent = run?.total ? Math.min(100, Math.round(run.processed / run.total * 100)) : 0;
 
@@ -399,14 +399,15 @@ export function ImportForm({ onClose, onImported }: { onClose: () => void; onImp
           onChange={value => { setMapping(current => ({ ...current, [item.header]: value ?? 'skip' })); setRun(undefined); }} isDisabled={frozen} /> },
       ]} />
       <Switch label="Update contacts that already exist" description="Off leaves existing contacts untouched and reports them as skipped." value={updateExisting} isDisabled={frozen} onChange={value => { setUpdateExisting(value); setRun(undefined); }} />
-      {!committed && !watching ? <Text type="supporting" color="secondary">Use Dry run to check changes first. Undo is available for seven days and keeps new contact addresses, linked records and later edits.</Text> : null}
+      {!committed && !watching && run?.status !== 'failed' ? <Text type="supporting" color="secondary">Use Dry run to check changes first. Undo is available for seven days and keeps new contact addresses, linked records and later edits.</Text> : null}
       {run ? <div className="ov-stack-sm" role="status">
         <Text weight="semibold">{run.dryRun ? 'Dry run' : 'Import'} {run.status === 'done' ? 'finished' : run.status === 'failed' ? 'failed' : `running, ${number(run.processed)} of ${number(run.total)} rows (${percent}%)`}</Text>
         <Text type="supporting" color="secondary">
           {run.dryRun ? 'Would create' : 'Created'} {number(run.created)} · {run.dryRun ? 'would update' : 'updated'} {number(run.updated)} · skipped {number(run.skipped)} · errors {number(run.errors)}
         </Text>
+        {run.status === 'failed' ? <Text>Processing stopped. Review any changes in Import history before uploading a new file.</Text> : null}
         {committed && run.created + run.updated > 0 ? <Button label="Review undo" size="sm" onClick={() => setReview(true)} /> : null}
-        {issues && run.status === 'done' ? <Button size="sm" label="Download skipped and failed rows" icon={<Download size={14} />}
+        {issues && (run.status === 'done' || run.status === 'failed') ? <Button size="sm" label="Download skipped and failed rows" icon={<Download size={14} />}
           onClick={() => void action.run(async () => saveFile(await api<string>(`/crm/imports/${run.id}/issues`), 'ovelio-import-issues.csv', 'text/csv'))} /> : null}
       </div> : null}
       <Feedback error={action.error ?? pollError} />
