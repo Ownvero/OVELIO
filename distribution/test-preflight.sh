@@ -58,7 +58,10 @@ fi
 case "$1 $2" in
   'compose version') ;;
   'version --format') cat platform ;;
-  'image ls') if [ "$probe" = tag ]; then echo 'ovelio-local:3.1.0-internal.2'; fi ;;
+  'image ls')
+    case "$probe:$5" in
+      tag:ovelio-local:*|engine-tag:ovelio-mautic-local:*) echo "$5" ;;
+    esac ;;
   'compose --env-file')
     [ "$3 $4 $5" = '.env -f compose.yaml' ] || bad 'Wrong configuration'
     case "$6 $7" in
@@ -67,7 +70,13 @@ case "$1 $2" in
       'config --networks') echo edge ;;
       'config --volumes') echo ovelio-data ;;
       'config --services') echo app ;;
+      'build mautic-init')
+        [ -f loaded ] || bad 'Engine build before application checks'
+        if [ "$probe" = build ]; then echo 'Build failed' >&2; exit 1; fi
+        [ "$probe" = valid ] || bad 'Unexpected engine build'
+        echo simulated >built ;;
       'up --no-build')
+        [ -f built ] || bad 'Mautic build missing'
         [ "$probe" = valid ] && [ "$8" = --no-recreate ] || bad 'Unexpected startup'
         echo simulated >ready ;;
       *) bad 'Unexpected Compose call' ;;
@@ -84,7 +93,7 @@ case "$1 $2" in
     fi ;;
   'ps --all') if [ "$probe" = container ]; then echo private-rehearsal-app-1; fi ;;
   'image load')
-    case "$probe" in valid|wrong-id) ;; *) bad 'Unexpected image load';; esac
+    case "$probe" in valid|wrong-id|build) ;; *) bad 'Unexpected image load';; esac
     [ "$3" = --input ] && [ -f "$4" ] || bad 'Missing checked archive'
     actual=$(sha256sum <"$4")
     [ "sha256:${actual%% *}" = "$(cat expected-sha)" ] || bad 'Wrong loaded bytes'
@@ -116,7 +125,7 @@ probe() {
   test ! -e unexpected && test ! -e ready || exit 1
   case "$1" in
     revision-*|archive-*|record-*) test ! -e .env && test ! -e loaded || exit 1 ;;
-    wrong-id) test -f loaded; mv loaded wrong-id.loaded ;;
+    wrong-id|build) test -f loaded && test ! -e built; mv loaded "$1.loaded" ;;
   esac
   if [ -e .env ]; then mv .env "$1.env"; fi
   count=$((count + 1))
@@ -144,6 +153,8 @@ if [ "$#" -eq 0 ]; then
   DOCKER_HOST='' probe remote 'local Docker socket'
   SMTP_RELAY_HOST=example.invalid probe relay 'Unset overrides'
   probe tag 'Tag already present'
+  probe engine-tag 'Mautic tag already present'
+  probe build 'Build failed'
   for resource in volume network ps; do probe "label-$resource" 'Project already exists'; done
   for resource in volume network container; do probe "$resource" "Existing $resource name"; done
   probe failed 'Inventory failed'
@@ -153,7 +164,7 @@ if [ "$#" -eq 0 ]; then
 fi
 echo valid >scenario
 DOCKER_HOST='' sh distribution/install-local.sh "$image" "$hash" >output 2>&1 || { cat output >&2; exit 1; }
-test ! -e unexpected && test -f loaded && test -f ready || exit 1
+test ! -e unexpected && test -f loaded && test -f built && test -f ready || exit 1
 grep -Fxq 'OVELIO_PORT=3100' .env
 grep -Fxq 'MAILPIT_PORT=8025' .env
 grep -Fxq 'APP_ORIGIN=http://localhost:3100' .env

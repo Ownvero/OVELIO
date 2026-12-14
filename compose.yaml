@@ -116,7 +116,8 @@ x-mautic-env: &mautic-env
   DOCKER_MAUTIC_WORKERS_CONSUME_FAILED: 1
 
 x-mautic: &mautic
-  image: mautic/mautic:7.2.4-apache@sha256:a351673ca5365f37d498e97797c6b7a8d03d77dda9f764e31a02fa5bce31db7d
+  image: ovelio-mautic-local:7.2.4-apache-2.4.72-deb12u1
+  pull_policy: never
   init: true
   networks: [integration, mauticdata]
   volumes:
@@ -265,6 +266,9 @@ services:
 
   mautic-init:
     <<: *mautic
+    build:
+      context: .
+      dockerfile: Dockerfile.mautic
     entrypoint: [/bin/sh, /ovelio/mautic-init.sh]
     volumes:
       - mautic-config:/var/www/html/config

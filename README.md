@@ -18,17 +18,17 @@ For a **new local installation** with no existing project, run `sh deploy/instal
 
 ## Manual local installation
 
-Use Docker Engine with the Docker Compose v2 plugin (v2.24.4 or newer), and OpenSSL.
+Use Docker Engine with BuildKit, the Docker Compose v2 plugin (v2.24.4 or newer), and OpenSSL.
 
 ```sh
 sh deploy/init-env.sh
-OVELIO_COMMIT="$(git rev-parse HEAD)" docker compose build app
+OVELIO_COMMIT="$(git rev-parse HEAD)" docker compose build app mautic-init
 docker compose up -d --wait --wait-timeout 420
 ```
 
 Open [OVELIO](http://localhost:3100) with `OVELIO_ADMIN_EMAIL` and `OVELIO_ADMIN_PASSWORD` from the generated `.env`. Local messages appear in the [development inbox](http://localhost:8025). Keep `.env` private and retain it with your backups.
 
-Compose creates the operational database, installs the three engines and configures private API access. Check `docker compose ps --all` and the connection status in Settings if initialization fails. Mautic's cron service processes segment and workflow changes on its native schedule.
+The `mautic-init` build creates the image used by all four contact engine roles. It verifies four pinned Debian Apache packages before installation. Keep registry and Debian HTTPS access available during builds. Compose creates the operational database, installs the three engines and configures private API access. Check `docker compose ps --all` and the connection status in Settings if initialization fails. Mautic's cron service processes segment and workflow changes on its native schedule.
 
 For a second client, use a separate Compose project, ports and generated credentials.
 
@@ -132,7 +132,7 @@ Set `OVELIO_HOST` to your DNS name and `APP_ORIGIN` to its HTTPS origin. Keep DN
 | `AUTH0_AUTO_PROVISION`, `AUTH0_DEFAULT_ROLE` | Optional (`true` to auto-create new Auth0 users with role `analyst`, `marketer` or `admin`; first user in an empty workspace becomes `admin`) |
 
 ```sh
-docker compose -f compose.yaml -f compose.production.yaml build app
+docker compose -f compose.yaml -f compose.production.yaml build app mautic-init
 docker compose -f compose.yaml -f compose.production.yaml up -d --wait --wait-timeout 420
 ```
 

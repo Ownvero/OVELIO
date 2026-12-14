@@ -1,0 +1,5 @@
+**
+!distribution/
+!distribution/mautic/
+!distribution/mautic/apache2.sha256
+!distribution/mautic/patch.sh

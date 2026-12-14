@@ -37,7 +37,7 @@ step "3.0: upgrade in place on the same volumes"
 cd "$here"
 cp "$base/.env" .env
 rm -rf test-results && cp -r "$log/base-test-results" test-results
-[ "${SKIP_BUILD:-}" = 1 ] || OVELIO_COMMIT=$(git rev-parse HEAD) docker compose -p "$project" build app >"$log/upgrade-build.log" 2>&1
+[ "${SKIP_BUILD:-}" = 1 ] || OVELIO_COMMIT=$(git rev-parse HEAD) docker compose -p "$project" build app mautic-init >"$log/upgrade-build.log" 2>&1
 OVELIO_COMMIT=$(git rev-parse HEAD) docker compose -p "$project" up -d --wait --wait-timeout 600 >"$log/upgrade-up.log" 2>&1
 curl -fsS http://localhost:3100/api/health | tee "$log/upgrade-health.json"; echo
 docker compose -p "$project" logs migrate >"$log/upgrade-migrate.log" 2>&1

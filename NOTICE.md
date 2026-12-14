@@ -8,6 +8,8 @@ OVELIO uses separately deployed upstream engines through their HTTP APIs. The Co
 | Listmonk | 6.2.0 | AGPL-3.0-only | [Application source and image recipe](https://github.com/knadh/listmonk/tree/v6.2.0) |
 | Umami | 3.5.1 | MIT | [Application source](https://github.com/umami-software/umami/tree/v3.5.1), deployed from the official `umamisoftware/umami` Docker Hub image |
 
+The [local Mautic build](Dockerfile.mautic) applies the [Apache 2.4.72 Bookworm security update](https://snapshot.debian.org/archive/debian-security/20261214T212759Z/pool/updates/main/a/apache2/apache2_2.4.72-1~deb12u1.dsc) to the official image. Preserve the Debian package notices, patches, corresponding sources, build instructions and applicable licence terms before any transfer. The Mautic application source is unchanged.
+
 The [upstream license texts](deploy/licenses) accompany this repository. [Package metadata and the resolution of transitive npm dependencies](package-lock.json) identify the JavaScript dependency inventory. Run `npm sbom --omit=dev --sbom-format spdx` to capture the runtime inventory for a release. Preserve the license notices in the npm packages, base images and runtime images.
 
 | Supporting runtime | Release | Primary license and source |

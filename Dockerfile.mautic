@@ -1,0 +1,5 @@
+FROM mautic/mautic:7.2.4-apache@sha256:a351673ca5365f37d498e97797c6b7a8d03d77dda9f764e31a02fa5bce31db7d
+# Preserve upstream Mautic, its entrypoint, role selection, PHP configuration and volumes.
+# BuildKit supplies only the reviewed Apache package manifest and installer, never the host environment.
+RUN --mount=type=bind,source=distribution/mautic,target=/run/ovelio-apache,ro \
+    sh /run/ovelio-apache/patch.sh

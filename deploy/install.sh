@@ -27,6 +27,6 @@ if command -v git >/dev/null && git rev-parse --verify HEAD >/dev/null 2>&1; the
   OVELIO_COMMIT=$(git rev-parse HEAD)
   export OVELIO_COMMIT
 fi
-docker compose -f compose.yaml build app
+docker compose -f compose.yaml build app mautic-init
 docker compose -f compose.yaml up -d --wait --wait-timeout 600
 printf 'Open http://localhost:%s/setup and sign in with the private credentials in .env. Local mail goes to Mailpit.\n' "${OVELIO_PORT:-3100}"

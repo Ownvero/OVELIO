@@ -27,7 +27,9 @@ sh deploy/install.sh
 
 From the extracted source archive, run only the last command. A checkout supplies a commit ID automatically. Set `OVELIO_COMMIT` to the published source revision if using an archive. The script checks the local daemon, refuses an existing environment and checks project volumes before building. Use a dedicated project name and a clean shell without SMTP or Compose overrides. Verify disk headroom including layer copies and a second restore project. The VFS driver exhausted a 32 GB filesystem during a parallel rehearsal. Prefer overlay storage with substantial free space.
 
-If interrupted, preserve `.env`. Verify that this is the intended project and inspect `docker compose ps -a`. To resume a new installation run `docker compose config --quiet`, `docker compose build app`, then `docker compose up -d --wait --wait-timeout 600`. Do not delete existing project volumes.
+Use Docker Engine with BuildKit. Build `app` and `mautic-init` before starting the stack. The Mautic installer, web server, worker and scheduler use one locally patched image. Preserve both the application and contact engine image for rollback.
+
+If interrupted, preserve `.env`. Verify that this is the intended project and inspect `docker compose ps -a`. To resume a new installation run `docker compose config --quiet`, `docker compose build app mautic-init`, then `docker compose up -d --wait --wait-timeout 600`. Do not delete existing project volumes.
 
 Open `http://localhost:3100/setup` and sign in with `OVELIO_ADMIN_EMAIL` and `OVELIO_ADMIN_PASSWORD` from the generated `.env`.
 Local email lands in Mailpit at `http://localhost:8025`. Leave outbound providers disabled. Confirm deployment mode and PostgreSQL at `/api/health`. Complete [guided onboarding](ONBOARDING.md).
@@ -48,7 +50,7 @@ For the V3.1 image archives follow [section 8](#8-v31-private-image-evaluation).
 
    ```sh
    export OVELIO_COMMIT=$(git rev-parse HEAD)
-   docker compose -f compose.yaml -f compose.production.yaml build app
+   docker compose -f compose.yaml -f compose.production.yaml build app mautic-init
    docker compose -f compose.yaml -f compose.production.yaml up -d --wait --wait-timeout 420
    ```
 
@@ -97,7 +99,7 @@ sh deploy/backup.sh /secure/backups/pre-upgrade-$(date +%F)
 git fetch origin
 git checkout --detach "$REVIEWED_COMMIT"
 export OVELIO_COMMIT=$(git rev-parse HEAD)
-docker compose -f compose.yaml -f compose.production.yaml build app
+docker compose -f compose.yaml -f compose.production.yaml build app mautic-init
 docker compose -f compose.yaml -f compose.production.yaml up -d --wait --wait-timeout 420
 curl -s https://<host>/api/health
 ```
@@ -119,8 +121,8 @@ Install Python 3, GNU coreutils including `sha256sum`, OpenSSL and the Docker Co
 
 The helper passes only HOME, PATH and the selected Unix socket to Docker. Compose uses the extracted `compose.yaml` and the newly generated `.env`. Shell exports for ports, provider credentials, application settings and project name are ignored. Start follow-up inspections from the same directory and local daemon in a clean shell without application or Compose overrides.
 
-1. Obtain the source archive, matching application image tar for the daemon architecture, the checksums and release record through a trusted private channel. Authenticate their origin separately. Keep a copy of the record off the host. Verify each file in the delivery directory with `sha256sum -c SHA256SUMS` when using the complete set. The source archive contains the Compose file, proxy, scripts and documentation. The image tar contains the application and commands for the worker, gateway to SMTP and migrator. The seven upstream images are fetched by digest from their registries. This is an online installation.
-2. Extract the source archive into an empty directory. From its root run `sh distribution/install-local.sh ../ovelio-3.1.0-internal.1-linux-amd64.tar RUNTIME_GIT_SHA` using the full **runtime** revision from the release record. Use the arm64 archive only for a native qualification exercise. The helper refuses an existing environment file or application tag. It selects the [AMD64](evidence/v31/assembled-amd64.json) or [ARM64](evidence/v31/assembled-arm64.json) record from the authenticated source package. Before creating `.env` or loading any Docker image it checks the release tag, daemon platform, runtime revision, file size and SHA-256 of a private copy. Only those checked bytes can reach Docker. A different archive, including one with extra tags, fails this check. The helper checks project labels and generated container, network and volume names for collisions. After loading it requires the image ID to match the recorded application configuration or manifest digest, then checks platform, runtime user and revision before starting any service. An interrupted run can leave a private credential file, loaded image or partially started project. Inspect the cause and preserve the project. Do not start over on top of a failed installation.
+1. Obtain the source archive, matching application image tar for the daemon architecture, the checksums and release record through a trusted private channel. Authenticate their origin separately. Keep a copy of the record off the host. Verify each file in the delivery directory with `sha256sum -c SHA256SUMS` when using the complete set. The source archive contains the Compose file, proxy, scripts and documentation. The image tar contains the application and commands for the worker, gateway to SMTP and migrator. Seven upstream images are fetched by digest. BuildKit derives the shared Mautic image locally from the pinned upstream base. Allow HTTPS access to deb.debian.org and snapshot.debian.org for the four [checksum-locked Apache packages](../../distribution/mautic/apache2.sha256). The installer verifies the files before installing them. A failed build stops startup. This is an online installation.
+2. Extract the source archive into an empty directory. From its root run `sh distribution/install-local.sh ../ovelio-3.1.0-internal.1-linux-amd64.tar RUNTIME_GIT_SHA` using the full **runtime** revision from the release record. Use the arm64 archive only for a native qualification exercise. The helper refuses an existing environment file, application tag or local Mautic tag. It selects the [AMD64](evidence/v31/assembled-amd64.json) or [ARM64](evidence/v31/assembled-arm64.json) record from the authenticated source package. Before creating `.env` or loading any Docker image it checks the release tag, daemon platform, runtime revision, file size and SHA-256 of a private copy. Only those checked bytes can reach Docker. A different archive, including one with extra tags, fails this check. The helper checks project labels and generated container, network and volume names for collisions. After loading it requires the image ID to match the recorded application configuration or manifest digest, then checks platform, runtime user and revision before starting any service. An interrupted run can leave a private credential file, loaded image or partially started project. Inspect the cause and preserve the project. Do not start over on top of a failed installation.
 3. Inspect `docker compose --env-file .env -f compose.yaml ps --all` and `curl -fsS http://localhost:3100/api/health`. Check the revision, production storage and all engine health states. At /setup use the generated administrator email and password in .env. Confirm local delivery in Mailpit on port 8025. Check the [acceptance plan](ACCEPTANCE-31.md) before granting any access.
 4. For a source build use the original `sh deploy/install.sh` from a Git checkout of the **runtime** revision. The Dockerfile uses a separate build stage. A different build produces different image hashes. Rescan before considering it for use.
 

@@ -33,6 +33,10 @@ tag=ovelio-local:3.1.0-internal.2
 tags=$(local_docker image ls --format '{{.Repository}}:{{.Tag}}' "$tag")
 [ -z "$tags" ] || fail 'Tag already present. Use an isolated clean host to preserve the earlier installation.'
 
+mautic_tag=ovelio-mautic-local:7.2.4-apache-2.4.72-deb12u1
+mautic_tags=$(local_docker image ls --format '{{.Repository}}:{{.Tag}}' "$mautic_tag")
+[ -z "$mautic_tags" ] || fail 'Mautic tag already present. Preserve the earlier installation.'
+
 # The authenticated source package supplies the trust anchor. Refuse other
 # tarballs before Docker can import any additional names from an archive.
 record=docs/release/evidence/remediation/assembled-${arch#linux/}.json
@@ -116,5 +120,9 @@ loaded=$(local_docker image inspect --format '{{.Id}}' "$tag")
 [ "$(local_docker image inspect --format '{{.Os}}/{{.Architecture}}' "$tag")" = "$arch" ] || fail 'Image and daemon platforms differ.'
 [ "$(local_docker image inspect --format '{{.Config.User}}' "$tag")" = node ] || fail 'Unexpected runtime user.'
 local_docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$tag" | grep -Fxq "OVELIO_COMMIT=$2" || fail 'Runtime revision mismatch.'
+# The private tar covers the application. Build the shared Mautic image from
+# its pinned base and verified Debian packages before starting any service.
+compose build mautic-init
+[ "$(local_docker image inspect --format '{{.Os}}/{{.Architecture}}' "$mautic_tag")" = "$arch" ] || fail 'Mautic and daemon platforms differ.'
 compose up --no-build --no-recreate -d --wait --wait-timeout 600
 printf 'Check http://localhost:3100/api/health and sign in at /setup using the private .env file.\n'
