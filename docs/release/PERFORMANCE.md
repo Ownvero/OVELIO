@@ -107,3 +107,9 @@ sync, live chat, SMS and WhatsApp), the benchmark ran again on the same machine 
   events 2,913 / 3,123 vs 3,333 / 2,912 per second; deals 708 / 700 vs 688 / 672; stage moves 582 / 604 vs 575 / 592;
   tasks 2,318 / 2,288 vs 1,584 / 2,227. No genuine regression: `emitEvent`, the `events`, `jobs` and `tasks` indexes and
   triggers are unchanged, and the spread between rounds is larger than the difference between commits.
+
+## V3.1 worker scheduling
+
+The production worker now drains imports and general jobs independently while a single maintenance loop polls delivery, refresh and suppression. The general consumer gives each class a turn, then falls back to the oldest due non-import job. A minute heartbeat renews only the current lease. A worker without a heartbeat can still be replaced after ten minutes. Keep the database pool large enough for four parallel import rows, the sweep lock and interactive work. Do not infer a latency guarantee from the scheduler.
+
+C28-01 and C28-02 passed against embedded PostgreSQL with 1,000 earlier reconciliation jobs, a held import, delayed retry and expired lease. Sustained throughput, engine response and crash recovery require native measurement.

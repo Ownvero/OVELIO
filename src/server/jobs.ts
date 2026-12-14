@@ -36,17 +36,40 @@ export async function enqueue<K extends keyof JobData>(kind: K, key: string, dat
   );
 }
 
-export async function claimJob(): Promise<Job | undefined> {
+// Rotate preferred classes, then take the oldest eligible job if the class is idle.
+// Separate index probes avoid sorting a large reconciliation backlog on every claim.
+const rotation: (keyof JobData)[] = [
+  'suppress', 'platform', 'segment_sync', 'erase', 'campaign_refresh', 'unsuppress', 'contact_sync', 'platform',
+];
+
+export async function claimJob(slot?: 'import' | number): Promise<Job | undefined> {
+  if (slot === 'import') return take('contact_import');
+  if (slot === undefined) return take();
+  return await take(rotation[slot % rotation.length]) ?? take('general');
+}
+
+async function take(kind?: keyof JobData | 'general'): Promise<Job | undefined> {
+  const condition = !kind ? '' : kind === 'general' ? "AND kind <> 'contact_import'" : 'AND kind = $2';
   const result = await db.query<Job>(
     `UPDATE jobs SET status = 'working', locked_at = now(), lease_id = $1, attempts = attempts + 1
      WHERE id = (
-       SELECT id FROM jobs WHERE (status = 'pending' AND run_at <= now()) OR
-         (status = 'working' AND locked_at < now() - interval '10 minutes')
+       SELECT id FROM jobs WHERE ((status = 'pending' AND run_at <= now()) OR
+         (status = 'working' AND locked_at < now() - interval '10 minutes')) ${condition}
        ORDER BY run_at, id FOR UPDATE SKIP LOCKED LIMIT 1
      ) RETURNING id, kind, payload, attempts, generation, lease_id`,
-    [randomUUID()],
+    kind && kind !== 'general' ? [randomUUID(), kind] : [randomUUID()],
   );
   return result.rows[0];
+}
+
+// A long import may exceed the reclaim interval while waiting for an engine.
+// Neither a late heartbeat nor late completion may overwrite a new lease.
+export async function renewLease(job: Job): Promise<boolean> {
+  const result = await db.query(
+    "UPDATE jobs SET locked_at = now() WHERE id = $1 AND lease_id = $2 AND status = 'working' RETURNING id",
+    [job.id, job.lease_id],
+  );
+  return result.rows.length === 1;
 }
 
 export async function finishJob(job: Job, error?: unknown) {

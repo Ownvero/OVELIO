@@ -3,7 +3,7 @@ import { applySuppressionRemoval, eraseContact, propagateSuppression, runContact
 import { appOrigin, logError, requiredEnv } from '../src/server/config';
 import { db } from '../src/server/db';
 import { createRelay, runCampaignRefresh, sweepScheduledRefreshes } from '../src/server/delivery';
-import { claimJob, enqueueReconciliation, finishJob, maintainJobs } from '../src/server/jobs';
+import { claimJob, enqueueReconciliation, finishJob, maintainJobs, renewLease } from '../src/server/jobs';
 import type { Job } from '../src/server/jobs';
 import { listmonk } from '../src/server/listmonk';
 import { runPlatformJob } from '../src/server/platform/jobs';
@@ -11,7 +11,7 @@ import { runPlatformJob } from '../src/server/platform/jobs';
 let running = true;
 let cursor = 0;
 let reconcileAt = 0;
-let tick = 0;
+
 let priorDelivery = false;
 let samplesChecked = false;
 const relay = createRelay();
@@ -99,30 +99,51 @@ async function housekeeping() {
   }
 }
 
-while (running) {
-  try {
-    if (Date.now() >= tick) {
-      tick = Date.now() + 30_000;
-      await housekeeping();
-      // A slow sweep must leave time to drain work before it can run again.
-      tick = Math.max(tick, Date.now() + 15_000);
-    }
-    const job = await claimJob();
-    if (!job) {
-      await wait(750);
-      continue;
-    }
+async function maintenanceLoop() {
+  while (running) {
+    const started = Date.now();
     try {
-      await run(job);
-      await finishJob(job);
+      await housekeeping();
     } catch (error) {
-      logError('job-' + job.kind, error);
-      await finishJob(job, error);
+      logError('worker-maintenance', error);
     }
-  } catch (error) {
-    logError('worker', error);
-    await wait(3000);
+    const next = Math.max(started + 30_000, Date.now() + 15_000);
+    while (running && Date.now() < next) await wait(750);
   }
 }
 
+async function consume(imports: boolean) {
+  let slot = 0;
+  while (running) {
+    try {
+      const job = await claimJob(imports ? 'import' : slot++);
+      if (!job) {
+        await wait(750);
+        continue;
+      }
+      const heartbeat = setInterval(() => {
+        void renewLease(job).then(held => {
+          if (!held) clearInterval(heartbeat);
+        }).catch(error => logError('worker-lease', error));
+      }, 60_000);
+      let failure: unknown;
+      try {
+        await run(job);
+      } catch (error) {
+        logError('job-' + job.kind, error);
+        failure = error ?? new Error('Job failed');
+      } finally {
+        clearInterval(heartbeat);
+      }
+      await finishJob(job, failure);
+    } catch (error) {
+      logError('worker', error);
+      await wait(3000);
+    }
+  }
+}
+
+// Exactly one import consumer per worker. A slow engine sweep or CSV batch cannot occupy
+// the consumer for suppressions, campaigns and other jobs. Drain all three on shutdown.
+await Promise.all([maintenanceLoop(), consume(true), consume(false)]);
 await db.close();
