@@ -2,6 +2,39 @@
 -- Older snapshots may predate these features. Preserve membership and event history.
 BEGIN;
 DELETE FROM sessions; -- calendar OAuth requests cascade from the old login
+-- Keep message, sync, meeting and automation history. A restored grant
+-- must not trigger another delivery, import, mailbox sync or provider read.
+SELECT EXISTS (SELECT FROM information_schema.columns WHERE table_schema='public' AND table_name='users' AND column_name='access_version') AS revocable \gset
+\if :revocable
+UPDATE users SET access_version=access_version+1;
+UPDATE journey_flow_versions SET authority_revoked_at=now() WHERE authority_revoked_at IS NULL;
+UPDATE crm_sequence_enrolments SET authority_revoked_at=now() WHERE status='active' AND authority_revoked_at IS NULL;
+\endif
+SELECT to_regclass('public.crm_mailboxes') IS NOT NULL AS has_accounts \gset
+\if :has_accounts
+UPDATE crm_mailboxes SET status='revoked', refresh_token_enc='', access_token_enc=NULL, access_expires_at=NULL,
+ last_error='Restored offline. Reconnect after access review.', updated_at=now()
+ WHERE status<>'revoked' OR refresh_token_enc<>'' OR access_token_enc IS NOT NULL;
+\endif
+SELECT to_regclass('public.crm_mailbox_members') IS NOT NULL AS has_shares \gset
+\if :has_shares
+DELETE FROM crm_mailbox_members;
+\endif
+SELECT to_regclass('public.crm_mailbox_routing') IS NOT NULL AS has_routing \gset
+\if :has_routing
+DELETE FROM crm_mailbox_routing;
+UPDATE crm_mailbox_thread_team SET assignee_id=NULL WHERE assignee_id IS NOT NULL;
+\endif
+SELECT to_regclass('public.calendar_connections') IS NOT NULL AS has_calendars \gset
+\if :has_calendars
+UPDATE calendar_connections SET refresh_token_enc='',access_token_enc='',access_expires_at=now(),
+ revision=gen_random_uuid(),health='unavailable' WHERE refresh_token_enc<>'' OR access_token_enc<>'';
+\endif
+SELECT to_regclass('public.channel_providers') IS NOT NULL AS has_channels \gset
+\if :has_channels
+-- Providers without valid key material require an explicit reconnection.
+UPDATE channel_providers SET secrets_enc='' WHERE secrets_enc<>'';
+\endif
 SELECT to_regclass('public.crm_mailbox_oauth_states') IS NOT NULL AS has_mailbox \gset
 \if :has_mailbox
 DELETE FROM crm_mailbox_oauth_states;

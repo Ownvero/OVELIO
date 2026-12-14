@@ -67,7 +67,7 @@ export function providerBlockers(): string[] {
 type Row = { provider: MessagingProvider; settings: Record<string, string>; secrets_enc: string; updated_at: Date };
 
 async function row(provider: MessagingProvider): Promise<Row | null> {
-  return (await db.query<Row>('SELECT provider, settings, secrets_enc, updated_at FROM channel_providers WHERE provider = $1', [provider])).rows[0] ?? null;
+  return (await db.query<Row>('SELECT provider, settings, secrets_enc, updated_at FROM channel_providers WHERE length(secrets_enc)>0 AND provider = $1', [provider])).rows[0] ?? null;
 }
 
 function openSecrets(sealed: string): Record<string, string> {

@@ -13,12 +13,25 @@ SELECT user_id, 'invite@example.test','analyst','pending-probe' FROM sessions WH
 INSERT INTO rev_members(contact_id,email,name,code_hash,code_expires,session_hash,session_expires)
 VALUES (42,'portal@example.test','Portal','test-code',now() + interval '1 day','test-token',now() + interval '1 day');
 
+INSERT INTO crm_mailboxes(user_id,provider,email,refresh_token_enc,access_token_enc)
+ SELECT user_id,'google','restore-mailbox@example.test','refresh-probe','access-probe' FROM sessions WHERE token_hash='session-probe';
+INSERT INTO calendar_hosts(user_id) SELECT user_id FROM sessions WHERE token_hash='session-probe' ON CONFLICT DO NOTHING;
+INSERT INTO calendar_connections(user_id,provider,calendar_ref,access_token_enc,refresh_token_enc,access_expires_at)
+ SELECT user_id,'google','test-calendar','test-access','test-refresh',now()+interval '1 hour' FROM sessions WHERE token_hash='session-probe';
+INSERT INTO channel_providers(provider,secrets_enc,updated_by)
+ SELECT 'twilio','test-grant',user_id FROM sessions WHERE token_hash='session-probe';
 \ir ../../deploy/revoke-restored-access.sql
 \ir ../../deploy/revoke-restored-access.sql
 
 DO $$
 BEGIN
   IF EXISTS (SELECT FROM sessions)
+     OR NOT EXISTS (SELECT FROM channel_providers WHERE provider='twilio' AND secrets_enc='')
+     OR EXISTS (SELECT FROM journey_flow_versions WHERE authority_revoked_at IS NULL)
+     OR NOT EXISTS (SELECT FROM crm_mailboxes WHERE email='restore-mailbox@example.test' AND status='revoked'
+                    AND refresh_token_enc='' AND access_token_enc IS NULL)
+     OR NOT EXISTS (SELECT FROM calendar_connections WHERE calendar_ref='test-calendar' AND health='unavailable'
+                    AND refresh_token_enc='' AND access_token_enc='')
      OR EXISTS (SELECT FROM calendar_oauth_requests)
      OR EXISTS (SELECT FROM crm_mailbox_oauth_states)
      OR NOT EXISTS (SELECT FROM analytics_api_keys WHERE key_hash='key-probe' AND revoked_at IS NOT NULL)
