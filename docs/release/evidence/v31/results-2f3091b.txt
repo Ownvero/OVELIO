@@ -1,0 +1,929 @@
+GitHub Actions job 152077746826
+ok 1 - F11-01 authorisation, scheduling, cancellation and replay
+ok 2 - F11-02 hold unknown responses and do not restore a schedule after demotion or suspension
+ok 3 - F17-01 spend is read-only, account and currency checked, cross-client requests denied
+ok 4 - F02-31 client records and personal links are isolated, including between admins
+ok 5 - F03-31 assignment boundaries, dependency order, stale edits, time and labour snapshots
+ok 6 - F02-32 linked invoices retain a single client, currency, net collections, refunds and costs
+ok 7 - F02-33 portal approval binds a version to the paid order and closes on refund or client suspension
+ok 8 - ANA-01 operator labels match the 16 Umami operators
+ok 9 - ANA-01 dimension segments offer only operators Umami applies
+ok 10 - ANA-01 legacy nc reads as dnc and s/ns keep their real meaning
+ok 11 - ANA-01 new segments are sent to Umami with dnc, never nc
+ok 12 - ANA-04 channel and screen filters are refused, not silently dropped
+ok 13 - ANA-04 every supported filter reaches the engine on breakdown and attribution
+ok 14 - ANA-04 limits live in one place and match Umami
+ok 15 - ANA-08 attribution applies the active filters and returns revenue under the same filters
+ok 16 - ANA-08 a lookback window widens the search start but revenue keeps the chosen range
+ok 17 - ANA-08 revenue is empty, not an error, when the site records none
+ok 18 - ANA-08 revenue by UTM source asks for each top value with an is filter
+ok 19 - ANA-10 a new key is shown once and only its hash is stored
+ok 20 - ANA-10 missing, wrong and revoked keys are refused with 401
+ok 21 - ANA-10 a repeated idempotency key is accepted once
+ok 22 - ANA-10 events are forwarded to the collect batch endpoint with a normal user agent and a Unix-seconds timestamp
+ok 23 - ANA-10 a failed forward releases its idempotency key so the caller can retry
+ok 24 - ANA-10 per-event failures reported by the engine are mapped by index
+ok 25 - ANA-10 the per-key rate limit runs before anything is sent
+ok 26 - ANA-10 validation rejects a bad website id, a future timestamp, an empty batch and a missing idempotency key
+ok 27 - ANA-06 contains filters are encoded as Umami expects
+ok 28 - ANA-06 every filterable dimension accepts every operator Umami applies to it
+ok 29 - ANA-06 is and is not take several values and a second rule on one dimension gets a numbered key
+ok 30 - ANA-06 OR matching sends match=any, segments and cohorts send their ids
+ok 31 - ANA-06 request parameters are read back the way Umami reads them
+ok 32 - ANA-06 operators Umami cannot apply to a dimension are refused, not sent
+ok 33 - ANA-06 clicking a report row makes an is filter that Umami reads as an exact match
+ok 34 - ANA-06 filters read as plain sentences
+ok 35 - ANA-06 the adapter sends operators, several values, OR and saved ids on every report call
+ok 36 - ANA-06 session and event property filters use the spf and epf parameters
+ok 37 - ANA-06 property operators and values are checked against the data type
+ok 38 - ANA-06 segments save session property filters and refuse names Umami would ignore
+ok 39 - ANA-09 a session lists its custom properties with their types
+ok 40 - ANA-09 the website lists property keys and values, respecting the active filters
+ok 41 - ANA-09 reports can be filtered by a session property
+ok 42 - ANA-11 goals match exact values or wildcards and report a conversion rate
+ok 43 - ANA-11 link and pixel hit counts follow the selected range
+ok 44 - ANA-05 the default snippet carries only the website id
+ok 45 - ANA-05 every tracker option becomes the attribute Umami reads
+ok 46 - ANA-05 consent mode loads nothing until ovelioConsent.grant() and revoke() disables tracking
+ok 47 - ANA-05 saved preferences round-trip and an invalid domain is refused
+ok 48 - ANA-07 utm_medium newsletter and email count as Email
+ok 49 - ANA-07 fbclid and other click IDs count as Paid, and Email still wins when it comes first
+ok 50 - ANA-07 search, social, direct and other referrers get their defaults
+ok 51 - ANA-07 rule order decides: the first matching rule wins
+ok 52 - ANA-07 the report groups breakdown rows by channel and says it is breakdown-level
+ok 53 - ANA-07 rules are stored in order, empty storage means the defaults, and bad rules are refused
+ok 54 - X-03 Mautic-origin DNC (its unsubscribe page, bounce handling or a campaign action) ends with Mautic, Listmonk and OVELIO in agreement
+ok 55 - X-03 Listmonk blocklist (bounce action or unsubscribe page) ends with Mautic, Listmonk and OVELIO in agreement
+ok 56 - X-03 Listmonk list unsubscribe ends with Mautic, Listmonk and OVELIO in agreement
+ok 57 - X-03 OVELIO manual suppress ends with Mautic, Listmonk and OVELIO in agreement
+ok 58 - X-03 email DNC removal ends with Mautic, Listmonk and OVELIO in agreement
+ok 59 - X-03 bounce removal without confirmation is rejected ends with Mautic, Listmonk and OVELIO in agreement
+ok 60 - X-03 a removal is not undone by a sweep while an engine still shows the old entry
+ok 61 - X-03 an unsubscribe that happens after a removal is taken in again
+ok 62 - X-03 a sweep that cannot take the advisory lock does nothing, and each page is bounded
+ok 63 - X-03 the bounce action that blocklists without a timestamp is found by the walk by id
+ok 64 - X-03 the Mautic change feed finds a new DNC row on the next tick, with its own cursor
+ok 65 - X-03 one engine being down does not stop the other lanes or roll back their cursors
+ok 66 - AUD-08 an email entry is added through OVELIO with its reason and comment, and shows on the contact
+ok 67 - AUD-08 an SMS entry goes straight to Mautic and never touches OVELIO suppressions
+ok 68 - AUD-08 removal needs evidence, is audited, does not opt the contact in, and a bounce needs the fixed-address confirmation
+ok 69 - AUD-08 an erasure suppression cannot be removed
+ok 70 - AUD-08 the six DNC segment filters use Mautic's keys, boolean type and 1/0 values
+ok 71 - AUD-08 maintenance drops abandoned draft imports older than 7 days
+ok 72 - AUD-03 command searches reach the engine unchanged and plain words are quoted as one phrase
+ok 73 - AUD-03 every one of the search commands in the catalogue is accepted
+ok 74 - AUD-03 anonymous contacts show only when the search asks for them
+ok 75 - AUD-03 any listable column sorts through orderBy and orderByDir, and the engine order is kept
+ok 76 - AUD-03 a page larger than 100 is read from the engine in chunks of 100
+ok 77 - AUD-03 saved views are stored for the whole team, with unique names
+ok 78 - AUD-07 every action type stores the property key its engine subscriber reads
+ok 79 - AUD-07 repeatable and the point group are sent and read back
+ok 80 - AUD-07 bad properties are refused before anything is sent
+ok 81 - AUD-07 changing only the properties of a rule keeps its stored type
+ok 82 - AUD-09 the timeline asks for filters, search, order and paging, and returns every event type
+ok 83 - AUD-09 the detail view still gets the latest events through the same call
+ok 84 - AUD-10 columns are mapped to core and custom fields by name
+ok 85 - AUD-10 an upload makes a draft with a preview and a suggested mapping, and writes nothing to the audience
+ok 86 - AUD-10 a dry run reports created, updated and skipped rows with reasons without writing
+ok 87 - AUD-10 existing contacts are skipped when updates are switched off
+ok 88 - AUD-10 opted_in rows keep the evidence and suppression rules
+ok 89 - AUD-10 more than 500 rows import in batches and the job queues itself when its time slice ends
+ok 90 - AUD-10 starting a run checks the mapping, queues one job and refuses a second while it runs
+ok 91 - AUD-10 skipped and failed rows download as a CSV with the reason
+ok 92 - O3B-11 duplicate addresses cannot race in the import worker or reappear after a checkpoint
+ok 93 - AUD-04 the catalogue offers every Mautic filter family
+ok 94 - AUD-04 contact and company fields come from the field definitions, by type
+ok 95 - AUD-04 id-based and behaviour filters store the shapes Mautic reads
+ok 96 - AUD-04 segment payloads keep the object, type and value Mautic stores
+ok 97 - AUD-04 segments made in the Mautic UI read back correctly
+ok 98 - AUD-05 there are 24 operators and each field type offers its own table
+ok 99 - AUD-05 date fields offer relative-date operators
+ok 100 - AUD-05 operators Mautic hides are never offered but still read
+ok 101 - AUD-05 the value input follows the operator
+ok 102 - AUD-05 relative dates round-trip through the picker
+ok 103 - AUD-06 segments list asks for member counts and keeps what the engine reports
+ok 104 - AUD-06 there is no REST rebuild, so none is offered
+ok 105 - AUD-04 owners and point groups feed the pickers
+ok 106 - AUD-01 creating a trigger sends its events with type and properties
+ok 107 - AUD-01 every trigger event type is sent with the property keys Mautic reads
+ok 108 - AUD-01 an incomplete or unknown trigger event is rejected before it reaches the engine
+ok 109 - AUD-01 editing without events leaves them alone, editing with events replaces them with a PUT
+ok 110 - AUD-02 custom field values round-trip through create and detail
+ok 111 - AUD-02 custom field values are checked against the field definition type
+ok 112 - AUD-02 an empty custom value clears the field with overwriteWithBlank and an untouched field is not sent
+ok 113 - AUD-02 a required custom field cannot be cleared
+ok 114 - AUD-02 the contact form schema accepts custom field values and rejects malformed aliases
+ok 115 - AUD-02 CSV import fills custom fields from columns named after their alias
+ok 116 - AUD-02 contact export carries a column per custom field alias
+ok 117 - C15 worker captures real after-images and undo restores mapped custom fields without reviving an upstream unsubscribe
+ok 118 - C15 only the current grant from this file is suppressed. Existing consent survives a profile update
+ok 119 - C15 worker rejects upstream unsubscribes and local withdrawal history before granting consent
+ok 120 - A13 stale role, disabled membership, moved ownership, concurrent undo and expiry fail closed
+ok 121 - C15 unacknowledged remote creates are reported without replay, even after a worker restart
+ok 122 - C15 fresh consent recorded outside the import supersedes the grant being undone
+ok 123 - AUT-02 a branching campaign round-trips without losing events or ids
+ok 124 - AUT-02 an edit that leaves out a saved step is refused unless it was deleted on purpose
+ok 125 - AUT-02 validation rejects loops, stray branches, unreachable steps and misplaced decisions
+ok 126 - AUT-02 existing linear workflows open in the graph unchanged and keep their ids on save
+ok 127 - AUT-02 auto layout places yes paths left of no paths without overlaps
+ok 128 - AUT-04 a decision gets a no-path that fires after the wait
+ok 129 - AUT-04 activation checks every email and segment across all branches
+ok 130 - AUT-03 the catalogue holds all 14 engine conditions as immediate yes/no steps, distinct from decisions
+ok 131 - AUT-05 the catalogue holds all 26 engine actions, with a reason for each one a stock install does not register
+ok 132 - AUT-03 AUT-05 every available step round-trips through the adapter with its properties unchanged
+ok 133 - AUT-03 AUT-05 invalid properties are rejected with readable messages before anything is written
+ok 134 - AUT-03 AUT-05 unknown and unavailable engine types survive edits as advanced steps
+ok 135 - AUT-03 AUT-05 the update guard still refuses to drop saved steps that were not deleted on purpose
+ok 136 - AUT-03 AUT-05 activation checks every referenced record on every branch
+ok 137 - AUT-06 the run log joins the REST event log with the activity feed and reads every state
+ok 138 - AUT-06 one workflow’s log carries the membership, drops other workflows and handles contacts never added
+ok 139 - AUT-06 run states mark executed, scheduled, failed, waiting and pending steps on the graph
+ok 140 - AUT-06 the console routes serve the per-contact and per-workflow logs to marketers
+ok 141 - AUT-07 every Mautic field type is described with its properties
+ok 142 - AUT-07 new field types are sent with the properties Mautic stores
+ok 143 - AUT-07 invalid fields are rejected
+ok 144 - AUT-07 editing a form keeps field ids, choice values and the submit button, and removes dropped fields
+ok 145 - AUT-07 existing forms with unknown plugin field types survive a save
+ok 146 - AUT-08 all thirteen Mautic submit actions are described
+ok 147 - AUT-08 submit actions are sent with their properties
+ok 148 - AUT-08 actions are validated
+ok 149 - AUT-08 existing actions are read back, keep their ids on edit and removed ones are deleted
+ok 150 - AUT-08 an edit resends the post-submit action so Mautic does not reset it
+ok 151 - AUT-01 the editor, route and adapter share one workflow step limit
+ok 152 - normalizes valid Auth0 domains and rejects invalid hostnames or paths
+ok 153 - creates PKCE S256 login transaction and rejects tampered transaction cookies
+ok 154 - verifies RS256 JWKS ID tokens, rejects forged/wrong-nonce/expired tokens, and exchanges auth codes
+ok 155 - signs and verifies Auth0 preview sessions and builds federated logout URL
+ok 156 - B14-01 simultaneous workers claim a single handoff before SMTP and emit one acceptance
+ok 157 - B14-02 acknowledgement loss quarantines matching sends, including requests without a key
+ok 158 - B13-01 signed delivery authoritatively reconciles ambiguous SMTP exactly once
+ok 159 - B14-03 policy gateway holds unresolved retries despite changed SMTP Message-Id and records one Listmonk recipient
+ok 160 - B14-04 current administrators can reconcile a stale reservation once, never a mailbox send
+ok 161 - B13-02 targeted adverse receipts suppress once, including when delivery is reported later
+ok 162 - B14-05 the gateway retries explicit temporary rejections but waits after a dropped connection
+ok 163 - B15-01 campaign delivery totals require signed evidence and exclude test and private messages
+ok 164 - B15-02 studio test messages are creator-only even for administrators and become inaccessible on revocation
+ok 165 - C14-05 a sender losing record access during message preparation is blocked before relay
+ok 166 - BI-01 summary counts leads, deals, revenue, win rate, cycle and comparison from constructed records
+ok 167 - BI-02 sales report: stages, revenue buckets, win rate by source, conversion and forecast
+ok 168 - BI-03 campaign table shows cost per lead and ROI only when budget and revenue exist
+ok 169 - BI-04 attribution models: weights, exact largest-remainder split and credit summing to won revenue
+ok 170 - BI-05 funnels count visitors in step order and report abandonment
+ok 171 - BI-05a lifecycle bars drill to the same distinct leads including secondary contacts
+ok 172 - BI-06 drill-down lists the deals and leads behind a number with record links
+ok 173 - BI-07 CSV exports neutralise formulas and carry the report rows
+ok 174 - BI-08 the preview seed is idempotent and only records revenue for real deals
+ok 175 - CAL-01 DST gaps produce no slots and durations respect buffers
+ok 176 - CAL-02 concurrent booking types sharing a host reserve only one overlapping slot
+ok 177 - CAL-03 team bookings rotate hosts, retries are idempotent and public management preserves CRM links
+ok 178 - CAL-04 calendar subscriptions are host-scoped and can be revoked
+ok 179 - CAL-06 future appointments queue a reminder and completion outcomes are idempotent
+ok 180 - CAL-07 only the initiating login can complete a calendar connection and disconnect remains owner-scoped
+ok 181 - CAL-08 live provider availability protects listing, reservation and rescheduling within local contention rules
+ok 182 - CAL-09 write consent requires a separate OAuth grant and stops independently of availability
+ok 183 - CAL-10 busy appointment copies reconcile both providers and survive a lost create response
+ok 184 - CAL-11 Google changes start from a bounded window, continue from the sync token and feed availability
+ok 185 - CAL-12 Microsoft delta links page, reject foreign continuations and back off on throttling
+ok 186 - CAL-13 deleted or moved copies and new overlapping busy events are flagged once and notified
+ok 187 - CAL-14 revoking a connection stops its job and purges its checkpoint and cache
+ok 188 - CHN-10 provider settings are truthful when absent, store secrets sealed and never return them
+ok 189 - CHN-11 SMS needs channel consent with evidence, checked immediately before the provider call
+ok 190 - CHN-12 sends return sent, blocked, failed or not_sent with the reason and an idempotency key never sends twice
+ok 191 - CHN-13 WhatsApp sends free-form only inside the 24-hour window and otherwise needs an approved template
+ok 192 - CHN-14 Twilio webhooks are verified, idempotent, match contacts by phone and honour STOP and START
+ok 193 - CHN-14 Twilio signature covers the public URL and the parameters sorted by name
+ok 194 - CHN-15 delivery status callbacks update state only from signed provider data and never move backwards
+ok 195 - CHN-15 Meta webhooks check X-Hub-Signature-256 over the raw body and answer the verify-token handshake
+ok 196 - CHN-16 the contact record shows channel consent, the window and messages, and sends manually through the console
+ok 197 - CHN-18 a workflow Send SMS step sends once through the provider with consent and skips with the reason without it
+ok 198 - CHN-17 disconnecting a provider stops sends with a truthful reason and stops accepting its webhooks
+ok 199 - CHN-14 the Twilio signature matches the worked example in Twilio’s webhook security documentation
+ok 200 - CHN-01 the widget is off until an admin enables it for allowed websites
+ok 201 - CHN-02 visitors chat with a token, consent needs the ticked box, and timeline events follow the contact
+ok 202 - CHN-03 the team lists, assigns, answers and closes chats with response times
+ok 203 - CHN-04 chat.started is a workflow trigger and both chat events are platform events
+ok 204 - E08-01 preview guards, sealed ownership, callback challenge, signature, page boundaries, replay and chronological threads
+ok 205 - E08-02 hold uncertain replies, reconcile signed echo, preserve latest customer window and revoke inbound access
+ok 206 - E09-01 provision owned number only, signed calls and per-call consent before voicemail recording
+ok 207 - E14-01 refresh grant, bounded pagination, moderation, stale edit protection, provider response and audit
+ok 208 - E14-02 polling preserves drafts on page errors and stops after disconnect or lost authority
+ok 209 - CR-01 contact list filters by owner and stage, shows open deals, and bulk reassignment moves ownership
+ok 210 - CR-03 a form lead goes to the next rep in rotation, once, and only when it has no owner
+ok 211 - CR-04 cards carry next action, last touch and health; a move into a stage with missing required fields is refused with the reason
+ok 212 - CR-05 sequence steps wait for the recipient’s send window and the sender’s daily limit
+ok 213 - CR-02 duplicates are detected by email or name and company, and a merge moves every OVELIO record to the survivor
+ok 214 - CRM-01 GET sales/pipelines honours the cross-lane contract
+ok 215 - CRM-02 board positions fall between neighbours and renumber when the gap closes
+ok 216 - CRM-03 dragging a deal to another stage and within a column persists order, totals and history
+ok 217 - CRM-04 closing a deal as won records the measured amount; lost keeps the reason
+ok 218 - CRM-05 deal edits refresh association snapshots, filters narrow the table and export is CSV
+ok 219 - CRM-06 stages: reorder, refuse deleting a stage with deals unless a target is given
+ok 220 - CRM-07 a task reminder job marks the task as due and lists it under reminders
+ok 221 - CRM-08 forecast separates estimates from measured won revenue and computes win rate
+ok 222 - CRM-09 a sequence sends through the mailer with honest status and stops when the contact replies
+ok 223 - CRM-10 mailbox tokens are encrypted, OAuth URLs carry state and PKCE, and sync emits email.replied for our threads
+ok 224 - CRM-11 preview seed creates two pipelines and sample deals; search finds deals and tasks
+ok 225 - INB-05 mailbox connection state belongs to the signed-in owner and reconnect preserves ownership
+ok 226 - CRM-12 contact profile: owner change emits an event, 1:1 email reports the mailer status, activities join the timeline
+ok 227 - DEL-02 allow-listed merge tags survive sanitising
+ok 228 - DEL-02 whitespace variants become one canonical form
+ok 229 - DEL-02 Attribs keys are allowed only with safe characters
+ok 230 - DEL-02 tags inside href survive scheme filtering
+ok 231 - DEL-02 tracked link suffix passes through untouched
+ok 232 - DEL-02 disallowed template actions stay escaped
+ok 233 - DEL-02 default calls (Mautic and landing pages) still escape every tag
+ok 234 - DEL-02 templates keep the content slot and merge tags
+ok 235 - DEL-01 blocklisting bounces only blocks the subscribers of the given bounce ids
+ok 236 - DEL-04 bounce lists page through every record
+ok 237 - DEL-04 analytics export keeps only the requested campaign ids
+ok 238 - DEL-04 metrics say why delivered and unsubscribes are unavailable
+ok 239 - DEL-04 dashboard totals stay numeric past 100 campaigns
+ok 240 - DEL-03 bounce env vars map to provider and mailbox options
+ok 241 - DEL-03 settings patch enables listed providers and leaves operator settings alone
+ok 242 - DEL-03 configureDelivery sends bounce settings once and then reports no change
+ok 243 - DEL-05 throughput values outside Listmonk ranges are rejected
+ok 244 - DEL-05 settings read back with Listmonk defaults for missing keys
+ok 245 - DEL-05 saving throughput keeps every other setting and reports a pending restart
+ok 246 - DEL-05 an invalid value is rejected before anything is sent to Listmonk
+ok 247 - DEL-06 tracking modes map to Listmonk privacy flags
+ok 248 - DEL-06 the stored flags read back as one tracking mode
+ok 249 - DEL-07 one-click POST unsubscribes from the campaign lists only
+ok 250 - DEL-07 unsubscribing from everything is an explicit choice
+ok 251 - DEL-07 the preferences form forwards only the name and list ids
+ok 252 - DEL-07 the POST sent to Listmonk has no blocklist field for a one-click unsubscribe
+ok 253 - DEL-07 a failed Listmonk response is reported and not counted
+ok 254 - DEL-21 a successful unsubscribe is recorded with its scope
+ok 255 - DEL-21 a counting failure does not undo the unsubscribe
+ok 256 - DEL-21 campaign metrics carry the recorded unsubscribe count
+ok 257 - DEL-21 when counts cannot be read the reason stays visible
+ok 258 - DEL-08 every segment member is synced and contacts who left are removed before sending
+ok 259 - DEL-08 a campaign on ordinary lists needs no sync
+ok 260 - DEL-08 a failed contact sync refuses the start with a clear message
+ok 261 - DEL-08 an unpublished segment refuses the start
+ok 262 - DEL-08 an unreachable audience service refuses the start
+ok 263 - DEL-08 segments over the inline limit start from their last sync and refresh in the background
+ok 264 - DEL-22 the refresh stays closed until shortly before send_at
+ok 265 - DEL-22 contacts that left the segment are removed from the list before the send
+ok 266 - DEL-22 a large segment is refreshed over several slices and resumes from its saved cursor
+ok 267 - DEL-22 an unfinished refresh near send_at holds the campaign, then resumes it on time
+ok 268 - DEL-22 a refresh that finishes after send_at starts at once and is shown as sent late with the reason
+ok 269 - DEL-22 a failed refresh unschedules the campaign and tells the user why
+ok 270 - DEL-22 an unpublished segment fails at once without retries
+ok 271 - DEL-22 rescheduling mid-refresh starts a new run and the old one stops
+ok 272 - DEL-22 registering the same send time again leaves a running refresh alone
+ok 273 - DEL-22 cancelling the schedule while a refresh is pending ends it
+ok 274 - DEL-22 a send that began before the refresh finished is reported, not hidden
+ok 275 - DEL-22 only one worker advances a campaign at a time
+ok 276 - DEL-22 repeating a finished job after a restart changes nothing
+ok 277 - DEL-22 console state carries the refresh window and reason
+ok 278 - DEL-22 Listmonk only puts a held draft with a send time back on the schedule
+ok 279 - DEL-22 a contact deleted in Mautic is taken off the list even though syncContact does nothing
+ok 280 - DEL-22 a contact whose email changed or has unknown consent is still removed from the list
+ok 281 - DEL-22 a mirror-list subscriber with no contact id is stale and removed
+ok 282 - DEL-22 a member missed by drifting pages is re-checked, kept and re-synced
+ok 283 - DEL-22 a failed removal fails the refresh instead of leaving the subscriber on the list
+ok 284 - email sanitization permits the template content slot only in saved templates
+ok 285 - developer preview mode is strictly gated off in production and real engine deployments
+ok 286 - developer preview console serves interactive data across all six sections
+ok 287 - O3F-01 developer flags cannot override a live engine or a production deployment
+ok 288 - EML-01 MJML compiles deterministically, keeps merge tags and strips scripts and handlers
+ok 289 - EML-02 the sanitiser drops comments that could close early and unsafe styles
+ok 290 - EML-03 merge tags convert to Listmonk and Mautic syntax with fallbacks; unknown tags are reported
+ok 291 - EML-04 newsletter bodies keep allow-listed Listmonk tags and escape every other template action
+ok 292 - EML-05 every gallery template compiles with zero MJML errors, three per category
+ok 293 - EML-30 e-commerce, retention and sales templates are distinct, use known merge tags and reach the gallery with thumbnails
+ok 294 - EML-06 designs: create from template, autosave with version check, versions, restore, duplicate, archive
+ok 295 - EML-07 test sends go through the mailer: consented contacts get the stored rendered message, others are blocked
+ok 296 - EML-08 imported HTML keeps its body and styles, and exports convert tags for Listmonk
+ok 297 - EML-09 the template factory: every industry × use case compiles with zero errors, passes the sanitiser and is byte-identical across runs
+ok 298 - EML-10 several brand kits, one default; switching a design re-themes colours, fonts and buttons
+ok 299 - EML-11 conditional content resolves per contact in native sends and the preview, and converts to Listmonk conditionals
+ok 300 - EML-12 deliverability: every check is measured or unavailable with a reason, and link checks never reach private addresses
+ok 301 - H02-31 delegated session removal is department scoped, expires, and cannot survive a role change
+ok 302 - H02-32 restoring a role cannot reactivate a provider connection or release a waiting sample
+ok 303 - INB-06 Gmail body and download follow the current membership and exact message
+ok 304 - INB-07 Outlook reads plain text and downloads a file through its parent message
+ok 305 - INB-08 marking a conversation read is per viewer and preserves a late-arriving inbound message
+ok 306 - INB-09 owner replies in the same Gmail thread and a retried request sends once
+ok 307 - INB-17 a reply arriving before its historical outbound message is reconciled once
+ok 308 - INB-18 Outlook sends a reply only after Graph confirms the exact CRM recipient and conversation
+ok 309 - O3A-15 the unread total covers every thread and respects membership and per-viewer receipts
+ok 310 - B14-08 an ambiguous Gmail reply survives retries with a new request ID and requires an owner decision
+ok 311 - INB-22 default routing applies once and rechecks mailbox ownership and active membership
+ok 312 - INB-10 Gmail resumes an interrupted backfill and handles paginated, repeated, or expired History
+ok 313 - INB-11 Outlook checkpoints each folder, ignores tombstones, and resets one expired folder
+ok 314 - INB-12 Outlook validates continuation host and folder before changing the checkpoint
+ok 315 - INB-13 a mailbox lease prevents overlapping worker and manual sync
+ok 316 - INB-14 assignments and status changes follow explicit thread membership and current assignment
+ok 317 - INB-15 internal notes use the composite thread key and access ends with revocation
+ok 318 - INB-16 personal saved replies are editable only by their author
+ok 319 - INB-19 response aggregates follow current mailbox access without an administrator bypass
+ok 320 - INB-20 first recorded incoming date defines the cohort and resolved threads leave the waiting count
+ok 321 - INB-21 the incoming sample is capped after access checks and reports its limit
+ok 322 - JRN-15 a wait for event resumes on the matching event through the event router, else takes the timeout path once
+ok 323 - JRN-16 meeting a goal anywhere skips the remaining steps, records one conversion and reports it; condition goals are checked before each step
+ok 324 - JRN-17 nested AND/OR condition groups evaluate, validate and describe; single rules still work
+ok 325 - JRN-18 a sub-workflow step enrols the contact in another workflow, with self, cycle and depth protection
+ok 326 - JRN-19 schedules compute local run times across daylight saving and enrol the tagged audience once per run key
+ok 327 - JRN-20 a daily enrolment limit defers extra contacts to the next free day or skips them with a logged reason
+ok 328 - JRN-21 a per-contact daily limit on workflow emails holds or skips extra sends with the reason
+ok 329 - JRN-22 a failed run replays from its failed step on the fixed live version, logged and audited
+ok 330 - JRN-23 bulk replay replays every failed run of a workflow and reports the ones it could not
+ok 331 - JRN-24 the recipe library covers the core journeys with the new steps, and every recipe opens as a valid draft
+ok 332 - JRN-30 the lifecycle validates every move on the server and records each one in the audit log
+ok 333 - JRN-31 approvals: the requester cannot approve their own request, rejections need a comment, and asset edits after approval reopen the draft
+ok 334 - JRN-32 a scheduled launch runs as a platform job at launchAt and emits campaign.launched exactly once
+ok 335 - JRN-33 the ledger tracks budget lines and dated expenses, spend against budget, ROI on actual spend and a CSV export
+ok 336 - JRN-34 the calendar lists launches, scheduled launches, planned asset dates and end dates in a range
+ok 337 - JRN-35 a kit saves a campaign’s structure and a new campaign gets fresh copies of its designs, pages, forms and workflows
+ok 338 - JRN-36 a re-triggered campaign send delivers once per campaign asset and recipient, and consent is rechecked at send time
+ok 339 - PLT-37 click links are signed: a tampered destination is refused, unsubscribe links stay untouched
+ok 340 - JRN-09 split statistics: normal CDF, two-proportion test and the minimum-sample rule
+ok 341 - JRN-10 workflow splits are judged on clicks and revenue, never opens, and scanner clicks are excluded
+ok 342 - JRN-01 publishing validates the graph: connections, required settings and loops without a wait
+ok 343 - JRN-02 a real form.submitted event enrols the contact; tag, wait, email, task and deal run with complete logs; duplicates are ignored
+ok 344 - JRN-03 conditions branch, A/B splits are stable, and a flow never re-triggers itself
+ok 345 - JRN-04 webhooks are signed, failures retry with back-off and then fail the enrolment with the reason
+ok 346 - JRN-05 pause holds scheduled steps, resume continues, and enrolments stay on their version
+ok 347 - JRN-06 a dry run evaluates conditions and lists actions without side effects
+ok 348 - JRN-13 rollback creates a live snapshot without replacing the draft or moving existing enrolments
+ok 349 - JRN-07 deal triggers move the triggering deal without re-triggering, and campaign launch emits once
+ok 350 - JRN-08 the preview seed adds labelled campaigns, flows and runs, and search finds them
+ok 351 - JRN-11 only signed inbound deliveries enrol the mapped contact and retries finish just once
+ok 352 - SEC-C04 a saved webhook secret never returns in JSON or follows a copy or changed URL
+ok 353 - D08 a published cooldown prevents immediate re-entry after exit and can expire
+ok 354 - a post-enrolment reply stops the pinned version once, cancelling pending work without disclosing a message
+ok 355 - admin role alone and revoked membership cannot stop runs or expose a private reply
+ok 356 - rollback restores opt-in, delayed delivery is caught before the next step and replay cannot affect a later run
+ok 357 - revoking a connected mailbox blocks both queued delivery and pre-step checks
+ok 358 - SEC-C03 a queued action and a fresh enrolment lose authority on publisher demotion
+ok 359 - D08 competing manual entries cannot create overlapping active runs for one contact
+ok 360 - C14-04 reactivating a disabled publisher requires explicit republication before new enrolment
+ok 361 - subscriber sync uses exact address matches and leaves native opt-outs intact
+ok 362 - subscriber reconciliation preserves memberships and never sends an enabled status
+ok 363 - a raced subscriber creation adopts the existing mapped identity
+ok 364 - campaign creation supplies tracked links, native unsubscribe, and an open pixel
+ok 365 - campaign metrics distinguish historic data, tracking disabled, and unknown delivery
+ok 366 - scheduling saves the native date before promoting the campaign state
+ok 367 - test newsletters reject blocked subscribers before invoking the native send
+ok 368 - delivery bootstrap preserves masked secrets and avoids rewriting applied settings
+ok 369 - install sample cleanup deletes only the untouched seeded draft
+ok 370 - mailing lists support full CRUD with enriched fields and opt-in resend
+ok 371 - campaigns support search query, content types, altBody, tags, archive, delete, cancel, and clone
+ok 372 - running campaign stats, link analytics, and analytics CSV export work cleanly
+ok 373 - templates support campaign and transactional CRUD, default selection, and HTML previews
+ok 374 - media library lists array or paginated payloads, uploads multipart FormData, and deletes items
+ok 375 - bounces support campaign filtering, safe campaign name mapping, delete, and blocklist
+ok 376 - transactional email sends normalized payload to /api/tx
+ok 377 - SMTP diagnostic test clears masked password bullets and maintenance endpoints delete cleanly
+ok 378 - campaign archive mapping normalizes archiveSlug and updateCampaignArchive toggles and refreshes campaign
+ok 379 - subscriberActivity fetches and defensively normalizes newsletter views and link clicks
+ok 380 - subscriberBounces normalizes bounce records and deleteSubscriberBounces clears them while ignoring 404
+ok 381 - O3C-18 send now clears a retained native send time, preserving lists and attachments
+ok 382 - O3C-19 private snapshots validate ids, use a single Listmonk query, verify every member and fail on drift
+ok 383 - B11 private sample snapshot confirms exact ids, addresses and opt-in, and removes an unsafe list
+ok 384 - retrieves identified contacts with a selected segment, stable pagination and email-channel suppression
+ok 385 - fails closed when an exact address has duplicate records or missing consent data
+ok 386 - sends native email-channel suppression and verifies persisted state
+ok 387 - creates native marketing email and decision nodes and reads the engine-assigned graph
+ok 388 - rejects conditions without a preceding email and repeated marketing emails before writing
+ok 389 - publishes through the native API and verifies server-side publication
+ok 390 - creates a published template email with a native unsubscribe link inside its body
+ok 391 - counts contact growth through a stable cursor and includes empty dates
+ok 392 - uses the engine form submission count and rejects unavailable statistics
+ok 393 - creates a published lead capture form with mapped contact fields and no subscription action
+ok 394 - maps extended contact fields, stage info, blanks overwrite, and tag search filter
+ok 395 - adjusts contact points, manages contact notes, and reads active contact campaigns
+ok 396 - manages segments CRUD with dynamic filters and ignores 404 on delete
+ok 397 - manages tags, lifecycle stages, and B2B companies CRUD and contact links
+ok 398 - manages lead scoring point actions, flattened action types, and point triggers
+ok 399 - reads, updates with unsubscribe/DNC invariants, and deletes journey emails with stats
+ok 400 - supports custom form fields, update, delete, and paginated form submissions
+ok 401 - supports multi-action workflows, form triggers, selective publish checks, contacts, and delete
+ok 402 - H04 remote files and hooks require separate, operator-approved HTTPS destinations
+ok 403 - manages assets, landing pages, and webhooks CRUD
+ok 404 - manages contact and company custom fields CRUD and option list normalization
+ok 405 - manages categories CRUD with client-side bundle filter and hex color normalization
+ok 406 - manages dynamic web content CRUD
+ok 407 - manages focus items CRUD with bar/modal payloads and appOrigin embedScript
+ok 408 - fetches marketing reports list and normalizes report rows with metadata and fallback
+ok 409 - reads contact linked companies, contact devices, and sends direct email to contact
+ok 410 - C11 mailbox enrichment batches authorised contacts and rejects unexpected results
+ok 411 - H04-05 editing an inherited remote target rechecks the approved URL and still permits disabling it
+ok 412 - H04-06 operator audit flags inherited hooks and assets without revealing their URLs, and refuses truncated reports
+ok 413 - MED-01 the type comes from the bytes: every supported format is recognised and anything else is refused
+ok 414 - MED-02 a malicious SVG keeps its drawing and loses scripts, handlers, foreignObject and external or data references
+ok 415 - MED-03 a spoofed upload is stored as what it really is, and non-media is refused whatever it claims
+ok 416 - MED-04 stored files persist in the database and are served with safe headers
+ok 417 - H04-01 chunked multipart enforces the wire limit before parsing, and still accepts an ordinary file
+ok 418 - H04-02 a marketer may only delete their own uploads and loses upload rights on demotion
+ok 419 - H04-03 SVG presentation attributes cannot retain external references through escaped CSS or XML base changes
+ok 420 - O3E-01 placeholders are found by attribute and MJML class, required ones block
+ok 421 - O3E-02 a placeholder with a sample resolves once its text is edited in place
+ok 422 - O3A-14 legacy defaults and invalid settings use the console theme
+ok 423 - O3A-14 custom accents retain contrast on both console surfaces
+ok 424 - O3A-16 a small overdue deal is still found below 501 healthy ones and recent contact activity counts
+ok 425 - O3A-17 only owned open deals without open tasks enter review, including foreign currencies
+ok 426 - O3A-01 seven workspaces; every 2.0 route is still listed exactly once
+ok 427 - O3A-02 locate files a page under the workspace that lists it, including detail pages
+ok 428 - O3A-03 a marketer opening Settings lands on a page their role may open
+ok 429 - O3A-04 setup state comes from real workspace data; skipping is limited to non-essential steps
+ok 430 - O3B-01 lead and My Work endpoints: analysts read My Work only; every lead write needs marketer
+ok 431 - O3B-02 form submissions become leads once, with their form as the source
+ok 432 - O3B-03 disqualifying needs a reason; other statuses clear it and emit lead.status_changed
+ok 433 - O3B-04 converting a lead is idempotent: a second call or a double click links the same deal
+ok 434 - O3B-05 a lead whose contact already has an open deal is linked to it, not duplicated
+ok 435 - O3B-06 My Work shows only the viewer's own deals, tasks and leads
+ok 436 - O3B-07 rescheduling and completing a task is durable, and completing twice is harmless
+ok 437 - O3B-08 leads list filters by status and owner and counts every status
+ok 438 - O3B-09 the same address appears once in both the dry run and the real import
+ok 439 - O3B-10 only the uploader can discard an uncommitted CRM upload and its dry-run issues
+ok 440 - O3B-14 CRM and legacy import routes enforce the same ownership and marketer checks
+ok 441 - O3A-11 My work sums all owned deals and opens a currency-safe stage list beyond the first 500
+ok 442 - A13 undo restores unchanged fields only, preserves withdrawn consent and rejects other uploaders
+ok 443 - A07 lifecycle checks authority before writing, skips concurrent changes, and emits one event per transition
+ok 444 - A14-01 reviewed opportunity links to an existing contact and enters the mapped stage once, without starting a campaign
+ok 445 - A14-02 other members cannot list, commit or undo a batch, and a disabled or demoted owner loses authority
+ok 446 - A14-03 incorrect dates, amounts, probability, currency, contact, duplicate and stage mapping block the whole file
+ok 447 - A14-04 commit re-checks the reviewed content, stage requirements, ownership and simultaneous imports
+ok 448 - A14-05 undo preserves edits, tasks and ownership changes while archiving untouched deals
+ok 449 - A14-07 field mapping sends only selected values and rejects malformed rows and reused source columns
+ok 450 - O3B-22 tag changes are persistent, idempotent and isolated by the composite mailbox key
+ok 451 - O3B-22 only an active owner or current assignee edits tags, inaccessible names never appear in choices or results
+ok 452 - O3B-23 exact tags compose with per-user unread, search, assignment and status before the 100-thread limit
+ok 453 - O3B-23 invalid tag names and concurrent additions beyond the limit leave existing tags intact
+ok 454 - O3B-25 Match all stays inside one accessible conversation and Match any never returns another mailbox’s tags
+ok 455 - O3B-25 repeated parameters accept 12 distinct canonical tags and reject extra or invalid criteria
+ok 456 - F18-01 a reviewed company can be found, enriched and imported exactly once without changing consent or creating people
+ok 457 - F18-02 reject missing rights, personal data, unsafe domains and unreviewed changes
+ok 458 - F18-03 members cannot inspect another curator’s prospects, override company ownership or act after revocation
+ok 459 - F18-04 an uncertain write permits read-only reconciliation and never retries a create
+ok 460 - F18-06 PROSPECTRA shortlist keeps only reviewed company facts, dated source origins and no contact data
+ok 461 - F18-08 a valid observed date survives the API privacy check without admitting phone numbers or paths
+ok 462 - O3B-15 only administrators configure a public HTTPS review destination and sends require a postal address
+ok 463 - O3B-16 a review email respects consent, suppression and a missing relay, with an audited result and compliant footer
+ok 464 - O3B-17 concurrent confirmations claim one send before relay and retries cannot double send
+ok 465 - C13 scheduled, partial and zero-send campaigns have no public or subscriber web view
+ok 466 - C13 true completion, archive withdrawal, private browser links, disabled settings and outages
+ok 467 - C13 old URLs use a single-flight ID index but re-check permission and identity on every hit
+ok 468 - C13 latest skips ineligible rows and a sparse page links to the next page
+ok 469 - C13 deployment gates all web views, preserving only allowed Listmonk assets and tracking paths
+ok 470 - O3C-26 batch transport keeps every compiled browser element, all text, responsive CSS and example values
+ok 471 - O3C-26 a batch rejects invalid keys and excess work, coalesces duplicates and isolates concurrently requested brands
+ok 472 - O3C-27 rapid scrolling, duplicates and reopening a cached preview cost no extra requests
+ok 473 - O3C-27 stale work aborts and a failed preview can be retried
+ok 474 - O3C-28 industry and campaign goal combine with favourites and category, and counts reflect the other filters
+ok 475 - O3C-01 drafts persist every choice, resume by id and refuse a stale version with a clear 409
+ok 476 - O3C-02 analysts read drafts; every draft mutation needs the marketer role
+ok 477 - O3C-03 campaign subject and preview text never change the shared design
+ok 478 - O3C-04 review checks block on placeholders, missing unsubscribe, starter text, placeholder links, audience and schedule
+ok 479 - O3C-05 launch snapshots the content, refuses a second launch and returns the first result for a retried key
+ok 480 - O3C-06 a failed engine call marks the draft failed with the reason; the retry reuses the created newsletter
+ok 481 - O3C-07 test sends go only to workspace members
+ok 482 - O3C-08 duplicate, archive and delete keep launched history
+ok 483 - O3C-09 static link and alt-text checks
+ok 484 - O3C-14 exclusions survive autosave and duplication, narrow the launched list and fail closed on stale or empty audiences
+ok 485 - O3C-15 recurring editions carry local time across DST and prepare exactly one unapproved draft, never another send
+ok 486 - O3C-16 archiving and restoring a failed draft never invents a successful delivery
+ok 487 - O3C-20 both versions pass independent review and launch as one campaign with immutable content
+ok 488 - O3C-21 allocation is deterministic and click counts only include labelled events for this test
+ok 489 - O3C-22 subject lines accept supported personalisation but reject arbitrary engine instructions or newlines
+ok 490 - B14-06 a lost launch response locks editing and duplication until the engine confirms its result
+ok 491 - B14-07 stalled launch release requires current admin, explicit confirmation, age, version and a zero-send unscheduled engine draft
+ok 492 - B11 deterministic, equal-sized sample arms leave a disjoint, identity-bound remainder
+ok 493 - B11 queued timed tests release only the approved winner to still eligible identities once, including after a lost response
+ok 494 - O3C-10 a wall-clock time in a named zone converts to the right instant, across daylight saving
+ok 495 - O3C-11 the block library covers the newsletter building blocks and every block compiles
+ok 496 - O3C-13 simple mode lists plain text, buttons and images; formatted text is kept for the canvas
+ok 497 - O3D-10 the preview and submit pipeline agree on unchecked and multi-choice conditions
+ok 498 - O3D-11 invalid calendar dates, oversized values and repeated single choices do not silently pass
+ok 499 - O3D-12 form-specific confirmation consent is enforced even for a previously opted-in contact
+ok 500 - O3D-14 quiz scores use only validated visible answers, remain stable after edits and protect the answer key
+ok 501 - O3D-15 quiz setup refuses unsupported questions, missing answer keys, duplicates and invalid weights
+ok 502 - O3D-16 survey results count accepted respondents once per option and require marketer access
+ok 503 - O3D-25 library pages search all records, unpublished edits and full public addresses before slicing
+ok 504 - O3D-25 metric orders cover the whole result, preserve unique visitor rates, and break ties consistently
+ok 505 - O3D-26 forms sort across pages, search descriptions literally, and recover from stale bookmarks
+ok 506 - O3D-26 invalid pagination and resource-specific sort or status are rejected
+ok 507 - O3D-01 a clean page passes every blocking check and publishes
+ok 508 - O3D-02 each content problem blocks publishing on the server with its own message
+ok 509 - O3D-03 form checks: unpublished form, form without email and empty consent statement block; missing consent warns
+ok 510 - O3D-04 address, search and social checks: taken slug and missing title block; unverified domain and noindex warn
+ok 511 - O3D-05 link and image helpers tell buttons from quiet links and decorative images from undescribed ones
+ok 512 - O3D-06 safe delete refuses a live page; rollback republishes an earlier snapshot exactly
+ok 513 - O3D-07 hidden sections never reach visitors; tracking off stops page views but keeps the page live
+ok 514 - O3D-08 saved sections are sanitised, listed with a category, deletable, and every write needs the marketer role
+ok 515 - O3D-09 template summaries carry catalogue metadata for the gallery filters
+ok 516 - O3D-19 clearing a marker without changing the sample text cannot publish a template claim
+ok 517 - O3D-20 a historic snapshot with an unresolved required claim cannot replace a live page
+ok 518 - O3D-21 all page templates require editing their sample claims even if a legacy builder dropped the marker
+ok 519 - O3E-11 the starter kit catalogue: 50 kits, every kit type, real templates and a valid workflow
+ok 520 - O3E-12 applying a kit creates exactly the planned drafts, connected, and nothing is published
+ok 521 - O3E-13 a failure part-way removes every draft the attempt made, and the same key can try again
+ok 522 - O3E-14 a retried request returns the first result without creating anything new; skipped steps are honoured
+ok 523 - O3E-15 analysts can read kits and plans but cannot apply them
+ok 524 - O3E-03 email library: unique keys, catalogue counts and metadata
+ok 525 - O3E-04 email catalogue structures are distinct: unique signatures, bodies at least two blocks apart
+ok 526 - O3E-05 every email compiles with MJML and keeps alt text, safe links, no hotlinks and no stated claims
+ok 527 - O3E-06 marketing emails carry an unsubscribe link and the sender address; catalogue claims are placeholders
+ok 528 - O3E-07 page library: 200 catalogue pages, every page template passes the publishing checks
+ok 529 - O3E-08 pages: one hero, unique anchors, consent on every email form, no stated claims, distinct structures
+ok 530 - O3E-09 sections: 150+ unique, sanitiser-safe, labelled illustrations, h1 only in heroes
+ok 531 - O3E-10 gallery filters combine industry, use case, layout, favourites and tag search
+ok 532 - SEC-C04 links reject embedded credentials and special network address ranges before connecting
+ok 533 - SEC-C04 production workflows require an exact HTTPS origin and reject private overrides
+ok 534 - H04-31 PACTORA receipt binds raw bytes, clock, owner, delivery and exact completed file reference
+ok 535 - G06-31 SIGNAL pence conversion keeps approved landing path and strips tracking and private identifiers
+ok 536 - H04-32 CAP eventRequest envelopes fit the existing analytics and signed lead hook contracts
+ok 537 - H04-33 PACTORA throttles the client before reading receipt bytes
+ok 538 - PLT-20 embedded database applies every migration
+ok 539 - PLT-20 developer preview can use embedded SQL with an inherited database URL
+ok 540 - PLT-21 transactions roll back and nested queries join the open transaction
+ok 541 - PLT-22 emitEvent is idempotent and dispatches to every lane
+ok 542 - PLT-23 delayed platform jobs wait for their run time
+ok 543 - PLT-24 a job that reschedules its own key keeps the requested run time
+ok 544 - PLT-30 a new workspace has a default pipeline with won and lost stages
+ok 545 - PLT-31 deals keep stage history and closing a deal emits a measured deal.won
+ok 546 - PLT-32 tasks and activities record events against the contact
+ok 547 - PLT-33 campaigns resolve from linked assets before UTM slugs
+ok 548 - PLT-34 merge tags escape values, keep fallbacks and flag unknown tags
+ok 549 - PLT-35 the mailer blocks unconsented addresses and never reports a preview send as sent
+ok 550 - PLT-36 a configured transport delivers and the unsubscribe token round-trips
+ok 551 - G09 installed shortcuts contain only local entry points and no session information
+ok 552 - ORD-01 one order, one invoice and one settlement across repeated submissions
+ok 553 - ORD-02 unique login, private progress, no access before payment, no cross-member access or stale session
+ok 554 - ORD-03 unreleased lessons stay private, trials are single-use, renewals keep progress, revocation takes effect immediately
+ok 555 - ORD-04 wrong currency and refund-before-payment never grant access, replayed cumulative refunds settle once
+ok 556 - ORD-05 fulfilment requires payment, refunds block repeat fulfilment and session revocation survives replay
+ok 557 - ORD-07 course discussion is private, moderated and closed to revoked members
+ok 558 - ORD-08 reuse a hosted checkout until expiry and reconcile an older session after a later checkout
+ok 559 - ORD-09 opt-in order attribution, partner isolation, reviewed payouts and partial refund recovery
+ok 560 - ORD-10 expired and disabled referrals cannot earn new commissions
+ok 561 - ORD-11 inactive administrators, erasure and stale sessions cannot authorise membership operations
+ok 562 - ORD-12 mixed basket uses checked prices, creates one itemised invoice and fulfils individual lines once
+ok 563 - ORD-13 each course follows its own trial, progress and revocation. Any refund stops remaining access
+ok 564 - ORD-14 reject invalid baskets before invoice creation, including duplicate membership and mixed currencies
+ok 565 - F14-01 report only counts current learners, including entered trials, and never returns answers
+ok 566 - F14-02 multiple-choice grading and local reading materials require valid authoring and current access
+ok 567 - REV-10 Stripe balance transactions import through the REST API with pagination, match by payment intent and dedupe
+ok 568 - REV-11 a bank CSV imports with credit/debit columns, matches payouts, references and unique amounts, and reports bad rows
+ok 569 - REV-12 the unmatched queue supports manual match (recording the payment), unmatch and set aside, all audited
+ok 570 - REV-13 aged receivables bucket open balances by days past due, drill down to invoices and export CSV
+ok 571 - REV-14 the daily job marks overdue once, emits invoice.overdue for workflows and sends numbered reminders within consent rules
+ok 572 - REV-01 line maths: discounts, tax, rounding, monthly value and Stripe minor units
+ok 573 - REV-02 catalogue price lists, unique SKUs, and deal line items set the deal value
+ok 574 - REV-03 proposal journey: draft from a deal, send, view, sign, deal won, deposit invoice, subscription
+ok 575 - REV-04 Stripe signatures: valid, wrong secret, stale timestamp, rotated secrets
+ok 576 - REV-05 webhook payment is recorded once, settles the deposit, starts onboarding; refunds count by delta
+ok 577 - REV-06 revenue states keep pipeline, contracted, invoiced, collected, refunded and recurring apart
+ok 578 - REV-07 renewals issue the next invoice once per period and advance the subscription
+ok 579 - REV-08 manual payments, balance invoices, declines and the void guard
+ok 580 - REV-09 a workflow triggered by an accepted proposal enrols the signer and creates the onboarding task
+ok 581 - A25-01 versioned estimate keeps deal value, converts once and invoices the selected catalogue price
+ok 582 - A25-02 estimates deny foreign deals, expired quotes, changed currencies and archived revisions
+ok 583 - SEC-01 every console write endpoint names a role above analyst unless it only touches the caller's own state
+ok 584 - SEC-02 every registered method is served by the gateway and every pattern resolves to a reachable path
+ok 585 - SEC-03 production gateway: signed-out calls get 401, analysts and marketers are refused above their role, cross-origin writes are refused
+ok 586 - SEC-04 preview gateway applies the same roles, including to the sample-data stand-ins for engine endpoints
+ok 587 - SEC-04 public endpoints that accept writes are rate limited before they do any work
+ok 588 - H04-04 the proxy allows an authenticated 8 MiB upload plus bounded multipart overhead
+ok 589 - E08-EDGE the proxy passes provider callbacks with signed payloads and no session
+ok 590 - A30-01 the same contact boundary covers the legacy engine, sales email, activities, merges and lead conversion
+ok 591 - A30-02 sales writes and CSV scope respect current owners, including bulk transfer and task completion
+ok 592 - C14-01 restored permissions cannot reactivate a queued sales step or a revoked session
+ok 593 - C14-02 a reassigned contact stops the sequence before delivery and cannot be enrolled again by the former owner
+ok 594 - C14-03 two workers racing one step create exactly one task
+ok 595 - SIT-11 show-if rules: equals, contains, ticked, and hidden fields count as empty for the fields after them
+ok 596 - SIT-12 the server enforces rules: hidden fields are never required or stored, shown ones are validated
+ok 597 - SIT-13 multi-step forms render steps with progress, and progressive profiling skips what a recognised visitor already gave
+ok 598 - SIT-14 rollback republishes a past snapshot; a changed slug redirects with 301; sitemap and robots list live pages
+ok 599 - SIT-15 funnel branching routes by form answer and reports conversion per branch
+ok 600 - SIT-16 the page template factory is deterministic, covers every industry and layout, and every output validates and survives sanitising
+ok 601 - C06 a versioned site menu shares header, footer and typography only between selected pages on one host
+ok 602 - C12 canonical addresses, sitemap, redirects and home pages respect verified domain ownership after a move
+ok 603 - SIT-01 at least 15 templates cover every category, parse cleanly and contain no script
+ok 604 - SIT-02 publishing sanitises scripts, handlers and unsafe URLs but keeps form bindings and video embeds
+ok 605 - SIT-03 creating a page from a template creates a page design, a bound form and a first version; autosave rejects stale versions
+ok 606 - SIT-04 publish snapshots the design; the public page renders SEO tags, the live form and the tracker
+ok 607 - SIT-05 a published form submission creates the CRM contact, links the visitor and emits the platform events
+ok 608 - SIT-06 the confirmation email records the mailer status honestly
+ok 609 - SIT-07 a three-step funnel counts unique visitors per step, drop-off and completion
+ok 610 - SIT-08 A/B variants are chosen by weight and stay sticky per visitor
+ok 611 - SIT-09 domains verify with a TXT record and explain what is missing
+ok 612 - SIT-10 the preview seed has published pages, forms with submissions, a three-step funnel and recent events; search finds them
+ok 613 - SIT-17 published booking buttons resolve the active type on workspace and custom domains
+ok 614 - SIT-19 the curated gallery has 22+ distinct templates that validate, and new pages start with template SEO and a bound booking type
+ok 615 - reads the pinned statistics contract and distinguishes zero from unavailable
+ok 616 - shares a single login and refreshes an invalidated session
+ok 617 - creates native websites and goals and reads goal and funnel results
+ok 618 - manages websites, shares, resets, and exports
+ok 619 - supports all 22 dimensions, report filters, activeVisitors, eventsSeries aggregation, and optional totaltime
+ok 620 - normalizes realtime responses in both map-style and array-style formats
+ok 621 - reads sessions, session activity, and weekly traffic heatmap
+ok 622 - reads event data properties and property values
+ok 623 - manages full CRUD for goals and saved funnels plus saved funnel stats
+ok 624 - reads retention, journeys, attribution, and multi-dimensional breakdown
+ok 625 - manages annotations, tracked links, and tracking pixels CRUD
+ok 626 - manages saved website segments and cohorts with parameter normalization and 404-tolerant delete
+ok 627 - reads revenue report in parallel across stats, chart, and metrics
+ok 628 - reads web performance report in parallel for Core Web Vitals
+ok 629 - reads expanded metrics and coerces numeric strings to numbers
+ok 630 - reads paginated raw events feed with search and filters
+ok 631 - reads session stats and session data properties
+ok 632 - updates tracked links and pixels and fetches entity chart series
+ok 633 - UX-21 notify() is idempotent per dedupe key and marks read
+ok 634 - UX-21 a task assigned to someone else, its reminder, a won deal, a form lead and a failed flow notify the right people
+ok 635 - UX-22 record pages are recognised for recents and stars
+ok 636 - C28-01 imports have independent capacity and all due classes advance behind reconciliation
+ok 637 - C28-02 a stale worker cannot renew or finish a reclaimed job, and future work stays queued
+ok 638 - F03 no role escalation, single-use invitations, replacement and stale session revocation
+ok 639 - F07 selective pipeline snapshot excludes records, remaps keys and rejects conflicts and unknown properties
+ok 640 - F02 workspace shortcuts deny private credentials, alternate paths and cross-user removal
+ok 641 - F07-02 no client IDs, labels, field aliases, contacts, text, links or secrets in either export format
+ok 642 - F07-03 selected funnel remaps draft pages and form, rollback restores layout and archives only its copies
+ok 643 - F07-04 only bundled email and workflow keys recreate local editable drafts
+# tests 643
+# pass 643
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 162292.849466
+✓    1 [desktop] › test/e2e/preview/keyboard.spec.ts:5:1 › UX-03 Ctrl+K opens the command palette, finds a page and Escape closes it (4.7s)
+✓    2 [desktop] › test/e2e/preview/keyboard.spec.ts:18:1 › UX-04 the Create menu opens and is navigable from the keyboard (1.2s)
+✓    3 [desktop] › test/e2e/preview/keyboard.spec.ts:42:1 › UX-05 skip link and landmarks (1.0s)
+✓    4 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /my-work renders without errors, overflow or unnamed controls (1.1s)
+✓    5 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /agency renders without errors, overflow or unnamed controls
+✓    6 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /agency/media renders without errors, overflow or unnamed controls
+✓    7 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /enterprise renders without errors, overflow or unnamed controls
+✓    8 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /overview renders without errors, overflow or unnamed controls (1.1s)
+✓    9 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /setup renders without errors, overflow or unnamed controls
+✓   10 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm renders without errors, overflow or unnamed controls (1.5s)
+✓   11 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm/companies renders without errors, overflow or unnamed controls (1.1s)
+✓   12 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm/leads renders without errors, overflow or unnamed controls (1.4s)
+✓   13 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales renders without errors, overflow or unnamed controls (1.1s)
+✓   14 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/tasks renders without errors, overflow or unnamed controls (1.0s)
+✓   15 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/inbox renders without errors, overflow or unnamed controls (1.0s)
+✓   16 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/calendar renders without errors, overflow or unnamed controls (1.1s)
+✓   17 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/sequences renders without errors, overflow or unnamed controls
+✓   18 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/proposals renders without errors, overflow or unnamed controls
+✓   19 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/invoices renders without errors, overflow or unnamed controls
+✓   20 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/orders renders without errors, overflow or unnamed controls
+✓   21 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/revenue renders without errors, overflow or unnamed controls (1.1s)
+✓   22 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/forecast renders without errors, overflow or unnamed controls (1.2s)
+✓   23 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/products renders without errors, overflow or unnamed controls (1.1s)
+✓   24 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm/segments renders without errors, overflow or unnamed controls (1.0s)
+✓   25 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm/consent renders without errors, overflow or unnamed controls
+✓   26 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing/emails renders without errors, overflow or unnamed controls
+✓   27 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing renders without errors, overflow or unnamed controls (1.0s)
+✓   28 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing/templates renders without errors, overflow or unnamed controls (1.6s)
+✓   29 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing/lists renders without errors, overflow or unnamed controls
+✓   30 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing/brand renders without errors, overflow or unnamed controls (1.1s)
+✓   31 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing/media renders without errors, overflow or unnamed controls (1.0s)
+✓   32 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing/transactional renders without errors, overflow or unnamed controls (1.1s)
+✓   33 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing/deliverability renders without errors, overflow or unnamed controls (1.0s)
+✓   34 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sites renders without errors, overflow or unnamed controls (1.1s)
+✓   35 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sites/forms renders without errors, overflow or unnamed controls
+✓   36 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sites/funnels renders without errors, overflow or unnamed controls (1.0s)
+✓   37 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sites/domains renders without errors, overflow or unnamed controls
+✓   38 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sites/assets renders without errors, overflow or unnamed controls
+✓   39 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sites/popups renders without errors, overflow or unnamed controls
+✓   40 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sites/dynamic-content renders without errors, overflow or unnamed controls
+✓   41 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /automations renders without errors, overflow or unnamed controls
+✓   42 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /automations/templates renders without errors, overflow or unnamed controls (1.2s)
+✓   43 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /automations/runs renders without errors, overflow or unnamed controls (1.1s)
+✓   44 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /automations/emails renders without errors, overflow or unnamed controls
+✓   45 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /automations/webhooks renders without errors, overflow or unnamed controls (1.0s)
+✓   46 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /automations/categories renders without errors, overflow or unnamed controls
+✓   47 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /analytics renders without errors, overflow or unnamed controls (1.3s)
+✓   48 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /analytics/sales renders without errors, overflow or unnamed controls (1.2s)
+✓   49 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /analytics/marketing renders without errors, overflow or unnamed controls (1.1s)
+✓   50 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /analytics/attribution renders without errors, overflow or unnamed controls (1.1s)
+✓   51 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /analytics/funnels renders without errors, overflow or unnamed controls (1.1s)
+✓   52 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /analytics/website renders without errors, overflow or unnamed controls (1.3s)
+✓   53 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /analytics/reports renders without errors, overflow or unnamed controls (1.1s)
+✓   54 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /settings renders without errors, overflow or unnamed controls
+✓   55 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /settings/team renders without errors, overflow or unnamed controls
+✓   56 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /settings/workspaces renders without errors, overflow or unnamed controls
+✓   57 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /settings/mailboxes renders without errors, overflow or unnamed controls
+✓   58 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /settings/channels renders without errors, overflow or unnamed controls
+✓   59 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /settings/connections renders without errors, overflow or unnamed controls (1.1s)
+✓   60 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/pipelines renders without errors, overflow or unnamed controls (1.1s)
+✓   61 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm/fields renders without errors, overflow or unnamed controls (1.1s)
+✓   62 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm/lifecycle renders without errors, overflow or unnamed controls
+✓   63 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm/scoring renders without errors, overflow or unnamed controls
+✓   64 [desktop] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /settings/privacy renders without errors, overflow or unnamed controls (1.1s)
+✓   65 [desktop] › test/e2e/preview/workspaces.spec.ts:58:3 › UX-01 deal detail renders without errors, overflow or unnamed controls (1.2s)
+✓   66 [desktop] › test/e2e/preview/workspaces.spec.ts:58:3 › UX-01 contact detail renders without errors, overflow or unnamed controls (1.2s)
+✓   67 [desktop] › test/e2e/preview/workspaces.spec.ts:58:3 › UX-01 campaign detail renders without errors, overflow or unnamed controls (1.3s)
+✓   68 [desktop] › test/e2e/preview/workspaces.spec.ts:58:3 › UX-01 flow detail renders without errors, overflow or unnamed controls (1.1s)
+✓   69 [desktop] › test/e2e/preview/workspaces.spec.ts:58:3 › UX-01 email studio detail renders without errors, overflow or unnamed controls (1.2s)
+✓   70 [desktop] › test/e2e/preview/workspaces.spec.ts:58:3 › UX-01 page studio detail renders without errors, overflow or unnamed controls (1.3s)
+✓   71 [desktop] › test/e2e/preview/workspaces.spec.ts:58:3 › UX-01 published page detail renders without errors, overflow or unnamed controls
+✓   72 [desktop] › test/e2e/preview/workspaces.spec.ts:71:3 › signed out › UX-02 /login renders the sign-in form cleanly
+✓   73 [desktop] › test/e2e/preview/workspaces.spec.ts:80:3 › signed out › UX-02 developer sign-in from /login lands on My work
+✓   74 [mobile] › test/e2e/preview/keyboard.spec.ts:5:1 › UX-03 Ctrl+K opens the command palette, finds a page and Escape closes it (1.3s)
+✓   75 [mobile] › test/e2e/preview/keyboard.spec.ts:18:1 › UX-04 the Create menu opens and is navigable from the keyboard (1.1s)
+✓   76 [mobile] › test/e2e/preview/keyboard.spec.ts:42:1 › UX-05 skip link and landmarks (1.0s)
+✓   77 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /my-work renders without errors, overflow or unnamed controls (1.1s)
+✓   78 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /agency renders without errors, overflow or unnamed controls
+✓   79 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /agency/media renders without errors, overflow or unnamed controls
+✓   80 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /enterprise renders without errors, overflow or unnamed controls (1.0s)
+✓   81 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /overview renders without errors, overflow or unnamed controls (1.2s)
+✓   82 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /setup renders without errors, overflow or unnamed controls (1.1s)
+✓   83 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm renders without errors, overflow or unnamed controls (1.5s)
+✓   84 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm/companies renders without errors, overflow or unnamed controls (1.1s)
+✓   85 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm/leads renders without errors, overflow or unnamed controls (1.4s)
+✓   86 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales renders without errors, overflow or unnamed controls (1.1s)
+✓   87 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/tasks renders without errors, overflow or unnamed controls (1.1s)
+✓   88 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/inbox renders without errors, overflow or unnamed controls (1.1s)
+✓   89 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/calendar renders without errors, overflow or unnamed controls (1.1s)
+✓   90 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/sequences renders without errors, overflow or unnamed controls (1.0s)
+✓   91 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/proposals renders without errors, overflow or unnamed controls
+✓   92 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/invoices renders without errors, overflow or unnamed controls (1.0s)
+✓   93 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/orders renders without errors, overflow or unnamed controls (1.0s)
+✓   94 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/revenue renders without errors, overflow or unnamed controls (1.2s)
+✓   95 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/forecast renders without errors, overflow or unnamed controls (1.2s)
+✓   96 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/products renders without errors, overflow or unnamed controls (1.1s)
+✓   97 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm/segments renders without errors, overflow or unnamed controls (1.1s)
+✓   98 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm/consent renders without errors, overflow or unnamed controls (1.0s)
+✓   99 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing/emails renders without errors, overflow or unnamed controls (1.1s)
+✓  100 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing renders without errors, overflow or unnamed controls (1.1s)
+✓  101 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing/templates renders without errors, overflow or unnamed controls (1.8s)
+✓  102 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing/lists renders without errors, overflow or unnamed controls (1.1s)
+✓  103 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing/brand renders without errors, overflow or unnamed controls (1.2s)
+✓  104 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing/media renders without errors, overflow or unnamed controls (1.1s)
+✓  105 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing/transactional renders without errors, overflow or unnamed controls (1.1s)
+✓  106 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing/deliverability renders without errors, overflow or unnamed controls (1.2s)
+✓  107 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sites renders without errors, overflow or unnamed controls (1.2s)
+✓  108 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sites/forms renders without errors, overflow or unnamed controls (1.1s)
+✓  109 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sites/funnels renders without errors, overflow or unnamed controls (1.0s)
+✓  110 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sites/domains renders without errors, overflow or unnamed controls
+✓  111 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sites/assets renders without errors, overflow or unnamed controls (1.1s)
+✓  112 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sites/popups renders without errors, overflow or unnamed controls (1.0s)
+✓  113 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sites/dynamic-content renders without errors, overflow or unnamed controls (1.0s)
+✓  114 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /automations renders without errors, overflow or unnamed controls (1.1s)
+✓  115 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /automations/templates renders without errors, overflow or unnamed controls (1.4s)
+✓  116 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /automations/runs renders without errors, overflow or unnamed controls (1.1s)
+✓  117 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /automations/emails renders without errors, overflow or unnamed controls (1.1s)
+✓  118 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /automations/webhooks renders without errors, overflow or unnamed controls (1.1s)
+✓  119 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /automations/categories renders without errors, overflow or unnamed controls (1.1s)
+✓  120 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /analytics renders without errors, overflow or unnamed controls (1.3s)
+✓  121 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /analytics/sales renders without errors, overflow or unnamed controls (1.2s)
+✓  122 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /analytics/marketing renders without errors, overflow or unnamed controls (1.2s)
+✓  123 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /analytics/attribution renders without errors, overflow or unnamed controls (1.2s)
+✓  124 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /analytics/funnels renders without errors, overflow or unnamed controls (1.1s)
+✓  125 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /analytics/website renders without errors, overflow or unnamed controls (1.3s)
+✓  126 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /analytics/reports renders without errors, overflow or unnamed controls (1.1s)
+✓  127 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /settings renders without errors, overflow or unnamed controls (1.1s)
+✓  128 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /settings/team renders without errors, overflow or unnamed controls (1.1s)
+✓  129 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /settings/workspaces renders without errors, overflow or unnamed controls
+✓  130 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /settings/mailboxes renders without errors, overflow or unnamed controls (1.1s)
+✓  131 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /settings/channels renders without errors, overflow or unnamed controls (1.1s)
+✓  132 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /settings/connections renders without errors, overflow or unnamed controls (1.2s)
+✓  133 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/pipelines renders without errors, overflow or unnamed controls (1.2s)
+✓  134 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm/fields renders without errors, overflow or unnamed controls (1.1s)
+✓  135 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm/lifecycle renders without errors, overflow or unnamed controls (1.1s)
+✓  136 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm/scoring renders without errors, overflow or unnamed controls (1.1s)
+✓  137 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /settings/privacy renders without errors, overflow or unnamed controls (1.2s)
+✓  138 [mobile] › test/e2e/preview/workspaces.spec.ts:58:3 › UX-01 deal detail renders without errors, overflow or unnamed controls (1.3s)
+✓  139 [mobile] › test/e2e/preview/workspaces.spec.ts:58:3 › UX-01 contact detail renders without errors, overflow or unnamed controls (1.3s)
+✓  140 [mobile] › test/e2e/preview/workspaces.spec.ts:58:3 › UX-01 campaign detail renders without errors, overflow or unnamed controls (1.6s)
+✓  141 [mobile] › test/e2e/preview/workspaces.spec.ts:58:3 › UX-01 flow detail renders without errors, overflow or unnamed controls (1.2s)
+✓  142 [mobile] › test/e2e/preview/workspaces.spec.ts:58:3 › UX-01 email studio detail renders without errors, overflow or unnamed controls (1.2s)
+✓  143 [mobile] › test/e2e/preview/workspaces.spec.ts:58:3 › UX-01 page studio detail renders without errors, overflow or unnamed controls (1.4s)
+✓  144 [mobile] › test/e2e/preview/workspaces.spec.ts:58:3 › UX-01 published page detail renders without errors, overflow or unnamed controls
+✓  145 [mobile] › test/e2e/preview/workspaces.spec.ts:71:3 › signed out › UX-02 /login renders the sign-in form cleanly
+✓  146 [mobile] › test/e2e/preview/workspaces.spec.ts:80:3 › signed out › UX-02 developer sign-in from /login lands on My work
+✓  147 [journeys] › test/e2e/preview/features.spec.ts:8:1 › UX-20 a compact environment badge replaces the preview banner and explains itself (1.4s)
+✓  148 [journeys] › test/e2e/preview/features.spec.ts:23:1 › UX-21 a won deal notifies its owner through the bell, and Mark all read clears the count
+✓  149 [journeys] › test/e2e/preview/features.spec.ts:43:1 › UX-22 a starred deal is offered in search before typing, and recents follow record pages (1.6s)
+✓  150 [journeys] › test/e2e/preview/features.spec.ts:63:1 › UX-23 a hidden Overview widget stays hidden after reload, and presets apply (1.7s)
+✓  151 [journeys] › test/e2e/preview/features.spec.ts:89:1 › UX-24 compact table density persists and stays readable at 390 px (2.4s)
+✓  152 [journeys] › test/e2e/preview/journeys.spec.ts:44:1 › UX-10 J2 a deal dragged to another stage is still there after reload (1.7s)
+✓  153 [journeys] › test/e2e/preview/journeys.spec.ts:74:1 › UX-11 J4 a template email keeps a visual text edit after reload (3.5s)
+✓  154 [journeys] › test/e2e/preview/journeys.spec.ts:97:1 › UX-12 J6/J7 a page published from a template captures a signed-out form submission as a contact
+✓  155 [journeys] › test/e2e/preview/journeys.spec.ts:111:1 › UX-13 J10 a form submission enrols the contact in the published flow
+✓  156 [journeys] › test/e2e/preview/journeys.spec.ts:136:1 › UX-14 J11 an unsubscribe link from a sent message blocks later email
+✓  157 [journeys] › test/e2e/preview/journeys.spec.ts:162:1 › UX-16 J12 attribution credits plus unattributed revenue equal won revenue under every model
+✓  158 [journeys] › test/e2e/preview/journeys.spec.ts:195:1 › UX-15 signed-out visitors are sent to sign in
+✓  159 [journeys] › test/e2e/preview/o3a-modes.spec.ts:4:1 › G08-31 switch operating modes, save a department and retain navigation after reload (1.4s)
+✓  160 [journeys] › test/e2e/preview/o3a-review.spec.ts:6:1 › PERF-02 Contacts stays idle until keyboard focus or pointer intent, then opens the record (1.5s)
+✓  161 [journeys] › test/e2e/preview/o3a-review.spec.ts:26:1 › O3A-18 phone review skips without changes, saves one linked task and advances after reload (1.8s)
+✓  162 [journeys] › test/e2e/preview/o3a-review.spec.ts:77:1 › O3A-20 keyboard saves reuse the confirmed batch, recover from a conflicting task and recheck completion
+✓  163 [journeys] › test/e2e/preview/o3a-workday.spec.ts:6:1 › O3A-12 the compact sidebar survives reload, search opens Contacts and phone overflow links work (3.1s)
+✓  164 [journeys] › test/e2e/preview/o3a-workday.spec.ts:49:1 › O3A-13 pipeline details match the stage and currency and a scheduled task stays attached (1.2s)
+✓  165 [journeys] › test/e2e/preview/o3a-workday.spec.ts:84:1 › O3A-13 failing to load My work offers a retry instead of empty counts
+✓  166 [journeys] › test/e2e/preview/o3a-workday.spec.ts:98:1 › O3A-14 company details preview edits and discard without changing saved branding
+✓  167 [journeys] › test/e2e/preview/o3a-workday.spec.ts:112:1 › O3E-19 executive report keeps its filters through reload and opens underlying records (1.4s)
+✓  168 [journeys] › test/e2e/preview/o3a-workday.spec.ts:130:1 › O3E-20 a phone workflow links to its own run history and restores the list on Back
+✓  169 [journeys] › test/e2e/preview/o3a-workday.spec.ts:149:1 › O3A-15 tasks due opens the same scoped set and the unread URL opens filtered threads
+✓  170 [journeys] › test/e2e/preview/o3a-workday.spec.ts:166:1 › O3E-21 overflow tables in Sales reports can be scrolled by keyboard on a phone (1.1s)
+✓  171 [journeys] › test/e2e/preview/o3b-contacts.spec.ts:5:1 › O3B-19 contacts retain the directory search and selected columns, never bulk selections (3.5s)
+✓  172 [journeys] › test/e2e/preview/o3b-contacts.spec.ts:46:1 › O3B-20 phone records show open amounts and O3B-21 follow-ups stay linked to the deal and contact (2.6s)
+✓  173 [journeys] › test/e2e/preview/o3b-estimates.spec.ts:5:1 › A25-03 save and revise an estimate before converting the selected price to a draft quotation (1.8s)
+✓  174 [journeys] › test/e2e/preview/o3b-opportunities.spec.ts:5:1 › A14-06 map, preview and import deals, then undo the batch on a phone after reload (1.9s)
+✓  175 [journeys] › test/e2e/preview/o3b-prospects.spec.ts:5:1 › F18-05 company research needs permission, imports one CRM company and preserves it after suppression (2.1s)
+✓  176 [journeys] › test/e2e/preview/o3b-prospects.spec.ts:39:1 › F18-07 PROSPECTRA file stays local and saving a reviewed company omits all private fields
+✓  177 [journeys] › test/e2e/preview/o3b-quickadd.spec.ts:6:1 › O3B-12 My work quick add saves a contact, company and deal without leaving the page at 390 px (6.9s)
+✓  178 [journeys] › test/e2e/preview/o3b-quickadd.spec.ts:70:1 › O3B-13 XLSX rejects formula cells, previews mapped values, skips duplicates and persists one contact (2.5s)
+✓  179 [journeys] › test/e2e/preview/o3b-quickadd.spec.ts:96:1 › A13 phone import history requires confirmation and keeps a later edit after reload (1.6s)
+✓  180 [journeys] › test/e2e/preview/o3b-reviews.spec.ts:5:1 › O3B-18 configure the review destination and keep an accurate request history at 390 px (1.4s)
+✓  181 [journeys] › test/e2e/preview/o3b-tags.spec.ts:53:1 › O3B-24 keyboard tagging, duplicate feedback, unread and tag filters and phone removal (2.1s)
+✓  182 [journeys] › test/e2e/preview/o3b-tags.spec.ts:98:1 › O3B-24 a shared reader can filter from a thread tag while editing stays unavailable
+✓  183 [journeys] › test/e2e/preview/o3b-tags.spec.ts:117:1 › O3B-26 phone tag matching only appears for multiple choices and restores the original single-tag request (1.4s)
+✓  184 [journeys] › test/e2e/preview/o3b-tags.spec.ts:166:1 › O3B-27 the phone picker exposes every full inbox label and retains view across breakpoints
+✓  185 [journeys] › test/e2e/preview/o3c-catalogue.spec.ts:5:1 › O3C-26 and O3C-27 keep only nearby email documents mounted and reuse the visible preview (1.7s)
+✓  186 [journeys] › test/e2e/preview/o3c-catalogue.spec.ts:47:1 › O3C-28 choose a goal and industry on a phone, compare results and reuse a design in the same draft (1.2s)
+✓  187 [journeys] › test/e2e/preview/o3c-editions.spec.ts:5:1 › O3C-17 keyboard editing persists exclusions and recurrence while public sharing stays opt-in at 390 px (3.1s)
+✓  188 [journeys] › test/e2e/preview/o3c-editions.spec.ts:41:1 › B11 phone editing saves a timed sample and prevents a simulated automatic launch (1.3s)
+✓  189 [journeys] › test/e2e/preview/o3c-library.spec.ts:5:1 › O3C-23 compare templates, favourite a result and restore filters after refresh (1.9s)
+✓  190 [journeys] › test/e2e/preview/o3c-library.spec.ts:38:1 › O3C-24 and O3C-25 reuse a favourite inside a draft and find it by subject on a phone (2.5s)
+✓  191 [journeys] › test/e2e/preview/o3c-newsletter.spec.ts:18:1 › O3C-12 create from template → audience → review → schedule, with resume and a blocked launch (6.2s)
+✓  192 [journeys] › test/e2e/preview/o3d-drag.spec.ts:6:1 › O3D-18 drag a section into the page canvas and reopen the autosaved design (2.8s)
+✓  193 [journeys] › test/e2e/preview/o3d-drag.spec.ts:34:1 › C02 insert into a selected grid column and move to the adjacent column using the Style controls (3.0s)
+✓  194 [journeys] › test/e2e/preview/o3d-forms.spec.ts:6:1 › O3D-13 required multi-choice rules, step navigation and correction work at 390px
+✓  195 [journeys] › test/e2e/preview/o3d-forms.spec.ts:55:1 › O3D-17 publish a scored quiz, submit as a guest and inspect the saved result (1.7s)
+✓  196 [journeys] › test/e2e/preview/o3d-library.spec.ts:12:1 › O3D-22 page views keep their search, order and layout across reloads and handle empty filters (1.8s)
+✓  197 [journeys] › test/e2e/preview/o3d-library.spec.ts:44:1 › O3D-23 mobile form rows link to submissions and keep filtered results on Back
+✓  198 [journeys] › test/e2e/preview/o3d-library.spec.ts:66:1 › O3D-24 mobile funnels retain labelled conversion data when filtered
+✓  199 [journeys] › test/e2e/preview/o3d-paging.spec.ts:5:1 › O3D-27 a phone can page through a saved view, reset its page on search, and skip list previews (1.5s)
+✓  200 [journeys] › test/e2e/preview/o3f-agency.spec.ts:5:1 › F02-34 agency delivery persists after reload and completion on a phone (1.5s)
+✓  201 [journeys] › test/e2e/preview/o3f-funnel.spec.ts:5:1 › each lifecycle bar opens the matching contact list by keyboard
+✓  202 [journeys] › test/e2e/preview/o3f-orders.spec.ts:6:1 › ORD-06 customers access their own lessons after payment on a phone and lose access after a refund (1.1s)
+✓  203 [journeys] › test/e2e/preview/o3f-orders.spec.ts:45:1 › ORD-15 create a two-product order on a phone and fulfil only its second item (1.9s)
+✓  204 [journeys] › test/e2e/preview/o3f-reply.spec.ts:6:1 › the email reply exit rule survives draft save, reload and publication (1.3s)
+✓  205 [journeys] › test/e2e/preview/o3f-workspacesettings.spec.ts:4:1 › F02 F07 client links carry no session and pipeline transfer requires review (1.0s)
+✓  206 [journeys] › test/e2e/preview/o3f-workspacesettings.spec.ts:27:1 › F07-05 mobile administrator previews a configuration, installs it and rolls back untouched copies
+✓  207 [journeys] › test/e2e/preview/v2-automation.spec.ts:10:1 › JRN-24 a recipe opens with event waits, a goal and nested conditions, and its goal reports in Results (1.1s)
+✓  208 [journeys] › test/e2e/preview/v2-automation.spec.ts:27:1 › JRN-22 JRN-23 a failed run is replayed from the Enrolments tab and the replay shows in its run log
+✓  209 [journeys] › test/e2e/preview/v2-automation.spec.ts:52:1 › REV-13 REV-11 REV-12 aged receivables drill down, and a bank line is matched by hand to the invoice it pays (1.3s)
+✓  210 [journeys] › test/e2e/preview/v2-channels.spec.ts:26:1 › CHN-10..17 an admin sees providers truthfully and a marketer texts a contact only with consent (3.5s)
+✓  211 [journeys] › test/e2e/preview/v2-channels.spec.ts:89:1 › E08 E09 E14 owner sees the three connection forms disabled in preview on phone
+✓  212 [journeys] › test/e2e/preview/v2-content.spec.ts:24:1 › JRN-30..35 a campaign goes through review, approval, spend, launch, kit and calendar in the browser (4.5s)
+✓  213 [journeys] › test/e2e/preview/v2-content.spec.ts:97:1 › JRN-34 on a phone the campaign calendar is a list without horizontal scrolling (1.0s)
+✓  214 [journeys] › test/e2e/preview/v2-content.spec.ts:110:1 › EML-30 the new e-commerce and sales email templates appear in the gallery with thumbnails (1.5s)
+✓  215 [journeys] › test/e2e/preview/v2-crm.spec.ts:8:1 › CAL-13 the calendar shows conflicts and change tracking without inventing a connection
+✓  216 [journeys] › test/e2e/preview/v2-crm.spec.ts:18:1 › CHN-01..05 a phone visitor chats from a website and the team assigns, answers and closes it (5.8s)
+✓  217 [journeys] › test/e2e/preview/wave1.spec.ts:71:1 › IQ-01 environment: a compact badge is in the top bar on every page and the large banner is gone (5.8s)
+✓  218 [journeys] › test/e2e/preview/wave1.spec.ts:82:1 › IQ-02 notifications: a form lead creates a notification that appears in the bell
+✓  219 [journeys] › test/e2e/preview/wave1.spec.ts:102:1 › IQ-03 favourites: a starred deal is found in the search palette (1.3s)
+✓  220 [journeys] › test/e2e/preview/wave1.spec.ts:117:1 › IQ-04 dashboards: a hidden Overview widget is still hidden after a reload (2.0s)
+✓  221 [journeys] › test/e2e/preview/wave1.spec.ts:136:1 › IQ-05 density: the toggle changes table row height, and both densities stay readable (1.4s)
+✓  222 [journeys] › test/e2e/preview/wave1.spec.ts:154:1 › IQ-06 CRM lists: filter contacts by owner and stage, then save the view (2.3s)
+✓  223 [journeys] › test/e2e/preview/wave1.spec.ts:184:1 › IQ-07 duplicates: merging two contacts moves their deal to the survivor (1.6s)
+✓  224 [journeys] › test/e2e/preview/wave1.spec.ts:207:1 › IQ-08 lead routing: each new form lead is assigned to the next rep in rotation (1.5s)
+✓  225 [journeys] › test/e2e/preview/wave1.spec.ts:236:1 › IQ-09 stage rules: moving a deal into a stage with a missing required field is refused with the reason (1.2s)
+✓  226 [journeys] › test/e2e/preview/wave1.spec.ts:257:1 › IQ-10 sequence safety: an email step outside the recipient’s send window waits for the next window (1.1s)
+✓  227 [journeys] › test/e2e/preview/wave1.spec.ts:282:1 › IQ-11 email studio: a conditional block renders differently for two contacts in the preview (1.0s)
+✓  228 [journeys] › test/e2e/preview/wave1.spec.ts:311:1 › IQ-12 deliverability: the report lists each check with a measured value or “Unavailable”
+✓  229 [journeys] › test/e2e/preview/wave1.spec.ts:327:1 › IQ-13 template factory: a generated email template opens in the studio and saves (3.7s)
+✓  230 [journeys] › test/e2e/preview/wave1.spec.ts:350:1 › IQ-14 forms: a multi-step form hides a conditional field, and the server ignores or refuses it accordingly
+✓  231 [journeys] › test/e2e/preview/wave1.spec.ts:386:1 › IQ-15 rollback: restoring an older publication republishes it to visitors
+✓  232 [journeys] › test/e2e/preview/wave1.spec.ts:406:1 › IQ-16 redirects: a page’s old address answers 301 with the new one after the slug changes
+✓  233 [journeys] › test/e2e/preview/wave1.spec.ts:424:1 › IQ-17 funnels: a branch routes the visitor by their form answer
+✓  234 [journeys] › test/e2e/preview/wave1.spec.ts:444:1 › IQ-18 media: an uploaded SVG with a script is served sanitised with a CSP sandbox (1.1s)
+✓  235 [journeys] › test/e2e/preview/wave1.spec.ts:466:1 › IQ-19 page factory: a generated page template is created in the builder and publishes (2.7s)
+✓  236 [journeys] › test/e2e/preview/wave2.spec.ts:15:1 › IQ-26 inbox reading, saved replies and team handling fit on desktop and mobile (2.6s)
+✓  237 [journeys] › test/e2e/preview/wave2.spec.ts:119:1 › JRN-14 version history rolls back the active workflow and preserves the draft
+✓  238 [journeys] › test/e2e/preview/wave2.spec.ts:149:1 › SIT-18 insert and publish a booking button that opens the native scheduler on a phone (3.7s)
+✓  239 [journeys] › test/e2e/preview/wave2.spec.ts:224:1 › IQ-24 public booking on a phone links to CRM and starts an appointment workflow (2.6s)
+✓  240 [journeys] › test/e2e/preview/wave2.spec.ts:290:1 › IQ-23 configure an inbound webhook, select it in a workflow and enrol a contact from a signed delivery (1.3s)
+✓  241 [journeys] › test/e2e/preview/wave2.spec.ts:333:1 › IQ-20 revenue: line items → proposal → client signs on a phone → deposit invoice → payment → revenue states (3.1s)
+✓  242 [journeys] › test/e2e/preview/wave2.spec.ts:402:1 › IQ-21 public proposal links: an unknown or malformed token shows a not-found page, never another proposal
+✓  243 [journeys] › test/e2e/preview/wave2.spec.ts:410:1 › IQ-22 experiments: a workflow A/B split reports Collecting with the reason until both paths have enough contacts
+243 passed (5.6m)
+ok 1 - CAL-05 PostgreSQL serializes overlapping public bookings across booking types
+ok 2 - O3F-05 a discarded dry run leaves no contact, a public quiz creates one with its real score and no opt-in
+ok 3 - O3F-06 a newsletter variant and recurrence persist without making a public campaign
+ok 4 - A13 committed contact fields can be restored without overwriting a subsequent edit or unsubscribe
+ok 5 - IQ-25 one captured lead becomes a paid client and renews once per period
+ok 6 - JRN-12 the Compose gateway forwards inbound webhook credentials and acknowledges one delivery
+ok 1 - INB-02 record ownership and administrator privileges do not grant mailbox content
+ok 2 - INB-03 owner sharing and member removal apply to existing sessions
+ok 3 - INB-04 disabled owners, connection revocation and disconnection close content access
+ok 7 - INB-01 mailbox ownership and sharing apply across authenticated console surfaces
+ok 8 - OVELIO 2.0 records exist for the persistence checks
+ok 9 - real audience, newsletter, suppression and welcome workflows
+ok 10 - extended audience, delivery, automation and analytics capabilities across all three engines
+# tests 13
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 110588.483378
+3 passed (41.5s)
+
+Additional integration and persistence output from the same job
+# Payment confirmation uses a signed Stripe fixture.
+# Confirmed native contacts, list membership, test and bulk mail, cross-engine unsubscribe and workflow delivery.
+# Asset creation requires OVELIO_TEST_ASSET on the approved HTTPS list. Tested refusal only.
+# Hook creation requires OVELIO_TEST_HOOK on the approved HTTPS list. Tested refusal only.
+# Verified full Mautic 7.2.2, Listmonk v6.2.0, and Umami v3.5.0 Phase 1 & Phase 2 APIs end-to-end against live services.
+✓    1 test/e2e/console.spec.ts:18:1 › console navigation and an interactive CSV import (9.8s)
+✓    2 test/e2e/console.spec.ts:48:1 › the tracking snippet records a real browser visit and event (3.3s)
+✓    3 test/e2e/console.spec.ts:129:1 › deep-linked workspace tools, command palette, and dark theme render cleanly (27.3s)
+Verified persisted application data.
+Backup verified with checksums. Store it with the matching environment credentials in private, encrypted storage.
+Verified isolated application data.
+Restored databases and engine files. Review credentials, consent and pending jobs offline before starting services.
+Verified persisted application data.

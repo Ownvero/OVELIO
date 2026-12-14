@@ -10,6 +10,8 @@
 | Commerce | 107 order items, lessons, assessments and activity | Local entitlement tests. Payment and operational review required. |
 | Platform | 109 queue classification, 116 partner receipts, native clients, recovery | PostgreSQL upgrade and restore passed for 44, 54 and 62 migration sources. An [uninterrupted encrypted rehearsal](docs/release/evidence/v31/native/native-summary.md) passed on AMD64 with deployment overrides. Native rollback and clean installations remain open. |
 
+[Acceptance and performance](https://github.com/Ownvero/OVELIO/actions/runs/49408695979) passed on 2f3091b with 643 unit cases, 243 preview cases, 13 service cases, three deployed browser journeys, restart, isolation and backup restoration. The application matches b7b5a5f. Rehearse the supplied archives independently and repeat on native ARM64. The [decision](docs/release/V31.md) distinguishes CI, overrides, fixtures and unverified gates.
+
 The earlier backlog remains traceable. Resolve the current blocker list against the exact code and package digests before changing status.
 
 # V3 integration record · 12 December 2026

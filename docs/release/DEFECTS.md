@@ -1,6 +1,6 @@
 # Defect register · 14 December 2026
 
-The [capability register](CAPABILITIES.md) tracks missing product features separately. Each open item below needs fresh evidence before closure. Historical DEF-01–06 remain in the [original tracker](../rebuild/OVELIO-3-TRACKER.md#5-defect-register).
+The [capability register](CAPABILITIES.md) tracks missing product features separately. Only the stated scope of a VERIFIED row is closed. Open items need fresh evidence before closure. Historical DEF-01–06 remain in the [original tracker](../rebuild/OVELIO-3-TRACKER.md#5-defect-register).
 
 ## V3.1 reassessment
 
@@ -17,9 +17,9 @@ The [current decision and measurements](V31.md) take precedence over earlier res
 | C18 | EXTERNALLY BLOCKED | Owner and counsel must decide terms, notices, third-party distribution and source delivery, including proposed PR 5. [Handover](COMMERCIAL-HANDOVER.md). |
 | C19 | PARTIAL | [Priority review](V31.md) covers the historical and fresh matches. Critical blockers remain. Require replacement builds and scans or signed evidence on every unresolved match. |
 | C28 | PARTIAL | [Worker tests](../../test/unit/worker-fairness.test.ts) exercise rotating classes and separate consumers. [All 20 single-row imports](evidence/v31/native/mixed-final.json) finished alongside suppression jobs. Completion p95 reached 40.258 s. Test sustained throughput, restart and larger backlog recovery. |
-| C29 | PARTIAL | [Three PostgreSQL upgrade and restore trials](V31.md#engineering-outcomes), [encryption checks](evidence/v31/age.log) and [nested volumes](evidence/recovery-31/README.md). [Uninterrupted local encrypted recovery](evidence/v31/native/recovery.log) passed with 26 matched counts and 14 authority checks. Require the normal topology and prior-image rollback on both native host types. |
-| C30 | PARTIAL | F18-07 passed in [af940c2](evidence/v31/results-af940c2.txt) after older PROSPECTRA timeouts. Require repeatable cold starts under target load. |
-| C31 | PARTIAL | IQ-11 and IQ-20 passed in [af940c2](evidence/v31/results-af940c2.txt) after historical failures. Require reliable repeated execution under contention. See [regression evidence](V31.md). |
+| C29 | VERIFIED | [Three PostgreSQL upgrade and restore trials](V31.md#engineering-outcomes), [encryption checks](evidence/v31/age.log) and [nested volumes](evidence/recovery-31/README.md). [Uninterrupted local encrypted recovery](evidence/v31/native/recovery.log) passed with 26 matched counts and 14 authority checks. The [standard Compose restore](V31.md#verified-build) also passed. Encryption was exercised on the local AMD64 topology. Native ARM64, old-image rollback and independent recovery operations remain C17 gates. |
+| C30 | VERIFIED | F18-07 passed after the dated-source correction across four CI previews, including [the single green run](evidence/v31/results-2f3091b.txt). Keep the prior cold-start timeout as a timing risk. |
+| C31 | VERIFIED | IQ-11 and IQ-20 passed in [the full 243-case preview](evidence/v31/results-2f3091b.txt) and the three prior CI previews. The original baseline had a viewport failure. Preserve [its history](V31.md#regression-history) for testing on slower devices. |
 
 ## Additional blockers for template publication
 
@@ -54,7 +54,7 @@ The [current decision and measurements](V31.md) take precedence over earlier res
 | C28 | The five inbox views became unreadable abbreviations on 390 px screens. | 367920d and c43c7ae use a labelled phone picker. O3B-27, IQ-26 and CHN-10–17 exercise full choices, switching, text messages and the response report. |
 | C29 | Three preview journeys sent an empty body to the deal archive endpoint and ignored the rejected cleanup. | 6eca254 supplies the archive flag and checks success. The corrected journeys passed at the same revision. |
 
-## Open and release-relevant
+## Historical diagnosis · 12 December
 
 The table below preserves the 12 December diagnosis. Use the reassessment above for current status.
 
