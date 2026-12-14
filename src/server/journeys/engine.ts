@@ -550,6 +550,12 @@ async function execute(node: FlowNode, ctx: StepContext): Promise<Outcome> {
         result = await sendDesign(String(c.designId), {
           to: contact!.email, category: 'marketing', source, contactId: contact!.id, campaignId: flow.campaign_id,
           idempotencyKey: `flow:${enrolment.id}:${ctx.seq}`,
+          verifyAuthority: async () => Boolean((await db.query(
+            `SELECT 1 FROM journey_enrolments e JOIN journey_flows f ON f.id=e.flow_id AND f.status='published'
+             JOIN journey_flow_versions v ON v.flow_id=f.id AND v.version=e.version AND v.authority_revoked_at IS NULL
+             JOIN users u ON u.id=v.published_by AND u.disabled_at IS NULL AND u.role IN ('admin','marketer')
+             WHERE e.id=$1 AND e.step_seq=$2 AND e.contact_id=$3 AND e.status IN ('active','waiting')`,
+            [enrolment.id, ctx.seq, contact!.id])).rows.length),
         });
       } catch (error) {
         if (error instanceof AppError && error.status < 500) throw new StepError(error.message, false);

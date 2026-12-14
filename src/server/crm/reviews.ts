@@ -10,7 +10,7 @@ import { audit } from '../events';
 import { readBody } from '../http';
 import { sendEmail, type MessageStatus } from '../mailer';
 import { company } from '../reporting';
-import { lockEditableRecords } from './record-access';
+import { canStillEdit, lockEditableRecords } from './record-access';
 import type { User } from '@/contracts';
 import { numberId, route, type Entry } from '../routes/shared';
 
@@ -99,7 +99,7 @@ async function sendRequest(contactId: number, requestKey: string, actor: User) {
     subject: 'How was your experience with {{workspace.name}}?',
     html: '<p>Hello {{contact.first_name | there}},</p><p>We would welcome your honest feedback about your experience with {{workspace.name}}.</p>' +
       '<p><a href="' + link + '">Write a review</a></p><p>Thank you for your time.</p>',
-    idempotencyKey: 'review:' + requestKey,
+    idempotencyKey: 'review:' + requestKey, verifyAuthority: () => canStillEdit(actor, { contactId }),
   });
   await audit(actorId, 'review_request.' + result.status, 'contact', String(contactId), result.messageId);
   return { duplicate: result.duplicate };

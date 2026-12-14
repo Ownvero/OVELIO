@@ -186,14 +186,24 @@ async function embeddedConnect(): Promise<DbClient> {
 
 // Explicit opt-in for composed database operations. Only work awaited by the
 // callback may join. External delivery reservations must commit independently.
-const scope = new AsyncLocalStorage<PoolClient>();
+const scope = new AsyncLocalStorage<{ client?: PoolClient }>();
 export function atomic<T>(task: (client: PoolClient) => Promise<T>): Promise<T> {
-  return transaction(client => scope.run(client, () => task(client)));
+  return transaction(client => {
+    const context: { client?: PoolClient } = { client };
+    return scope.run(context, async () => {
+      try {
+        return await task(client);
+      } finally {
+        // A timer created by work in this scope must never reuse a released connection.
+        delete context.client;
+      }
+    });
+  });
 }
 
 export const db: Sql & { connect: () => Promise<PoolClient>; close: () => Promise<void> } = {
   query: async <T extends QueryResultRow = QueryResultRow>(sql: string, values?: unknown[]) => {
-    const client = scope.getStore();
+    const client = scope.getStore()?.client;
     if (client) return client.query<T>(sql, values);
     return usesEmbeddedDatabase() ? embeddedQuery<T>(sql, values) : (await readyPool()).query<T>(sql, values);
   },
@@ -208,7 +218,7 @@ export const db: Sql & { connect: () => Promise<PoolClient>; close: () => Promis
 };
 
 export async function transaction<T>(task: (client: PoolClient) => Promise<T>): Promise<T> {
-  const scoped = scope.getStore();
+  const scoped = scope.getStore()?.client;
   if (scoped) return task(scoped);
   const client = await db.connect();
   // Embedded clients implement the query/release subset of PoolClient that OVELIO uses.

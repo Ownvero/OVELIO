@@ -37,6 +37,8 @@ export type SendInput = {
   replyTo?: string;
   fromName?: string;
   createdBy?: string | null;
+  /** Revalidate a delegated action after rendering and reserving, before relay. */
+  verifyAuthority?: () => Promise<boolean>;
   /** The same key never sends twice; the first result is returned. */
   idempotencyKey?: string;
 };
@@ -268,6 +270,9 @@ export async function sendEmail(input: SendInput): Promise<SendResult> {
   if (input.createdBy && !(await db.query(
     "SELECT 1 FROM users WHERE id = $1 AND disabled_at IS NULL AND role IN ('admin','marketer')", [input.createdBy],
   )).rows.length) return finish('blocked', 'Sender permission is no longer active.');
+  if (input.verifyAuthority && !await input.verifyAuthority()) {
+    return finish('blocked', 'The sender no longer has permission for this action.');
+  }
   try {
     const unsubscribe = values.unsubscribe_url;
     await transport.sendMail({

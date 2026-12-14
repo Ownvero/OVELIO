@@ -82,3 +82,13 @@ export function editRecords<T>(actor: Operator, scope: EditScope, work: () => Pr
 export function assertCanEdit(actor: Operator, scope: EditScope) {
   return atomic(client => lockEditScope(client, actor, scope));
 }
+
+export async function canStillEdit(actor: Operator, scope: EditScope) {
+  try {
+    await assertCanEdit(actor, scope);
+    return true;
+  } catch (error) {
+    if (error instanceof AppError && (error.status === 403 || error.status === 404)) return false;
+    throw error;
+  }
+}

@@ -109,7 +109,7 @@ export async function emailWait(enrolment: { contact_id: string; sender_id: stri
 
 type StepRow = { id: string; sequence_id: string; position: number; kind: 'email' | 'task'; delay_days: number; business_hours: boolean; subject: string; body: string; task_title: string; task_type: SequenceStep['taskType'] };
 
-const toStep = (row: StepRow): SequenceStep => ({
+const toStep = (row: StepRow): SequenceStep & { id: string } => ({
   id: row.id, position: row.position, kind: row.kind, delayDays: row.delay_days, businessHours: row.business_hours,
   subject: row.subject, body: row.body, taskTitle: row.task_title, taskType: row.task_type,
 });
@@ -247,13 +247,14 @@ async function enrol(sequenceId: string, contactIds: number[], sender: string, d
   return { results };
 }
 
-async function finish(enrolmentId: string, status: 'completed' | 'stopped', reason = '') {
+async function finish(enrolmentId: string, status: 'completed' | 'stopped', reason = '', expectedPosition?: number) {
   const row = (await db.query<{ contact_id: string; sequence_id: string; name: string; deal_id: string | null }>(
     `UPDATE crm_sequence_enrolments e SET status = $2, stopped_reason = $3, finished_at = now(), next_run_at = NULL
-     FROM crm_sequences s WHERE e.id = $1 AND e.status = 'active' AND s.id = e.sequence_id RETURNING e.contact_id, e.sequence_id, s.name, e.deal_id`,
-    [enrolmentId, status, reason])).rows[0];
-  await cancelSteps(enrolmentId);
+     FROM crm_sequences s WHERE e.id = $1 AND e.status = 'active' AND s.id = e.sequence_id
+       AND ($4::int IS NULL OR e.next_position=$4) RETURNING e.contact_id, e.sequence_id, s.name, e.deal_id`,
+    [enrolmentId, status, reason, expectedPosition ?? null])).rows[0];
   if (!row) return;
+  await cancelSteps(enrolmentId);
   await emitEvent({
     type: status === 'completed' ? 'sequence.completed' : 'sequence.stopped', contactId: Number(row.contact_id), entityType: 'sequence',
     entityId: row.sequence_id, dealId: row.deal_id, properties: { sequenceName: row.name, enrolmentId, reason },
@@ -267,7 +268,7 @@ export async function stopEnrolment(id: string, reason: string) {
 
 // The sales sequence must still belong to an active operator with authority
 // over both the contact and optional deal. No fallback to a system sender.
-async function currentSender(enrolmentId: string, position: number) {
+async function currentSender(enrolmentId: string, position: number, dispatch?: { contactId: number; stepId: string }) {
   return (await db.query<{ id: string; role: 'marketer' | 'admin'; email: string; name: string }>(
     `SELECT u.id, u.role, u.email, u.name
        FROM crm_sequence_enrolments e
@@ -275,8 +276,12 @@ async function currentSender(enrolmentId: string, position: number) {
        LEFT JOIN record_owners o ON o.object='contact' AND o.record_id=e.contact_id
        LEFT JOIN deals d ON d.id=e.deal_id
       WHERE e.id=$1 AND e.status='active' AND e.next_position=$2 AND e.authority_revoked_at IS NULL
+        AND ($3::bigint IS NULL OR (e.contact_id=$3 AND EXISTS (
+          SELECT 1 FROM crm_sequences s JOIN crm_sequence_steps st ON st.sequence_id=s.id
+          WHERE s.id=e.sequence_id AND s.status='active' AND st.id=$4 AND st.position=e.next_position
+        )))
         AND (u.role='admin' OR ((o.owner_id IS NULL OR o.owner_id=u.id) AND (d.owner_id IS NULL OR d.owner_id=u.id)))`,
-    [enrolmentId, position])).rows[0];
+    [enrolmentId, position, dispatch?.contactId ?? null, dispatch?.stepId ?? null])).rows[0];
 }
 
 /** Job handler: runs the enrolment's next step, records the result, and queues the step after it. */
@@ -288,20 +293,25 @@ export async function runSequenceStep(data: { enrolmentId: string; position?: nu
      FROM crm_sequence_enrolments e JOIN crm_sequences s ON s.id = e.sequence_id WHERE e.id = $1`, [data.enrolmentId])).rows[0];
   if (!enrolment || enrolment.status !== 'active') return;
   if (data.position != null && data.position !== enrolment.next_position) return;
-  const lostAccess = () => finish(enrolment.id, 'stopped', 'The sender no longer has permission. Review access and enrol again.');
+  const lostAccess = () => finish(enrolment.id, 'stopped', 'The sender no longer has permission. Review access and enrol again.', enrolment.next_position);
   const sender = await currentSender(enrolment.id, enrolment.next_position);
   if (!sender) return lostAccess();
   if (enrolment.seq_status === 'archived') return finish(enrolment.id, 'stopped', 'The sequence was archived.');
+  const defer = (at: Date, reason: string) => atomic(async client => {
+    const changed = await client.query(
+      `UPDATE crm_sequence_enrolments SET next_run_at=$2, wait_reason=$3
+       WHERE id=$1 AND status='active' AND authority_revoked_at IS NULL AND next_position=$4 RETURNING id`,
+      [enrolment.id, at.toISOString(), reason, enrolment.next_position]);
+    if (changed.rows.length) await scheduleStep(enrolment.id, enrolment.next_position, at, client);
+  });
   if (enrolment.seq_status !== 'active') {
     // Paused: wait a day and check again, so resuming needs no catch-up step.
     const later = new Date(Date.now() + 86_400_000);
-    await db.query('UPDATE crm_sequence_enrolments SET next_run_at = $2 WHERE id = $1', [enrolment.id, later.toISOString()]);
-    await scheduleStep(enrolment.id, enrolment.next_position, later);
-    return;
+    return defer(later, 'The sequence is paused.');
   }
   const steps = (await db.query<StepRow>('SELECT * FROM crm_sequence_steps WHERE sequence_id = $1 ORDER BY position', [enrolment.sequence_id])).rows.map(toStep);
   const step = steps[enrolment.next_position];
-  if (!step) return finish(enrolment.id, 'completed');
+  if (!step) return finish(enrolment.id, 'completed', '', enrolment.next_position);
   const contactId = Number(enrolment.contact_id);
   const already = await db.query('SELECT 1 FROM crm_sequence_step_runs WHERE enrolment_id = $1 AND position = $2', [enrolment.id, step.position]);
   if (!already.rows[0]) {
@@ -310,19 +320,16 @@ export async function runSequenceStep(data: { enrolmentId: string; position?: nu
     let messageId: string | null = null;
     if (step.kind === 'email') {
       const wait = await emailWait(enrolment, step.businessHours);
-      if (wait) {
-        await db.query('UPDATE crm_sequence_enrolments SET next_run_at = $2, wait_reason = $3 WHERE id = $1', [enrolment.id, wait.at.toISOString(), wait.reason]);
-        await scheduleStep(enrolment.id, enrolment.next_position, wait.at);
-        return;
-      }
+      if (wait) return defer(wait.at, wait.reason);
       const contact = await getContact(contactId);
       if (!contact?.email || contact.email.trim().toLowerCase() !== enrolment.contact_email.trim().toLowerCase()) {
-        return finish(enrolment.id, 'stopped', 'The recipient has changed. Review the contact and enrol again.');
+        return finish(enrolment.id, 'stopped', 'The recipient has changed. Review the contact and enrol again.', enrolment.next_position);
       }
       if (!await currentSender(enrolment.id, step.position)) return lostAccess();
       // The mailer's independent reservation must be durable before contacting SMTP.
       const result = await sendEmail({
         to: enrolment.contact_email, subject: step.subject, html: textToHtml(step.body), category: 'sales', source: `sequence:${enrolment.sequence_id}`,
+        verifyAuthority: async () => Boolean(await currentSender(enrolment.id, step.position, { contactId, stepId: step.id })),
         contactId, replyTo: sender.email, fromName: sender.name, createdBy: enrolment.sender_id, idempotencyKey: `sequence:${enrolment.id}:${step.position}`,
       });
       status = result.status;

@@ -24,6 +24,7 @@ import { inboxResponseReportEndpoints } from './inbox-response-report';
 import { mailboxRoutingEndpoints, routeNewMailboxThread } from './mailbox-routing';
 import { inboxTeamEndpoints } from './mailbox-team';
 import { textToHtml } from './people';
+import { lockEditScope } from './record-access';
 import { uuid } from './shared';
 
 export const MAILBOX_SYNC_JOB = 'crm.mailbox_sync';
@@ -344,9 +345,10 @@ export async function sendFromMailbox(mailboxId: string, input: {
     try {
       receipt = await sendThroughProvider(row, input.to, input.subject, html, client, async () => {
         // Token refresh, reply headers or draft creation can outlive access.
-        const current = await client.query(
-          `SELECT 1 FROM users u WHERE u.id=$1 AND ${activeMailboxUser('u')} FOR SHARE`, [user.id]);
+        const current = await client.query<{ id: string; role: User['role'] }>(
+          `SELECT id, role FROM users u WHERE u.id=$1 AND ${activeMailboxUser('u')} FOR SHARE`, [user.id]);
         if (!current.rows.length) throw new AppError(403, 'Mailbox access changed before sending.');
+        if (!input.reply) await lockEditScope(client, current.rows[0], { contactId: input.contactId, dealId: input.dealId });
         dispatched = true;
       }, input.reply);
       if (!receipt.providerId || !receipt.threadId) return record('unconfirmed', pending);

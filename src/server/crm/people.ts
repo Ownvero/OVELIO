@@ -5,7 +5,7 @@ import type { CompanyProfile, ContactProfile, CrmCompany, SalesEmailResult, Team
 import { AppError } from '../config';
 import { db, transaction } from '../db';
 import type { User } from '@/contracts';
-import { assertCanEdit, editRecords, lockEditableRecords } from './record-access';
+import { assertCanEdit, canStillEdit, editRecords, lockEditableRecords } from './record-access';
 import { createCompany, getCompanies, getContact, getContacts, linkContactToCompany, searchCompanies, searchContacts } from '../directory';
 import { audit, emitEvent, listEvents } from '../events';
 import { json, readBody } from '../http';
@@ -148,6 +148,7 @@ export async function sendSalesEmail(contactId: number, input: { subject: string
   }
   const result = await sendEmail({
     to: contact.email, subject: input.subject, html: textToHtml(input.body), category: 'sales', source: `sales:${user.id}`,
+    verifyAuthority: () => canStillEdit(user, { contactId, dealId: input.dealId }),
     contactId, idempotencyKey, replyTo: user.email, fromName: user.name, createdBy: user.id,
   });
   if (result.status === 'sent' && !result.duplicate) {

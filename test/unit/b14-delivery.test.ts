@@ -203,3 +203,20 @@ test('B15-02 studio test messages are creator-only even for administrators and b
   try { await assert.rejects(read(detail, owner), { status: 404 }); }
   finally { await db.query('UPDATE users SET disabled_at = NULL WHERE id = $1', [owner.id]); }
 });
+
+test('C14-05 a sender losing record access during message preparation is blocked before relay', async () => {
+  const input = await message('reassigned');
+  let checks = 0;
+  let attempts = 0;
+  setMailTransport({ async sendMail() { attempts++; } } as never);
+  const result = await sendEmail({ ...input, verifyAuthority: async () => {
+    checks++;
+    const reserved = await db.query("SELECT 1 FROM messages WHERE idempotency_key=$1 AND status='unconfirmed'", [input.idempotencyKey]);
+    assert.equal(reserved.rows.length, 1);
+    return false;
+  } });
+  assert.equal(checks, 1);
+  assert.equal(result.status, 'blocked');
+  assert.equal((await sendEmail(input)).status, 'blocked');
+  assert.equal(attempts, 0);
+});

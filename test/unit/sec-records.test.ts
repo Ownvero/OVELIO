@@ -23,7 +23,7 @@ async function call<T = unknown>(actor: User, method: string, path: string, data
     method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(data),
   });
   const result = await entry.handler({ request, user: actor, params: entry.path.exec(path)!.slice(1), query: new URLSearchParams() });
-  if (result instanceof Response) return result.headers.get('content-type')?.includes('application/json') ? result.json() : result.text() as T;
+  if (result instanceof Response) return (result.headers.get('content-type')?.includes('application/json') ? await result.json() : await result.text()) as T;
   return result as T;
 }
 
