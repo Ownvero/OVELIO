@@ -21,6 +21,12 @@ test('OVELIO 2.0 records exist for the persistence checks', { timeout: 120000 },
   });
   const emailTemplates = await api.get<{ items: { key: string }[] }>('/studio/templates');
   const design = await api.get<{ id: string }>('/studio/designs', 'POST', { templateKey: emailTemplates.items[0].key, name: 'Persisted design ' + tag });
+  // Both a clean deployment and the old image need an active booking target.
+  // Do not rely on an unrelated calendar test having run first.
+  await api.get('/calendar/types', 'POST', {
+    name: 'Persistence appointment', slug: 'persistence-' + tag, hostIds: [api.user.id],
+    durationMinutes: 30, bufferMinutes: 0, active: true,
+  });
   const pageTemplates = await api.get<{ items: { key: string; hasForm: boolean }[] }>('/sites/templates');
   const template = pageTemplates.items.find(item => !item.hasForm) ?? pageTemplates.items[0];
   const page = await api.get<{ id: string }>('/sites/pages', 'POST', { name: 'Persisted page ' + tag, templateKey: template.key, slug: 'persisted-' + tag });

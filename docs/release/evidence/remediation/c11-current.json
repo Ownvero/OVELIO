@@ -1,0 +1,36 @@
+{
+  "measuredAt": "2026-12-14T23:18:22.768Z",
+  "postgres": "17.12 (Debian 17.12-0+deb13u1)",
+  "rows": 100000,
+  "contacts": 100,
+  "rounds": 10,
+  "imported": 1000,
+  "overlapping": 20,
+  "elapsedMs": 12226,
+  "latencyMs": {
+    "visible": {
+      "n": 20,
+      "p50": 392,
+      "p95": 748,
+      "max": 757
+    },
+    "forbidden": {
+      "n": 4,
+      "p50": 354,
+      "p95": 951,
+      "max": 951
+    },
+    "denied": {
+      "n": 10,
+      "p50": 48,
+      "p95": 212,
+      "max": 212
+    },
+    "racingEmpty": {
+      "n": 16,
+      "p50": 40,
+      "p95": 205,
+      "max": 205
+    }
+  }
+}
