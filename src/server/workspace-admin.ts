@@ -7,6 +7,7 @@ import { audit } from './events';
 import { readBody } from './http';
 import { hashPassword } from './password';
 import { route } from './routes/shared';
+import { snapshotEndpoints } from './workspace-snapshots';
 import { isDevPreviewMode } from './dev-preview';
 
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -62,7 +63,9 @@ export async function acceptInvite(input: z.infer<typeof joinInput>) {
   });
 }
 
-// The format is a strict allow-list. Text labels require review by the exporting administrator.
+// Older installations can still import v1 snapshots. Keep free text local on export.
+const genericNames = /^(?:Copy of )?(?:sales(?: pipeline)?|new business|renewals)$/i;
+const genericStages = new Set(['Lead in','Qualified','Proposal','Negotiation','Won','Lost','Upcoming','In discussion','Contract sent','Renewed','Churned']);
 const stage = z.strictObject({
   name: label.max(60), probability: z.number().int().min(0).max(100), outcome: z.enum(['open','won','lost']),
   rottingDays: z.number().int().min(1).max(365).nullable(),
@@ -87,7 +90,12 @@ export function exportPipeline(actor: string, id: string) {
     const [row] = await loadPipelines({ ids: [z.uuid().parse(id)] }, sql);
     if (!row) throw new AppError(404, 'Active pipeline not found.');
     await audit(actor, 'export', 'pipeline', id, 'Configuration only', sql);
-    return snapshot(row);
+    const safe = snapshot(row);
+    if (!genericNames.test(safe.name)) safe.name = 'Sales pipeline';
+    for (const [index, item] of safe.stages.entries()) {
+      if (!genericStages.has(item.name)) item.name = 'Stage ' + (index + 1);
+    }
+    return safe;
   });
 }
 
@@ -118,6 +126,7 @@ export async function transferPipeline(actor: string, data: unknown) {
 }
 
 export const workspaceAdminEndpoints = [
+  ...snapshotEndpoints(asAdmin),
   route('GET', /^settings\/workspaces$/, ({ user }) => asAdmin(user.id, async sql => ({
     preview: isDevPreviewMode(),
     links: (await sql.query('SELECT id,label,origin FROM workspace_links WHERE owner_id=$1 ORDER BY label', [user.id])).rows,

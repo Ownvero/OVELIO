@@ -23,3 +23,22 @@ test('F02 F07 client links carry no session and pipeline transfer requires revie
   await evidence(page, info, '/settings/workspaces');
   expect(guard.problems()).toEqual([]);
 });
+
+test('F07-05 mobile administrator previews a configuration, installs it and rolls back untouched copies',async({page,guard})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/settings/workspaces');
+  await page.getByRole('link',{name:'Client snapshots'}).click();
+  await page.getByLabel('Snapshot JSON').fill(JSON.stringify({version:2,assets:{form:[
+    {type:'email',mapsTo:'email',width:'full',step:0,required:true,choices:0},
+  ]}}));
+  await page.getByRole('button',{name:'Review configuration'}).click();
+  await expect(page.getByText(/Draft form with 1 field/)).toBeVisible();
+  await page.getByRole('button',{name:'Install configuration'}).click();
+  await expect(page.getByText(/^Installed · /)).toBeVisible();
+  await page.getByRole('button',{name:'Roll back',exact:true}).first().click();
+  const confirm=page.getByRole('alertdialog').or(page.getByRole('dialog')).first();
+  await confirm.getByRole('button',{name:'Roll back',exact:true}).click();
+  await expect(page.getByText(/^Rolled back /).first()).toBeVisible();
+  expect(await horizontalOverflow(page)).toEqual([]);
+  expect(guard.problems()).toEqual([]);
+});

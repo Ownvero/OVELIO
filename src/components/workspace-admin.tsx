@@ -26,7 +26,8 @@ export function WorkspaceAdmin() {
   const [view, setView] = useState<typeof tabs[number]>('Client links');
   if (user.role !== 'admin') return <Empty title="Administrator access required" description="Ask the administrator of this installation for access." />;
   return <div className="ov-stack">
-    <PageHeader title="Workspaces" description="Switch between installations and manage access to this one." />
+    <PageHeader title="Workspaces" description="Switch between installations and manage access to this one."
+      actions={<Button label="Client snapshots" href="/settings/workspaces/snapshots" />} />
     <Tabs label="Workspace administration" items={tabs} value={view} onChange={setView} />
     {resource.data ? <WorkspaceTools key={view} data={resource.data} view={view} refresh={resource.refresh} /> :
       <AsyncState loading={resource.loading} error={resource.error} retry={resource.refresh} />}
@@ -90,7 +91,7 @@ function WorkspaceTools({ data, view, refresh }: { data: Setup; view: typeof tab
         <Button size="sm" label="Revoke" onClick={() => setPending({ title: 'Revoke invitation?', url: '/invitations/' + item.id, verb: 'Revoke code',
           detail: item.email + ' will need a new code to join.' })} /></li>)}</Rows>
     </Panel> : <div className="ov-grid">
-      <Panel title="Export a pipeline" description="Only stage rules, names, currency and probabilities travel. Review all labels for personal or confidential text before sharing.">
+      <Panel title="Export a pipeline" description="For older installations. Custom pipeline and stage names are replaced by generic labels. Use Client snapshots for multiple assets.">
         <Rows>{data.pipelines.map(item => <li key={item.id}><span>{item.name}</span>
           <Button label="Save JSON" size="sm" isDisabled={action.busy} onClick={() => void action.run(async () => {
             const payload = await api(path + '/pipelines/' + item.id);
