@@ -1,5 +1,5 @@
 export type Lesson = {
-  image?: string; alt?: string; module: string; title: string; body: string; question: string; answer: string; day: number;
+  image?: string; alt?: string; resource?: string; choices?: string[]; module: string; title: string; body: string; question: string; answer: string; day: number;
 };
 
 export type Course = {
@@ -39,4 +39,9 @@ export type Commission = {
   id: string; number: string; invoiceId: string; title: string; email: string; expiresAt: string; percent: number; currency: string;
   earned: number; paid: number; balance: number; approved: boolean;
   transfers: { reference: string; amount: number; date: string }[];
+};
+
+export type CourseReport = {
+  learners: number; certificates: number;
+  lessons: { module: string; title: string; day: number; released: number; attempts: number; passed: number }[];
 };

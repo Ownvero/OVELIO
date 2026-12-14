@@ -9,7 +9,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import type { MediaItem } from '@/contracts';
-import type { Course, DiscussionPost, Lesson, Order, OrderItem, Orders } from '@/contracts/orders';
+import type { Course, CourseReport, DiscussionPost, Lesson, Order, OrderItem, Orders } from '@/contracts/orders';
 import { priceLine, type Product } from '@/contracts/revenue';
 import { api, date, useAction, useResource } from '../client';
 import { BasketDrawer } from './basket';
@@ -32,6 +32,7 @@ function OrdersPage() {
   const [view, setView] = useState<typeof views[number]>('Orders');
   const [editing, setEditing] = useState<'order' | 'course' | null>(null);
   const [selected, setSelected] = useState<Order | null>(null);
+  const [report, setReport] = useState<Course>();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
@@ -76,13 +77,33 @@ function OrdersPage() {
         <Rows>{courses.data.items.map(course => <li key={course.id}><span><strong>{course.title}</strong>
           <Text color="secondary">{products.data?.items.find(p => p.id === course.productId)?.name ?? 'Product unavailable'}</Text></span>
           <Text>{course.lessons} {course.lessons === 1 ? 'lesson' : 'lessons'} · {course.days} days</Text>
+          <Button label="Learner report" onClick={() => setReport(course)} />
         </li>)}</Rows>}
     </Panel> : null}
+    {report ? <LearnerReport course={report} close={() => setReport(undefined)} /> : null}
     {editing === 'order' && courses.data ? <BasketDrawer products={active} courses={courses.data.items} close={() => setEditing(null)}
       saved={order => { refresh(); setSearch(''); setQuery(''); setPage(1); setSelected(order); }} /> : null}
     {editing === 'course' ? <CourseDrawer products={active} close={() => setEditing(null)} saved={refresh} /> : null}
     {selected ? <OrderDrawer order={selected} close={() => setSelected(null)} changed={refresh} /> : null}
   </div>;
+}
+
+function LearnerReport({ course, close }: { course: Course; close: () => void }) {
+  const report = useResource<CourseReport>(`/revenue/courses/${course.id}/report`);
+  const data = report.data;
+  return <SlideDrawer title="Learner report" subtitle={course.title} onClose={close}>
+    {!data ? <AsyncState loading={report.loading} error={report.error} retry={report.refresh} /> :
+      !data.learners ? <Empty title="No current learners" description="This report includes members with an active term or trial." /> :
+        <div className="ov-stack">
+          <Panel title={`${data.certificates} of ${data.learners} learners certified`}>
+            <Text color="secondary">Current members and trial learners only. Renewals keep past progress and attempts.</Text>
+          </Panel>
+          {data.lessons.map((lesson, index) => <Panel key={index} title={`${index + 1}. ${lesson.title}`} description={lesson.module}>
+            <Text>{lesson.passed} completed · {lesson.attempts} attempts</Text>
+            <Text color="secondary">Day {lesson.day} reached by {lesson.released} of {data.learners} learners</Text>
+          </Panel>)}
+        </div>}
+  </SlideDrawer>;
 }
 
 const emptyLesson: Lesson = { title: '', module: '', day: 0, body: '', question: '', answer: '' };
@@ -97,12 +118,21 @@ function CourseDrawer({ products, close, saved }: {
   const [index, setIndex] = useState(0);
   const media = useResource<MediaItem[]>('/media');
   const images = media.data?.filter(f => f.id >= 1_000_000_000 && /^image\/(png|jpeg|gif|webp)$/.test(f.contentType)) ?? [];
+  const resources = media.data?.filter(f => f.id >= 1_000_000_000 && f.contentType === 'application/pdf') ?? [];
   const item = lessons[index];
+  const move = (target: number) => {
+    const rows = [...lessons];
+    rows.splice(index, 1);
+    rows.splice(target, 0, item);
+    setLessons(rows);
+    setIndex(target);
+  };
   const update = (patch: Partial<Lesson>) => setLessons(lessons.map((l, i) => i === index ? { ...l, ...patch } : l));
   const product = products.find(p => p.id === productId);
   const save = () => void action.run(async () => {
     if (!product) throw new Error('Choose a product.');
-    await api('/revenue/courses', 'POST', { productId, title, days, lessons });
+    const curriculum = lessons.map(l => ({ ...l, choices: l.choices?.filter(choice => choice.trim()) }));
+    await api('/revenue/courses', 'POST', { productId, title, days, lessons: curriculum });
     saved();
   }, 'Course added to the catalogue.');
   return <SlideDrawer title="New course" onClose={close} width={600}>
@@ -123,9 +153,22 @@ function CourseDrawer({ products, close, saved }: {
           onChange={value => update({ image: value || undefined })} /> :
           <Text color="secondary">{media.error || 'Upload a public image to Marketing → Media to illustrate a lesson.'}</Text>}
         {item.image ? <TextInput label="Image description" value={item.alt ?? ''} onChange={alt => update({ alt })} /> : null}
+        {resources.length ? <Selector label="Public lesson notes (PDF)" isOptional hasClear value={item.resource ?? null}
+          options={resources.map(f => ({ value: `/media/${f.uuid}/${f.filename}`, label: f.filename }))}
+          onChange={value => update({ resource: value || undefined })} /> : null}
+        <Text color="secondary">Only use public materials. Anyone with a library link can open the file.</Text>
         <TextInput label="Question" isOptional value={item.question} onChange={question => update({ question })} />
-        {item.question || item.answer ? <TextInput label="Correct short answer" value={item.answer} onChange={answer => update({ answer })} /> : null}
+        {item.question || item.answer || item.choices ? <>
+          <TextInput label="Correct answer" value={item.answer} onChange={answer => update({ answer })} />
+          <TextArea label="Multiple-choice answers" isOptional rows={3} value={item.choices?.join('\n') ?? ''}
+            onChange={value => update({ choices: value ? value.split('\n') : undefined })} />
+          <Text color="secondary">Leave blank for a short answer or enter 2–8 choices, one per line, including the correct answer.</Text>
+        </> : null}
         <FormActions>
+          {lessons.length > 1 ? <>
+            <Button label="Move earlier" variant="ghost" isDisabled={index === 0} onClick={() => move(index - 1)} />
+            <Button label="Move later" variant="ghost" isDisabled={index === lessons.length - 1} onClick={() => move(index + 1)} />
+          </> : null}
           {lessons.length > 1 ? <Button variant="ghost" label="Remove lesson" onClick={() => {
             setIndex(Math.max(0, index - 1)); setLessons(lessons.filter((_, i) => i !== index));
           }} /> : null}

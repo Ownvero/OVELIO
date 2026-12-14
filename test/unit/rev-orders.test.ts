@@ -382,3 +382,47 @@ test('ORD-14 reject invalid baskets before invoice creation, including duplicate
   await assert.rejects(consoleCall('orders', {...input, items: [item]}));
   assert.equal((await db.query('SELECT id FROM rev_orders WHERE request_id = $1', [input.requestId])).rows.length, 0);
 });
+
+test('F14-01 report only counts current learners, including entered trials, and never returns answers', async () => {
+  const { input, course } = await setup([lesson, { ...lesson, title: 'Advanced', day: 4 }]);
+  const report = () => consoleCall<import('../../src/contracts/orders').CourseReport>('courses/' + course.id + '/report');
+  assert.equal((await report()).learners, 0);
+  const order = await consoleCall<Order>('orders', { ...input, trialDays: 1 });
+  const cookie = await signIn(order);
+  await portal(cookie, { action: 'complete', order: order.id, answer: 'five', lesson: '0' });
+  await portal(cookie, { action: 'complete', order: order.id, answer: 'four', lesson: '0' });
+  const data = await report();
+  assert.equal(data.learners, 1);
+  assert.equal(data.certificates, 0);
+  assert.equal(data.lessons[0].attempts, 2);
+  assert.equal(data.lessons[0].passed, 1);
+  assert.equal(data.lessons[1].released, 0);
+  assert.doesNotMatch(JSON.stringify(data), /four|Private|question/);
+  await consoleCall('orders/' + order.id, { action: 'revoke' });
+  assert.equal((await report()).learners, 0);
+});
+
+test('F14-02 multiple-choice grading and local reading materials require valid authoring and current access', async () => {
+  const { input } = await setup();
+  const { saveMedia } = await import('../../src/server/media');
+  const file = await saveMedia({ filename: 'course-notes.pdf', bytes: Buffer.from('%PDF-1.5\n%%EOF') });
+  const path = `/media/${file.uuid}/${file.filename}`;
+  const create = (choices: string[], resource = path) => consoleCall<Course>('courses', {
+    productId: input.productId, title: 'Arithmetic', days: 14, lessons: [{ ...lesson, choices, resource }],
+  });
+  await assert.rejects(create(['five', 'six']));
+  await assert.rejects(create(['four', 'FOUR']));
+  await assert.rejects(create(['four', 'five'], 'https://example.test/file.pdf'));
+  await assert.rejects(create(['four', 'five'], `/media/${randomUUID()}/notes.pdf`));
+  const course = await create(['four', 'five']);
+  const order = await consoleCall<Order>('orders', { ...input, courseId: course.id, contactId: buyer.id, trialDays: 2 });
+  const cookie = await signIn(order);
+  const content = await (await portal(cookie)).text();
+  assert.ok(content.includes(path));
+  assert.match(content, /type="radio"/);
+  await portal(cookie, { action: 'complete', order: order.id, answer: 'four', lesson: '0' });
+  const report = await consoleCall<{ certificates: number }>('courses/' + course.id + '/report');
+  assert.equal(report.certificates, 1);
+  await consoleCall('orders/' + order.id, { action: 'revoke' });
+  assert.ok(!(await (await portal(cookie)).text()).includes(path));
+});

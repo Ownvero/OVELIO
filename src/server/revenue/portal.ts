@@ -55,6 +55,13 @@ async function lookup(client: Sql, request: Request, edit = false) {
   if (member && !await erasurePending(client, member.email)) return member;
 }
 
+function assessment(item: Lesson) {
+  if (!item.question) return '';
+  if (!item.choices) return `<label>${e(item.question)}<input type="text" name="answer" required maxlength="120" autocomplete="off"></label>`;
+  return `<fieldset style="min-width:0"><legend>${e(item.question)}</legend>${item.choices.map(choice =>
+    `<label><input type="radio" name="answer" value="${e(choice)}" required> ${e(choice)}</label>`).join('')}</fieldset>`;
+}
+
 function lessons(member: Member, course: Enrolment, conversation: string) {
   const next = course.lessons.findIndex((_, i) => !course.passed.includes(i));
   const outline = course.lessons.map((item, i) => {
@@ -66,11 +73,13 @@ function lessons(member: Member, course: Enrolment, conversation: string) {
     if (!passed && i !== next) return `${heading}<p>${name} · Finish the previous lesson first</p>`;
     return `${heading}<details${passed ? '' : ' open'}><summary>${name}${passed ? ' · Completed' : ''}</summary>
       ${item.image ? `<img loading="lazy" src="${e(item.image)}" alt="${e(item.alt ?? '')}" style="max-width:100%;height:auto">` : ''}
-      <p style="white-space:pre-wrap">${e(item.body)}</p>${passed ? '' : `<form method="post">
+      <p style="white-space:pre-wrap">${e(item.body)}</p>
+      ${item.resource ? `<p><a href="${e(item.resource)}" download>Download lesson notes (PDF)</a></p>` : ''}
+      ${passed ? '' : `<form method="post">
       <input type="hidden" name="action" value="complete"><input type="hidden" name="order" value="${course.id}">
       <input type="hidden" name="position" value="${course.position}">
       <input type="hidden" name="lesson" value="${i}">
-      ${item.question ? `<label>${e(item.question)}<input type="text" name="answer" required maxlength="120" autocomplete="off"></label>` : ''}
+      ${assessment(item)}
       <button>${item.question ? 'Check answer' : 'Complete lesson'}</button></form>`}</details>`;
   }).join('');
   return `<section class="card" id="course-${course.id}-${course.position}"><h2>${e(course.title)}</h2>

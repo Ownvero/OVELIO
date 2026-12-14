@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import type { Course, Order, Orders } from '@/contracts/orders';
+import type { Course, CourseReport, Order, Orders } from '@/contracts/orders';
 import { maxOrderItems, maxOrderQuantity } from '@/contracts/orders';
 import { priceLine, totals } from '@/contracts/revenue';
 import { AppError } from '../config';
@@ -18,9 +18,15 @@ export const portalDigest = (secret: string) => createHash('sha256').update(secr
 const title = z.string().trim().min(1).max(120);
 const lesson = z.object({
   image: z.string().regex(/^\/media\/[a-f0-9-]{36}\/[\w.-]{1,120}\.(png|jpe?g|webp|gif)$/).optional(), alt: z.string().trim().max(300).optional(),
+  resource: z.string().regex(/^\/media\/[a-f0-9-]{36}\/[\w.-]{1,120}\.pdf$/).optional(),
+  choices: z.array(z.string().trim().min(1).max(120)).min(2).max(8).optional(),
   module: title, title, body: z.string().trim().min(1).max(8000), day: z.number().int().min(0),
   question: z.string().trim().max(300), answer: z.string().trim().max(120),
-}).refine(item => !item.image || item.alt, 'Describe the lesson image.').refine(item => Boolean(item.question) === Boolean(item.answer), 'Supply both the question and its answer, or leave both blank.');
+}).refine(item => {
+  if (!item.choices) return true;
+  const options = new Set(item.choices.map(option => option.toLowerCase()));
+  return options.size === item.choices.length && options.has(item.answer.toLowerCase());
+}, 'Use distinct choices and include the correct answer.').refine(item => !item.image || item.alt, 'Describe the lesson image.').refine(item => Boolean(item.question) === Boolean(item.answer), 'Supply both the question and its answer, or leave both blank.');
 const courseInput = z.object({
   productId: uuid, title, days: z.number().int().min(1).max(3650), lessons: z.array(lesson).min(1).max(50),
 }).refine(c => c.lessons.every((item, i) => item.day < c.days && item.day >= (c.lessons[i - 1]?.day ?? 0)),
@@ -196,7 +202,34 @@ async function changeOrder(id: string, { action, position }: z.infer<typeof upda
   });
 }
 
+// A learner can renew without losing progress. Count them once and exclude lapsed memberships.
+async function report(courseId: string, actor: string): Promise<CourseReport> {
+  return transaction(async client => {
+    await admin(client, actor);
+    const result = await client.query<CourseReport>(`WITH audience AS (
+        SELECT member_id, min(started_at) AS started_at FROM rev_order_item_access
+        WHERE course_id = $1 AND status IN ('Active','Trial') GROUP BY member_id
+      ), curriculum AS (
+        SELECT item ->> 'module' AS module, item ->> 'title' AS title, (item ->> 'day')::int AS day, n - 1 AS lesson
+        FROM rev_courses c, jsonb_array_elements(c.lessons) WITH ORDINALITY AS l(item,n) WHERE c.id = $1
+      ), metrics AS (
+        SELECT l.lesson, l.module, l.title, l.day,
+          count(a.member_id) FILTER (WHERE extract(epoch FROM now() - a.started_at) >= l.day * 86400) AS released,
+          coalesce(sum(p.attempts),0) AS attempts, count(p.passed_at) AS passed
+        FROM curriculum l LEFT JOIN audience a ON true
+        LEFT JOIN rev_progress p ON p.member_id = a.member_id AND p.course_id = $1 AND p.lesson = l.lesson
+        GROUP BY l.lesson, l.module, l.title, l.day
+      )
+      SELECT (SELECT count(*)::int FROM audience) AS learners,
+        (SELECT count(*)::int FROM audience a JOIN rev_certificates c ON c.member_id = a.member_id WHERE c.course_id = $1) AS certificates,
+        json_agg(m ORDER BY m.lesson) AS lessons FROM metrics m HAVING count(*) > 0`, [courseId]);
+    if (!result.rows.length) throw new AppError(404, 'Course not found.');
+    return result.rows[0];
+  });
+}
+
 export const orderEndpoints = [
+  route('GET', /^revenue\/courses\/([0-9a-f-]{36})\/report$/, async ({ params, user }) => report(uuid.parse(params[0]), user.id), 'admin'),
   route('GET', /^revenue\/orders$/, async ({ query }) => listOrders(query), 'admin'),
   route('POST', /^revenue\/orders$/, async ({ request, user }) => createOrder(await readBody(request, orderInput), user.id), 'admin'),
   route('POST', /^revenue\/orders\/([0-9a-f-]{36})$/, async ({ request, params, user }) =>
@@ -210,10 +243,11 @@ export const orderEndpoints = [
       await admin(client, user.id);
       const product = await loadProduct(input.productId, client);
       if (product.archived || product.billing !== 'one_time' || product.unitPrice <= 0) throw new AppError(409, 'Choose a one-time product with a positive price.');
-      const images = [...new Set(input.lessons.flatMap(item => item.image ? [item.image] : []))];
-      if (images.length) {
-        const found = await client.query("SELECT 1 FROM media_files WHERE '/media/' || uuid || '/' || filename = ANY($1::text[])", [images]);
-        if (found.rows.length !== images.length) throw new AppError(400, 'Choose an available workspace image.');
+      const files = [...new Set(input.lessons.flatMap(item => [item.image, item.resource].filter(Boolean)))];
+      if (files.length) {
+        const found = await client.query(`SELECT 1 FROM media_files WHERE '/media/' || uuid || '/' || filename = ANY($1::text[])
+          AND content_type IN ('application/pdf','image/png','image/jpeg','image/webp','image/gif') FOR SHARE`, [files]);
+        if (found.rows.length !== files.length) throw new AppError(400, 'Choose an available workspace image or PDF.');
       }
       const course = (await client.query<Course>(`INSERT INTO rev_courses (title, days, product_id, lessons, created_by)
         VALUES ($1,$2,$3,$4,$5) RETURNING ${courseFields}`, [input.title, input.days, product.id, JSON.stringify(input.lessons), user.id])).rows[0];
