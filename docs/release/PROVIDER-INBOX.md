@@ -36,3 +36,19 @@ The adapter uses Google's [list](https://developers.google.com/my-business/refer
 ## Disconnect and recovery
 
 Disconnecting clears local credentials, changes the job revision and hides the previous history. Reconnecting as the same owner to the same account restores access to retained records. Revoke tokens and remove subscriptions at the provider separately. Disable the relevant provider credentials before restoring an older database or encryption key. Verify owner access, routing, active jobs and held operations before re-enabling network access.
+
+## SMS and WhatsApp handoffs
+
+A settings administrator connects the client account under **Settings → SMS & WhatsApp**. Changing an account or sender requires entering its credentials again. A disabled or demoted administrator's credentials are retired. Restoring a role requires a fresh connection. Check the phone number, contact ownership, channel-specific consent and the WhatsApp reply window before sending. Marketers cannot read restricted histories through a second contact sharing the same number.
+
+When a provider response is missing or malformed, the original reservation stays on hold. Further attempts on that channel to the same number cannot submit, even with a new request ID. An administrator can check the provider logs, allow at least five minutes, then use **Review send** to record the observed outcome and a log reference. The audit trail stores the reference hash. This action does not send a message. Leave uncertain cases unresolved. After a confirmed refusal, use a new request only if a new attempt is warranted. An operator decision cannot establish delivery or reconstruct a missing provider ID.
+
+## Connected email
+
+A mailbox membership and the linked CRM record permissions are both required. A restricted participant hides the entire thread, including notes and files. Removing and regranting access invalidates an in-progress export. Disconnecting a mailbox with an unconfirmed handoff clears its credentials and retains a revoked identity until the original owner reconnects and reviews the outcome. A role restoration does not reactivate retired credentials.
+
+### C11 local query benchmark
+
+Use Node 24 and the locked dependencies in the checkout. Set `DATABASE_URL` to an empty disposable PostgreSQL database named `inbox` on localhost or 127.0.0.1. Leave engine and production environment variables unset. Run `OVELIO_DEV_PREVIEW=true node --import tsx scripts/bench-inbox-query.ts --local-fixture`. The script checks for an empty schema, runs migrations, loads synthetic contacts and retains the generated records. Dispose of that database after saving the JSON.
+
+Ten rounds exercise the CSV handler with 100,000 activities on 100 contacts and import 1,000 additional synthetic messages through mailbox ingestion. Each round checks complete counts for the owner and member, two requests racing a grant removal, and an empty post-removal response. Racing requests must return a 403 or an empty CSV. Latencies include parsing the CSV and exclude seeding. This isolates the application query and local directory. Run `scripts/bench-inbox-concurrency.ts` separately on an isolated full stack for HTTP, Mautic, job and contact import coverage.

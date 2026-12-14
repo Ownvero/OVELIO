@@ -160,8 +160,14 @@ export async function publish(owner: string, { id, version }: z.infer<typeof rev
   const current = parseRemote(remote, await providerJson(url, { headers }));
   if (current.reviewId !== target.remote_id) throw stale();
   const draft = await reserve(link, id, version, content(current));
-  const answer = await providerJson(url + '/reply', {
-    method: 'PUT', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ comment: draft }),
+  const answer = await transaction(async sql => {
+    await connected('google', owner, sql, link.revision);
+    const fresh = await sql.query(`SELECT 1 FROM inbox_reviews WHERE id=$1 AND connection_id=$2
+      AND version=$3 AND held AND draft=$4 FOR UPDATE`,[id,link.id,version+1,draft]);
+    if (!fresh.rowCount) throw stale();
+    return providerJson(url + '/reply', {
+      method: 'PUT', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ comment: draft }),
+    });
   }).catch(async error => {
     if (error instanceof ProviderRefusal) {
       await transaction(async sql => {

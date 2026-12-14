@@ -21,7 +21,7 @@ const consentBadge: Record<ChannelConsentState['status'], [string, Tone]> = {
 };
 const sendBadge: Record<ChannelMessage['status'], [string, Tone]> = {
   sent: ['Sent', 'success'], received: ['Received', 'info'], blocked: ['Blocked', 'error'], failed: ['Failed', 'error'],
-  not_sent: ['Not sent', 'warning'], sending: ['Sending', 'neutral'],
+  not_sent: ['Not sent', 'warning'], sending: ['Sending', 'neutral'], unconfirmed: ['Awaiting review', 'warning'],
 };
 
 export function MessageLine({ message, contactName, children }: { message: ChannelMessage; contactName?: string | null; children?: ReactNode }) {
@@ -148,7 +148,7 @@ function SendDialog({ contactId, data, onClose, onSent }: { contactId: number; d
       <FormActions>
         <Button label="Close" onClick={onClose} />
         <Button type="submit" variant="primary" label={`Send ${channelNames[channel]}`} isLoading={action.busy}
-          isDisabled={template ? !templateLanguage.trim() : !body.trim() || body.length > limit} />
+          isDisabled={result?.status === 'unconfirmed' || (template ? !templateLanguage.trim() : !body.trim() || body.length > limit)} />
       </FormActions>
     </form>
   </Modal>;

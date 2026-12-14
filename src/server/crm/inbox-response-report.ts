@@ -1,3 +1,4 @@
+import { visibleParticipants } from './mailbox-scope';
 import { z } from 'zod';
 import { inboxResponseWindows } from '@/contracts/inbox-response-report';
 import type { InboxResponseReport, InboxResponseWindow } from '@/contracts/inbox-response-report';
@@ -36,7 +37,7 @@ async function responseReport(viewerId: string, days: InboxResponseWindow): Prom
       FROM visible CROSS JOIN LATERAL (
         SELECT ${threadKey} AS thread_key, mm.occurred_at, mm.provider_message_id
         FROM crm_mailbox_messages mm
-        WHERE mm.mailbox_id = visible.id AND mm.direction = 'inbound'
+        WHERE mm.mailbox_id = visible.id AND mm.direction = 'inbound' AND ${visibleParticipants('$1')}
           AND mm.occurred_at >= $2::timestamptz AND mm.occurred_at < $3::timestamptz
         ORDER BY mm.occurred_at DESC, mm.provider_message_id DESC LIMIT $4::integer + 1
       ) incoming

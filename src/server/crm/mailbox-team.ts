@@ -1,3 +1,4 @@
+import { visibleParticipants } from './mailbox-scope';
 import { z } from 'zod';
 import {
   conversationTagKey, conversationTagLabel, inboxTeamStatuses, maxConversationTagLength, maxConversationTags, printableConversationTag,
@@ -32,7 +33,7 @@ const threadRef = (query: URLSearchParams, viewerId: string): ThreadRef =>
 const visibleThread = `SELECT m.id AS mailbox_id, m.user_id AS owner_id FROM crm_mailboxes m
   WHERE m.id = $1 AND ${canReadMailbox('m.id', '$3')} AND EXISTS (
     SELECT 1 FROM crm_mailbox_messages mm
-    WHERE mm.mailbox_id = m.id AND coalesce(nullif(mm.thread_id, ''), mm.provider_message_id) = $2
+    WHERE mm.mailbox_id = m.id AND ${visibleParticipants('$3')} AND coalesce(nullif(mm.thread_id, ''), mm.provider_message_id) = $2
   )`;
 
 const missingThread = () => new AppError(404, 'That conversation was not found.');

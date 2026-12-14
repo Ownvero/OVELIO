@@ -93,7 +93,7 @@ test('CHN-10 provider settings are truthful when absent, store secrets sealed an
   await providers.saveProvider('whatsapp', { phoneNumberId: PHONE_ID, accessToken: ACCESS, appSecret: APP_SECRET, verifyToken: VERIFY }, admin);
 
   const stored = (await db.query<{ secrets_enc: string; settings: unknown }>('SELECT secrets_enc, settings FROM channel_providers')).rows;
-  const listed = JSON.stringify(await endpoint('GET', 'channels/settings').handler({} as never));
+  const listed = JSON.stringify(await endpoint('GET', 'channels/settings').handler({user:{id:admin}} as never));
   for (const value of [TOKEN, ACCESS, APP_SECRET, VERIFY]) {
     assert.ok(!JSON.stringify(stored).includes(value), 'secrets are sealed at rest');
     assert.ok(!listed.includes(value), 'secrets are never returned');
@@ -131,7 +131,7 @@ test('CHN-11 SMS needs channel consent with evidence, checked immediately before
   await messaging.recordChannelConsent({ channel: 'sms', address: clairePhone, contactId: claireId, status: 'opted_in', evidence: 'Re-subscribed on the website', source: 'test' });
 });
 
-test('CHN-12 sends return sent, blocked, failed or not_sent with the reason and an idempotency key never sends twice', async () => {
+test('CHN-12 sends distinguish definitive refusals from uncertain results and hold a new request until reviewed', async () => {
   const first = await messaging.sendSms({ to: clairePhone, body: 'Reminder', source: 'test', idempotencyKey: 'chn-12-once' });
   const again = await messaging.sendSms({ to: clairePhone, body: 'Reminder', source: 'test', idempotencyKey: 'chn-12-once' });
   assert.equal(first.status, 'sent');
@@ -152,8 +152,15 @@ test('CHN-12 sends return sent, blocked, failed or not_sent with the reason and 
 
   reply = () => { throw new TypeError('fetch failed'); };
   const unreachable = await messaging.sendSms({ to: clairePhone, body: 'Offer', source: 'test' });
-  assert.equal(unreachable.status, 'failed');
-  assert.match(unreachable.reason, /could not be reached/);
+  assert.equal(unreachable.status, 'unconfirmed');
+  assert.match(unreachable.reason, /Do not retry/);
+  const beforeRetry = calls.length;
+  const retry = await messaging.sendSms({ to:clairePhone,body:'Offer',source:'test',idempotencyKey:randomUUID() });
+  assert.deepEqual([retry.status,retry.messageId,retry.duplicate], ['unconfirmed',unreachable.messageId,true]);
+  assert.equal(calls.length,beforeRetry);
+  await db.query("UPDATE channel_messages SET created_at=now()-interval '6 minutes' WHERE id=$1",[unreachable.messageId]);
+  const request = new Request('https://local.test',{method:'POST',body:JSON.stringify({id:unreachable.messageId,outcome:'failed',reference:'fixture-42'})});
+  await endpoint('POST','channels/handoffs').handler({user:{id:admin},request} as never);
 
   providers.setChannelFetch(null);
   try {
@@ -300,6 +307,7 @@ test('CHN-15 Meta webhooks check X-Hub-Signature-256 over the raw body and answe
 
 test('CHN-16 the contact record shows channel consent, the window and messages, and sends manually through the console', async () => {
   const user = { id: '00000000-0000-4000-8000-000000000002', email: 'maya@ovelio.test', name: 'Maya Chen', role: 'marketer' as const };
+  await db.query("UPDATE record_owners SET owner_id=$1 WHERE object='contact' AND record_id=$2",[user.id,claireId]);
   const consent = endpoint('POST', `channels/contacts/${claireId}/consent`);
   const send = endpoint('POST', `channels/contacts/${claireId}/send`);
   assert.equal(consent.role, 'marketer');
@@ -375,4 +383,67 @@ test('CHN-14 the Twilio signature matches the worked example in Twilio’s webho
   assert.equal(webhooks.twilioSignature('12345', url, params), '0/KCTR6DLpKmkAf8muzZqo1nDgQ=');
   assert.equal(webhooks.verifyTwilioSignature('12345', url, params, '0/KCTR6DLpKmkAf8muzZqo1nDgQ='), true);
   assert.equal(webhooks.verifyTwilioSignature('12345', url + '&x=1', params, '0/KCTR6DLpKmkAf8muzZqo1nDgQ='), false);
+});
+
+test('CHN-19 reassigned contacts, stale admins and lost workflow authority cannot send or change consent', async () => {
+  const {devPreviewTeam} = await import('../../src/server/dev-preview');
+  const [,member] = devPreviewTeam();
+  await providers.saveProvider('twilio',{accountSid:ACCOUNT,sender:SENDER,authToken:TOKEN},admin);
+  const path = 'channels/contacts/'+claireId;
+  await db.query("INSERT INTO record_owners(object,record_id,owner_id) VALUES ('contact',$1,$2) ON CONFLICT(object,record_id) DO UPDATE SET owner_id=$2",[claireId,admin]);
+  const call = async(suffix:string,body?:unknown)=>{
+    const method = body ? 'POST' : 'GET';
+    return endpoint(method,path+suffix).handler({ user:member,params:[String(claireId)],query:new URLSearchParams(),
+      request:new Request('https://local.test',{method,body:JSON.stringify(body)}) });
+  };
+  await assert.rejects(call(''),{status:403});
+  await assert.rejects(call('/consent',{channel:'sms',status:'opted_in',evidence:'would bypass ownership'}),{status:403});
+  await assert.rejects(call('/send',{channel:'sms',body:'would bypass ownership'}),{status:403});
+  const list = await endpoint('GET','channels/messages').handler({user:member,params:[],query:new URLSearchParams(),request:new Request('https://local.test')});
+  assert(!JSON.stringify(list).includes(clairePhone));
+  await assert.rejects(providers.disconnectProvider('twilio',member.id),{status:403});
+  let checks=0;
+  await assert.rejects(messaging.sendSms({to:clairePhone,source:'flow:step',body:'must not deliver',verifyAuthority:()=>++checks<3}),{status:403});
+  assert.equal(calls.length,0);
+  assert.equal(checks,3);
+});
+
+test('CHN-20 malformed acceptance, server errors and mismatched replay keys cannot release a handoff', async () => {
+  const to = '+447700900819';
+  await messaging.recordChannelConsent({channel:'sms',address:to,status:'opted_in',source:'test',evidence:'local fixture'});
+  reply = () => Response.json({status:'queued'}, {status:201});
+  const request = {to,body:'First attempt',source:'test',idempotencyKey:randomUUID()};
+  const results = await Promise.all([messaging.sendSms(request),messaging.sendSms({...request,idempotencyKey:randomUUID()})]);
+  assert(results.every(item=>item.status==='unconfirmed' && item.messageId===results[0].messageId));
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].init.redirect,'error');
+  await assert.rejects(messaging.sendSms({...request,body:'Different'}),{status:409});
+  const review = (actor:string)=>endpoint('POST','channels/handoffs').handler({user:{id:actor},request:new Request('https://local.test',{
+    method:'POST',body:JSON.stringify({id:results[0].messageId,outcome:'sent',reference:'confidential test reference'})})} as never);
+  await assert.rejects(async()=>review(admin),{status:409});
+  await db.query("UPDATE channel_messages SET created_at=now()-interval '10 minutes' WHERE id=$1",[results[0].messageId]);
+  await assert.rejects(async()=>review('00000000-0000-4000-8000-000000000002'),{status:403});
+  await review(admin);
+  await assert.rejects(async()=>review(admin),{status:409});
+  assert.equal((await messaging.sendSms(request)).status,'sent');
+  assert.equal(calls.length,1);
+  await messaging.recordChannelConsent({channel:'whatsapp',address:to,status:'opted_in',source:'test',evidence:'local fixture'});
+  reply=()=>Response.json({error:{code:190}},{status:503});
+  const template={name:'demo',language:'en',parameters:['private value']};
+  const attempt=await messaging.sendWhatsApp({to,template,source:'test'});
+  assert.equal(attempt.status,'unconfirmed');
+  await assert.rejects(messaging.sendWhatsApp({to,template:{...template,parameters:['changed']},source:'test'}),{status:409});
+  assert.equal(calls.length,2);
+});
+
+test('CHN-21 role restoration does not restore revoked SMS or WhatsApp credentials',async()=>{
+  const second = randomUUID();
+  await db.query(`INSERT INTO users(id,name,email,password_hash,role) VALUES ($1,'Other','second-admin@example.test','disabled','admin')`,[second]);
+  await assert.rejects(providers.saveProvider('twilio',{accountSid:ACCOUNT,sender:SENDER,authToken:''},second),{status:409});
+  await assert.rejects(providers.saveProvider('twilio',{accountSid:ACCOUNT,sender:'+447700900030',authToken:''},admin),/auth token/);
+  await db.query("UPDATE users SET role='marketer' WHERE id=$1",[admin]);
+  await assert.rejects(providers.saveProvider('twilio',{accountSid:ACCOUNT,sender:SENDER,authToken:TOKEN},admin),{status:403});
+  await db.query("UPDATE users SET role='admin' WHERE id=$1",[admin]);
+  assert.equal(await providers.twilioConfig(),null);
+  assert.equal(await providers.whatsappConfig(),null);
 });

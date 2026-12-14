@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import type { User } from '@/contracts';
 import { AppError, secretsEqual } from '../config';
-import { db, transaction } from '../db';
+import { transaction } from '../db';
 import { getContact } from '../directory';
 import { lockEditableRecords } from '../crm/record-access';
 import { audit } from '../events';
@@ -109,6 +109,7 @@ export const replySchema = z.object({ id: z.uuid(), body: z.string().trim().min(
 export async function reply(owner: string, { id, body, key }: z.infer<typeof replySchema>) {
   const link = await connected('messenger', owner);
   const pending = await transaction(async sql => {
+    await connected('messenger', owner, sql, link.revision);
     const thread = (await sql.query<{ person: string; allowed: boolean }>(
       `SELECT person,last_inbound > now()-interval '24 hours' AND last_inbound <= now() AS allowed
        FROM messenger_threads WHERE id=$1 AND connection_id=$2 FOR UPDATE`, [id, link.id])).rows[0];
@@ -126,10 +127,17 @@ export async function reply(owner: string, { id, body, key }: z.infer<typeof rep
     return { id: row.id, person: thread.person };
   });
   if (!pending) return { sent: true };
-  const { config } = await connected('messenger', owner, db, link.revision);
-  const receipt = await providerJson(graph + config.page + '/messages', {
-    method: 'POST', headers: { authorization: authorization(config), 'content-type': 'application/json' },
-    body: JSON.stringify({ recipient: { id: pending.person }, messaging_type: 'RESPONSE', message: { text: body, metadata: pending.id } }),
+  const receipt = await transaction(async sql => {
+    const { config } = await connected('messenger', owner, sql, link.revision);
+    const fresh = await sql.query(`SELECT 1 FROM messenger_threads t JOIN messenger_messages m ON m.thread_id=t.id
+      WHERE t.id=$1 AND m.id=$2 AND t.connection_id=$3 AND m.status='held' AND t.person=$4
+        AND t.last_inbound>clock_timestamp()-interval '24 hours' AND t.last_inbound<=clock_timestamp()
+        FOR UPDATE OF t,m`, [id,pending.id,link.id,pending.person]);
+    if (!fresh.rowCount) throw new AppError(409, 'Check this response and the latest customer message.');
+    return providerJson(graph + config.page + '/messages', {
+      method: 'POST', headers: { authorization: authorization(config), 'content-type': 'application/json' },
+      body: JSON.stringify({ recipient: { id: pending.person }, messaging_type: 'RESPONSE', message: { text: body, metadata: pending.id } }),
+    });
   }).catch(async error => {
     if (error instanceof ProviderRefusal) {
       await transaction(async sql => {

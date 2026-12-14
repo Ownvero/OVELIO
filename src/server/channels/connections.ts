@@ -4,7 +4,7 @@ import { AppError } from '../config';
 import { db, type Sql } from '../db';
 import { decryptToken } from '../crm/mailboxes';
 import { readBodyBytes } from '../http';
-import { providerBlockers, providerFetch, publicOrigin } from './providers';
+import { providerBlockers, providerFetch } from './providers';
 
 const digits = z.string().regex(/^\d{1,40}$/);
 const secret = z.string().trim().min(12).max(4096).regex(/^\S+$/);
@@ -22,7 +22,6 @@ export type For<K extends InboxKind> = Extract<Credentials, { kind: K }>;
 export type Connection<K extends InboxKind> = { id: string; owner: string; revision: string; config: For<K> };
 export function blockers() {
   const issues = providerBlockers().map(issue => issue.includes('preview') ? 'External channels are disabled in the developer preview.' : issue);
-  if (publicOrigin() && !publicOrigin()?.startsWith('https://')) issues.push('Set an HTTPS APP_ORIGIN to use external channels.');
   return issues;
 }
 
@@ -38,7 +37,8 @@ export async function connected<K extends InboxKind>(kind: K, owner?: string, sq
   const row = (await sql.query<{ id: string; owner_id: string; revision: string; credentials: string }>(
     `SELECT c.id, c.owner_id, c.revision, c.credentials FROM inbox_connections c JOIN users u ON u.id=c.owner_id
      WHERE c.kind=$1 AND c.credentials IS NOT NULL AND u.disabled_at IS NULL AND u.role='admin'
-     AND ($2::uuid IS NULL OR u.id=$2) AND ($3::uuid IS NULL OR c.revision=$3)`,
+     AND ($2::uuid IS NULL OR u.id=$2) AND ($3::uuid IS NULL OR c.revision=$3)
+     ${sql === db ? '' : 'FOR SHARE OF u FOR UPDATE OF c'}`,
     [kind, owner ?? null, revision ?? null])).rows[0];
   if (!row) throw new AppError(403, 'No connected account is available to this owner.');
   try {

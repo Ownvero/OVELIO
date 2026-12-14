@@ -1,3 +1,4 @@
+import { visibleParticipants } from './mailbox-scope';
 import type { InboxMessageContent, MailboxProvider } from '@/contracts/crm';
 import { AppError } from '../config';
 import { db } from '../db';
@@ -144,7 +145,7 @@ export async function readMessageContent(viewerId: string, mailboxId: string, me
     `SELECT m.text_body FROM crm_mailbox_messages mm JOIN messages m ON m.mailbox_id = mm.mailbox_id
        AND m.provider_message_id = mm.provider_message_id AND m.status = 'sent'
      WHERE mm.mailbox_id = $1 AND mm.provider_message_id = $2 AND mm.direction = 'outbound'
-       AND ${canReadMailbox('mm.mailbox_id', '$3')} ORDER BY m.created_at DESC LIMIT 1`, [mailboxId, messageId, viewerId]);
+       AND ${canReadMailbox('mm.mailbox_id', '$3')} AND ${visibleParticipants('$3')} ORDER BY m.created_at DESC LIMIT 1`, [mailboxId, messageId, viewerId]);
   if (local) return { body: boundedText(local.text_body), attachments: [] };
   return withReadableMailboxMessage(viewerId, mailboxId, messageId, async (provider, token) => {
     const base = providerMessage(provider, messageId);

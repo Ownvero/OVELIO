@@ -5,7 +5,7 @@ export type MessagingChannel = (typeof messagingChannels)[number];
 export type MessagingProvider = 'twilio' | 'whatsapp';
 
 /** The outcome of a send, with the same meaning as the mailer's: only `sent` means the provider accepted it. */
-export type ChannelSendStatus = 'sent' | 'blocked' | 'failed' | 'not_sent';
+export type ChannelSendStatus = 'sent' | 'blocked' | 'failed' | 'not_sent' | 'unconfirmed';
 export type ChannelSendResult = { messageId: string; status: ChannelSendStatus; reason: string; duplicate: boolean };
 
 export type ProviderStatus = {

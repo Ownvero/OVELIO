@@ -1,3 +1,4 @@
+import type { User } from '@/contracts';
 import { z } from 'zod';
 import type { InboxConversation, InboxThread, InboxThreadMessage, InboxThreadSummary } from '@/contracts/crm';
 import { conversationTagKey, inboxTeamStatuses, maxConversationTags } from '@/contracts/mailbox-team';
@@ -5,53 +6,78 @@ import { AppError } from '../config';
 import { db } from '../db';
 import { inboxContacts } from '../directory';
 import { readBody } from '../http';
-import { canReadMailbox, mailboxRecordVisible } from '../mailbox-access';
+import { canReadMailbox } from '../mailbox-access';
+import { recordVisible } from './record-access';
+import { visibleParticipants } from './mailbox-scope';
 import { route } from '../routes/shared';
 import { conversationTag, threadTagLabels } from './mailbox-team';
 import { csvResponse, uuid } from './shared';
 
 type ConversationRow = {
-  mailboxes: string[]; contact_id: string; subject: string; body: string; direction: InboxConversation['direction'];
+  scope: object[]; contact_id: string; subject: string; body: string; direction: InboxConversation['direction'];
   at: Date; count: string; source: InboxConversation['source']; email: string | null;
 };
 
-async function inbox(viewerId: string, query: string): Promise<InboxConversation[]> {
-  const { rows } = await db.query<ConversationRow>(
-    `WITH items AS (
-       SELECT a.mailbox_id, a.contact_id, a.subject, a.body, a.direction, a.occurred_at AS at,
-         CASE WHEN a.mailbox_id IS NOT NULL THEN 'mailbox' ELSE 'logged' END AS source, m.to_email AS email,
-         a.id
-       FROM activities a LEFT JOIN messages m ON m.id = a.message_id
-       WHERE a.type = 'email' AND a.contact_id IS NOT NULL AND ${mailboxRecordVisible('a.mailbox_id', '$1')}
-       UNION ALL
-       SELECT m.mailbox_id, m.contact_id, m.subject, m.status_reason, 'outbound', m.created_at,
-         CASE WHEN m.mailbox_id IS NULL THEN 'sent' ELSE 'mailbox' END, m.to_email, m.id
-       FROM messages m
-       WHERE m.category = 'sales' AND m.contact_id IS NOT NULL AND ${mailboxRecordVisible('m.mailbox_id', '$1')}
-         AND NOT EXISTS (SELECT 1 FROM activities a WHERE a.message_id = m.id)
-     ), matched AS (
-       SELECT * FROM items WHERE $2 = '' OR strpos(lower(concat_ws(' ', subject, body, email)), lower($2)) > 0
-     ), latest AS (
-       SELECT DISTINCT ON (contact_id) * FROM matched ORDER BY contact_id, at DESC, id DESC
-     ), totals AS (
-       SELECT contact_id, count(*) AS count, array_agg(DISTINCT mailbox_id) FILTER (WHERE mailbox_id IS NOT NULL) AS mailboxes
-       FROM matched GROUP BY contact_id
-     )
-     SELECT mailboxes, contact_id, subject, body, direction, at, count, source, email FROM latest JOIN totals USING (contact_id)
-     ORDER BY at DESC, id DESC LIMIT 100`,
-    [viewerId, query],
-  );
-  const contacts = await inboxContacts(rows.map(row => Number(row.contact_id)));
-  // The directory call can outlive a membership grant. Fail the whole response
-  // rather than disclosing even the count of a thread revoked during the read.
-  const mailboxes = [...new Set(rows.flatMap(row => row.mailboxes ?? []))];
-  const stillAuthorised = await db.query(
-    `SELECT 1 FROM users u WHERE u.id = $1 AND u.disabled_at IS NULL AND u.role IN ('marketer','admin')
-     AND NOT EXISTS (SELECT 1 FROM unnest($2::uuid[]) selected(id)
-                     WHERE NOT ${canReadMailbox('selected.id', '$1')})`, [viewerId, mailboxes],
-  );
-  if (!stillAuthorised.rows.length) throw new AppError(403, 'Inbox access changed. Reload your conversations.');
-  return rows.map(row => {
+// Resolve access once per mailbox in the same statement as the search. Only
+// narrow IDs and dates enter the sort. Fetch content for the winners only.
+const inboxAccess = `viewer AS MATERIALIZED (
+  SELECT id,access_version FROM users WHERE id=$1 AND disabled_at IS NULL AND role=$3 AND role IN ('admin','marketer')
+), allowed AS MATERIALIZED (
+  SELECT box.id,box.connection_id,owner.access_version,member.grant_id
+  FROM crm_mailboxes box JOIN users owner ON owner.id=box.user_id
+  LEFT JOIN crm_mailbox_members member ON member.mailbox_id=box.id AND member.user_id=$1
+  WHERE ${canReadMailbox('box.id', '$1')}
+), permission AS (
+  SELECT concat_ws('/',viewer.access_version,
+    (SELECT string_agg(concat_ws(':',id,connection_id,access_version,grant_id),',' ORDER BY id) FROM allowed)
+  ) AS stamp FROM viewer
+)`;
+
+const inboxSql = `WITH ${inboxAccess}, matched AS (
+  SELECT a.contact_id, a.company_id, a.deal_id, a.occurred_at AS at, a.id, true AS activity
+  FROM activities a LEFT JOIN messages m ON m.id=a.message_id
+  WHERE a.type='email' AND a.contact_id IS NOT NULL
+    AND (a.mailbox_id IS NULL OR a.mailbox_id=ANY(ARRAY(SELECT id FROM allowed)))
+    AND (m.mailbox_id IS NULL OR m.mailbox_id=a.mailbox_id)
+    AND ($2='' OR strpos(lower(a.subject),lower($2))>0
+      OR strpos(lower(concat_ws(' ',a.subject,a.body,m.to_email)),lower($2))>0)
+  UNION ALL
+  SELECT m.contact_id, NULL::bigint, NULL::uuid, m.created_at, m.id, false
+  FROM messages m WHERE m.category='sales' AND m.contact_id IS NOT NULL
+    AND (m.mailbox_id IS NULL OR m.mailbox_id=ANY(ARRAY(SELECT id FROM allowed)))
+    AND NOT EXISTS (SELECT 1 FROM activities a WHERE a.message_id=m.id)
+    AND ($2='' OR strpos(lower(m.subject),lower($2))>0
+      OR strpos(lower(concat_ws(' ',m.subject,m.status_reason,m.to_email)),lower($2))>0)
+), scopes AS MATERIALIZED (
+  -- One row per exact access scope. Keep STABLE permission checks outside
+  -- this grouping so repeat correspondence with one contact costs one check.
+  SELECT DISTINCT ON (contact_id,company_id,deal_id) *,
+    count(*) OVER (PARTITION BY contact_id,company_id,deal_id) AS messages
+  FROM matched ORDER BY contact_id,company_id,deal_id,at DESC,id DESC
+), permitted AS MATERIALIZED (
+  SELECT k.* FROM scopes k
+  WHERE ${recordVisible('$1',{contactId:'k.contact_id',companyId:'k.company_id',dealId:'k.deal_id'})}
+), latest AS (
+  SELECT DISTINCT ON (contact_id) *,sum(messages) OVER (PARTITION BY contact_id) AS count,
+    jsonb_agg(jsonb_build_object('contact_id',contact_id::text,'company_id',company_id::text,'deal_id',deal_id))
+      OVER (PARTITION BY contact_id) AS scope
+  FROM permitted ORDER BY contact_id,at DESC,id DESC
+), recent AS MATERIALIZED (
+  SELECT * FROM latest ORDER BY at DESC,id DESC LIMIT 100
+)
+SELECT permission.stamp,r.scope,r.contact_id,r.at,r.count,coalesce(a.subject,m.subject) AS subject,
+  left(coalesce(a.body,m.status_reason),200) AS body,CASE WHEN r.activity THEN a.direction ELSE 'outbound' END AS direction,
+  CASE WHEN coalesce(a.mailbox_id,m.mailbox_id) IS NOT NULL THEN 'mailbox' WHEN r.activity THEN 'logged' ELSE 'sent' END AS source,
+  m.to_email AS email
+FROM permission CROSS JOIN recent r
+LEFT JOIN activities a ON r.activity AND a.id=r.id
+LEFT JOIN messages m ON m.id=CASE WHEN r.activity THEN a.message_id ELSE r.id END
+ORDER BY r.at DESC,r.id DESC`;
+
+async function inbox(viewer: User, query: string): Promise<InboxConversation[]> {
+  const { rows } = await db.query<ConversationRow & { stamp: string }>(inboxSql, [viewer.id, query, viewer.role]);
+  const contacts = await inboxContacts(rows.map(row => Number(row.contact_id)), viewer);
+  const conversations = rows.map(row => {
     const contactId = Number(row.contact_id);
     const contact = contacts.get(contactId);
     return {
@@ -60,6 +86,18 @@ async function inbox(viewerId: string, query: string): Promise<InboxConversation
       count: Number(row.count), source: row.source,
     };
   });
+  // Do not pin a grant across directory IO. Re-check the viewer, owners and
+  // exact grant instances, including a revoke followed by an immediate regrant.
+  const valid = await db.query(
+    `WITH ${inboxAccess} SELECT 1 FROM permission WHERE ($2::text IS NULL OR stamp=$2)
+      AND NOT EXISTS (
+        SELECT 1 FROM jsonb_to_recordset($4::jsonb) k(contact_id bigint,company_id bigint,deal_id uuid)
+        WHERE NOT ${recordVisible('$1',{contactId:'k.contact_id',companyId:'k.company_id',dealId:'k.deal_id'})}
+      )`,
+    [viewer.id, rows[0]?.stamp ?? null, viewer.role, JSON.stringify(rows.flatMap(r=>r.scope))],
+  );
+  if (!valid.rowCount) throw new AppError(403, 'Inbox access changed. Reload your conversations.');
+  return conversations;
 }
 
 // Some historical messages have no provider thread. Treat each as a standalone conversation.
@@ -97,7 +135,7 @@ async function listTagChoices(viewerId: string) {
   const { rows } = await db.query<{ label: string }>(
     `SELECT min(t.label) AS label FROM crm_mailbox_thread_tags t
      WHERE ${canReadMailbox('t.mailbox_id', '$1')} AND EXISTS (
-       SELECT 1 FROM crm_mailbox_messages mm WHERE mm.mailbox_id = t.mailbox_id AND ${threadKey} = t.thread_key
+       SELECT 1 FROM crm_mailbox_messages mm WHERE mm.mailbox_id = t.mailbox_id AND ${threadKey} = t.thread_key AND ${visibleParticipants('$1')}
      )
      GROUP BY t.tag_key ORDER BY t.tag_key`, [viewerId]);
   return { items: rows.map(row => row.label) };
@@ -112,7 +150,7 @@ export async function countUnreadThreads(viewerId: string): Promise<number | nul
        SELECT mm.mailbox_id, ${threadKey} AS key
        FROM crm_mailbox_messages mm JOIN accessible a ON a.id = mm.mailbox_id
        LEFT JOIN crm_mailbox_thread_reads r ON r.mailbox_id = mm.mailbox_id AND r.thread_key = ${threadKey} AND r.user_id = $1
-       WHERE mm.direction = 'inbound' AND mm.ingest_order > coalesce(r.read_through, 0)
+       WHERE ${visibleParticipants('$1')} AND mm.direction = 'inbound' AND mm.ingest_order > coalesce(r.read_through, 0)
        GROUP BY mm.mailbox_id, ${threadKey}
      )
      SELECT EXISTS (SELECT 1 FROM accessible) AS readable, count(*) AS unread FROM unread`, [viewerId]);
@@ -142,7 +180,7 @@ export async function listThreads(viewerId: string, query: string, unreadOnly: b
          bool_or(strpos(lower(concat_ws(' ', mm.subject, mm.snippet, mm.from_email, mm.to_emails)), lower($2)) > 0) OVER thread AS matches
        FROM crm_mailbox_messages mm JOIN crm_mailboxes m ON m.id = mm.mailbox_id
        LEFT JOIN crm_mailbox_thread_reads r ON r.mailbox_id = mm.mailbox_id AND r.thread_key = ${threadKey} AND r.user_id = $1
-       WHERE ${canReadMailbox('mm.mailbox_id', '$1')}
+       WHERE ${canReadMailbox('mm.mailbox_id', '$1')} AND ${visibleParticipants('$1')}
        WINDOW thread AS (PARTITION BY mm.mailbox_id, ${threadKey})
      )
      SELECT r.*, coalesce(t.status, 'open') AS status, assigned.name AS assignee_name,
@@ -169,7 +207,7 @@ async function readThread(viewerId: string, mailboxId: string, threadId: string)
        (m.user_id = $3 AND bool_or(${newestInbound}) OVER ()) AS can_reply
      FROM crm_mailbox_messages mm JOIN crm_mailboxes m ON m.id = mm.mailbox_id
      LEFT JOIN crm_mailbox_thread_reads r ON r.mailbox_id = mm.mailbox_id AND r.thread_key = ${threadKey} AND r.user_id = $3
-     WHERE mm.mailbox_id = $1 AND ${threadKey} = $2 AND ${canReadMailbox('mm.mailbox_id', '$3')}
+     WHERE mm.mailbox_id = $1 AND ${threadKey} = $2 AND ${canReadMailbox('mm.mailbox_id', '$3')} AND ${visibleParticipants('$3')}
      ORDER BY mm.occurred_at DESC, mm.provider_message_id DESC LIMIT 250`, [mailboxId, threadId, viewerId]);
   if (!rows.length) throw new AppError(404, 'That conversation was not found.');
   const { read_version: readVersion, unread, can_reply: canReply } = rows[0];
@@ -186,7 +224,7 @@ async function markThread(viewerId: string, mailboxId: string, threadId: string,
     `WITH visible AS (
        SELECT $1::uuid AS mailbox_id, $2::text AS thread_key,
          coalesce(max(mm.ingest_order) FILTER (WHERE mm.direction = 'inbound'), 0) AS latest
-       FROM crm_mailbox_messages mm WHERE mm.mailbox_id = $1 AND ${threadKey} = $2 AND ${canReadMailbox('mm.mailbox_id', '$3')}
+       FROM crm_mailbox_messages mm WHERE mm.mailbox_id = $1 AND ${threadKey} = $2 AND ${canReadMailbox('mm.mailbox_id', '$3')} AND ${visibleParticipants('$3')}
        HAVING count(*) > 0
      ), saved AS (
        INSERT INTO crm_mailbox_thread_reads AS r (mailbox_id, thread_key, user_id, read_through)
@@ -205,7 +243,7 @@ async function replyToThread(viewerId: string, mailboxId: string, threadId: stri
   const { rows: [target] } = await db.query<ReplyRow>(
     `SELECT mm.provider_message_id, mm.thread_id, mm.contact_id, mm.from_email, mm.subject
      FROM crm_mailbox_messages mm WHERE mm.mailbox_id = $1 AND mm.thread_id = $2 AND ${newestInbound}
-       AND ${canReadMailbox('mm.mailbox_id', '$3', true)}
+       AND ${canReadMailbox('mm.mailbox_id', '$3', true)} AND ${visibleParticipants('$3')}
      ORDER BY mm.occurred_at DESC, mm.ingest_order DESC LIMIT 1`, [mailboxId, threadId, viewerId],
   );
   if (!target) throw new AppError(404, 'That conversation is unavailable for replies.');
@@ -224,7 +262,7 @@ const providerThreadId = z.string().min(1).max(1024);
 const providerItemId = z.string().min(1).max(2048);
 
 export const inboxEndpoints = [
-  route('GET', /^sales\/inbox$/, async ({ query, user }) => inbox(user.id, search(query)), 'marketer'),
+  route('GET', /^sales\/inbox$/, async ({ query, user }) => inbox(user, search(query)), 'marketer'),
   route('GET', /^sales\/inbox\/tags$/, async ({ user }) => listTagChoices(user.id), 'marketer'),
   route('GET', /^sales\/inbox\/threads$/, async ({ query, user }) => listThreads(user.id, search(query), query.get('unread') === 'true', {
     status: query.get('status'), assignment: query.get('assignment'), tags: query.getAll('tag'), tagMatch: query.get('tagMatch') ?? undefined,
@@ -246,7 +284,7 @@ export const inboxEndpoints = [
     return replyToThread(user.id, uuid.parse(query.get('mailboxId')), providerThreadId.parse(query.get('threadId')), body, requestId);
   }, 'marketer'),
   route('GET', /^sales\/inbox\/export$/, async ({ query, user }) => {
-    const rows = await inbox(user.id, search(query));
+    const rows = await inbox(user, search(query));
     return csvResponse(rows.map(row => [row.contactName, row.contactEmail, row.subject, row.snippet, row.direction, row.at, row.count]),
       ['Contact', 'Email', 'Subject', 'Snippet', 'Direction', 'Latest activity', 'Messages'], 'ovelio-inbox.csv');
   }, 'marketer'),

@@ -4,18 +4,21 @@ import { z } from 'zod';
 import type { ChannelInboxItem, ContactChannels, MessagingProvider } from '@/contracts/channels';
 import { messagingChannels } from '@/contracts/channels';
 import { AppError } from '../config';
-import { db } from '../db';
+import type { User } from '@/contracts';
+import { assertCanEdit, assertCanRead, checkOperator, lockEditScope, recordVisible } from '../crm/record-access';
+import { channelHandoffs } from './handoffs';
+import { db, transaction } from '../db';
 import { getContact, getContacts } from '../directory';
 import { json, readBody } from '../http';
 import type { LaneModule } from '../platform/types';
 import { route } from '../routes/shared';
 import {
   channelConsent, channelMessages, messageColumns, normalizePhone, recordChannelConsent, sendSms, sendWhatsApp, toChannelMessage,
-  whatsappWindowEndsAt,
+  whatsappWindowEndsAt, visibleNumber, assertNumberVisible,
 } from './messaging';
 import { providerEndpoints } from './provider-inbox';
 import { reviewHandlers } from './reputation';
-import { disconnectProvider, providerStatus, saveProvider } from './providers';
+import { disconnectProvider, providerStatus, saveProvider, requireChannelAdmin } from './providers';
 
 export { sendSms, sendWhatsApp } from './messaging';
 
@@ -41,18 +44,22 @@ const sendInput = z.object({
 
 const none = { status: 'none', evidence: '', source: '', at: null } as const;
 
-export async function contactChannels(id: number): Promise<ContactChannels> {
+export async function contactChannels(id: number, viewer?: User): Promise<ContactChannels> {
+  if (viewer) await assertCanEdit(viewer,{contactId:id});
   const contact = await getContact(id);
   if (!contact) throw new AppError(404, 'That contact was not found.');
   const phone = normalizePhone(contact.phone);
+  if (viewer && phone) await assertNumberVisible(db,viewer.id,phone);
   const [sms, whatsapp, windowEnds, twilio, meta, messages] = await Promise.all([
     phone ? channelConsent('sms', phone) : none,
     phone ? channelConsent('whatsapp', phone) : none,
     phone ? whatsappWindowEndsAt(phone) : null,
     providerStatus('twilio'),
     providerStatus('whatsapp'),
-    channelMessages({ contactId: id, address: phone, limit: 30 }),
+    channelMessages({ contactId: id, address: phone, limit: 30, viewer }),
   ]);
+  if (viewer) await assertCanEdit(viewer,{contactId:id});
+  if (viewer && phone) await assertNumberVisible(db,viewer.id,phone);
   return {
     phone,
     phoneProblem: phone ? null : contact.phone
@@ -65,12 +72,19 @@ export async function contactChannels(id: number): Promise<ContactChannels> {
   };
 }
 
-async function inbox(query: URLSearchParams): Promise<{ items: ChannelInboxItem[] }> {
+async function inbox(query: URLSearchParams, user: User): Promise<{ items: ChannelInboxItem[] }> {
+  await checkOperator(db,user);
   const filter = channel.optional().parse(query.get('channel') || undefined);
   const { rows } = await db.query<Parameters<typeof toChannelMessage>[0]>(
-    `SELECT ${messageColumns} FROM channel_messages WHERE ($1::text IS NULL OR channel = $1) ORDER BY created_at DESC LIMIT 100`, [filter ?? null]);
+    `SELECT ${messageColumns} FROM channel_messages WHERE ($1::text IS NULL OR channel = $1)
+      AND ${recordVisible('$2',{contactId:'contact_id'})} AND ${visibleNumber('$2','channel_messages.address')} ORDER BY created_at DESC LIMIT 100`, [filter ?? null,user.id]);
   const messages = rows.map(toChannelMessage);
-  const contacts = await getContacts(messages.map(item => item.contactId).filter((value): value is number => value != null).slice(0, 40));
+  const ids = messages.map(item => item.contactId).filter((value): value is number => value != null);
+  const contacts = await getContacts(ids.slice(0,40),user);
+  await assertCanRead(user,{contacts:ids});
+  const current = await db.query(`SELECT id FROM channel_messages WHERE id=ANY($1::uuid[])
+    AND ${visibleNumber('$2','channel_messages.address')}`, [messages.map(row=>row.id),user.id]);
+  if (current.rowCount !== messages.length) throw new AppError(403,'Your conversation access changed.');
   return { items: messages.map(item => ({ ...item, contactName: item.contactId != null ? contacts.get(item.contactId)?.name ?? null : null })) };
 }
 
@@ -78,27 +92,37 @@ export const channelsModule: LaneModule = {
   name: 'channels',
   endpoints: [
     ...providerEndpoints,
-    route('GET', /^channels\/settings$/, async () => ({ providers: await Promise.all([providerStatus('twilio'), providerStatus('whatsapp')]) }), 'admin'),
+    ...channelHandoffs,
+    route('GET', /^channels\/settings$/, async ({user}) => {
+      const providers = await Promise.all([providerStatus('twilio'), providerStatus('whatsapp')]);
+      await requireChannelAdmin(db,user.id);
+      return {providers};
+    }, 'admin'),
     route('PATCH', /^channels\/settings\/(twilio|whatsapp)$/, async ({ request, params, user }) =>
       saveProvider(provider(params[0]), await readBody(request, z.record(z.string(), z.unknown()), 16_384), user.id), 'admin'),
     route('DELETE', /^channels\/settings\/(twilio|whatsapp)$/, async ({ params, user }) => disconnectProvider(provider(params[0]), user.id), 'admin'),
     // Message bodies are conversations, readable like live chats by the team that sends (marketer and admin).
-    route('GET', /^channels\/messages$/, async ({ query }) => inbox(query), 'marketer'),
-    route('GET', contactPath, async ({ params }) => contactChannels(contactId(params[0])), 'marketer'),
+    route('GET', /^channels\/messages$/, async ({ query,user }) => inbox(query,user), 'marketer'),
+    route('GET', contactPath, async ({ params,user }) => contactChannels(contactId(params[0]),user), 'marketer'),
     route('POST', /^channels\/contacts\/(\d{1,18})\/consent$/, async ({ request, params, user }) => {
       const id = contactId(params[0]);
       const input = await readBody(request, consentInput, 8192);
+      await assertCanEdit(user,{contactId:id});
       const contact = await getContact(id);
       if (!contact) throw new AppError(404, 'That contact was not found.');
       const address = normalizePhone(contact.phone);
       if (!address) throw new AppError(400, 'Add a phone number in international format to this contact first.');
-      await recordChannelConsent({ ...input, address, contactId: id, source: `console:${user.id}`, userId: user.id });
-      return json(await contactChannels(id), 201);
+      await transaction(async client => {
+        await lockEditScope(client,user,{contactId:id});
+        await recordChannelConsent({ ...input, address, contactId: id, source: `console:${user.id}`, userId: user.id },client);
+      });
+      return json(await contactChannels(id,user), 201);
     }, 'marketer'),
     route('POST', /^channels\/contacts\/(\d{1,18})\/send$/, async ({ request, params, user }) => {
       const id = contactId(params[0]);
       const input = await readBody(request, sendInput, 32_768);
-      const common = { contactId: id, source: `sales:${user.id}`, createdBy: user.id, idempotencyKey: input.idempotencyKey ? `console:${input.idempotencyKey}` : undefined };
+      await assertCanEdit(user,{contactId:id});
+      const common = { contactId: id, role:user.role, source: `sales:${user.id}`, createdBy: user.id, idempotencyKey: input.idempotencyKey ? `console:${input.idempotencyKey}` : undefined };
       const result = input.channel === 'sms'
         ? await sendSms({ ...common, body: input.body ?? '' })
         : await sendWhatsApp({ ...common, body: input.body, template: input.templateName

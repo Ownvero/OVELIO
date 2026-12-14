@@ -1,3 +1,4 @@
+import { visibleParticipants } from './mailbox-scope';
 // Connected Gmail (Google OAuth 2 + Gmail API) and Outlook (Microsoft identity platform + Graph) mailboxes. Each user
 // connects their own with state + PKCE; refresh and access tokens are AES-256-GCM encrypted with MAILBOX_ENCRYPTION_KEY.
 // Sales email can be sent through the provider; the 'crm.mailbox_sync' job logs recent conversations with known
@@ -7,7 +8,7 @@ import { z } from 'zod';
 import type { User } from '@/contracts';
 import type { Mailbox, MailboxOverview, MailboxProvider, ProviderStatus, SalesEmailResult } from '@/contracts/crm';
 import { AppError } from '../config';
-import { db, transaction } from '../db';
+import { atomic, db, transaction } from '../db';
 import type { Sql } from '../db';
 import { requestOrigin } from '../dev-preview';
 import { canEmail, findContactByEmail } from '../directory';
@@ -24,7 +25,7 @@ import { inboxResponseReportEndpoints } from './inbox-response-report';
 import { mailboxRoutingEndpoints, routeNewMailboxThread } from './mailbox-routing';
 import { inboxTeamEndpoints } from './mailbox-team';
 import { textToHtml } from './people';
-import { lockEditScope } from './record-access';
+import { lockEditScope, recordVisible } from './record-access';
 import { uuid } from './shared';
 
 export const MAILBOX_SYNC_JOB = 'crm.mailbox_sync';
@@ -124,12 +125,12 @@ async function tokenRequest(provider: MailboxProvider, body: Record<string, stri
   const config = providers()[provider];
   const response = await fetch(config.token, {
     method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(15_000), redirect: 'error', cache: 'no-store',
     body: new URLSearchParams({ client_id: process.env[config.idVar] ?? '', client_secret: process.env[config.secretVar] ?? '', ...body }),
   });
   const data = await response.json().catch(() => ({})) as TokenResponse;
   if (body.grant_type === 'refresh_token' && data.error === 'invalid_grant') throw new MailboxGrantRevoked();
-  if (!response.ok || !data.access_token) throw new AppError(502, `${config.label} refused the sign-in: ${data.error_description || data.error || response.status}.`);
+  if (!response.ok || !data.access_token) throw new AppError(502, `${config.label} refused the sign-in (HTTP ${response.status}). Check provider settings.`);
   return data;
 }
 
@@ -165,11 +166,12 @@ async function providerJson<T>(url: string | URL, token: string, init?: RequestI
 /* ── Stored mailboxes ─────────────────────────────────────────────────── */
 
 type MailboxRow = {
+  connection_id: string; owner_version: string; owner_role: User['role'];
   id: string; user_id: string; user_name: string | null; provider: MailboxProvider; email: string; refresh_token_enc: string; access_token_enc: string | null;
   access_expires_at: Date | null; status: Mailbox['status']; last_error: string; last_synced_at: Date | null; created_at: Date;
 };
 
-const mailboxSelect = `SELECT m.*, u.name AS user_name FROM crm_mailboxes m LEFT JOIN users u ON u.id = m.user_id`;
+const mailboxSelect = `SELECT m.*, u.name AS user_name,u.access_version AS owner_version,u.role AS owner_role FROM crm_mailboxes m LEFT JOIN users u ON u.id = m.user_id`;
 
 const toMailbox = (row: MailboxRow, viewerId: string): Mailbox => ({
   id: row.id, provider: row.provider, email: row.email, userId: row.user_id, userName: row.user_name ?? '', status: row.status,
@@ -179,6 +181,12 @@ const toMailbox = (row: MailboxRow, viewerId: string): Mailbox => ({
 });
 
 async function ownedMailbox(id: string, userId: string, client: Sql = db): Promise<MailboxRow> {
+  // Role changes retire credentials while holding the user lock. Keep that
+  // lock order when modifying an account or submitting through it.
+  if (client !== db) {
+    const holder = await client.query(`SELECT id FROM users u WHERE id=$1 AND ${activeMailboxUser('u')} FOR SHARE`, [userId]);
+    if (!holder.rowCount) throw new AppError(404, 'That mailbox was not found.');
+  }
   const row = (await client.query<MailboxRow>(`${mailboxSelect}
     WHERE m.id = $1 AND ${canReadMailbox('m.id', '$2', true)} ${client === db ? '' : 'FOR UPDATE OF m'}`, [id, userId])).rows[0];
   if (!row) throw new AppError(404, 'That mailbox was not found.');
@@ -199,6 +207,7 @@ async function accessToken(row: MailboxRow, client: Sql = db): Promise<string> {
   } catch (error) {
     const revoked = error instanceof MailboxGrantRevoked;
     await client.query(`UPDATE crm_mailboxes SET status = $3, last_error = $2, updated_at = now(),
+        refresh_token_enc = CASE WHEN $3 = 'revoked' THEN '' ELSE refresh_token_enc END,
         access_token_enc = CASE WHEN $3 = 'revoked' THEN NULL ELSE access_token_enc END
       WHERE id = $1 AND status <> 'revoked'`, [row.id, (error as Error).message.slice(0, 300), revoked ? 'revoked' : 'error']);
     throw error;
@@ -211,6 +220,9 @@ async function readyAccessToken(row: MailboxRow, lock: (client: Sql) => Promise<
   }
   const refreshed = await transaction(async client => {
     const current = await lock(client);
+    if (current.connection_id !== row.connection_id || current.owner_version !== row.owner_version) {
+      throw new AppError(409,'Mailbox access changed. Reload the account.');
+    }
     try { return { ok: true as const, token: await accessToken(current, client) }; }
     catch (error) { return { ok: false as const, error }; } // Commit a provider-reported revocation before returning it.
   });
@@ -222,9 +234,12 @@ async function readyAccessToken(row: MailboxRow, lock: (client: Sql) => Promise<
 export async function withReadableMailboxMessage<T>(viewerId: string, mailboxId: string, messageId: string,
   read: (provider: MailboxProvider, token: string) => Promise<T>) {
   const find = async (client: Sql) => {
-    const { rows: [row] } = await client.query<MailboxRow>(
-      `${mailboxSelect} JOIN crm_mailbox_messages mm ON mm.mailbox_id = m.id
-       WHERE m.id = $1 AND mm.provider_message_id = $2 AND ${canReadMailbox('m.id', '$3')}
+    const { rows: [row] } = await client.query<MailboxRow & { viewer_version: string; grant_id: string | null }>(
+      `SELECT m.*,u.access_version AS owner_version,reader.access_version AS viewer_version,member.grant_id
+       FROM crm_mailboxes m JOIN users u ON u.id=m.user_id JOIN users reader ON reader.id=$3
+       LEFT JOIN crm_mailbox_members member ON member.mailbox_id=m.id AND member.user_id=$3
+       JOIN crm_mailbox_messages mm ON mm.mailbox_id=m.id
+       WHERE m.id = $1 AND mm.provider_message_id = $2 AND ${canReadMailbox('m.id', '$3')} AND ${visibleParticipants('$3')}
        ${client === db ? '' : 'FOR UPDATE OF m'}`, [mailboxId, messageId, viewerId],
     );
     if (!row) throw new AppError(404, 'That mailbox message was not found.');
@@ -234,16 +249,19 @@ export async function withReadableMailboxMessage<T>(viewerId: string, mailboxId:
   try {
     return await read(row.provider, await readyAccessToken(row, find));
   } finally {
-    const visible = await db.query(`SELECT 1 FROM crm_mailbox_messages mm WHERE mm.mailbox_id = $1 AND mm.provider_message_id = $2
-      AND ${canReadMailbox('mm.mailbox_id', '$3')}`, [mailboxId, messageId, viewerId]);
-    if (!visible.rowCount) throw new AppError(404, 'That mailbox message was not found.');
+    const after = await find(db);
+    if (after.connection_id !== row.connection_id || after.owner_version !== row.owner_version ||
+        after.viewer_version !== row.viewer_version || after.grant_id !== row.grant_id) {
+      throw new AppError(404, 'That mailbox message was not found.');
+    }
   }
 }
 
 async function completeConnection(provider: MailboxProvider, code: string, state: string, origin: string, userId: string) {
-  const stored = (await db.query<{ code_verifier: string }>(
-    `DELETE FROM crm_mailbox_oauth_states WHERE state = $1 AND provider = $2 AND user_id = $3
-     AND created_at > now() - interval '15 minutes' RETURNING code_verifier`, [state, provider, userId])).rows[0];
+  const stored = (await db.query<{ code_verifier: string; access_version: string }>(
+    `DELETE FROM crm_mailbox_oauth_states s USING users u WHERE s.state=$1 AND s.provider=$2 AND s.user_id=$3
+     AND s.created_at > now() - interval '15 minutes' AND u.id=s.user_id AND ${activeMailboxUser('u')}
+     RETURNING s.code_verifier,u.access_version`, [state, provider, userId])).rows[0];
   if (!stored) throw new AppError(400, 'This sign-in link expired. Start the connection again.');
   const token = await tokenRequest(provider, { grant_type: 'authorization_code', code, code_verifier: stored.code_verifier, redirect_uri: redirectUri(provider, origin) });
   const refreshToken = token.refresh_token;
@@ -252,8 +270,11 @@ async function completeConnection(provider: MailboxProvider, code: string, state
     ? (await providerJson<{ email?: string }>('https://openidconnect.googleapis.com/v1/userinfo', token.access_token)).email
     : await providerJson<{ mail?: string; userPrincipalName?: string }>('https://graph.microsoft.com/v1.0/me', token.access_token).then(me => me.mail || me.userPrincipalName);
   if (!email) throw new AppError(502, 'The provider did not return the mailbox address.');
-  const normalized = email.trim().toLowerCase();
+  const normalized = z.email().max(254).parse(email.trim().toLowerCase());
   const id = await transaction(async client => {
+    const authorised = await client.query(`SELECT 1 FROM users u WHERE u.id=$1 AND u.access_version=$2 AND ${activeMailboxUser('u')} FOR SHARE`,
+      [userId,stored.access_version]);
+    if (!authorised.rowCount) throw new AppError(403,'Access changed. Start a new sign-in.');
     const existing = (await client.query<{ status: Mailbox['status'] }>(
       'SELECT status FROM crm_mailboxes WHERE provider = $1 AND email = $2 FOR UPDATE', [provider, normalized])).rows[0];
     const saved = await client.query<{ id: string }>(
@@ -262,7 +283,7 @@ async function completeConnection(provider: MailboxProvider, code: string, state
        WHERE u.id = $1 AND ${activeMailboxUser('u')}
        ON CONFLICT (provider, email) DO UPDATE SET refresh_token_enc = EXCLUDED.refresh_token_enc,
          access_token_enc = EXCLUDED.access_token_enc, access_expires_at = EXCLUDED.access_expires_at, scope = EXCLUDED.scope,
-         status = 'connected', last_error = '', updated_at = now()
+         status = 'connected', connection_id=gen_random_uuid(), last_error = '', updated_at = now()
        WHERE crm_mailboxes.user_id = EXCLUDED.user_id
        RETURNING id`,
       [userId, provider, normalized, encryptToken(refreshToken), encryptToken(token.access_token), String(token.expires_in ?? 3000), token.scope ?? ''],
@@ -310,6 +331,7 @@ export async function sendFromMailbox(mailboxId: string, input: {
   const pending = 'Awaiting confirmation. Check Sent mail, then review this send in Settings → Mailboxes.';
   const claim = await transaction(async client => {
     const row = await ownedMailbox(uuid.parse(mailboxId), user.id, client);
+    await lockEditScope(client,{id:user.id,role:row.owner_role},{contactId:input.contactId,dealId:input.dealId});
     const saved = (await client.query<{ id: string; status: SalesEmailResult['status']; status_reason: string; matches: boolean }>(
       `SELECT id, status, status_reason, (to_email=$3 AND subject=$4 AND html=$5 AND contact_id=$6) AS matches
        FROM messages WHERE mailbox_id=$1 AND (idempotency_key=$2 OR (status='unconfirmed' AND to_email=$3 AND subject=$4))
@@ -325,12 +347,12 @@ export async function sendFromMailbox(mailboxId: string, input: {
        VALUES ('sales', 'unconfirmed', $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
       [pending, input.to, input.contactId, row.email, input.subject, html, htmlToText(html), `mailbox:${row.id}`,
         user.id, row.id, input.idempotencyKey ?? null])).rows[0].id;
-    return { duplicate: false as const, messageId };
+    return { duplicate: false as const, messageId, connection:row.connection_id, version:row.owner_version };
   });
   if (claim.duplicate) return claim.result;
   const { messageId } = claim;
   const permission = await canEmail(input.to);
-  return transaction(async client => {
+  return atomic(async client => {
     const row = await ownedMailbox(mailboxId, user.id, client);
     const open = await client.query("SELECT 1 FROM messages WHERE id=$1 AND status='unconfirmed' FOR UPDATE", [messageId]);
     if (!open.rows.length) throw new AppError(409, 'The handoff has already been reviewed.');
@@ -339,20 +361,30 @@ export async function sendFromMailbox(mailboxId: string, input: {
         sent_at=CASE WHEN $2='sent' THEN now() END WHERE id=$1`, [messageId, status, reason, providerId ?? null]);
       return { status, reason, messageId, via: row.id };
     };
+    if (row.connection_id !== claim.connection || row.owner_version !== claim.version) {
+      return record('blocked','Mailbox access changed. Check the connection before sending.');
+    }
     if (!permission.allowed) return record('blocked', `Not sent: ${permission.reason ?? 'this address may not be emailed.'}`);
     let receipt: { providerId: string; threadId: string };
     let dispatched = false;
+    let denied = false;
     try {
       receipt = await sendThroughProvider(row, input.to, input.subject, html, client, async () => {
         // Token refresh, reply headers or draft creation can outlive access.
         const current = await client.query<{ id: string; role: User['role'] }>(
           `SELECT id, role FROM users u WHERE u.id=$1 AND ${activeMailboxUser('u')} FOR SHARE`, [user.id]);
         if (!current.rows.length) throw new AppError(403, 'Mailbox access changed before sending.');
-        if (!input.reply) await lockEditScope(client, current.rows[0], { contactId: input.contactId, dealId: input.dealId });
+        await lockEditScope(client, current.rows[0], { contactId: input.contactId, dealId: input.dealId });
+        if (!(await canEmail(input.to)).allowed) {
+          denied=true;
+          throw new AppError(403, 'Consent or suppression changed before sending.');
+        }
         dispatched = true;
       }, input.reply);
-      if (!receipt.providerId || !receipt.threadId) return record('unconfirmed', pending);
+      if (typeof receipt.providerId!=='string' || !receipt.providerId.trim() || typeof receipt.threadId!=='string' ||
+        !receipt.threadId.trim() || (input.reply && receipt.threadId!==input.reply.threadId)) return record('unconfirmed', pending);
     } catch (error) {
+      if (denied) return record('blocked','Consent or suppression changed before sending.');
       if (dispatched) return record('unconfirmed', pending);
       const detail = error instanceof AppError ? error.message.slice(0, 200) : 'The provider could not prepare the message.';
       return record('failed', `Delivery failed: ${detail}`);
@@ -377,7 +409,7 @@ const handoffEndpoints: Entry[] = [
     `SELECT m.id, m.mailbox_id AS "mailboxId", m.to_email AS recipient, m.from_email AS sender,
        m.subject, m.created_at AS "createdAt", m.created_at < now() - interval '5 minutes' AS ready
      FROM messages m WHERE m.status='unconfirmed' AND m.mailbox_id IS NOT NULL
-       AND ${canReadMailbox('m.mailbox_id', '$1', true)} ORDER BY m.created_at LIMIT 100`, [user.id])).rows, 'marketer'),
+       AND ${canReadMailbox('m.mailbox_id', '$1', true)} AND ${recordVisible('$1',{contactId:'m.contact_id'})} ORDER BY m.created_at LIMIT 100`, [user.id])).rows, 'marketer'),
   route('POST', /^sales\/inbox\/handoffs$/, async ({ user, query, request }) => {
     const mailboxId = uuid.parse(query.get('mailboxId'));
     const input = await readBody(request, z.strictObject({
@@ -389,7 +421,7 @@ const handoffEndpoints: Entry[] = [
         `UPDATE messages SET status=$3, status_reason='Manually confirmed by the mailbox owner.',
           sent_at=CASE WHEN $3='sent' THEN created_at END
          WHERE id=$1 AND mailbox_id=$2 AND status='unconfirmed' AND created_at < now() - interval '5 minutes'
-           AND ${canReadMailbox('messages.mailbox_id', '$4', true)}
+           AND ${canReadMailbox('messages.mailbox_id', '$4', true)} AND ${recordVisible('$4',{contactId:'messages.contact_id'})}
          RETURNING id`, [input.messageId, mailboxId, input.outcome, user.id]);
       if (!result.rows.length) throw new AppError(409, 'Wait five minutes before review or refresh to see the current result.');
       // Avoid copying confidential evidence into the workspace audit log.
@@ -447,14 +479,16 @@ async function sendThroughProvider(row: MailboxRow, to: string, subject: string,
     throw error;
   });
   // Outlook may default to the message's Reply-To address. Send only to the CRM address checked above.
-  if (reply && (draft.conversationId !== reply.threadId || draft.toRecipients?.length !== 1
+  if (!draft.conversationId || (reply && draft.conversationId !== reply.threadId) || draft.toRecipients?.length !== 1
       || draft.toRecipients[0]?.emailAddress?.address?.toLowerCase() !== to.toLowerCase()
-      || draft.ccRecipients?.length || draft.bccRecipients?.length)) {
+      || draft.ccRecipients?.length || draft.bccRecipients?.length) {
     throw new AppError(409, 'Outlook did not confirm this conversation and its approved recipient.');
   }
   const target = replyMessagePath(graphMessages, draft.id) + '/send';
   await beforeSend();
-  await providerJson(target, token, { method: 'POST' });
+  const response = await mailProviderFetch(target,token,{method:'POST'});
+  await response.body?.cancel();
+  if (response.status!==202) throw new AppError(502,'Outlook did not confirm submission.');
   return { providerId: draft.id, threadId: draft.conversationId };
 }
 
@@ -503,7 +537,7 @@ async function recordReplies(client: Sql, mailboxId: string, message: SyncedMess
 }
 
 /** Logs messages with known contacts as activities; returns how many were new. Emits email.replied for answers to our threads. */
-export async function ingestMessages(mailboxId: string, mailboxEmail: string, messages: SyncedMessage[]) {
+export async function ingestMessages(mailboxId: string, mailboxEmail: string, messages: SyncedMessage[], connectionId?: string) {
   let added = 0;
   for (const message of [...messages].sort((left, right) => left.at.localeCompare(right.at))) {
     const outbound = message.from === mailboxEmail;
@@ -515,7 +549,8 @@ export async function ingestMessages(mailboxId: string, mailboxEmail: string, me
     if (!contact) continue;
     added += await transaction(async client => {
       const live = await client.query(`SELECT m.id FROM crm_mailboxes m JOIN users u ON m.user_id = u.id
-        WHERE m.id = $1 AND m.status <> 'revoked' AND ${activeMailboxUser('u')} FOR UPDATE OF m`, [mailboxId]);
+        WHERE m.id = $1 AND m.status <> 'revoked' AND ${activeMailboxUser('u')}
+        AND ($2::uuid IS NULL OR m.connection_id=$2) FOR UPDATE OF m`, [mailboxId,connectionId ?? null]);
       if (!live.rowCount) return 0;
       const direction = outbound ? 'outbound' : 'inbound';
       const snippet = message.snippet.slice(0, 500);
@@ -549,16 +584,16 @@ export async function runMailboxSync(data: { mailboxId: string }) {
       return fresh;
     });
     const { syncMailboxMessages } = await import('./mailbox-sync');
-    const { pending } = await syncMailboxMessages(row, token, messages => ingestMessages(row.id, row.email, messages));
+    const { pending } = await syncMailboxMessages(row, token, messages => ingestMessages(row.id, row.email, messages,row.connection_id));
     if (pending) cadence = 30_000;
     else await db.query(`UPDATE crm_mailboxes SET last_synced_at = now(), status = 'connected', last_error = ''
-      WHERE id = $1 AND status <> 'revoked'`, [row.id]);
+      WHERE id = $1 AND status <> 'revoked' AND connection_id=$2`, [row.id,row.connection_id]);
   } catch (error) {
     const expired = (error as { status?: number }).status === 401;
     if (expired) cadence = 30_000;
     await db.query(`UPDATE crm_mailboxes SET status = 'error', last_error = $2,
-      access_expires_at = CASE WHEN $3 THEN NULL ELSE access_expires_at END WHERE id = $1 AND status <> 'revoked'`,
-    [row.id, (error as Error).message.slice(0, 300), expired]);
+      access_expires_at = CASE WHEN $3 THEN NULL ELSE access_expires_at END WHERE id = $1 AND status <> 'revoked' AND connection_id=$4`,
+    [row.id, (error as Error).message.slice(0, 300), expired,row.connection_id]);
   } finally {
     const active = await db.query(`SELECT 1 FROM crm_mailboxes m JOIN users u ON u.id = m.user_id WHERE ${live}`, [row.id]);
     if (active.rowCount) await scheduleSync(row.id, new Date(Date.now() + cadence), cadence);
@@ -569,7 +604,9 @@ export async function runMailboxSync(data: { mailboxId: string }) {
 
 async function overview(user: User, origin: string): Promise<MailboxOverview> {
   const all = user.role === 'admin';
-  const rows = await db.query<MailboxRow>(`${mailboxSelect} ${all ? '' : 'WHERE m.user_id = $1'} ORDER BY m.created_at`, all ? [] : [user.id]);
+  const rows = await db.query<MailboxRow>(`${mailboxSelect} JOIN users viewer ON viewer.id=$1
+    AND viewer.role=$2 AND ${activeMailboxUser('viewer')} WHERE viewer.role='admin' OR m.user_id=viewer.id
+    ORDER BY m.created_at`, [user.id,user.role]);
   return {
     providers: (['google', 'microsoft'] as const).map(provider => providerStatus(provider, origin)),
     mailboxes: rows.rows.map(row => toMailbox(row, user.id)), canManageAll: all,
@@ -617,18 +654,21 @@ export const mailboxEndpoints: Entry[] = [
     const state = randomBytes(24).toString('base64url');
     const pkce = pkcePair();
     await db.query(`DELETE FROM crm_mailbox_oauth_states WHERE created_at < now() - interval '15 minutes'`);
-    await db.query('INSERT INTO crm_mailbox_oauth_states (state, provider, user_id, code_verifier) VALUES ($1, $2, $3, $4)', [state, provider, user.id, pkce.verifier]);
+    const inserted = await db.query(`INSERT INTO crm_mailbox_oauth_states (state, provider, user_id, code_verifier)
+      SELECT $1,$2,u.id,$4 FROM users u WHERE u.id=$3 AND u.role=$5 AND ${activeMailboxUser('u')} FOR SHARE`,
+      [state, provider, user.id, pkce.verifier, user.role]);
+    if (!inserted.rowCount) throw new AppError(403, 'Access changed. Reload the account.');
     return { url: buildAuthUrl(provider, { state, challenge: pkce.challenge, redirectUri: status.redirectUri }) };
   }, 'marketer'),
   route('GET', /^mailboxes\/oauth\/(google|microsoft)\/callback$/, async ({ request, params, query, user }) => {
     const origin = requestOrigin(request);
     const back = new URL('/settings/mailboxes', process.env.APP_ORIGIN || origin);
     try {
-      if (query.get('error')) throw new AppError(400, `The provider returned: ${query.get('error_description') || query.get('error')}`);
+      if (query.get('error')) throw new AppError(400, 'Provider sign-in did not complete. Start a new connection.');
       const email = await completeConnection(params[0] as MailboxProvider, z.string().min(1).parse(query.get('code')), z.string().min(1).parse(query.get('state')), origin, user.id);
       back.searchParams.set('connected', email);
     } catch (error) {
-      back.searchParams.set('error', (error as Error).message.slice(0, 300));
+      back.searchParams.set('error', error instanceof AppError ? error.message : 'Mailbox connection failed. Check provider settings.');
     }
     return Response.redirect(back.toString(), 302);
   }, 'marketer'),
@@ -640,16 +680,30 @@ export const mailboxEndpoints: Entry[] = [
   route('POST', /^mailboxes\/([0-9a-f-]{36})\/sync$/, async ({ params, user }) => {
     const row = await ownedMailbox(uuid.parse(params[0]), user.id);
     await runMailboxSync({ mailboxId: row.id });
-    const { rows: [current] } = await db.query<MailboxRow>(`${mailboxSelect} WHERE m.id = $1 AND m.user_id = $2`, [row.id, user.id]);
+    const { rows: [current] } = await db.query<MailboxRow>(`${mailboxSelect} WHERE m.id = $1 AND m.user_id = $2 AND ${activeMailboxUser('u')}`, [row.id, user.id]);
     if (!current) throw new AppError(404, 'That mailbox was not found.');
     return toMailbox(current, user.id);
   }, 'marketer'),
   route('DELETE', /^mailboxes\/([0-9a-f-]{36})$/, async ({ params, user }) => {
     const id = uuid.parse(params[0]);
     await transaction(async client => {
+      const actor = await client.query(`SELECT id FROM users u WHERE id=$1 AND role=$2 AND ${activeMailboxUser('u')} FOR SHARE`,[user.id,user.role]);
+      if (!actor.rowCount) throw new AppError(403,'Access changed. Reload the account.');
       const { rows: [account] } = await client.query<{ email: string }>(
-        `DELETE FROM crm_mailboxes WHERE id = $1 AND (user_id = $2 OR $3 = 'admin') RETURNING email`, [id, user.id, user.role]);
+        `SELECT email FROM crm_mailboxes WHERE id = $1 AND (user_id = $2 OR $3 = 'admin') FOR UPDATE`, [id, user.id, user.role]);
       if (!account) throw new AppError(404, 'That mailbox was not found.');
+      const pending = await client.query("SELECT 1 FROM messages WHERE mailbox_id=$1 AND status='unconfirmed' LIMIT 1", [id]);
+      if (pending.rowCount) {
+        // Disconnect immediately, but preserve the identity of an unresolved
+        // submission so a reconnect cannot bypass its existing hold.
+        await client.query(`UPDATE crm_mailboxes SET status='revoked',access_token_enc=NULL,refresh_token_enc='',
+          access_expires_at=NULL,connection_id=gen_random_uuid(),updated_at=now(),
+          last_error='Reconnect to review unconfirmed sends.' WHERE id=$1`, [id]);
+        await client.query('DELETE FROM crm_mailbox_members WHERE mailbox_id=$1', [id]);
+        await client.query('DELETE FROM crm_mailbox_sync_state WHERE mailbox_id=$1', [id]);
+      } else {
+        await client.query('DELETE FROM crm_mailboxes WHERE id=$1', [id]);
+      }
       await audit(user.id, 'disconnect', 'mailbox', id, account.email, client);
     });
     return new Response(null, { status: 204 });

@@ -267,3 +267,38 @@ test('B14-08 an ambiguous Gmail reply survives retries with a new request ID and
   await assert.rejects(resolve(owner), { status: 409 });
   assert.equal(sends, 1);
 });
+
+test('C11-06 a replacement grant cannot complete an earlier provider read', async t=>{
+  const {id:mailboxId}=await mailbox();
+  await message(mailboxId);
+  t.mock.method(globalThis,'fetch',async()=>{
+    await db.query('DELETE FROM crm_mailbox_members WHERE mailbox_id=$1 AND user_id=$2',[mailboxId,member.id]);
+    await db.query('INSERT INTO crm_mailbox_members(mailbox_id,user_id) VALUES ($1,$2)',[mailboxId,member.id]);
+    return Response.json({payload:{mimeType:'text/plain',body:{data:Buffer.from('confidential').toString('base64url')}}});
+  });
+  await assert.rejects(call(member,'GET','message',{mailboxId,messageId:'first'}),{status:404});
+});
+
+test('B14-09 a mismatched Gmail conversation or unexpected Graph send receipt cannot mark a reply as sent', async t=>{
+  const gmail = await mailbox();
+  const graph = await mailbox('microsoft');
+  await message(gmail.id);
+  await message(graph.id);
+  let submits=0;
+  t.mock.method(globalThis,'fetch',async(input:string|URL)=>{
+    const url=new URL(input);
+    if(url.pathname.endsWith('/send')){
+      submits++;
+      return Response.json({id:'wrong',threadId:'other'});
+    }
+    if(url.pathname.endsWith('/createReply'))return Response.json({id:'draft',conversationId:threadId,toRecipients:[{emailAddress:{address:recipient}}]});
+    return Response.json({threadId,payload:{headers:[{name:'Message-ID',value:'<original@example.test>'}]}});
+  });
+  for(const box of [gmail,graph]){
+    const send=()=>call<SalesEmailResult>(owner,'POST','reply',{mailboxId:box.id,threadId},{body:'Check first.',requestId:randomUUID()});
+    const result=await send();
+    assert.equal(result.status,'unconfirmed');
+    assert.deepEqual(await send(),result);
+  }
+  assert.equal(submits,2);
+});

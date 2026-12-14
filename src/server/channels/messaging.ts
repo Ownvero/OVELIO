@@ -1,11 +1,11 @@
-// SMS and WhatsApp sending, channel consent and inbound handling (CHN-11..16). Mirrors src/server/mailer.ts: every send
-// returns sent | blocked | failed | not_sent with the reason, is stored in channel_messages, and an idempotency key never
-// sends twice. Consent for the channel and number is checked immediately before the provider is called.
+import { createHash } from 'node:crypto';
+import type { User } from '@/contracts';
+import { lockEditScope, recordVisible } from '../crm/record-access';
 import type { ChannelConsentState, ChannelMessage, ChannelSendResult, MessagingChannel } from '@/contracts/channels';
 import type { DirectoryContact } from '@/contracts/platform';
 import { renderMergeTags } from '@/contracts/merge-tags';
 import { AppError } from '../config';
-import { db } from '../db';
+import { db, transaction } from '../db';
 import type { Sql } from '../db';
 import { isDevPreviewMode } from '../dev-preview';
 import { getContact, listAllContacts, upsertContact } from '../directory';
@@ -35,9 +35,32 @@ export async function channelConsent(channel: MessagingChannel, address: string,
   return row ? { status: row.status, evidence: row.evidence, source: row.source, at: row.created_at.toISOString() } : { status: 'none', evidence: '', source: '', at: null };
 }
 
+// Old direct sends have no contact_id. An unlinked message or a second
+// contact with the same phone number cannot bypass the first contact's scope.
+export function visibleNumber(viewer: string, address: string) {
+  return `NOT EXISTS (
+    SELECT 1 FROM (
+      SELECT contact_id FROM channel_messages prior WHERE prior.address=${address} AND prior.contact_id IS NOT NULL
+      UNION SELECT contact_id FROM channel_consents evidence WHERE evidence.address=${address} AND evidence.contact_id IS NOT NULL
+    ) known WHERE NOT ${recordVisible(viewer,{contactId:'known.contact_id'})}
+  )`;
+}
+
+export async function assertNumberVisible(client: Sql, viewer: string, address: string) {
+  const permitted = await client.query(`SELECT 1 WHERE ${visibleNumber('$1','$2')}`,[viewer,address]);
+  if (!permitted.rowCount) throw new AppError(403,'This number has restricted contact history.');
+}
+
+async function lockDestination(client: Sql, channel: MessagingChannel, address: string) {
+  await client.query('SELECT pg_advisory_xact_lock(64337019,hashtext($1))',[channel + ':' + address]);
+}
+
 export async function recordChannelConsent(input: {
   channel: MessagingChannel; address: string; contactId?: number | null; status: 'opted_in' | 'opted_out'; evidence: string; source: string; userId?: string | null;
-}, client: Sql = db) {
+}, client: Sql = db): Promise<void> {
+  if (client === db) return transaction(sql => recordChannelConsent(input,sql));
+  await lockDestination(client,input.channel,input.address);
+  if (input.userId) await assertNumberVisible(client,input.userId,input.address);
   const evidence = input.evidence.trim().slice(0, 500);
   if (evidence.length < 3) throw new AppError(400, 'Record where and when the contact gave or withdrew consent.');
   await client.query(
@@ -73,6 +96,8 @@ type Common = {
   /** Where it came from: 'flow:<id>', 'sales:<user id>'. */
   source: string;
   createdBy?: string | null;
+  role?: User['role'];
+  verifyAuthority?: (client: Sql) => boolean | Promise<boolean>;
   /** The same key never sends twice; the first result is returned. */
   idempotencyKey?: string;
 };
@@ -112,69 +137,104 @@ async function recipient(input: Common) {
   return { contact, address };
 }
 
+const hold = 'Delivery unconfirmed. Do not retry. An administrator must check provider history in Settings → SMS & WhatsApp.';
+
 async function dispatch(channel: MessagingChannel, input: Common, target: { contact: DirectoryContact | null; address: string },
   content: { body: string; template: WhatsAppInput['template'] | null },
-  prepare: () => Promise<Sender | null>, extraCheck?: (address: string) => Promise<string | null>): Promise<ChannelSendResult> {
+  prepare: (client: Sql) => Promise<Sender | null>, extraCheck?: (address: string, client: Sql) => Promise<string | null>): Promise<ChannelSendResult> {
   const { contact, address } = target;
   const source = input.source.slice(0, 120);
-  if (input.idempotencyKey) {
-    const existing = (await db.query<Stored>('SELECT id, status, status_reason FROM channel_messages WHERE idempotency_key = $1', [input.idempotencyKey])).rows[0];
-    if (existing) return asResult(existing, true);
-  }
   const contactId = contact?.id ?? input.contactId ?? null;
-  const reserved = (await db.query<{ id: string }>(
-    `INSERT INTO channel_messages (channel, direction, status, contact_id, address, body, template_name, template_language, source, idempotency_key, created_by)
-     VALUES ($1, 'outbound', 'sending', $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (idempotency_key) DO NOTHING RETURNING id`,
-    [channel, contactId, address, content.body, content.template?.name ?? null, content.template?.language ?? null,
-      source, input.idempotencyKey ?? null, input.createdBy ?? null])).rows[0];
-  if (!reserved) {
-    const existing = (await db.query<Stored>('SELECT id, status, status_reason FROM channel_messages WHERE idempotency_key = $1', [input.idempotencyKey])).rows[0];
-    return asResult(existing, true);
-  }
-  const finish = async (status: ChannelSendResult['status'], reason: string, reply?: ProviderReply) => {
-    const providerId = reply?.ok ? reply.providerMessageId : null;
-    await db.query(
-      `UPDATE channel_messages SET status = $2, status_reason = $3, provider_message_id = $4, delivery_status = $5,
-         delivery_updated_at = CASE WHEN $5::text IS NULL THEN NULL ELSE now() END, sent_at = CASE WHEN $2 = 'sent' THEN now() END WHERE id = $1`,
-      [reserved.id, status, reason, providerId, reply?.ok ? reply.providerStatus : null]);
-    if (status === 'sent') {
-      await emitEvent({
-        type: channel === 'sms' ? 'sms.sent' : 'whatsapp.sent', contactId, entityType: 'channel_message', entityId: reserved.id,
-        source, actorId: input.createdBy ?? null, idempotencyKey: `${channel}.sent:${reserved.id}`,
-        properties: { to: address, preview: (content.template ? `Template ${content.template.name}` : content.body).slice(0, 280) },
-      });
+  const fingerprint = createHash('sha256').update(JSON.stringify([channel,address,contactId,source,input.createdBy ?? null,content])).digest('hex');
+  const check = async (client: Sql) => {
+    if (input.createdBy) {
+      const actor = (await client.query<{ id:string; role:User['role'] }>(
+        "SELECT id,role FROM users WHERE id=$1 AND disabled_at IS NULL AND role IN ('admin','marketer') FOR SHARE", [input.createdBy])).rows[0];
+      if (!actor || (input.role && actor.role !== input.role)) throw new AppError(403, 'Sender access changed.');
+      await lockEditScope(client,actor,{ contactId });
+      await assertNumberVisible(client,actor.id,address);
     }
-    return { messageId: reserved.id, status, reason, duplicate: false } satisfies ChannelSendResult;
+    if (input.verifyAuthority && !await input.verifyAuthority(client)) throw new AppError(403,'The workflow no longer has permission to send.');
   };
 
+  // Commit the hold first. A terminated process must leave a record that also
+  // stops a fresh request ID, even when the provider response was never saved.
+  const claim = await transaction(async client => {
+    await check(client);
+    await lockDestination(client,channel,address);
+    const earlier = (await client.query<Stored & { payload_hash:string | null }>(
+      `SELECT id,status,status_reason,payload_hash FROM channel_messages
+       WHERE idempotency_key=$1 OR (channel=$2 AND address=$3 AND status='unconfirmed')
+       ORDER BY (idempotency_key=$1) DESC NULLS LAST LIMIT 1`,[input.idempotencyKey ?? null,channel,address])).rows[0];
+    if (earlier) {
+      if (earlier.payload_hash !== fingerprint) throw new AppError(409, 'A prior handoff needs review or this key belongs to a different request.');
+      return { duplicate:true as const, result:asResult(earlier,true) };
+    }
+    const reserved = (await client.query<{id:string}>(
+      `INSERT INTO channel_messages(channel,direction,status,status_reason,contact_id,address,body,template_name,template_language,
+          source,idempotency_key,created_by,payload_hash)
+       VALUES ($1,'outbound','unconfirmed',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+       ON CONFLICT (idempotency_key) DO NOTHING RETURNING id`,
+      [channel,hold,contactId,address,content.body,content.template?.name ?? null,content.template?.language ?? null,
+        source,input.idempotencyKey ?? null,input.createdBy ?? null,fingerprint])).rows[0];
+    if (!reserved) throw new AppError(409,'This request ID was already used.');
+    return { duplicate:false as const, id:reserved.id };
+  });
+  if (claim.duplicate) return claim.result;
+
+  let dispatched = false;
   try {
-    const send = await prepare();
-    const refusal = extraCheck ? await extraCheck(address) : null;
-    // Consent for this channel and number is the last thing read before the provider call.
-    const consent = await channelConsent(channel, address);
-    if (consent.status !== 'opted_in') {
-      return finish('blocked', consent.status === 'opted_out'
-        ? `Not sent: ${address} opted out of ${channelLabels[channel]} (${consent.evidence}).`
-        : `Not sent: no ${channelLabels[channel]} consent is recorded for ${address}. Record it with evidence first.`);
-    }
-    if (refusal) return finish('blocked', refusal);
-    if (!send) {
-      const blocking = providerBlockers();
-      return finish('not_sent', isDevPreviewMode() && blocking.length
-        ? 'Not sent: the developer preview never contacts SMS or WhatsApp providers. The message is stored here.'
-        : blocking.length ? `Not sent: ${blocking[0]}`
-          : `Not sent: ${channel === 'sms' ? 'Twilio SMS' : 'WhatsApp Business'} is not connected. An admin can connect it in Settings › SMS & WhatsApp.`);
-    }
-    const reply = await send(address);
-    if (reply.ok) return finish('sent', `Accepted by ${channel === 'sms' ? 'Twilio' : 'WhatsApp'}.`, reply);
-    if (reply.refusal === 'opted_out') {
-      await recordChannelConsent({ channel, address, contactId, status: 'opted_out', source: `${channel}:provider`,
-        evidence: `${channel === 'sms' ? 'Twilio' : 'WhatsApp'} reported the number opted out (error ${reply.code}) on ${new Date().toISOString()}` });
-    }
-    return finish(reply.refusal ? 'blocked' : 'failed', reply.reason, reply);
+    return await transaction(async client => {
+      await check(client);
+      const live = await client.query("SELECT 1 FROM channel_messages WHERE id=$1 AND status='unconfirmed' FOR UPDATE",[claim.id]);
+      if (!live.rowCount) throw new AppError(409,'The handoff has already been reviewed.');
+      const finish = async (status: ChannelSendResult['status'], reason: string, reply?: ProviderReply) => {
+        await client.query(
+          `UPDATE channel_messages SET status=$2,status_reason=$3,provider_message_id=$4,delivery_status=$5,
+             delivery_updated_at=CASE WHEN $5::text IS NULL THEN NULL ELSE now() END,
+             sent_at=CASE WHEN $2='sent' THEN now() END WHERE id=$1`,
+          [claim.id,status,reason,reply?.ok ? reply.providerMessageId : null,reply?.ok ? reply.providerStatus : null]);
+        if (status === 'sent') await emitEvent({
+          type: channel === 'sms' ? 'sms.sent' : 'whatsapp.sent', contactId, entityType:'channel_message', entityId:claim.id,
+          source, actorId:input.createdBy ?? null, idempotencyKey:`${channel}.sent:${claim.id}`,
+          properties:{ to:address, preview:(content.template ? `Template ${content.template.name}` : content.body).slice(0,280) },
+        },client);
+        return {messageId:claim.id,status,reason,duplicate:false};
+      };
+      const send = await prepare(client);
+      await lockDestination(client,channel,address);
+      const refusal = extraCheck ? await extraCheck(address,client) : null;
+      const consent = await channelConsent(channel,address,client);
+      if (consent.status !== 'opted_in') {
+        return finish('blocked',consent.status === 'opted_out'
+          ? `Not sent: ${address} opted out of ${channelLabels[channel]} (${consent.evidence}).`
+          : `Not sent: no ${channelLabels[channel]} consent is recorded for ${address}. Record it with evidence first.`);
+      }
+      if (refusal) return finish('blocked',refusal);
+      if (!send) {
+        const blocking = providerBlockers();
+        return finish('not_sent', isDevPreviewMode() && blocking.length
+          ? 'Not sent: the developer preview never contacts SMS or WhatsApp providers. The message is stored here.'
+          : blocking.length ? `Not sent: ${blocking[0]}`
+            : `Not sent: ${channel === 'sms' ? 'Twilio SMS' : 'WhatsApp Business'} is not connected. An admin can connect it in Settings › SMS & WhatsApp.`);
+      }
+      if (input.verifyAuthority && !await input.verifyAuthority(client)) throw new AppError(403,'Workflow access changed before dispatch.');
+      dispatched = true;
+      const receipt = await send(address);
+      if (receipt.ok) return finish('sent',`Accepted by ${channel === 'sms' ? 'Twilio' : 'WhatsApp'}.`,receipt);
+      if (receipt.refusal === 'opted_out') {
+        await recordChannelConsent({channel,address,contactId,status:'opted_out',source:`${channel}:provider`,
+          evidence:`${channel === 'sms' ? 'Twilio' : 'WhatsApp'} reported the number opted out (error ${receipt.code}) on ${new Date().toISOString()}`},client);
+      }
+      return finish(receipt.refusal ? 'blocked' : 'failed',receipt.reason,receipt);
+    });
   } catch (error) {
-    const reason = (error as Error)?.name === 'TimeoutError' ? 'the provider did not answer within 15 seconds' : 'the provider could not be reached';
-    return finish('failed', `Delivery failed: ${reason}. Nothing was sent; try again.`);
+    // A network failure, malformed receipt, uniqueness conflict or failed local
+    // commit can all occur after provider acceptance. Never clear the hold.
+    if (dispatched) return {messageId:claim.id,status:'unconfirmed',reason:hold,duplicate:false};
+    await db.query(`UPDATE channel_messages SET status='blocked',status_reason='The dispatch check failed.'
+      WHERE id=$1 AND status='unconfirmed'`,[claim.id]);
+    throw error;
   }
 }
 
@@ -184,8 +244,8 @@ export async function sendSms(input: SmsInput): Promise<ChannelSendResult> {
   const body = renderMergeTags(plain(input.body ?? ''), contactValues(target.contact), { html: false });
   if (!body) throw new AppError(400, 'Write the message.');
   if (body.length > 1600) throw new AppError(400, 'Keep SMS messages under 1,600 characters.');
-  return dispatch('sms', input, target, { body, template: null }, async () => {
-    const config = await twilioConfig();
+  return dispatch('sms', input, target, { body, template: null }, async client => {
+    const config = await twilioConfig(client);
     return config ? address => twilioSend(config, address, body) : null;
   });
 }
@@ -203,11 +263,11 @@ export async function sendWhatsApp(input: WhatsAppInput): Promise<ChannelSendRes
   if (!template && !body) throw new AppError(400, 'Write the message or choose an approved template.');
   if (body.length > 4096) throw new AppError(400, 'Keep WhatsApp messages under 4,096 characters.');
   const payload: WhatsAppPayload = template ? { kind: 'template', ...template } : { kind: 'text', body };
-  return dispatch('whatsapp', input, target, { body, template }, async () => {
-    const config = await whatsappConfig();
+  return dispatch('whatsapp', input, target, { body, template }, async client => {
+    const config = await whatsappConfig(client);
     return config ? address => whatsappSend(config, address, payload) : null;
-  }, async address => {
-    if (template || await whatsappWindowEndsAt(address)) return null;
+  }, async (address,client) => {
+    if (template || await whatsappWindowEndsAt(address,client)) return null;
     return 'Not sent: the 24-hour customer-service window is closed (the customer has not messaged in the last 24 hours). Choose an approved template.';
   });
 }
@@ -309,11 +369,12 @@ export function toChannelMessage(row: MessageRow): ChannelMessage {
   };
 }
 
-export async function channelMessages(filter: { contactId?: number; address?: string | null; limit?: number }): Promise<ChannelMessage[]> {
+export async function channelMessages(filter: { contactId?: number; address?: string | null; limit?: number; viewer?: User }): Promise<ChannelMessage[]> {
   const { rows } = await db.query<MessageRow>(
     `SELECT ${messageColumns} FROM channel_messages
-     WHERE ($1::bigint IS NULL OR contact_id = $1 OR ($2::text IS NOT NULL AND address = $2)) ORDER BY created_at DESC LIMIT $3`,
-    [filter.contactId ?? null, filter.address ?? null, Math.min(filter.limit ?? 30, 200)]);
+     WHERE ($1::bigint IS NULL OR contact_id = $1 OR ($2::text IS NOT NULL AND address = $2 AND contact_id IS NULL))
+       AND ($4::uuid IS NULL OR ${recordVisible('$4',{contactId:'contact_id'})}) ORDER BY created_at DESC LIMIT $3`,
+    [filter.contactId ?? null, filter.address ?? null, Math.min(filter.limit ?? 30, 200), filter.viewer?.id ?? null]);
   return rows.map(toChannelMessage);
 }
 

@@ -227,7 +227,7 @@ async function syncOutlook(cursor: Cursor, token: string, ingest: Ingest, save: 
  * A checkpoint written after ingestion permits an interrupted page to retry using the original message IDs.
  */
 export async function syncMailboxMessages(
-  mailbox: { id: string; provider: MailboxProvider; email: string },
+  mailbox: { id: string; provider: MailboxProvider; email: string; connection_id?: string },
   token: string,
   ingest: Ingest,
 ): Promise<{ pending: boolean }> {
@@ -237,9 +237,10 @@ export async function syncMailboxMessages(
      SELECT m.id, $2, now() + interval '5 minutes'
      FROM crm_mailboxes m JOIN users u ON u.id = m.user_id
      WHERE m.id = $1 AND m.status <> 'revoked' AND ${activeMailboxUser('u')}
+       AND ($3::uuid IS NULL OR m.connection_id=$3)
      ON CONFLICT (mailbox_id) DO UPDATE SET lease_token = $2, lease_until = now() + interval '5 minutes'
      WHERE crm_mailbox_sync_state.lease_until IS NULL OR crm_mailbox_sync_state.lease_until < now()
-     RETURNING cursor`, [mailbox.id, leaseToken],
+     RETURNING cursor`, [mailbox.id, leaseToken, mailbox.connection_id ?? null],
   );
   if (!claimed) return { pending: true };
 
@@ -249,8 +250,9 @@ export async function syncMailboxMessages(
         `UPDATE crm_mailbox_sync_state SET cursor = $3, lease_until = now() + interval '5 minutes'
          WHERE mailbox_id = $1 AND lease_token = $2
          AND EXISTS (SELECT 1 FROM crm_mailboxes m JOIN users u ON u.id = m.user_id
-           WHERE m.id = $1 AND m.status <> 'revoked' AND ${activeMailboxUser('u')})`,
-        [mailbox.id, leaseToken, JSON.stringify(cursor)],
+           WHERE m.id = $1 AND m.status <> 'revoked' AND ${activeMailboxUser('u')}
+             AND ($4::uuid IS NULL OR m.connection_id=$4))`,
+        [mailbox.id, leaseToken, JSON.stringify(cursor), mailbox.connection_id ?? null],
       );
       if (!rowCount) throw new Error('Mailbox sync paused after the connection changed.');
     };

@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import type { MessagingChannel, MessagingProvider, ProviderStatus } from '@/contracts/channels';
 import { AppError } from '../config';
-import { db } from '../db';
+import { db, transaction, type Sql } from '../db';
 import { isDevPreviewMode } from '../dev-preview';
 import { decryptToken, encryptionKey, encryptToken } from '../crm/mailboxes';
 import { audit } from '../events';
@@ -60,14 +60,16 @@ export function providerBlockers(): string[] {
   if (isDevPreviewMode() && !fixture) return ['The developer preview never contacts SMS or WhatsApp providers. Connect them on a Docker Compose install.'];
   const found: string[] = [];
   if (!encryptionKey()) found.push('Set MAILBOX_ENCRYPTION_KEY (32 random bytes) so provider credentials can be stored encrypted.');
-  if (!publicOrigin()) found.push('Set APP_ORIGIN to the public HTTPS address so providers can reach the webhooks and signatures can be checked.');
+  if (!publicOrigin()?.startsWith('https://')) found.push('Set APP_ORIGIN to the public HTTPS address so providers can reach the webhooks and signatures can be checked.');
   return found;
 }
 
-type Row = { provider: MessagingProvider; settings: Record<string, string>; secrets_enc: string; updated_at: Date };
+type Row = { provider: MessagingProvider; settings: Record<string, string>; secrets_enc: string; updated_at: Date; updated_by: string };
 
-async function row(provider: MessagingProvider): Promise<Row | null> {
-  return (await db.query<Row>('SELECT provider, settings, secrets_enc, updated_at FROM channel_providers WHERE length(secrets_enc)>0 AND provider = $1', [provider])).rows[0] ?? null;
+async function row(provider: MessagingProvider, client: Sql = db): Promise<Row | null> {
+  return (await client.query<Row>(`SELECT p.provider,p.settings,p.secrets_enc,p.updated_at,p.updated_by FROM channel_providers p
+    JOIN users u ON u.id=p.updated_by AND u.disabled_at IS NULL AND u.role='admin'
+    WHERE length(p.secrets_enc)>0 AND p.provider=$1 ${client === db ? '' : 'FOR SHARE OF p,u'}`, [provider])).rows[0] ?? null;
 }
 
 function openSecrets(sealed: string): Record<string, string> {
@@ -99,18 +101,18 @@ export async function providerStatus(provider: MessagingProvider): Promise<Provi
   };
 }
 
-export async function twilioConfig(): Promise<TwilioConfig | null> {
+export async function twilioConfig(client: Sql = db): Promise<TwilioConfig | null> {
   if (providerBlockers().length) return null;
-  const saved = await row('twilio');
+  const saved = await row('twilio', client);
   if (!saved) return null;
   const secrets = openSecrets(saved.secrets_enc);
   if (!secrets.authToken) return null;
   return { accountSid: saved.settings.accountSid, sender: saved.settings.sender, authToken: secrets.authToken };
 }
 
-export async function whatsappConfig(): Promise<WhatsAppConfig | null> {
+export async function whatsappConfig(client: Sql = db): Promise<WhatsAppConfig | null> {
   if (providerBlockers().length) return null;
-  const saved = await row('whatsapp');
+  const saved = await row('whatsapp', client);
   if (!saved) return null;
   const secrets = openSecrets(saved.secrets_enc);
   if (!secrets.accessToken || !secrets.appSecret || !secrets.verifyToken) return null;
@@ -126,24 +128,42 @@ export async function saveProvider(provider: MessagingProvider, raw: unknown, us
   const { settings, secrets } = provider === 'twilio'
     ? (({ authToken, ...rest }) => ({ settings: rest, secrets: { authToken } }))(input as z.infer<typeof twilioInput>)
     : (({ accessToken, appSecret, verifyToken, ...rest }) => ({ settings: rest, secrets: { accessToken, appSecret, verifyToken } }))(input as z.infer<typeof whatsappInput>);
-  const saved = await row(provider);
-  const merged: Record<string, string> = saved ? openSecrets(saved.secrets_enc) : {};
-  for (const [key, value] of Object.entries(secrets)) if (value) merged[key] = value;
-  const missing = requiredSecrets[provider].filter(key => !merged[key]);
-  if (missing.length) throw new AppError(400, `Enter the ${missing.map(key => secretLabels[key]).join(', ')} to connect ${labels[provider]}.`);
-  await db.query(
-    `INSERT INTO channel_providers (provider, settings, secrets_enc, updated_by, updated_at) VALUES ($1, $2, $3, $4, now())
-     ON CONFLICT (provider) DO UPDATE SET settings = EXCLUDED.settings, secrets_enc = EXCLUDED.secrets_enc,
-       updated_by = EXCLUDED.updated_by, updated_at = now()`,
-    [provider, JSON.stringify(settings), encryptToken(JSON.stringify(merged)), userId],
-  );
-  await audit(userId, 'channel.provider_saved', 'channel_provider', provider, `${labels[provider]} credentials saved`);
+  await transaction(async sql => {
+    await requireChannelAdmin(sql,userId);
+    await sql.query('SELECT pg_advisory_xact_lock(64337018, hashtext($1))', [provider]);
+    const saved = await row(provider,sql);
+    if (saved && saved.updated_by !== userId) {
+      throw new AppError(409, 'Disconnect the existing account first. Its credentials belong to another administrator.');
+    }
+    const merged: Record<string, string> = saved && Object.entries(settings).every(([key,value]) => saved.settings[key] === value)
+      ? openSecrets(saved.secrets_enc) : {};
+    for (const [key, value] of Object.entries(secrets)) if (value) merged[key] = value;
+    const missing = requiredSecrets[provider].filter(key => !merged[key]);
+    if (missing.length) throw new AppError(400, `Enter the ${missing.map(key => secretLabels[key]).join(', ')} to connect ${labels[provider]}.`);
+    await sql.query(
+      `INSERT INTO channel_providers (provider, settings, secrets_enc, updated_by, updated_at) VALUES ($1, $2, $3, $4, now())
+       ON CONFLICT (provider) DO UPDATE SET settings = EXCLUDED.settings, secrets_enc = EXCLUDED.secrets_enc,
+         updated_by = EXCLUDED.updated_by, updated_at = now()`,
+      [provider, JSON.stringify(settings), encryptToken(JSON.stringify(merged)), userId],
+    );
+    await audit(userId, 'channel.provider_saved', 'channel_provider', provider, `${labels[provider]} credentials saved`, sql);
+  });
   return providerStatus(provider);
 }
 
+export async function requireChannelAdmin(sql: Sql, userId: string) {
+  if (!(await sql.query("SELECT 1 FROM users WHERE id=$1 AND role='admin' AND disabled_at IS NULL FOR SHARE", [userId])).rowCount) {
+    throw new AppError(403, 'An active administrator is required.');
+  }
+}
+
 export async function disconnectProvider(provider: MessagingProvider, userId: string) {
-  await db.query('DELETE FROM channel_providers WHERE provider = $1', [provider]);
-  await audit(userId, 'channel.provider_removed', 'channel_provider', provider, `${labels[provider]} disconnected`);
+  await transaction(async sql => {
+    await requireChannelAdmin(sql,userId);
+    await sql.query('SELECT pg_advisory_xact_lock(64337018, hashtext($1))', [provider]);
+    await sql.query('DELETE FROM channel_providers WHERE provider = $1', [provider]);
+    await audit(userId, 'channel.provider_removed', 'channel_provider', provider, `${labels[provider]} disconnected`, sql);
+  });
   return providerStatus(provider);
 }
 
@@ -175,10 +195,12 @@ export async function twilioSend(config: TwilioConfig, to: string, body: string)
       'content-type': 'application/x-www-form-urlencoded',
     },
     body: form.toString(),
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(15_000), redirect: 'error', cache: 'no-store',
   });
   const data = await readJson(response);
-  if (response.ok && typeof data.sid === 'string') return { ok: true, providerMessageId: data.sid, providerStatus: short(data.status) || 'queued' };
+  if (response.status===201 && typeof data.sid === 'string' && /^SM[0-9a-f]{32}$/i.test(data.sid)
+      && (!data.to || data.to===to) && (!data.account_sid || data.account_sid===config.accountSid)) return { ok: true, providerMessageId: data.sid, providerStatus: short(data.status) || 'queued' };
+  if (![400,401,403,404,413,422,429].includes(response.status) || !/^\d{1,10}$/.test(String(data.code))) throw new Error('Unconfirmed Twilio receipt');
   const code = data.code == null ? null : String(data.code);
   // 21610: the recipient replied STOP to this sender, so Twilio refuses until they reply START.
   if (code === '21610') return { ok: false, code, refusal: 'opted_out', reason: 'Twilio refused: this number replied STOP to your sender. It can message START to opt back in.' };
@@ -197,12 +219,14 @@ export async function whatsappSend(config: WhatsAppConfig, to: string, payload: 
     method: 'POST',
     headers: { authorization: `Bearer ${config.accessToken}`, 'content-type': 'application/json' },
     body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: to.slice(1), ...message }),
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(15_000), redirect: 'error', cache: 'no-store',
   });
   const data = await readJson(response);
   const id = Array.isArray(data.messages) ? (data.messages[0] as { id?: unknown } | undefined)?.id : undefined;
-  if (response.ok && typeof id === 'string') return { ok: true, providerMessageId: id, providerStatus: 'accepted' };
+  if (response.status===200 && typeof id === 'string' && /^wamid\.\S{1,512}$/.test(id) &&
+      (!data.contacts || (Array.isArray(data.contacts) && data.contacts.length === 1 && data.contacts[0]?.input === to.slice(1)))) return { ok: true, providerMessageId: id, providerStatus: 'accepted' };
   const error = (data.error ?? {}) as { code?: unknown; message?: unknown; error_data?: { details?: unknown } };
+  if (![400,401,403,404,413,422,429].includes(response.status) || !/^\d{1,10}$/.test(String(error.code))) throw new Error('Unconfirmed WhatsApp receipt');
   const code = error.code == null ? null : String(error.code);
   // 131047: more than 24 hours since the customer's last message, so only a template may be sent.
   if (code === '131047') return { ok: false, code, refusal: 'window', reason: 'WhatsApp refused: the 24-hour customer-service window has closed. Send an approved template instead.' };
