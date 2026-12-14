@@ -88,7 +88,7 @@ export async function publishPost({id}: {id:string}, send: Graph = graph) {
       `SELECT p.client_id,p.owner_id,p.page_id,p.body FROM agency_posts p
        JOIN agency_clients c ON c.id=p.client_id AND c.stage='Active' AND c.owner_id=p.owner_id
        JOIN users u ON u.id=p.owner_id AND u.role='admin' AND u.disabled_at IS NULL
-       WHERE p.id=$1 AND p.status='approved' AND p.publish_at<=now() FOR SHARE OF u,c FOR UPDATE OF p`,[id])).rows[0];
+       WHERE p.id=$1 AND p.status='approved' AND p.authority_revoked_at IS NULL AND p.publish_at<=now() FOR SHARE OF u,c FOR UPDATE OF p`,[id])).rows[0];
     if (!post) return;
     const access = binding(post.client_id);
     if (!access.pageToken || post.page_id !== access.page) {
@@ -101,10 +101,26 @@ export async function publishPost({id}: {id:string}, send: Graph = graph) {
     return {...post,token:access.pageToken};
   });
   if (!ready) return;
-  const result = await send(ready.page_id + '/feed',ready.token,ready.body).catch(() => null);
-  const receipt = z.object({id:z.string().regex(/^\d+(_\d+)?$/).max(80)}).safeParse(result);
-  if (!receipt.success || (receipt.data.id.includes('_') && !receipt.data.id.startsWith(ready.page_id+'_'))) return;
+  // The reservation above is durable even if this transaction rolls back.
+  // Recheck the grant after that commit, then serialise revocation with the
+  // bounded provider request. A subsequent invocation never claims held work.
   await transaction(async sql => {
+    const active = await sql.query(
+      `SELECT 1 FROM agency_posts p
+       JOIN agency_clients c ON c.id=p.client_id AND c.stage='Active' AND c.owner_id=p.owner_id
+       JOIN users u ON u.id=p.owner_id AND u.role='admin' AND u.disabled_at IS NULL
+       WHERE p.id=$1 AND p.client_id=$2 AND p.owner_id=$3 AND p.page_id=$4 AND p.body=$5
+         AND p.status='held' AND p.authority_revoked_at IS NULL AND p.publish_at<=now()
+       FOR SHARE OF u,c FOR UPDATE OF p`,[id,ready.client_id,ready.owner_id,ready.page_id,ready.body]);
+    const access = binding(ready.client_id);
+    if (!active.rows.length || access.page !== ready.page_id || access.pageToken !== ready.token) {
+      const stopped = await sql.query("UPDATE agency_posts SET status='cancelled' WHERE id=$1 AND status='held' RETURNING id",[id]);
+      if (stopped.rows.length) await audit(ready.owner_id,'cancel','agency_post',id,'Authority changed before delivery',sql);
+      return;
+    }
+    const result = await send(ready.page_id + '/feed',ready.token,ready.body).catch(() => null);
+    const receipt = z.object({id:z.string().regex(/^\d+(_\d+)?$/).max(80)}).safeParse(result);
+    if (!receipt.success || (receipt.data.id.includes('_') && !receipt.data.id.startsWith(ready.page_id+'_'))) return;
     await sql.query("UPDATE agency_posts SET status='published',receipt=$2 WHERE id=$1 AND status='held'",[id,receipt.data.id]);
     await audit(ready.owner_id,'published','agency_post',id,receipt.data.id,sql);
   });

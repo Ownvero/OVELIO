@@ -75,3 +75,43 @@ test('F17-01 spend is read-only, account and currency checked, cross-client requ
   assert.equal(board.report?.clicks,'30');
   assert.equal(board.report?.spend_cap,'100000');
 });
+
+test('F11-03 suspension, demotion and credential reset between reservation and delivery prevent transmission even after reinstatement', async t => {
+  let calls = 0;
+  const send = async () => { calls++; return {id:'100_999'}; };
+  const connect = db.connect;
+  const changes = [
+    async () => {
+      for (const stage of ['Paused','Active']) await db.query('UPDATE agency_clients SET stage=$1 WHERE id=$2',[stage,client]);
+    },
+    async () => {
+      for (const role of ['marketer','admin']) await db.query('UPDATE users SET role=$1 WHERE id=$2',[role,owner]);
+    },
+    async () => { await db.query("UPDATE users SET password_hash='credential-reset' WHERE id=$1",[owner]); },
+  ];
+  for (const change of changes) {
+    const id = await approved();
+    let checkouts = 0;
+    const intercept = t.mock.method(db, 'connect', async () => {
+      if (++checkouts === 2) await change();
+      return connect();
+    });
+    await publishPost({id},send);
+    intercept.mock.restore();
+    assert.ok(checkouts >= 2);
+    await publishPost({id},send);
+    assert.equal(calls, 0);
+    assert.equal((await mediaBoard(owner,client)).posts.find(p => p.id === id)?.status, 'cancelled');
+  }
+});
+
+test('F11-04 an ambiguous delivery remains held after suspension and reactivation', async () => {
+  const id = await approved();
+  let calls = 0;
+  const send = async () => { calls++; throw new Error('Lost receipt'); };
+  await publishPost({id},send);
+  for (const stage of ['Paused','Active']) await db.query('UPDATE agency_clients SET stage=$1 WHERE id=$2',[stage,client]);
+  await publishPost({id},send);
+  assert.equal(calls, 1);
+  assert.equal((await mediaBoard(owner,client)).posts.find(p => p.id === id)?.status, 'held');
+});

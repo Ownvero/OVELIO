@@ -143,3 +143,38 @@ test('F02-33 portal approval binds a version to the paid order and closes on ref
   await recordRefund({ paymentId: payment!.paymentId, providerRef: randomUUID(), amount: 1, actorId: admin.id, reason: 'Refund' });
   assert.doesNotMatch(await (await portal(paid.cookie)).text(), /Revised|Client copy/);
 });
+
+test('F03-32 reactivation cannot resurrect stale assignments, contractor history or earlier edit forms', async () => {
+  for (const who of [employee, admin]) {
+    const { id } = await create('Team turnover ' + who.id);
+    await change(id, 1, grant);
+    const completed = await change(id, 2, { ...work, title: 'Earlier contract' });
+    await change(id, 3, { kind: 'done', task: completed.item }, employee.id);
+    const pending = await change(id, 4, work);
+    await db.query('UPDATE users SET disabled_at=now() WHERE id=$1', [who.id]);
+    await db.query('UPDATE users SET disabled_at=NULL WHERE id=$1', [who.id]);
+    await assert.rejects(clientBoard(employee.id, id), { status: 404 });
+    await assert.rejects(change(id, 5, grant), { status: 409 });
+    const board = await clientBoard(admin.id, id);
+    assert.equal(board.tasks.find(t => t.id === pending.item)?.assignee, admin.id);
+    assert.equal(board.tasks.find(t => t.id === completed.item)?.assignee, employee.id);
+    const regrant = await change(id, board.client.revision, grant);
+    assert.deepEqual((await clientBoard(employee.id, id)).tasks, []);
+    const reassigned = await change(id, regrant.revision, { kind: 'reschedule', task: pending.item, assignee: employee.id, due: work.due });
+    assert.deepEqual((await clientBoard(employee.id, id)).tasks.map(t => t.id), [pending.item]);
+    await change(id, reassigned.revision, { kind: 'done', task: pending.item }, employee.id);
+  }
+});
+
+test('F03-33 updating rates keeps the current grant, explicit removal and regrant start fresh', async () => {
+  const { id } = await create('New contract');
+  await change(id, 1, grant);
+  const task = await change(id, 2, work);
+  await change(id, 3, { ...grant, hourly: 55 });
+  await change(id, 4, { kind: 'done', task: task.item }, employee.id);
+  assert.equal((await clientBoard(employee.id, id)).tasks.length, 1);
+  await change(id, 5, { kind: 'revoke', user: employee.id });
+  await change(id, 6, grant);
+  assert.deepEqual((await clientBoard(employee.id, id)).tasks, []);
+  assert.equal((await clientBoard(admin.id, id)).tasks[0].assignee, employee.id);
+});

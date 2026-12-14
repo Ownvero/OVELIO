@@ -10,21 +10,23 @@ export async function current(sql: Sql, actor: string) {
 }
 
 // All counts, orderings and financial reads start with the same scope. Roles are rechecked in the database.
-const scope = `SELECT c.*, CASE WHEN c.owner_id=$1 THEN 'owner' ELSE m.access END AS access
+const scope = `SELECT c.*,m.grant_id, CASE WHEN c.owner_id=$1 THEN 'owner' ELSE m.access END AS access
   FROM agency_clients c JOIN users u ON u.id=c.owner_id AND u.disabled_at IS NULL AND u.role='admin'
+  JOIN users viewer ON viewer.id=$1 AND viewer.disabled_at IS NULL AND viewer.role IN ('admin','marketer')
   LEFT JOIN agency_members m ON m.client_id=c.id AND m.user_id=$1
   WHERE (c.owner_id=$1 OR (m.user_id IS NOT NULL AND c.stage<>'Archived'))
   AND ($2::uuid IS NULL OR c.id=$2)`;
 
 export async function lock(sql: Sql, actor: string, id: string, write: boolean) {
-  const found = (await sql.query<{ access: Client['access']; stage: Client['stage']; revision: number; owner_id: string; currency: string }>(
+  const found = (await sql.query<{ access: Client['access']; stage: Client['stage']; revision: number; owner_id: string; currency: string; grant_id: string | null }>(
     scope + (write ? ' FOR UPDATE OF c' : ' FOR SHARE OF c') + ' FOR SHARE OF u', [actor,id])).rows[0];
   if (!found) throw new AppError(404, 'Client not found.');
   // A concurrent revoke may have committed while the join above was waiting on the client row.
   if (found.access !== 'owner') {
-    const member = (await sql.query<{ access: Client['access'] }>('SELECT access FROM agency_members WHERE client_id=$1 AND user_id=$2 FOR SHARE', [id,actor])).rows[0];
+    const member = (await sql.query<{ access: Client['access']; grant_id: string }>('SELECT access,grant_id FROM agency_members WHERE client_id=$1 AND user_id=$2 FOR SHARE', [id,actor])).rows[0];
     if (!member) throw new AppError(404, 'Client not found.');
     found.access = member.access;
+    found.grant_id = member.grant_id;
   }
   return found;
 }
@@ -45,7 +47,7 @@ async function summaries(sql: Sql, actor: string, id: string | null) {
     jobs AS (SELECT t.client_id,count(*)::int AS open, count(*) FILTER(WHERE t.due<current_date)::int AS overdue,
         count(*) FILTER(WHERE t.kind='Campaign')::int AS campaigns,count(DISTINCT lower(t.project))::int AS projects,
         min(t.due) AS next
-      FROM visible v JOIN agency_tasks t ON t.client_id=v.id AND (v.access<>'contractor' OR t.assignee=$1)
+      FROM visible v JOIN agency_tasks t ON t.client_id=v.id AND (v.access<>'contractor' OR (t.assignee=$1 AND t.assignee_grant=v.grant_id))
       WHERE t.completed_at IS NULL GROUP BY t.client_id)
     SELECT v.id,v.name,v.currency,v.revision,v.stage,v.access,l.origin,
       CASE WHEN v.access='owner' THEN v.hourly::float8 END AS hourly,
@@ -89,14 +91,14 @@ export function clientBoard(actor: string, id: string): Promise<ClientBoard> {
   return transaction(async sql => {
     z.uuid().parse(id);
     await current(sql, actor);
-    const { access } = await lock(sql, actor, id, false);
+    const { access, grant_id } = await lock(sql, actor, id, false);
     const [client] = await summaries(sql, actor, id);
     const tasks = (await sql.query<ClientBoard['tasks'][number]>(`SELECT t.id,t.project,t.title,t.assignee,u.name AS person,t.due,t.kind,
         t.estimate,coalesce((SELECT sum(l.minutes)::int FROM agency_time l WHERE l.task_id=t.id),0) AS minutes,
         t.predecessor IS NOT NULL AND p.completed_at IS NULL AS blocked,t.completed_at IS NOT NULL AS done,
         t.due<current_date AND t.completed_at IS NULL AS overdue,CASE WHEN $2<>'contractor' THEN p.title END AS dependency
       FROM agency_tasks t JOIN users u ON u.id=t.assignee LEFT JOIN agency_tasks p ON p.id=t.predecessor
-      WHERE t.client_id=$1 AND ($2<>'contractor' OR t.assignee=$3) ORDER BY done,t.due,t.project,t.title`, [id,access,actor])).rows;
+      WHERE t.client_id=$1 AND ($2<>'contractor' OR (t.assignee=$3 AND t.assignee_grant=$4)) ORDER BY done,t.due,t.project,t.title`, [id,access,actor,grant_id])).rows;
     const board: ClientBoard = { client, tasks, members: [], colleagues: [], invoices: [], costs: [], reviews: [], history: [] };
     if (access !== 'owner') return board;
     board.members = (await sql.query<ClientBoard['members'][number]>(`SELECT u.id,u.name,m.access,m.hourly::float8

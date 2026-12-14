@@ -121,8 +121,8 @@ async function apply(sql: Sql, id: string, actor: string, client: ClientLock, op
     case 'review': {
       const task = (await sql.query<{ kind: string; blocked: boolean; assignee: string }>(`SELECT t.kind,t.assignee,
         EXISTS(SELECT 1 FROM agency_tasks p WHERE p.id=t.predecessor AND p.completed_at IS NULL) AS blocked
-        FROM agency_tasks t WHERE t.client_id=$1 AND t.id=$2 AND t.completed_at IS NULL AND ($3 OR t.assignee=$4)`,
-      [id,op.task,owner,actor])).rows[0];
+        FROM agency_tasks t WHERE t.client_id=$1 AND t.id=$2 AND t.completed_at IS NULL AND ($3 OR (t.assignee=$4 AND t.assignee_grant=$5))`,
+      [id,op.task,owner,actor,client.grant_id])).rows[0];
       if (!task) throw new AppError(404, 'Open task not found.');
       if (op.kind === 'reschedule') {
         await checkAssignee(sql,id,actor,op.assignee);
