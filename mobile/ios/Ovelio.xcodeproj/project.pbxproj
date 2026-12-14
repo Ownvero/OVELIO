@@ -1,0 +1,112 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    classes = {};
+    objectVersion = 56;
+    objects = {
+        100000000000000000000001 = {
+            isa = PBXProject;
+            attributes = { LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; };
+            buildConfigurationList = 100000000000000000000002;
+            compatibilityVersion = "Xcode 14.0";
+            developmentRegion = en;
+            knownRegions = (en, Base);
+            mainGroup = 100000000000000000000003;
+            productRefGroup = 100000000000000000000004;
+            projectDirPath = "";
+            projectRoot = "";
+            targets = (100000000000000000000005);
+        };
+        100000000000000000000002 = {
+            isa = XCConfigurationList;
+            buildConfigurations = (100000000000000000000006,100000000000000000000007);
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+        100000000000000000000003 = {
+            isa = PBXGroup;
+            children = (100000000000000000000008,100000000000000000000004);
+            sourceTree = "<group>";
+        };
+        100000000000000000000004 = {
+            isa = PBXGroup;
+            children = (100000000000000000000009);
+            name = Products;
+            sourceTree = "<group>";
+        };
+        100000000000000000000005 = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = 100000000000000000000010;
+            buildPhases = (100000000000000000000011,100000000000000000000012,100000000000000000000013);
+            buildRules = ();
+            dependencies = ();
+            name = Ovelio;
+            productName = Ovelio;
+            productReference = 100000000000000000000009;
+            productType = "com.apple.product-type.application";
+        };
+        100000000000000000000006 = {
+            isa = XCBuildConfiguration;
+            buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 5.0; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; CLANG_ENABLE_MODULES = YES; };
+            name = Debug;
+        };
+        100000000000000000000007 = {
+            isa = XCBuildConfiguration;
+            buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 5.0; SWIFT_COMPILATION_MODE = wholemodule; CLANG_ENABLE_MODULES = YES; };
+            name = Release;
+        };
+        100000000000000000000008 = {
+            isa = PBXGroup;
+            children = (100000000000000000000014,100000000000000000000015);
+            path = Ovelio;
+            sourceTree = "<group>";
+        };
+        100000000000000000000009 = { isa = PBXFileReference; explicitFileType = wrapper.application; path = Ovelio.app; sourceTree = BUILT_PRODUCTS_DIR; };
+        100000000000000000000010 = {
+            isa = XCConfigurationList;
+            buildConfigurations = (100000000000000000000016,100000000000000000000017);
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+        100000000000000000000011 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (100000000000000000000018,100000000000000000000019); runOnlyForDeploymentPostprocessing = 0; };
+        100000000000000000000012 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+        100000000000000000000013 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+        100000000000000000000014 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = API.swift; sourceTree = "<group>"; };
+        100000000000000000000015 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OvelioApp.swift; sourceTree = "<group>"; };
+        100000000000000000000016 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                CODE_SIGN_STYLE = Automatic;
+                CURRENT_PROJECT_VERSION = 1;
+                GENERATE_INFOPLIST_FILE = YES;
+                INFOPLIST_KEY_CFBundleDisplayName = OVELIO;
+                INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+                INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+                MARKETING_VERSION = 3.1.0;
+                PRODUCT_BUNDLE_IDENTIFIER = com.ownvero.ovelio;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                TARGETED_DEVICE_FAMILY = "1,2";
+            };
+            name = Debug;
+        };
+        100000000000000000000017 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                CODE_SIGN_STYLE = Automatic;
+                CURRENT_PROJECT_VERSION = 1;
+                GENERATE_INFOPLIST_FILE = YES;
+                INFOPLIST_KEY_CFBundleDisplayName = OVELIO;
+                INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+                INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+                MARKETING_VERSION = 3.1.0;
+                PRODUCT_BUNDLE_IDENTIFIER = com.ownvero.ovelio;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                TARGETED_DEVICE_FAMILY = "1,2";
+            };
+            name = Release;
+        };
+        100000000000000000000018 = { isa = PBXBuildFile; fileRef = 100000000000000000000014; };
+        100000000000000000000019 = { isa = PBXBuildFile; fileRef = 100000000000000000000015; };
+    };
+    rootObject = 100000000000000000000001;
+}
