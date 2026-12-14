@@ -212,3 +212,14 @@ console.log(JSON.stringify({
   },
 }, null, 2));
 await db.close();
+if (process.argv.includes('--enforce')) {
+  if (iterations < 15 || volume.deals < 50_000 || volume.events < 2_000_000) throw new Error('Full PERF-01 workload required.');
+  for (const [name, timings] of Object.entries(reads)) {
+    const limit = name.startsWith('insights.marketing') ? 3000 : name.startsWith('events.timeline') ? 150 : 1500;
+    if (!(timings.p95 <= limit)) throw new Error(name + ' missed p95 limit of ' + limit + 'ms.');
+  }
+  for (const [name, throughput] of Object.entries(writes)) {
+    const floor = name.includes('Deal') ? 75 : 500;
+    if (!(throughput.perSecond >= floor)) throw new Error(name + ' fell below ' + floor + ' writes per second.');
+  }
+}

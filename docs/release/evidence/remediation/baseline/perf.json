@@ -1,0 +1,114 @@
+{
+  "id": "PERF-01",
+  "measuredAt": "2026-12-14T22:58:44.428Z",
+  "postgres": "17.9",
+  "host": {
+    "cpus": 4,
+    "cpuModel": "AMD EPYC 9V74 80-Core Processor",
+    "memoryGb": 17
+  },
+  "volume": {
+    "users": 25,
+    "campaigns": 60,
+    "deals": 50000,
+    "stageMoves": 150000,
+    "events": 2000000,
+    "activities": 300000,
+    "tasks": 60000
+  },
+  "iterations": 15,
+  "seedSeconds": {
+    "users": 0,
+    "campaigns": 0,
+    "deals": 4.3,
+    "stageMoves": 4.3,
+    "events": 40.5,
+    "activities": 8.2,
+    "tasks": 1.6,
+    "analyze": 2
+  },
+  "readLatencyMs": {
+    "crm.dealBoard (default pipeline, open)": {
+      "p50": 159.9,
+      "p95": 178.9,
+      "max": 178.9
+    },
+    "crm.dealBoard (one owner)": {
+      "p50": 110.6,
+      "p95": 120.7,
+      "max": 120.7
+    },
+    "crm.listDeals (page 1, search)": {
+      "p50": 141,
+      "p95": 143.8,
+      "max": 143.8
+    },
+    "crm.forecast (quarter)": {
+      "p50": 251.1,
+      "p95": 259,
+      "max": 259
+    },
+    "events.timeline (one contact)": {
+      "p50": 0.5,
+      "p95": 0.7,
+      "max": 0.7
+    },
+    "insights.summary (90 days + comparison)": {
+      "p50": 75.1,
+      "p95": 93.8,
+      "max": 93.8
+    },
+    "insights.sales (90 days)": {
+      "p50": 127.3,
+      "p95": 138,
+      "max": 138
+    },
+    "insights.marketing (90 days)": {
+      "p50": 844.8,
+      "p95": 955.6,
+      "max": 955.6
+    },
+    "insights.attribution (365 days)": {
+      "p50": 485.1,
+      "p95": 514.2,
+      "max": 514.2
+    },
+    "overview.home": {
+      "p50": 49,
+      "p95": 56.6,
+      "max": 56.6
+    }
+  },
+  "writeThroughput": {
+    "events.emitEvent (idempotent insert)": {
+      "operations": 5000,
+      "concurrency": 8,
+      "seconds": 1.73,
+      "perSecond": 2892
+    },
+    "records.createDeal": {
+      "operations": 1000,
+      "concurrency": 8,
+      "seconds": 4.26,
+      "perSecond": 235
+    },
+    "records.moveDeal (stage history + event)": {
+      "operations": 1000,
+      "concurrency": 8,
+      "seconds": 5.4,
+      "perSecond": 185
+    },
+    "records.createTask": {
+      "operations": 1000,
+      "concurrency": 8,
+      "seconds": 0.47,
+      "perSecond": 2150
+    }
+  },
+  "resources": {
+    "databaseSize": "711 MB",
+    "eventsTableSize": "560 MB",
+    "nodeMaxRssMb": 364,
+    "nodeCpuSeconds": 12.2
+  }
+}

@@ -108,4 +108,6 @@ try {
   }));
   console.log(JSON.stringify({measuredAt:new Date().toISOString(),postgres,rows,contacts:contacts.length,rounds,imported:rounds*contacts.length,overlapping,
     elapsedMs:Math.round(performance.now()-start),latencyMs},null,2));
+  assert.ok(latencyMs.visible.p95 <= 3000, 'Authorised inbox p95 above 3 s.');
+  assert.ok(latencyMs.denied.p95 <= 1000, 'Revoked inbox p95 above 1 s.');
 } finally {await db.close();}

@@ -169,6 +169,10 @@ try {
     elapsedMs: ms(performance.now() - start), intervalMs: interval, claims, confirmedRows: created,
     interactiveMs: stats(completion), suppressionMs: stats(suppressions), ...final,
   }, null, 2));
+  assert.ok(stageMs <= 20_000, '100,000-row intake exceeded 20 s.');
+  assert.ok(stats(completion).p95 <= 5000, 'Short upload p95 exceeded 5 s.');
+  assert.ok(stats(suppressions).p95 <= 3000, 'Suppression p95 exceeded 3 s.');
+  assert.ok(performance.now() - start <= 360_000, 'Queue did not drain within 6 minutes.');
 } finally {
   mock.restoreAll();
   await db.close();

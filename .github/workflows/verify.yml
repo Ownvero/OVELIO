@@ -67,6 +67,10 @@ jobs:
           COMPOSE_PROJECT_NAME=ovelio-restored sh deploy/restore.sh "${RUNNER_TEMP}/ovelio-backup"
           docker compose -p ovelio-restored up -d --wait --wait-timeout 240
           node --import tsx test/integration/verify-state.ts persisted
+      - name: Sustain simultaneous imports, reads, analytics and mailbox exports after restore
+        env:
+          COMPOSE_PROJECT_NAME: ovelio-restored
+        run: node --import tsx scripts/bench-engine-reads.ts --local-fixture --active --mixed
       - name: Show service health on failure
         if: failure()
         run: |
@@ -159,7 +163,7 @@ jobs:
         run: |
           npm ci
           npm run migrate
-          node --import tsx scripts/bench.ts --scale 1 --iterations 15 > perf-results.json
+          node --import tsx scripts/bench.ts --scale 1 --iterations 15 --enforce > perf-results.json
           cat perf-results.json
           { echo '### PERF-01 results'; echo '```json'; cat perf-results.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 

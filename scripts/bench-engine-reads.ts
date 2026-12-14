@@ -2,6 +2,8 @@
 // isolated analytics fixtures. --active adds local Caddy tracking traffic. No
 // public URL is followed and no mailbox data is recorded.
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { liveImports } from './bench-live-imports';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as wait } from 'node:timers/promises';
 import { apiClient, testEnv } from '../test/integration/client';
@@ -14,7 +16,11 @@ if (process.argv[2] !== '--local-fixture' || !['localhost', '127.0.0.1'].include
 const active = process.argv.includes('--active');
 const perCollection = active ? 100 : 5;
 const chartBatchSize = 20; // Maximum IDs accepted by each chart route.
-const api = await apiClient(env);
+const mixed = process.argv.includes('--mixed');
+if (mixed) assert.ok(active && process.env.CI === 'true' && process.env.COMPOSE_PROJECT_NAME === 'ovelio-restored');
+const operator = mixed ? JSON.parse(await readFile('test-results/acceptance.json', 'utf8')).persistenceLogin : null;
+if (mixed) assert.ok(operator.email.endsWith('.test'));
+const api = await apiClient(mixed ? { ...env, email: operator.email, password: operator.password } : env);
 const probes = new Map<string, string[]>();
 const chartIds = new Map<string, string[]>();
 const chartCoverage = new Map<string, Set<string>>();
@@ -40,7 +46,7 @@ const writes: number[] = [];
 async function reserveWrites(count: number): Promise<void> {
   const now = performance.now();
   while (writes.length && writes[0] <= now - 60_000) writes.shift();
-  if (writes.length + count > 150) {
+  if (writes.length + count > (mixed ? 120 : 150)) {
     await wait(Math.max(1, writes[0] + 60_100 - now));
     return reserveWrites(count);
   }
@@ -97,8 +103,11 @@ try {
     chartIds.set(collection + '-charts', ids);
     chartCoverage.set(collection + '-charts', new Set());
   }
+  const imports = mixed ? liveImports(api).then(() => null, error => error) : null;
   const start = performance.now();
-  for (let round = 0; round < 10; round++) {
+  const rounds = mixed ? 60 : 10;
+  for (let round = 0; round < rounds; round++) {
+    if (mixed && round) await wait(1800);
     for (const [label, ids] of chartIds) {
       const offset = (round * chartBatchSize) % ids.length;
       paths.set(label, '/' + label.replace('-charts', '') + '/charts?ids=' + ids.slice(offset, offset + chartBatchSize).join(','));
@@ -114,9 +123,18 @@ try {
     return [label, { n: times.length, p50: times[Math.ceil(times.length * .5) - 1],
       p95: times[Math.ceil(times.length * .95) - 1], max: times.at(-1) }];
   }));
-  console.log(JSON.stringify({ measuredAt: new Date(), perCollection, requests: 100, concurrency: active ? 12 : 10,
+  console.log(JSON.stringify({ measuredAt: new Date(), perCollection, id: 'ACTIVE-READ', requests: rounds * 10, concurrency: active ? 12 : 10,
     elapsed, latencyMs, failures, traffic,
     chartCoverage: Object.fromEntries(Array.from(chartCoverage, ([label, ids]) => [label, ids.size])) }, null, 2));
+  if (mixed) {
+    const error = await imports;
+    if (error) throw error;
+    assert.equal(Object.keys(latencyMs).length, 5);
+    for (const stat of Object.values(latencyMs)) {
+      assert.equal(stat.n, 2 * rounds);
+      assert.ok(stat.p95 <= 3000, 'Live console read latency budget exceeded.');
+    }
+  }
   assert.deepEqual(failures, {});
   if (active) {
     for (const label of ['links-charts', 'pixels-charts']) {
