@@ -14,7 +14,7 @@ concurrency:
 jobs:
   acceptance:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       NEXT_TELEMETRY_DISABLED: 1
     steps:
@@ -40,7 +40,7 @@ jobs:
         run: |
           sh deploy/init-env.sh
           printf 'STRIPE_WEBHOOK_SECRET=whsec_ovelio_acceptance_%s\n' "$(openssl rand -hex 32)" >> .env
-          OVELIO_COMMIT="$GITHUB_SHA" docker compose build app
+          OVELIO_COMMIT="$GITHUB_SHA" docker compose build app mautic-init
           docker compose up -d --wait --wait-timeout 420
           curl -fsS http://localhost:3100/api/health | grep -q "\"commit\":\"$GITHUB_SHA\""
       - name: Exercise live audience, delivery, automation and analytics
@@ -52,15 +52,18 @@ jobs:
           docker compose down
           docker compose up -d --wait --wait-timeout 240
           node --import tsx test/integration/verify-state.ts persisted
-      - name: Verify backup, client isolation and restore
+      - name: Verify backup, simultaneous client isolation and restore
         run: |
           sh deploy/backup.sh "${RUNNER_TEMP}/ovelio-backup"
-          docker compose down
           OVELIO_PORT=3101 MAILPIT_PORT=8026 sh deploy/init-env.sh .env.isolated
+          sed -i 's|^APP_ORIGIN=http://localhost:3101$|APP_ORIGIN=http://127.0.0.1:3101|' .env.isolated
           export OVELIO_PRIMARY_TEST_PASSWORD="$(sed -n 's/^OVELIO_ADMIN_PASSWORD=//p' .env)"
-          docker compose --env-file .env.isolated -p ovelio-isolated up -d --wait --wait-timeout 240
+          docker compose --env-file .env.isolated -p ovelio-isolated up -d --no-build --wait --wait-timeout 420
           OVELIO_TEST_ENV_FILE=.env.isolated node --import tsx test/integration/verify-state.ts isolated
+          node --import tsx test/recovery/verify-isolation.ts "$GITHUB_SHA"
+          node --import tsx test/integration/verify-state.ts persisted
           docker compose --env-file .env.isolated -p ovelio-isolated down --volumes
+          docker compose down
           COMPOSE_PROJECT_NAME=ovelio-restored sh deploy/restore.sh "${RUNNER_TEMP}/ovelio-backup"
           docker compose -p ovelio-restored up -d --wait --wait-timeout 240
           node --import tsx test/integration/verify-state.ts persisted
@@ -71,10 +74,67 @@ jobs:
           if [ -f .env.isolated ]; then docker compose --env-file .env.isolated -p ovelio-isolated ps --all || true; fi
           docker compose -p ovelio-restored ps --all || true
 
+  recovery:
+    # C17 / C29. A dedicated native AMD64 host keeps this independent of acceptance and performance.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    defaults:
+      run:
+        working-directory: candidate
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: previous
+          ref: 69f0592ed9b8bc0eab59eb3deb1688c303ca2091 # internal.1
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22.22.2'
+          cache: npm
+          cache-dependency-path: candidate/package-lock.json
+      - name: Install test dependencies and exercise backup failures
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install --no-install-recommends -y age
+          npm ci
+          npx playwright install --with-deps chromium
+          sh scripts/test-encrypted-backup.sh
+          sh scripts/test-media-recovery.sh
+      - name: Verify clean install, upgrade, encrypted restore and rollback
+        run: bash test/recovery/rehearse-images.sh ../previous
+
+  image-security:
+    # C19. Rebuild the same references without starting any containers or publishing any images.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build and scan the native deployment
+        run: |
+          sh deploy/init-env.sh
+          OVELIO_COMMIT="$GITHUB_SHA" docker compose build app mautic-init
+          bash scripts/scan-deployment-images.sh "$RUNNER_TEMP/image-reports"
+      - name: Retain only scanner output and component inventories
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-images-${{ runner.arch }}-${{ github.sha }}
+          path: ${{ runner.temp }}/image-reports/
+          retention-days: 3
+          if-no-files-found: error
+
   performance:
     # PERF-01: representative volume (50k deals, 2M events, 300k activities, 60k tasks) on a clean PostgreSQL.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     services:
       postgres:
         image: postgres:17.12-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
@@ -103,10 +163,31 @@ jobs:
           cat perf-results.json
           { echo '### PERF-01 results'; echo '```json'; cat perf-results.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Measure inbox access under concurrent writes in a separate database
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE DATABASE inbox'
+          unset MAUTIC_URL LISTMONK_URL UMAMI_URL OVELIO_ENV VERCEL_ENV VERCEL_TARGET_ENV OVELIO_PREVIEW_DB
+          export OVELIO_DEV_PREVIEW=true
+          export DATABASE_URL=postgresql://ovelio:bench-only@127.0.0.1:5432/inbox
+          node --import tsx scripts/bench-inbox-query.ts --local-fixture > inbox-query.json
+          cat inbox-query.json
+          { echo '### C11 synthetic inbox'; echo '~~~'; cat inbox-query.json; echo '~~~'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Measure the contact import queue with synthetic engine delays
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE DATABASE bulk'
+          unset MAUTIC_URL LISTMONK_URL UMAMI_URL OVELIO_DEV_PREVIEW OVELIO_PREVIEW_DB VERCEL
+          export DATABASE_URL=postgresql://ovelio:bench-only@127.0.0.1:5432/bulk
+          export OVELIO_ADMIN_EMAIL=owner@example.test
+          export CONTACT_HMAC_KEY="$(openssl rand -hex 32)"
+          npm run migrate
+          OVELIO_IMPORT_BENCH=synthetic node --import tsx scripts/bench-contact-imports.ts > import-queue.json
+          cat import-queue.json
+          { echo '### C15 synthetic import queue'; echo '~~~'; cat import-queue.json; echo '~~~'; } >> "$GITHUB_STEP_SUMMARY"
+
   release:
     # Publishing a GitHub release is gated on every acceptance and performance step for the tagged commit.
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [acceptance, performance]
+    needs: [acceptance, performance, recovery, image-security]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
