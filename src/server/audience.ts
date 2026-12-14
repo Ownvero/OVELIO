@@ -90,16 +90,37 @@ export async function receiveSuppression(email: string, reason: Reason, evidence
   await transaction(receive);
 }
 
-export async function manualSuppress(email: string, reason: Reason, evidence: string) {
+// Human operators must control both the current engine identity and the
+// consent projection, even if an address changed while the engines synced.
+// Webhook withdrawals use receiveSuppression and never depend on a staff grant.
+async function lockConsentAddress(client: PoolClient, actor: RecordViewer, key: string, contactId?: number) {
+  await client.query('SELECT pg_advisory_xact_lock(64337003, hashtext($1))', [key]);
+  const projected = (await client.query<{ contact_id: string }>(
+    'SELECT contact_id FROM contact_state WHERE email_key=$1 FOR UPDATE', [key])).rows[0];
+  const parties = new Set<number>();
+  if (contactId) parties.add(contactId);
+  if (projected) parties.add(Number(projected.contact_id));
+  await lockEditableRecords(client, actor, 'contact', [...parties].sort((a,b) => a - b));
+}
+
+export async function manualSuppress(email: string, reason: Reason, evidence: string, actor = recordViewer(), expectedId?: number) {
+  if (reason === 'erasure' && actor?.role !== 'admin') throw new AppError(403, 'Erasure requires an administrator.');
   const normalized = email.trim().toLowerCase();
   const [contact, subscriber] = await Promise.all([
-    mautic.findContact(normalized).catch(() => null),
+    mautic.findContact(normalized).catch(error => {
+      // An ambiguous or failed lookup cannot establish a marketer's authority.
+      if (actor && actor.role !== 'admin') throw error;
+      return null;
+    }),
     listmonk.findSubscriber(normalized).catch(() => null),
   ]);
   await transaction(async client => {
     await client.query('SELECT pg_advisory_xact_lock(64337002)');
+    const key = emailKey(normalized);
+    if (expectedId !== undefined && contact?.id !== expectedId) throw new AppError(409, 'Contact address changed. Refresh and try again.');
+    if (actor) await lockConsentAddress(client, actor, key, contact?.id);
     if (contact) await saveState(contact, client);
-    await suppressKey(emailKey(normalized), reason, evidence.trim(), client, contact?.id);
+    await suppressKey(key, reason, evidence.trim(), client, contact?.id);
   });
   await Promise.all([
     contact && !contact.suppressed ? missingIsOkay(mautic.setSuppressed(contact.id, reason, evidence.trim())) : null,
@@ -252,6 +273,7 @@ export async function setConsent(id: number, action: 'opted_in' | 'suppressed', 
     if (actor) await lockEditableRecords(client, actor, 'contact', [id]);
     const contact = await mautic.contact(id);
     if (!contact.email) throw new AppError(409, 'Add an email address to manage consent.');
+    if (actor) await lockConsentAddress(client, actor, emailKey(contact.email), id);
     const state = await saveState(contact, client);
     if (action === 'suppressed') {
       await suppressKey(state.email_key, 'unsubscribe', evidence, client, id);
@@ -1262,12 +1284,12 @@ const dncToReason: Record<DncEntry['reason'], Reason> = { unsubscribed: 'unsubsc
 export type DncRemovalInput = { evidence: string; confirmFixed?: boolean };
 
 // Adds a do-not-contact entry. Email goes through OVELIO (suppressions first, then both engines); SMS is not sent by OVELIO, so it goes to Mautic.
-export async function addContactDnc(id: number, channel: 'email' | 'sms', reason: DncEntry['reason'], comment: string) {
+export async function addContactDnc(id: number, channel: 'email' | 'sms', reason: DncEntry['reason'], comment: string, actor = recordViewer()) {
   const note = comment.trim();
   const contact = await mautic.contact(id);
   if (channel === 'email') {
     if (!contact.email) throw new AppError(409, 'Add an email address to manage do-not-contact.');
-    await manualSuppress(contact.email, dncToReason[reason], note || 'Do not contact added by an operator');
+    await manualSuppress(contact.email, dncToReason[reason], note || 'Do not contact added by an operator', actor, id);
   } else {
     await mautic.addDnc(id, channel, dncToReason[reason], note);
     await recordActivity('Do-not-contact added (' + channel + ')', `/audience/${id}`);
@@ -1287,7 +1309,7 @@ export async function removeEmailDnc(id: number, input: DncRemovalInput, actor?:
   const key = emailKey(contact.email);
   await transaction(async client => {
     await client.query('SELECT pg_advisory_xact_lock(64337002)');
-    if (actor) await lockEditableRecords(client, actor, 'contact', [id]);
+    if (actor) await lockConsentAddress(client, actor, key, id);
     const held = (await client.query<{ reason: Reason }>('SELECT reason FROM suppressions WHERE email_key = $1 FOR UPDATE', [key])).rows[0];
     const engineEntry = contact.dnc?.find(entry => entry.channel === 'email');
     if (!held && !engineEntry && !contact.suppressed) throw new AppError(409, 'This contact has no email do-not-contact entry.');

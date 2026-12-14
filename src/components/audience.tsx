@@ -1139,7 +1139,7 @@ function PointTriggerForm({ trigger, onClose, onDone }: { trigger?: PointTrigger
   </Modal>;
 }
 
-function SuppressAddressForm({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+function SuppressAddressForm({ admin, onClose, onDone }: { admin: boolean; onClose: () => void; onDone: () => void }) {
   const action = useAction();
   const { values, field } = useFields({ email: '', evidence: '' });
   const [reason, setReason] = useState<SuppressionReason>('unsubscribe');
@@ -1157,7 +1157,7 @@ function SuppressAddressForm({ onClose, onDone }: { onClose: () => void; onDone:
     }}>
       <Text type="supporting" color="secondary">Suppressed addresses are blocked from receiving newsletters and automation emails.</Text>
       <TextInput label="Email address" type="email" isRequired {...field('email')} />
-      <Selector label="Reason" value={reason} options={suppressionReasons}
+      <Selector label="Reason" value={reason} options={admin ? suppressionReasons : suppressionReasons.filter(item => item.value !== 'erasure')}
         onChange={value => setReason((value as SuppressionReason) || 'unsubscribe')} />
       <TextInput label="Evidence" placeholder="Source, date and request details" isRequired {...field('evidence')} />
       <Feedback error={action.error} />
@@ -2294,7 +2294,7 @@ export function Audience({ initialTab }: { initialTab?: string }) {
         setPointTriggerModal(undefined);
         pointTriggers.refresh();
       }} /> : null}
-    {suppressModal ? <SuppressAddressForm onClose={() => setSuppressModal(false)} onDone={() => {
+    {suppressModal ? <SuppressAddressForm admin={user.role === 'admin'} onClose={() => setSuppressModal(false)} onDone={() => {
       setSuppressModal(false);
       setNotice('Address suppressed.');
       suppressions.refresh();

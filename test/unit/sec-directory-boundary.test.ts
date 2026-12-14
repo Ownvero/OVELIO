@@ -21,7 +21,7 @@ const create = async (key: string) => (await upsertContact({
   email: key + '@example.test', consent: 'opted_in', evidence: 'Synthetic fixture', source: 'test',
 })).contact;
 
-test('C14-36 a cold authenticated request seeds the preview before consulting record ownership', { timeout: 60_000 }, async () => {
+test('C14-38 a cold authenticated request seeds the preview before consulting record ownership', { timeout: 60_000 }, async () => {
   const parties = await Promise.all([admin, rep].map(actor =>
     recordBoundary(actor, 'GET', 'contacts', async () => {
       assert.equal(recordViewer()?.id, actor.id);
@@ -51,7 +51,8 @@ test('C14-32 nested identities, directory search, detail, notes and conflicting 
       request: new Request('http://localhost/' + path) }), denied);
   }
   await assert.rejects(recordBoundary(rep, 'POST', 'campaigns/12/start', async () => assert.fail('unscoped engine call')), denied);
-  for (const path of ['reports', 'reports/1', 'segment-options', 'Websites/123/Export', 'links/charts',
+  await assert.rejects(recordBoundary(rep, 'POST', 'suppressions', async () => assert.fail('Workspace suppression write')), denied);
+  for (const path of ['suppressions', 'reports', 'reports/1', 'segment-options', 'Websites/123/Export', 'links/charts',
     'pixels', 'CAMPAIGNS/1', 'Contacts/' + privateRow.id + '/notes', 'studio/newsletters/1/render']) {
     await assert.rejects(recordBoundary(rep, 'GET', path, async () => assert.fail('Unscoped request to ' + path)), denied);
   }
@@ -102,4 +103,25 @@ test('C14-35 sender loses access during preparation and an unconfirmed transport
   assert.equal((await sendEmail(again)).status, 'unconfirmed');
   assert.equal((await sendEmail(again)).duplicate, true);
   assert.equal(calls, 1);
+});
+
+test('C14-39 suppressions cannot use a stale directory entry or a private consent projection', async t => {
+  const { manualSuppress, receiveSuppression } = await import('../../src/server/audience');
+  const { mautic } = await import('../../src/server/mautic');
+  const { listmonk } = await import('../../src/server/listmonk');
+  const { emailKey } = await import('../../src/server/config');
+  const person = await create('consent-projection');
+  const key = emailKey(person.email);
+  await db.query("INSERT INTO contact_state (contact_id,email_key,consent) VALUES ($1,$2,'opted_in') ON CONFLICT (contact_id) DO UPDATE SET email_key=$2", [person.id, key]);
+  await assign(person.id, admin.id);
+  t.mock.method(mautic, 'findContact', async () => null);
+  t.mock.method(listmonk, 'findSubscriber', async () => null);
+  const mirror = t.mock.method(mautic, 'setSuppressed', async () => assert.fail('unauthorised effect'));
+  await assert.rejects(manualSuppress(person.email, 'manual', 'operator', rep), denied);
+  await assert.rejects(manualSuppress(person.email, 'erasure', 'operator', rep), denied);
+  await assert.rejects(manualSuppress(person.email, 'manual', 'operator', admin, person.id), { status: 409 });
+  assert.equal((await db.query('SELECT 1 FROM suppressions WHERE email_key=$1', [key])).rowCount, 0);
+  assert.equal(mirror.mock.callCount(), 0);
+  await receiveSuppression(person.email, 'unsubscribe', 'recipient withdrawal');
+  assert.equal((await db.query('SELECT consent FROM contact_state WHERE contact_id=$1', [person.id])).rows[0].consent, 'suppressed');
 });

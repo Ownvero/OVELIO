@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { recordViewer } from './record-viewer';
 import type {
   ContactView, DeliverySettings,
   Annotation, Asset, BounceRecord, Campaign, Category, Company, CompanySettings, ContactDetail, ContactTimeline, TimelineEvent,
@@ -819,6 +820,7 @@ export async function handleDevPreviewConsole(request: Request, segmentsPath: st
     if (method === 'GET') return json(s.suppressions);
     if (method === 'POST') {
       const body = await readJson<{ email: string; reason: SuppressionRecord['reason'] }>(request);
+      if (body.reason === 'erasure' && recordViewer()?.role !== 'admin') throw new AppError(403, 'Erasure requires an administrator.');
       s.suppressions.unshift({ emailKey: 'preview-' + s.nextId++, reason: body.reason ?? 'unsubscribe', at: new Date().toISOString(), email: body.email });
       return json({ suppressed: true }, 201);
     }

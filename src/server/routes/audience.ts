@@ -119,28 +119,29 @@ export const audienceEndpoints: Entry[] = [
       reason: z.enum(dncReasons), comment: z.string().trim().min(1).max(500),
     }));
     await assertCanEdit(context.user, { contactId: id(context) });
-    return addContactDnc(id(context), z.enum(dncChannels).parse(context.params[1]), input.reason, input.comment);
+    const channel = z.enum(dncChannels).parse(context.params[1]);
+    const apply = () => addContactDnc(id(context), channel, input.reason, input.comment, context.user);
+    return channel === 'sms' ? editRecords(context.user, { contactId: id(context) }, apply) : apply();
   }, 'marketer'),
   route('POST', /^contacts\/(\d+)\/dnc\/(email|sms)\/remove$/, async context => {
     const input = await readBody(context.request, z.object({
       evidence: z.string().trim().min(1).max(500), confirmFixed: z.boolean().optional(),
     }));
     await assertCanEdit(context.user, { contactId: id(context) });
-    return removeContactDnc(id(context), z.enum(dncChannels).parse(context.params[1]), input, context.user);
+    const channel = z.enum(dncChannels).parse(context.params[1]);
+    const apply = () => removeContactDnc(id(context), channel, input, context.user);
+    return channel === 'sms' ? editRecords(context.user, { contactId: id(context) }, apply) : apply();
   }, 'marketer'),
   route('POST', /^contacts\/(\d+)\/segments$/, async context => {
     const { segmentId, member } = await readBody(context.request, z.object({ segmentId: numberId, member: z.boolean() }));
-    await assertCanEdit(context.user, { contactId: id(context) });
-    return updateMembership(id(context), segmentId, member);
+    return editRecords(context.user, { contactId: id(context) }, () => updateMembership(id(context), segmentId, member));
   }, 'marketer'),
   route('POST', /^contacts\/(\d+)\/lists$/, async context => {
     const { listId, member } = await readBody(context.request, z.object({ listId: numberId, member: z.boolean() }));
-    await assertCanEdit(context.user, { contactId: id(context) });
-    return updateMailingList(id(context), listId, member);
+    return editRecords(context.user, { contactId: id(context) }, () => updateMailingList(id(context), listId, member));
   }, 'marketer'),
   route('POST', /^contacts\/(\d+)\/resend-optin$/, async context => {
-    await assertCanEdit(context.user, { contactId: id(context) });
-    await resendContactOptin(id(context));
+    await editRecords(context.user, { contactId: id(context) }, () => resendContactOptin(id(context)));
     return { sent: true };
   }, 'marketer'),
   route('POST', /^contacts\/(\d+)\/points$/, async context => {
@@ -189,11 +190,10 @@ export const audienceEndpoints: Entry[] = [
     await assertCanEdit(context.user, { contactId: id(context) });
     await rateLimit('direct-email:' + context.user.id, 20, 60);
     await assertDeliveryReady();
-    return sendContactEmail(id(context), emailId, context.user);
+    return editRecords(context.user, { contactId: id(context) }, () => sendContactEmail(id(context), emailId, context.user));
   }, 'marketer'),
   route('DELETE', /^contacts\/(\d+)\/bounces$/, async context => {
-    await assertCanEdit(context.user, { contactId: id(context) });
-    return clearContactBounces(id(context));
+    return editRecords(context.user, { contactId: id(context) }, () => clearContactBounces(id(context)));
   }, 'marketer'),
   route('GET', /^fields\/(contact|company)$/, async context => mautic.fields(context.params[0] as CustomFieldObject), 'marketer'),
   route('POST', /^fields\/(contact|company)$/, async context => {
@@ -260,13 +260,13 @@ export const audienceEndpoints: Entry[] = [
 
   /* ── Audience: Suppressions, Segments, Lists, Tags, Stages, Companies, Scoring */
   route('GET', /^suppressions$/, async ({ user }) => listSuppressions(user), 'marketer'),
-  route('POST', /^suppressions$/, async ({ request }) => {
+  route('POST', /^suppressions$/, async ({ request, user }) => {
     const input = await readBody(request, z.object({
       email,
       reason: z.enum(['unsubscribe', 'bounce', 'complaint', 'erasure', 'manual']),
       evidence: z.string().trim().min(1).max(500),
     }));
-    await manualSuppress(input.email, input.reason, input.evidence);
+    await manualSuppress(input.email, input.reason, input.evidence, user);
     return json({ suppressed: true }, 201);
   }, 'marketer'),
   route('GET', /^segments$/, async () => mautic.segments(), 'marketer'),
