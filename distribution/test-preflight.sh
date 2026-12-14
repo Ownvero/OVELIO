@@ -18,8 +18,8 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/distribution" "$tmp/bin"
 cp distribution/install-local.sh "$tmp/distribution"
 cp -r deploy compose.yaml "$tmp"
-record=docs/release/evidence/v31/assembled-$arch.json
-mkdir -p "$tmp/docs/release/evidence/v31"
+record=docs/release/evidence/remediation/assembled-$arch.json
+mkdir -p "$tmp/docs/release/evidence/remediation"
 if [ "$#" -eq 3 ]; then cp "$record" "$tmp/$record"; fi
 cd "$tmp"
 echo "linux/$arch" >platform
@@ -32,7 +32,7 @@ import hashlib, json, sys
 with open(sys.argv[1], "x") as target:
     json.dump({"size": 9, "sha256": "sha256:" + hashlib.sha256(b"test-only").hexdigest(),
                "revision": sys.argv[2], "platform": {"architecture": "amd64", "os": "linux"},
-               "tag": "ovelio-local:3.1.0-internal.1", "applicationConfig": "sha256:" + "a"*64,
+               "tag": "ovelio-local:3.1.0-internal.2", "applicationConfig": "sha256:" + "a"*64,
                "applicationManifest": "sha256:" + "b"*64}, target)
 PY
 fi
@@ -58,7 +58,7 @@ fi
 case "$1 $2" in
   'compose version') ;;
   'version --format') cat platform ;;
-  'image ls') if [ "$probe" = tag ]; then echo 'ovelio-local:3.1.0-internal.1'; fi ;;
+  'image ls') if [ "$probe" = tag ]; then echo 'ovelio-local:3.1.0-internal.2'; fi ;;
   'compose --env-file')
     [ "$3 $4 $5" = '.env -f compose.yaml' ] || bad 'Wrong configuration'
     case "$6 $7" in

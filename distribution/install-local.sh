@@ -29,13 +29,13 @@ clean sha256sum --version | grep -Fq 'GNU coreutils' || fail 'GNU coreutils sha2
 local_docker compose version >/dev/null
 arch=$(local_docker version --format '{{.Server.Os}}/{{.Server.Arch}}')
 case "$arch" in linux/amd64|linux/arm64) ;; *) fail 'Use a Linux AMD64 or ARM64 daemon.';; esac
-tag=ovelio-local:3.1.0-internal.1
+tag=ovelio-local:3.1.0-internal.2
 tags=$(local_docker image ls --format '{{.Repository}}:{{.Tag}}' "$tag")
 [ -z "$tags" ] || fail 'Tag already present. Use an isolated clean host to preserve the earlier installation.'
 
 # The authenticated source package supplies the trust anchor. Refuse other
 # tarballs before Docker can import any additional names from an archive.
-record=docs/release/evidence/v31/assembled-${arch#linux/}.json
+record=docs/release/evidence/remediation/assembled-${arch#linux/}.json
 [ -f "$record" ] && [ ! -L "$record" ] || fail 'Missing trusted image record.'
 trusted=$(clean python3 -I -B - "$record" "$arch" "$tag" "$2" "$image" <<'PY'
 import json, os, re, sys
