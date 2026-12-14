@@ -1,3 +1,4 @@
+import { enterpriseEndpoints } from '../enterprise';
 // Lead-owned platform endpoints shared by every workspace: global search, team directory, saved views, event timeline.
 import { z } from 'zod';
 import type { Role } from '@/contracts';
@@ -55,6 +56,7 @@ async function globalSearch(query: string, role: Role, user: Parameters<typeof l
 }
 
 export const platformEndpoints: Entry[] = [
+  ...enterpriseEndpoints,
   ...workspaceAdminEndpoints,
   // OVELIO 3.0 first-run setup (O3A-): state from the workspace's real configuration; admins skip, resume or confirm steps.
   route('GET', /^platform\/setup$/, async ({ request, user }) => setupState(user, new URL(request.url).origin), 'admin'),

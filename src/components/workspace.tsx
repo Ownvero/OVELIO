@@ -25,14 +25,14 @@ type Workspace = {
   marks: RecordMarks;
   refreshMarks: () => void;
   preferences: Preferences;
-  savePreferences: (patch: Partial<Preferences>) => Promise<void>;
+  savePreferences: (patch: Partial<Preferences>) => Promise<boolean>;
   preferencesLoaded: boolean;
 };
 
 const emptyMarks: RecordMarks = { starred: [], recent: [] };
 const defaultPreferences: Preferences = { density: 'comfortable', overview: null };
 const WorkspaceContext = createContext<Workspace>({
-  marks: emptyMarks, refreshMarks: () => {}, preferences: defaultPreferences, savePreferences: async () => {}, preferencesLoaded: false,
+  marks: emptyMarks, refreshMarks: () => {}, preferences: defaultPreferences, savePreferences: async () => false, preferencesLoaded: false,
 });
 
 export const useWorkspace = () => useContext(WorkspaceContext);
@@ -41,7 +41,7 @@ export const useWorkspace = () => useContext(WorkspaceContext);
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const toast = useToast();
-  const writes = useRef(Promise.resolve());
+  const writes = useRef(Promise.resolve(true));
   const [marks, setMarks] = useState<RecordMarks>(emptyMarks);
   const [preferences, setPreferences] = useState<Preferences>(defaultPreferences);
   const [preferencesLoaded, setLoaded] = useState(false);
@@ -62,8 +62,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     writes.current = writes.current.then(async () => {
       try {
         setPreferences(await api<Preferences>('/platform/preferences', 'PATCH', patch));
+        return true;
       } catch {
         toast({ body: 'Display settings could not be saved. Try again.', type: 'error' });
+        return false;
       }
     });
     return writes.current;

@@ -26,6 +26,8 @@ export const workspaces: Workspace[] = [
     description: 'Your day: tasks, leads, deals and messages that need you.',
     items: [
       { label: 'My work', href: '/my-work', primary: true, icon: House, aliases: ['today', 'home', 'dashboard', 'to-do'] },
+      { label: 'Agency', href: '/agency', aliases: ['client delivery','portfolio','retainers'] },
+      { label: 'Enterprise', href: '/enterprise', aliases: ['governance','departments','delegation','sessions'] },
       { label: 'Overview', href: '/overview', aliases: ['kpi', 'summary', 'pulse'] },
       { label: 'Get set up', href: '/setup', role: 'admin', aliases: ['onboarding', 'getting started', 'first run', 'checklist'] },
     ],

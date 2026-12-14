@@ -24,7 +24,9 @@ export type TableDensity = 'comfortable' | 'compact';
 /** Overview widgets in display order, and which are hidden. */
 export type OverviewLayout = { order: string[]; hidden: string[] };
 
-export type Preferences = { density: TableDensity; overview: OverviewLayout | null };
+export const modeHome = { business: '/my-work', agency: '/agency', enterprise: '/enterprise' } as const;
+export type OperatingMode = keyof typeof modeHome;
+export type Preferences = { mode?: OperatingMode; density: TableDensity; overview: OverviewLayout | null };
 
 /** Record pages that are tracked as recents and can be starred, by path. */
 export const recordRoutes: { kind: RecordKind; pattern: RegExp; href: (id: string) => string }[] = [

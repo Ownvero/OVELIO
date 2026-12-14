@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUpRight, Clock3, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, Sun } from 'lucide-react';
+import { Building2, ShieldCheck, ArrowUpRight, Clock3, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, Sun } from 'lucide-react';
 import NextLink from '@/components/intent-link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useContext, useMemo, useState, useSyncExternalStore } from 'react';
@@ -26,7 +26,7 @@ import { SetupLink, ShortcutsDialog, Subnav, useShortcuts } from './shell-extras
 import { useColorMode } from './providers';
 import { Empty, Feedback, Panel } from './ui';
 import { AccountMenu, EnvironmentBadge, NotificationBell, StarToggle, useWorkspace, WorkspaceProvider } from './workspace';
-import type { RecordMark } from '@/contracts/workspace';
+import { modeHome, type OperatingMode, type RecordMark } from '@/contracts/workspace';
 
 const UserContext = createContext<User | null>(null);
 const PreviewContext = createContext(false);
@@ -167,6 +167,12 @@ function ShellFrame({ user, workspace, devPreview = false, compactRail = false, 
   const router = useRouter();
   const { mode, toggle } = useColorMode();
   const logout = useAction();
+  const { preferences, preferencesLoaded, savePreferences } = useWorkspace();
+  const operatingMode = preferences.mode ?? 'business';
+  const landing = modeHome[operatingMode];
+  const switchMode = async (next: OperatingMode) => {
+    if (await savePreferences({ mode: next })) router.push(modeHome[next]);
+  };
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const { workspace: current, leaf, isDetail } = locate(pathname);
@@ -204,6 +210,13 @@ function ShellFrame({ user, workspace, devPreview = false, compactRail = false, 
   const sideNav = <SideNav className="ov-sidebar"
     collapsible={{ isCollapsed: collapsed, onCollapsedChange: setRail, hasButton: false }}
     footer={<div className="ov-stack-sm ov-sidenav-footer">
+      {!collapsed ? <label className="ov-mode-select">
+        <span className="ov-visually-hidden">Operating mode</span>
+        <select value={operatingMode} disabled={!preferencesLoaded}
+          onChange={event => void switchMode(event.target.value as OperatingMode)}>
+          <option value="business">Business</option><option value="agency">Agency</option><option value="enterprise">Enterprise</option>
+        </select>
+      </label> : null}
       {!collapsed && user.role === 'admin' ? <SetupLink /> : null}
       {!collapsed ? <div className="ov-sidenav-workspace">
         <span className="ov-sidenav-avatar" aria-hidden="true">{(workspace.name || 'O').slice(0, 1).toUpperCase()}</span>
@@ -221,7 +234,9 @@ function ShellFrame({ user, workspace, devPreview = false, compactRail = false, 
       <Feedback error={logout.error} />
     </div>}>
     {single.filter(space => space.id === 'home').map(space => <SideNavSection key={space.id} title={space.label} isHeaderHidden>
-      <SideNavItem label="My work" href="/my-work" icon={space.icon} isSelected={current?.id === 'home'} />
+      {operatingMode === 'agency' ? <SideNavItem label="Agency" href="/agency" icon={Building2} isSelected={leaf?.href === '/agency'} /> : null}
+      {operatingMode === 'enterprise' ? <SideNavItem label="Governance" href="/enterprise" icon={ShieldCheck} isSelected={leaf?.href === '/enterprise'} /> : null}
+      <SideNavItem label="My work" href="/my-work" icon={space.icon} isSelected={current?.id === 'home' && (operatingMode === 'business' || leaf?.href !== landing)} />
     </SideNavSection>)}
     {grouped.map(space => <SideNavSection key={space.id} title={space.label}>
       {navItems(space).map(item => <SideNavItem key={item.href} label={item.label} href={item.href} icon={item.icon ?? space.icon} isSelected={isActiveLeaf(item)} />)}
@@ -236,12 +251,12 @@ function ShellFrame({ user, workspace, devPreview = false, compactRail = false, 
   </SideNav>;
 
   const topNav = <TopNav className="ov-topnav" label="Workspace"
-    heading={<NextLink href="/my-work" aria-label="OVELIO home" className="ov-brand-link"><Brand /></NextLink>}
+    heading={<NextLink href={landing} aria-label="OVELIO home" className="ov-brand-link"><Brand /></NextLink>}
     startContent={<div className="ov-location">
       {isDesktop ? <IconButton variant="ghost" label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         icon={collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />} onClick={() => setRail(!collapsed)} /> : null}
       <Breadcrumbs label="Location">
-      <BreadcrumbItem href="/my-work">{workspace.name || 'Workspace'}</BreadcrumbItem>
+      <BreadcrumbItem href={landing}>{workspace.name || 'Workspace'}</BreadcrumbItem>
       {current ? <BreadcrumbItem href={(onLeaf || isDetail) && allowed(user.role, current.role) ? entryHref(current, user.role) : undefined} isCurrent={!onLeaf && !isDetail}>{current.label}</BreadcrumbItem> : null}
       {onLeaf && leaf ? <BreadcrumbItem href={isDetail ? leaf.href : undefined} isCurrent={!isDetail}>{leaf.label}</BreadcrumbItem> : null}
       {isDetail ? <BreadcrumbItem isCurrent>Details</BreadcrumbItem> : null}

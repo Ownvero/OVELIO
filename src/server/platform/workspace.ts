@@ -60,12 +60,13 @@ async function saveMark(userId: string, mark: 'star' | 'recent', type: RecordKin
 
 const markInput = z.object({ kind, recordId });
 const layout = z.object({ order: z.array(z.string().max(40)).max(30), hidden: z.array(z.string().max(40)).max(30) });
-const preferenceInput = z.object({ density: z.enum(['comfortable', 'compact']).optional(), overview: layout.nullable().optional() });
+const preferenceInput = z.object({ mode: z.enum(['business','agency','enterprise']).optional(), density: z.enum(['comfortable', 'compact']).optional(), overview: layout.nullable().optional() });
 
 async function preferences(userId: string): Promise<Preferences> {
   const rows = (await db.query<{ key: string; value: unknown }>(`SELECT key, value FROM user_preferences WHERE user_id = $1`, [userId])).rows;
   const value = (key: string) => rows.find(row => row.key === key)?.value;
-  return { density: value('density') === 'compact' ? 'compact' : 'comfortable', overview: (value('overview') as OverviewLayout | undefined) ?? null };
+  const selected = value('mode');
+  return { mode: selected === 'enterprise' || selected === 'agency' ? selected : 'business', density: value('density') === 'compact' ? 'compact' : 'comfortable', overview: (value('overview') as OverviewLayout | undefined) ?? null };
 }
 
 export const workspaceModule: LaneModule = {

@@ -139,3 +139,12 @@
   .ov-console .ov-page-header > .ov-actions > .astryx-button, .ov-console .ov-page-header a.astryx-button { min-height: 40px; }
   .ov-console .ov-rows > li { gap: 8px; }
 }
+
+/* Native keyboard and touch selection in both the rail and the mobile drawer. */
+.ov-mode-select { display: block; padding: 4px 2px; }
+.ov-mode-select select {
+  width: 100%; font: inherit; font-weight: 600; color: inherit; border-radius: 8px;
+  padding: 8px 10px; border: 1px solid currentColor; background: transparent;
+}
+.ov-mode-select option { background: Canvas; color: CanvasText; }
+.ov-mode-select select:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
