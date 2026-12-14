@@ -21,6 +21,13 @@ The [current decision and measurements](V31.md) take precedence over earlier res
 | C30 | PARTIAL | Keep prior PROSPECTRA timing failures visible. Require repeatable cold starts under target load. |
 | C31 | PARTIAL | Keep prior IQ-11 and IQ-20 failures visible. A pass in isolation does not establish a clean run under contention. See [regression evidence](V31.md). |
 
+## Additional blockers for template publication
+
+| ID | Status | Impact and next check |
+|---|---|---|
+| G11-31 | PARTIAL | [Review list](evidence/v31/catalogue/followups.tsv). Check the 317 buttons pointing to missing destinations, sample homepages, privacy links and the unverified report preheader. Replace claims only with owner-verified copy. Inspect final web, keyboard and inbox rendering. |
+| D12-31 | PARTIAL | [Kit review](evidence/v31/catalogue/kit-copy.tsv). Seven event kits can invite an already registered contact. Five booking kits use a promotion and win-back follow-up. Require appropriate consent, confirmed timing relative to actual events and owner review before activation. |
+
 ## Fixed or bounded by regression tests
 
 | ID | Finding | Resolution and evidence |

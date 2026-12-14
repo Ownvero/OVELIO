@@ -1,0 +1,6 @@
+kit	type	trigger	page	thank_you	email_templates	delays_days	steps	analyst_denied	drafts	binding	workflow	assets	replay	enrolled	rollback	status	editorial_followup	exceptions
+professional-services-bookings	bookings	appointment.booked	p-professional-services-booking-1		c-professional-services-announcement-1|c-professional-services-retention-1	0|2	6	yes	yes	yes	yes	yes	yes	0	yes	pass	Review promotion sent after an appointment is booked	none
+property-bookings	bookings	appointment.booked	p-property-booking-1		c-property-announcement-1|c-property-retention-1	0|2	6	yes	yes	yes	yes	yes	yes	0	yes	pass	Review promotion sent after an appointment is booked	none
+hospitality-bookings	bookings	appointment.booked	p-hospitality-booking-1		c-hospitality-announcement-1|c-hospitality-retention-1	0|2	6	yes	yes	yes	yes	yes	yes	0	yes	pass	Review promotion sent after an appointment is booked	none
+beauty-fitness-bookings	bookings	appointment.booked	p-beauty-fitness-booking-1		c-beauty-fitness-announcement-1|c-beauty-fitness-retention-1	0|2	6	yes	yes	yes	yes	yes	yes	0	yes	pass	Review promotion sent after an appointment is booked	none
+education-bookings	bookings	appointment.booked	p-education-booking-1		c-education-announcement-1|c-education-retention-1	0|2	6	yes	yes	yes	yes	yes	yes	0	yes	pass	Review promotion sent after an appointment is booked	none
