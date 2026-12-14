@@ -5,10 +5,10 @@ import type {
 } from '../../contracts';
 import { UpstreamError } from '../upstream';
 import {
-  items, record, requiredId, service, toAsset, toCategory, toDynamicContent,
+  flag, items, record, requiredId, service, total, toAsset, toCategory, toDynamicContent,
   toFocusItem, toLandingPage, toMarketingReportData, toWebhook, type ApiRecord,
 } from './normalize';
-import { requiredText, validHttpUrl, cleanTriggers, stripHash, focusType, focusStyle, focusStyleOptions } from './helpers';
+import { maxPage, requiredText, validHttpUrl, cleanTriggers, stripHash, focusType, focusStyle, focusStyleOptions } from './helpers';
 import type { Client } from './client';
 import { isIP } from 'node:net';
 import { isPublicAddress } from '../outbound';
@@ -20,7 +20,7 @@ function engineTarget(raw: string, key: 'OVELIO_MAUTIC_ASSETS' | 'OVELIO_MAUTIC_
   const host = url.hostname.replace(/^\[|\]$/g, '');
   const approved = (process.env[key] ?? '').split(',').map(item => item.trim());
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash ||
-    !host.includes('.') || host.endsWith('.localhost') || (isIP(host) && !isPublicAddress(host)) ||
+    !host.includes('.') || host.endsWith('.') || /\.(localhost|localdomain|local|internal|home\.arpa)$/.test(host) || (isIP(host) && !isPublicAddress(host)) ||
     !approved.includes(url.href)) {
     throw new UpstreamError(service, 400, `Use a trusted, direct HTTPS address approved in ${key}.`);
   }
@@ -30,6 +30,44 @@ function engineTarget(raw: string, key: 'OVELIO_MAUTIC_ASSETS' | 'OVELIO_MAUTIC_
 export function contentApi(client: Client) {
   const { focusOrigin, request, list, write, remove, reports } = client;
   return {
+    /** Read-only review for operators. Never print a destination or fetch the remote target.
+     * A truncated or shifting collection must not be reported as a successful inventory. */
+    async destinationAudit() {
+      type Kind = 'asset' | 'hook';
+      const publicationValues = new Set<unknown>([true, false, 0, 1, '0', '1']);
+      const review: { kind: Kind; id: number; enabled: boolean | null }[] = [];
+      async function inspect(kind: Kind) {
+        const key = kind + 's';
+        const seen = new Set<number>();
+        let expected: number | undefined;
+        do {
+          const response = await request(`/${key}?start=${seen.size}&limit=${maxPage}&orderBy=id&orderByDir=ASC`);
+          const count = total(response);
+          const rows = items(response[key]);
+          expected ??= count;
+          if (expected !== count || seen.size + rows.length > count || (!rows.length && seen.size < count)) {
+            throw new UpstreamError(service, 502, 'Incomplete destination inventory. Retry when the engine is idle.');
+          }
+          for (const row of rows) {
+            const id = requiredId(row.id);
+            if (seen.has(id)) throw new UpstreamError(service, 502, 'Duplicate engine record. Retry the audit.');
+            seen.add(id);
+            if (kind === 'asset' && row.storageLocation === 'local' && !row.remotePath) continue;
+            try {
+              if (kind === 'asset') engineTarget(String(row.remotePath ?? ''), 'OVELIO_MAUTIC_ASSETS');
+              else engineTarget(String(row.webhookUrl ?? ''), 'OVELIO_MAUTIC_HOOKS');
+            } catch (error) {
+              if (!(error instanceof UpstreamError && error.status === 400)) throw error;
+              const enabled = publicationValues.has(row.isPublished) ? flag(row.isPublished) : null;
+              review.push({ kind, id, enabled });
+            }
+          }
+        } while (seen.size < expected);
+        return seen.size;
+      }
+      return { assets: await inspect('asset'), hooks: await inspect('hook'), review };
+    },
+
     async assets(): Promise<Asset[]> {
       return (await list('/assets', 'assets')).map(toAsset).sort((a, b) => a.title.localeCompare(b.title));
     },
@@ -47,7 +85,7 @@ export function contentApi(client: Client) {
         }));
       } catch (error) {
         if (error instanceof UpstreamError && error.status === 400) {
-          throw new UpstreamError(service, 400, 'Enter a reachable HTTP or HTTPS file URL so its file type can be verified.');
+          throw new UpstreamError(service, 400, 'Enter a reachable, approved HTTPS file URL so its file type can be verified.');
         }
         throw error;
       }
@@ -62,15 +100,21 @@ export function contentApi(client: Client) {
         payload.file = engineTarget(input.remotePath, 'OVELIO_MAUTIC_ASSETS');
       }
       if (input.published !== undefined) payload.isPublished = input.published;
-      if (input.published && input.remotePath === undefined) {
-        const asset = record((await request(`/assets/${requiredId(id)}`)).asset);
-        if (asset.storageLocation === 'remote') engineTarget(String(asset.remotePath ?? ''), 'OVELIO_MAUTIC_ASSETS');
+      // Re-check inherited destinations even on partial updates. Always permit
+      // disabling a previously approved destination without submitting its URL.
+      const disabling = input.published === false && Object.keys(payload).length === 1;
+      if (!disabling && input.remotePath === undefined) {
+        const asset = await client.get('/assets', 'asset', id);
+        if (requiredId(asset.id) !== id) throw new UpstreamError(service, 502);
+        if (asset.storageLocation !== 'local' || asset.remotePath) {
+          engineTarget(String(asset.remotePath ?? ''), 'OVELIO_MAUTIC_ASSETS');
+        }
       }
       try {
         return toAsset(await write(`/assets/${requiredId(id)}/edit`, 'asset', 'PATCH', payload));
       } catch (error) {
         if (error instanceof UpstreamError && error.status === 400) {
-          throw new UpstreamError(service, 400, 'Enter a reachable HTTP or HTTPS file URL so its file type can be verified.');
+          throw new UpstreamError(service, 400, 'Enter a reachable, approved HTTPS file URL so its file type can be verified.');
         }
         throw error;
       }
@@ -138,8 +182,10 @@ export function contentApi(client: Client) {
       if (input.description !== undefined) payload.description = input.description;
       if (input.webhookUrl !== undefined) payload.webhookUrl = engineTarget(input.webhookUrl, 'OVELIO_MAUTIC_HOOKS');
       if (input.triggers !== undefined) payload.triggers = cleanTriggers(input.triggers);
-      if (input.published && input.webhookUrl === undefined) {
-        const hook = record((await request(`/hooks/${requiredId(id)}`)).hook);
+      const disabling = input.published === false && !Object.keys(payload).length;
+      if (!disabling && input.webhookUrl === undefined) {
+        const hook = await client.get('/hooks', 'hook', id);
+        if (requiredId(hook.id) !== id) throw new UpstreamError(service, 502);
         engineTarget(String(hook.webhookUrl ?? ''), 'OVELIO_MAUTIC_HOOKS');
       }
       if (input.published !== undefined) payload.isPublished = input.published;

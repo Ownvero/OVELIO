@@ -897,6 +897,9 @@ test('manages assets, landing pages, and webhooks CRUD', async t => {
       assert.equal(body.file, 'https://cdn.example.test/guide.pdf');
       return Response.json({ asset: { id: 2, alias: 'guide', downloadCount: 0, uniqueDownloadCount: 0, remotePath: body.file, ...body } }, { status: 201 });
     }
+    if (url.pathname === '/api/assets/2') {
+      return Response.json({ asset: { id: 2, storageLocation: 'remote', remotePath: 'https://cdn.example.test/guide.pdf' } });
+    }
     if (url.pathname === '/api/assets/2/edit') {
       const body = await request.json() as Record<string, unknown>;
       return Response.json({ asset: { id: 2, title: 'Guide v2', alias: 'guide', description: '', storageLocation: 'remote', remotePath: 'https://cdn.example.test/guide.pdf', downloadCount: 0, uniqueDownloadCount: 0, isPublished: true, ...body } });
@@ -1409,4 +1412,52 @@ test('C11 mailbox enrichment batches authorised contacts and rejects unexpected 
   assert.equal(requests.length, 2);
   assert.deepEqual(await api.contactsByIds([]), []);
   await assert.rejects(api.contactsByIds([8]), UpstreamError);
+});
+
+test('H04-05 editing an inherited remote target rechecks the approved URL and still permits disabling it', async () => {
+  const writes: string[] = [];
+  const api = client(async request => {
+    const path = new URL(request.url).pathname;
+    const target = path.includes('hooks') ? { hook: { id: 6, webhookUrl: 'https://retired.invalid/hook', isPublished: true } }
+      : { asset: { id: 9, storageLocation: 'remote', remotePath: 'https://retired.invalid/file', isPublished: true } };
+    if (request.method === 'PATCH') {
+      writes.push(path);
+      assert.deepEqual(await request.json(), { isPublished: false });
+    }
+    return Response.json(target);
+  });
+  await assert.rejects(api.updateWebhook(6, { triggers: ['mautic.form_on_submit'] }), { status: 400 });
+  await assert.rejects(api.updateAsset(9, { title: 'Another title' }), { status: 400 });
+  assert.deepEqual(writes, []);
+  await api.updateWebhook(6, { published: false });
+  await api.updateAsset(9, { published: false });
+  assert.deepEqual(writes, ['/api/hooks/6/edit', '/api/assets/9/edit']);
+});
+
+test('H04-06 operator audit flags inherited hooks and assets without revealing their URLs, and refuses truncated reports', async t => {
+  const key = 'OVELIO_MAUTIC_HOOKS';
+  const old = process.env[key];
+  t.after(() => { if (old === undefined) delete process.env[key]; else process.env[key] = old; });
+  process.env[key] = 'https://approved.example.test/webhook';
+  let truncated = false;
+  const api = client(async request => {
+    assert.equal(request.method, 'GET');
+    const url = new URL(request.url);
+    if (url.pathname === '/api/assets') return Response.json({ total: 2, assets: [
+      { id: 1, storageLocation: 'local', isPublished: true },
+      { id: 2, storageLocation: 'remote', remotePath: 'https://old.invalid/private?token=123', isPublished: false },
+    ] });
+    assert.equal(url.pathname, '/api/hooks');
+    const hooks = url.searchParams.get('start') === '0'
+      ? [{ id: 1, webhookUrl: 'https://approved.example.test/webhook', isPublished: true }]
+      : truncated ? [] : [{ id: 2, webhookUrl: 'https://retired.invalid/secret', isPublished: true }];
+    return Response.json({ total: 2, hooks });
+  });
+  const report = await api.destinationAudit();
+  assert.deepEqual(report, {
+    assets: 2, hooks: 2,
+    review: [{ kind: 'asset', id: 2, enabled: false }, { kind: 'hook', id: 2, enabled: true }],
+  });
+  truncated = true;
+  await assert.rejects(api.destinationAudit(), { status: 502 });
 });

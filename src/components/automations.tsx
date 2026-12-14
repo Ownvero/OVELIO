@@ -775,7 +775,7 @@ function AssetForm({ asset, onClose, onDone }: { asset?: Asset; onClose: () => v
     }}>
       <TextInput label="Asset title" isRequired {...field('title')} />
       <TextInput label="File URL" type="url" placeholder="https://cdn.example.com/guide.pdf"
-        description="Hosted HTTP or HTTPS file URL delivered to contacts." isRequired {...field('remotePath')} />
+        description="Use the direct HTTPS address approved by your operator for this file." isRequired {...field('remotePath')} />
       <TextArea label="Description" rows={3} isOptional {...field('description')} />
       <Switch label="Published" value={published} onChange={setPublished} />
       <Feedback error={action.error} />
@@ -874,7 +874,8 @@ function WebhookForm({
     }}>
       <div className="ov-form-grid">
         <TextInput label="Webhook name" isRequired {...field('name')} />
-        <TextInput label="Endpoint URL" type="url" placeholder="https://hooks.example.com/events" isRequired {...field('webhookUrl')} />
+        <TextInput label="Endpoint URL" type="url" placeholder="https://hooks.example.com/events"
+          description="Use the exact HTTPS endpoint approved by your operator." isRequired {...field('webhookUrl')} />
       </div>
       <TextArea label="Description" rows={2} isOptional {...field('description')} />
       <Switch label="Published" description="Only published webhooks dispatch outbound HTTP events." value={published} onChange={setPublished} />
@@ -1841,6 +1842,11 @@ export function Automations({ initialTab }: { initialTab?: string }) {
                 return <span className="ov-actions ov-actions--end">
                   {url ? <Button size="sm" variant="ghost" label="Copy URL" icon={<Copy size={14} />}
                     onClick={() => void action.run(async () => navigator.clipboard.writeText(url), 'Download URL copied.')} /> : null}
+                  {asset.published ? <Button size="sm" label="Unpublish" icon={<Pause size={14} />} isDisabled={action.busy}
+                    onClick={() => void action.run(async () => {
+                      await api(`${assetPath}/${asset.id}`, 'PATCH', { published: false });
+                      assets.refresh();
+                    }, 'Asset unpublished.')} /> : null}
                   <Button size="sm" variant="ghost" label="Edit" icon={<Pencil size={14} />} onClick={() => setAssetModal(asset)} />
                   <IconButton size="sm" variant="ghost" label={`Delete ${asset.title}`} icon={<Trash2 size={14} />}
                     onClick={() => setConfirmState({
@@ -1960,6 +1966,11 @@ export function Automations({ initialTab }: { initialTab?: string }) {
               header: 'Actions',
               align: 'end',
               renderCell: hook => <span className="ov-actions ov-actions--end">
+                {hook.published ? <Button size="sm" label="Disable" icon={<Pause size={14} />} isDisabled={action.busy}
+                  onClick={() => void action.run(async () => {
+                    await api(`${webhookPath}/${hook.id}`, 'PATCH', { published: false });
+                    webhooks.refresh();
+                  }, 'Webhook disabled.')} /> : null}
                 <Button size="sm" variant="ghost" label="Edit" icon={<Pencil size={14} />} onClick={() => setWebhookModal(hook)} />
                 <IconButton size="sm" variant="ghost" label={`Delete ${hook.name}`} icon={<Trash2 size={14} />}
                   onClick={() => setConfirmState({
