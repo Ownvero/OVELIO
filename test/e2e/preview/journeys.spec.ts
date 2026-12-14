@@ -1,3 +1,4 @@
+import { documentWithoutPlaceholders, withoutPlaceholders } from '../../support/placeholders';
 import { anonymous, expect, isPreviewRun, json, settle, test, unique } from './fixtures';
 import type { APIRequestContext, Browser, Page } from '@playwright/test';
 
@@ -98,8 +99,34 @@ test('UX-12 J6/J7 a page published from a template captures a signed-out form su
   const origin = new URL(baseURL!).origin;
   const slug = 'ux-' + unique();
   const created = await json<{ id: string }>(await post(page.request, origin, '/api/console/sites/pages', { name: 'UX journey page ' + slug, templateKey: 'live-webinar', slug, createForm: true }));
-  const published = await json<{ url?: string; page?: { url: string } }>(await post(page.request, origin, `/api/console/sites/pages/${created.id}/publish`, {}));
-  const url = published.url ?? published.page?.url ?? '/s/' + slug;
+  const path = `/api/console/sites/pages/${created.id}`;
+  const checks = await json<{ ready: boolean; checks: { id: string; status: string }[] }>(await page.request.get(path + '/checks'));
+  expect(checks.ready).toBe(false);
+  expect(checks.checks.filter(item => item.status === 'fail').map(item => item.id))
+    .toEqual(expect.arrayContaining(['countdown', 'links-samples', 'placeholders']));
+  expect((await post(page.request, origin, path + '/publish', {})).status()).toBe(409);
+  expect((await page.request.get('/s/' + slug)).status()).toBe(404);
+
+  // Give both legal links real local targets. Replace the sample date and
+  // speaker details in the draft through the same endpoint the editor uses.
+  const design = await json<{ version: number; document: unknown; html: string; css: string }>(await page.request.get(path + '/design'));
+  const html = withoutPlaceholders(design.html.replace(/href="\/replace-link\/(privacy|terms)-\d+"/g, 'href="#$1"'))
+    + '<section id="privacy"><h2>Privacy</h2><p>Only synthetic contact details are used in this exercise.</p></section>'
+    + '<section id="terms"><h2>Terms</h2><p>This session is a local test.</p></section>';
+  await json(await page.request.patch(path + '/design', { headers: { origin }, data: {
+    version: design.version, document: documentWithoutPlaceholders(design.document), html, css: design.css,
+  } }));
+  const published = await json<{ status: string; url: string }>(await post(page.request, origin, path + '/publish', {}));
+  expect(published.status).toBe('published');
+  expect(published.url).toBe('/s/' + slug);
+  const url = published.url;
+  const live = await page.request.get(url);
+  expect(live.status()).toBe(200);
+  const body = await live.text();
+  expect(body).toContain('href="#privacy"');
+  expect(body).toContain('href="#terms"');
+  expect(body).toContain('data-ovelio-countdown="2099-01-01T09:00:00Z"');
+  expect(body).not.toMatch(/data-ov-sample|data-ov-placeholder|\/replace-link\/|\/acceptance\//);
 
   const email = `ux-${unique()}@example.test`;
   await submitPublicForm(browser, baseURL!, url, email);
@@ -133,7 +160,7 @@ test('UX-13 J10 a form submission enrols the contact in the published flow', asy
   }, { timeout: 20_000 }).toBe(true);
 });
 
-test('UX-14 J11 an unsubscribe link from a sent message blocks later email', async ({ page, baseURL, browser }) => {
+test('UX-14 J11 an unsubscribe link from a stored preview blocks later email', async ({ page, baseURL, browser }) => {
   const origin = new URL(baseURL!).origin;
   // A fresh opted-in contact, created through a public form so the run never depends on earlier runs.
   const pages = await json<{ items: { url: string }[] }>(await page.request.get('/api/console/sites/pages?status=published'));
@@ -146,11 +173,15 @@ test('UX-14 J11 an unsubscribe link from a sent message blocks later email', asy
   const before = await json<Send>(await post(page.request, origin, `/api/console/crm/contacts/${contact.id}/email`, { subject: 'UX before', body: 'Hello before unsubscribing.' }));
   expect(before.status, before.reason).not.toBe('blocked');
 
-  // A marketing design sent to the contact carries the signed one-click link.
-  const designs = await json<{ items: { id: string; category?: string }[] }>(await page.request.get('/api/console/studio/designs?kind=email'));
-  const design = designs.items.find(item => item.category !== 'Transactional') ?? designs.items[0];
+  // Use a known marketing footer. Preview must store the rendering without a relay.
+  const design = await json<{ id: string }>(await post(page.request, origin, '/api/console/studio/designs', {
+    kind: 'email', name: 'UX unsubscribe ' + unique(), templateKey: 'welcome-hello',
+  }));
   const test = await json<{ results: Send[] }>(await post(page.request, origin, `/api/console/studio/designs/${design.id}/test`, { to: [email] }));
+  expect(test.results[0].status, test.results[0].reason).toBe('not_sent');
+  expect(test.results[0].messageId).toBeTruthy();
   const message = await json<{ html: string }>(await page.request.get('/api/console/studio/messages/' + test.results[0].messageId));
+  await post(page.request, origin, `/api/console/studio/designs/${design.id}/archive`, {});
   const link = /https?:\/\/[^"'\s)]+(\/u\/[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)/.exec(message.html)?.[1];
   expect(link, 'unsubscribe link in the sent message').toBeTruthy();
 

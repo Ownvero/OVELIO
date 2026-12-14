@@ -23,10 +23,10 @@ node --import tsx --test --test-concurrency=1 test/unit/{o3c-write-mode,o3c-news
 | Library | Items | Editable destination fields | Required copy markers |
 |---|---:|---:|---:|
 | Email | 313 | 659 | 745 |
-| Pages | 252 | 619 | 1,702 |
+| Pages | 252 | 619 | 1,707 |
 | Sections | 152 | 152 | 256 |
 
-The sample addresses are intentional draft fields. Change or remove them. In the page builder, select **links or dates to set**. In email Write mode, edit button and formatted text links separately. The server checks page publication and historical restoration, newsletter preflight and personalised design delivery. Test proofs can preview unfinished drafts.
+The sample addresses are intentional draft fields. Change or remove them. In the page builder, select **links or dates to set**. In email Write mode, edit button and formatted text links separately. The server checks page publication and historical restoration, newsletter preflight and personalised design delivery. Sending proofs requires active workspace membership and consent. A disconnected developer preview can still store sample contact renderings without a relay.
 
 [Follow-ups](followups.tsv) includes 42 items with sample countdowns. Replace the date with a confirmed future instant including its time zone, or remove the countdown. Update visible event details too. Six section layouts share visible copy with another layout. Their rendered hashes differ.
 

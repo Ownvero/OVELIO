@@ -334,3 +334,24 @@ test('EML-12 deliverability: every check is measured or unavailable with a reaso
   assert.equal(report.data.checks.find(check => check.id === 'unengaged')!.status, 'unavailable');
   assert.match(report.data.checks.find(check => check.id === 'native')!.detail, /does not show inbox placement/);
 });
+
+test('G11-31 a design proof with a relay requires active team membership in addition to consent', async () => {
+  const outsider = 'proof-reader@example.test';
+  for (const email of [outsider, user.email]) {
+    await upsertContact({ email, consent: 'opted_in', evidence: 'Proof test', source: 'test' });
+  }
+  const design = await call<{ id: string }>('POST', 'studio/designs', { templateKey: 'welcome-hello' });
+  const delivered: string[] = [];
+  setMailTransport({ sendMail: async ({ to }: { to: string }) => { delivered.push(to); } } as never);
+  try {
+    const response = await call<{ results: { status: string; messageId: string | null }[] }>('POST', `studio/designs/${design.data.id}/test`, {
+      to: [outsider, user.email.toUpperCase(), user.email],
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.data.results.map(result => result.status), ['blocked', 'sent']);
+    assert.equal(response.data.results[0].messageId, null);
+    assert.deepEqual(delivered, [user.email]);
+  } finally {
+    setMailTransport(null);
+  }
+});

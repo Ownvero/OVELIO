@@ -414,6 +414,11 @@ export async function authorisedTestAddresses(): Promise<string[]> {
   return (await db.query<{ email: string }>('SELECT email FROM users WHERE disabled_at IS NULL ORDER BY email')).rows.map(item => item.email.toLowerCase());
 }
 
+// Proof addresses can be disabled or changed while rendering the message.
+export async function activeTestRecipient(address: string) {
+  return Boolean((await db.query('SELECT 1 FROM users WHERE disabled_at IS NULL AND lower(email) = $1', [address])).rows.length);
+}
+
 async function senderState() {
   const company = await workspaceProfile();
   if (isDevPreviewMode()) return { email: 'hello@ovelio.example', name: company.name || 'OVELIO', simulated: true, ready: true, detail: '' };
@@ -591,6 +596,7 @@ export async function testDraft(id: string, to: string[], userId: string, second
       const sent = await sendEmail({
         to: address, subject: `[Test] ${draft.subject}`, html, category: 'test', source: 'studio:newsletter-test', designId: draft.designId,
         fromName: draft.fromName || undefined, replyTo: draft.replyTo || undefined, createdBy: userId,
+        verifyAuthority: () => activeTestRecipient(address),
       });
       results.push({ to: address, messageId: sent.messageId, status: sent.status, reason: sent.reason });
     } catch (error) {

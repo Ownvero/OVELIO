@@ -14,7 +14,7 @@ import type { Sql } from '../db';
 import { devPreviewContacts, isDevPreviewMode } from '../dev-preview';
 import { getContact, searchContacts } from '../directory';
 import { json, readBody } from '../http';
-import { mergeValues, sendDesign } from '../mailer';
+import { mailTransport, mergeValues, sendDesign } from '../mailer';
 import type { LaneModule } from '../platform/types';
 import { route } from '../routes/shared';
 import type { Context } from '../routes/shared';
@@ -29,7 +29,7 @@ import {
   saveDesign, saveVersion, setStatus,
 } from './designs';
 import {
-  authorisedTestAddresses, clearUnsentLaunch, createDraft, deleteDraft, duplicateDraft, getDraft, launchDraft, listDrafts, patchDraft, processHoldback, renderDraft, reviewDraft, setArchived, testDraft,
+  activeTestRecipient, authorisedTestAddresses, clearUnsentLaunch, createDraft, deleteDraft, duplicateDraft, getDraft, launchDraft, listDrafts, patchDraft, processHoldback, renderDraft, reviewDraft, setArchived, testDraft,
 } from './newsletters';
 import { deliveryReport, reviewHandoff, reviewInput } from './receipts';
 import { holdbackJob, holdbackReport, stopHoldback, type Member } from './newsletter-holdbacks';
@@ -415,9 +415,18 @@ export const studioModule: LaneModule = {
       const { to } = await readBody(request, z.object({ to: z.array(z.email().max(254)).min(1).max(5) }));
       await rateLimit('studio:test:' + user.id, 20, 60);
       const results: TestSendResult[] = [];
+      // The disconnected developer preview only stores renderings. Any
+      // configured relay, including a local sink, requires an active member.
+      const localRendering = isDevPreviewMode() && !mailTransport();
       for (const address of [...new Set(to.map(item => item.trim().toLowerCase()))]) {
+        if (!localRendering && !await activeTestRecipient(address)) {
+          results.push({ to: address, messageId: null, status: 'blocked', reason: 'Tests go only to members of this workspace. Add the person in Settings › Team first.' });
+          continue;
+        }
         try {
-          const sent = await sendDesign(params[0], { to: address, category: 'test', source: 'studio:test', createdBy: user.id });
+          const sent = await sendDesign(params[0], {
+            to: address, category: 'test', source: 'studio:test', createdBy: user.id, verifyAuthority: () => activeTestRecipient(address),
+          });
           results.push({ to: address, messageId: sent.messageId, status: sent.status, reason: sent.reason });
         } catch (error) {
           results.push({ to: address, messageId: null, status: 'error', reason: error instanceof AppError ? error.message : 'The test could not be sent.' });

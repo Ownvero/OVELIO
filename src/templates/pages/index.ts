@@ -1,3 +1,4 @@
+import { placeholder } from '../placeholders';
 import { pageDestinations } from '../destinations';
 // OVELIO landing-page templates (Lane 3). Self-contained HTML and CSS built from the kit (./kit.ts): system fonts,
 // inline SVG art, a form block where the page collects leads, and responsive breakpoints for tablet and mobile.
@@ -121,11 +122,11 @@ const definitions: Definition[] = [
     key: 'live-webinar', name: 'Live webinar registration', category: 'Webinars',
     description: 'Registration page with countdown, takeaways, hosts and a sign-up form.',
     theme: theme({ accent: '#4f46e5', accentSoft: '#e0e7ff', heroBg: 'linear-gradient(135deg, #312e81 0%, #4f46e5 55%, #7c3aed 100%)', heroInk: '#ffffff', heroMuted: '#e0e7ff', radius: 12 }),
-    form: { name: 'Webinar registration', fields: [field.first(), field.last(), field.email(), field.company(), field.role()], settings: { submitLabel: 'Save my spot', successMessage: 'You are registered! The joining link is on its way to your inbox.', tags: ['webinar-registrant'], consent: consent() } },
-    body: t => heroForm({ brand: 'Pipeline Academy', eyebrow: 'Free live webinar · 26 January, 4pm GMT', title: 'Scaling outbound without burning your domain', lead: 'A 45-minute masterclass on deliverability, sequencing and personalisation that still feels human.', formTitle: 'Register for free', formNote: 'Can’t make it live? Register and we will send the recording.', extra: countdown('2027-01-26T16:00:00Z') })
-      + features({ title: 'What you will learn', items: [{ icon: 'mail', title: 'Deliverability first', text: 'The warm-up, authentication and volume rules that protect your domain.' }, { icon: 'target', title: 'Sequences that convert', text: 'The 5-touch cadence our best teams use, with real examples.' }, { icon: 'users', title: 'Personalisation at scale', text: 'How to research 50 accounts a day without sounding robotic.' }] })
-      + split({ eyebrow: 'Your hosts', title: 'Learn from operators, not theorists', text: 'Introduce your hosts with their real experience. Replace this text before publishing.', bullets: ['Host name, role and organisation', 'Co-host name, role and organisation'], art: art.webinar(t.accent, t.accentSoft), alt: true })
-      + ctaBand({ title: 'Seats are limited to 500', lead: 'Register now to get the live link and the slides.', label: 'Save my spot', href: '#register' })
+    form: { name: 'Webinar registration', fields: [field.first(), field.last(), field.email(), field.company(), field.role()], settings: { submitLabel: 'Save my spot', successMessage: 'Thank you. We received your webinar registration.', tags: ['webinar-registrant'], consent: consent('Email me webinar details and related resources. I can unsubscribe at any time.') } },
+    body: () => heroForm({ brand: 'Pipeline Academy', eyebrow: 'Live webinar', title: 'Scaling outbound without burning your domain', lead: 'A practical session on deliverability, sequencing and personalisation that still feels human.', formTitle: 'Register for the webinar', extra: '<p>' + placeholder('Webinar date and time', 'Confirmed date, time and time zone') + '</p>' + countdown('2027-01-26T16:00:00Z') })
+      + features({ title: 'What you will learn', items: [{ icon: 'mail', title: 'Deliverability first', text: 'The warm-up, authentication and volume rules that protect your domain.' }, { icon: 'target', title: 'Sequences that convert', text: 'How to space messages and decide when to stop.' }, { icon: 'users', title: 'Personalisation at scale', text: 'How to tailor your message to the person receiving it.' }] })
+      + speakers({ title: 'Your hosts', people: [{ name: 'Host', role: 'Host role and organisation' }, { name: 'Co-host', role: 'Co-host role and organisation' }], alt: true })
+      + ctaBand({ title: 'Join the webinar', lead: 'Complete the form to register for this session.', label: 'Save my spot', href: '#register' })
       + footer('Pipeline Academy'),
   },
   {

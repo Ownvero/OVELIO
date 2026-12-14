@@ -138,7 +138,7 @@ export function PreviewDialog({ designId, onClose }: { designId: string; onClose
   </Modal>;
 }
 
-/** Sends the saved design to up to five consenting contacts through the OVELIO mailer and shows each result as returned. */
+/** Sends the saved design to up to five consenting workspace members through the OVELIO mailer and shows each result as returned. */
 export function TestSendDialog({ designId, prepare, onClose, onSent }: {
   designId: string; prepare?: () => Promise<void>; onClose: () => void; onSent?: () => void;
 }) {
@@ -148,9 +148,9 @@ export function TestSendDialog({ designId, prepare, onClose, onSent }: {
   const [results, setResults] = useState<TestSendResult[]>();
   const recipients = [contact?.email, ...extra.split(/[\s,;]+/)].filter((item): item is string => !!item && item.includes('@'));
   return <Modal title="Send a test email" onClose={onClose} size="large">
-    <Text color="secondary">Tests go only to contacts with recorded email consent. The exact message each person receives is stored, so you can open it from Sent tests.</Text>
+    <Text color="secondary">Delivery requires an active team member with recorded email consent. Without a relay, developer preview stores rendered tests for consenting sample contacts. View them in Sent tests.</Text>
     <ContactPicker value={contact} onChange={setContact} label="Send to a contact" />
-    <TextInput label="Other addresses" description="Separate up to five addresses with commas. Each must be a consenting contact." value={extra} onChange={setExtra} placeholder="name@example.com" isOptional />
+    <TextInput label="Other addresses" description="Enter up to five consenting team addresses, separated by commas." value={extra} onChange={setExtra} placeholder="name@example.com" isOptional />
     {results ? <ul className="ov-studio-results" aria-label="Test send results">
       {results.map(item => <li key={item.to}><span><strong>{item.to}</strong><Text type="supporting" color="secondary">{item.reason}</Text></span><SendStatus status={item.status} /></li>)}
     </ul> : null}

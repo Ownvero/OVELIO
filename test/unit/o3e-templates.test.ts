@@ -178,3 +178,12 @@ test('G11-31 each email action is editable independently and legacy report claim
   assert.equal(linkProblems('<a href="{{workspace.website}}">Website</a>', '').broken.length, 1);
   assert.equal(emailBlocker('<a href="https://brand.test/report">Read</a><a href="https://brand.test/store">Buy</a>'), '');
 });
+
+test('G11-31 live webinar requires a confirmed date and hosts without promising unconfigured mail or capacity', () => {
+  const webinar = allPageTemplates.find(item => item.key === 'live-webinar')!;
+  const hits = unresolvedRequired(sanitizePageHtml(webinar.html));
+  assert.ok(hits.some(item => item.hint.includes('time zone')));
+  assert.equal(hits.filter(item => item.hint.includes('confirmed speaker')).length, 2);
+  assert.equal(hits.filter(item => item.hint.includes('role and organisation')).length, 2);
+  assert.doesNotMatch(webinar.html + webinar.form?.settings.successMessage, /limited to 500|joining link is on its way|will send the recording|replace this text|26 January/i);
+});
