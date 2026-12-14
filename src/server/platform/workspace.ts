@@ -7,57 +7,82 @@ import type { OverviewLayout, Preferences, RecordKind, RecordMark, RecordMarks }
 import { recordKinds, recordRoutes } from '@/contracts/workspace';
 import { AppError } from '../config';
 import { db } from '../db';
+import { editRecords, recordVisible } from '../crm/record-access';
+import type { RecordViewer } from '../record-viewer';
 import { getCompanies, getContact } from '../directory';
 import { readBody } from '../http';
 import { route } from '../routes/shared';
 import { listNotifications, markNotificationsRead, notifyFromEvent, runTaskReminderNotification, TASK_REMINDER_JOB } from './notifications';
 import type { LaneModule } from './types';
 
-const uuid = /^[0-9a-f-]{36}$/;
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const kind = z.enum(recordKinds);
-const recordId = z.string().trim().min(1).max(64).regex(/^[0-9a-f-]{36}$|^\d{1,18}$/);
+const numeric = /^[1-9][0-9]{0,15}$/;
+const recordId = z.string().trim().refine(id => uuid.test(id) || (numeric.test(id) && Number.isSafeInteger(Number(id))));
 
-/** The record's current name, read from its owning table, or null when it does not exist. */
-async function recordLabel(type: RecordKind, id: string): Promise<string | null> {
+/** Read through the caller's directory scope, including when invoked outside the console router. */
+async function recordLabel(actor: RecordViewer, type: RecordKind, id: string): Promise<string | null> {
   const one = async (sql: string) => (await db.query<{ name: string }>(sql, [id])).rows[0]?.name ?? null;
   switch (type) {
-    case 'deal': return uuid.test(id) ? one('SELECT name FROM deals WHERE id = $1') : null;
+    case 'deal': return uuid.test(id) ? (await db.query<{ name: string }>(
+      `SELECT name FROM deals d WHERE d.id=$1 AND ${recordVisible('$2', { dealId: 'd.id' })}`, [id, actor.id])).rows[0]?.name ?? null : null;
     case 'campaign': return uuid.test(id) ? one('SELECT name FROM marketing_campaigns WHERE id = $1') : null;
     case 'page': return uuid.test(id) ? one('SELECT name FROM landing_pages WHERE id = $1') : null;
     case 'flow': return uuid.test(id) ? one('SELECT name FROM journey_flows WHERE id = $1') : null;
     case 'contact': {
-      const contact = /^\d+$/.test(id) ? await getContact(Number(id)).catch(() => null) : null;
+      const contact = numeric.test(id) ? await getContact(Number(id), actor).catch(() => null) : null;
       return contact ? (`${contact.firstName ?? ''} ${contact.lastName ?? ''}`.trim() || contact.email) : null;
     }
-    case 'company': return /^\d+$/.test(id) ? (await getCompanies([Number(id)]).catch(() => new Map())).get(Number(id))?.name ?? null : null;
+    case 'company': return numeric.test(id) ? (await getCompanies([Number(id)], actor).catch(() => new Map())).get(Number(id))?.name ?? null : null;
   }
 }
 
 type MarkRow = { kind: RecordKind; record_id: string; label: string; href: string; at: Date };
 const toMark = (row: MarkRow): RecordMark => ({ kind: row.kind, recordId: row.record_id, label: row.label, href: row.href, at: new Date(row.at).toISOString() });
 
-async function marks(userId: string): Promise<RecordMarks> {
+// Cached labels can outlive a handoff. Check every projection before ranking, including
+// mutation responses. CASE keeps malformed legacy IDs out of the casts.
+const visibleMark = `m.user_id=$1 AND EXISTS (
+  SELECT 1 FROM users u WHERE u.id=m.user_id AND u.role=$2 AND u.disabled_at IS NULL
+    AND CASE
+      WHEN m.kind IN ('campaign','page','flow') THEN TRUE
+      WHEN u.role NOT IN ('admin','marketer') THEN FALSE
+      WHEN m.kind='deal' AND m.record_id ~ '${uuid.source}' THEN EXISTS (
+        SELECT 1 FROM deals d WHERE d.id=m.record_id::uuid AND ${recordVisible('u.id', { dealId: 'd.id' })})
+      WHEN m.kind='contact' AND m.record_id ~ '${numeric.source}' THEN ${recordVisible('u.id', { contactId: 'm.record_id::bigint' })}
+      WHEN m.kind='company' AND m.record_id ~ '${numeric.source}' THEN ${recordVisible('u.id', { companyId: 'm.record_id::bigint' })}
+      ELSE FALSE END
+)`;
+
+async function marks(actor: RecordViewer): Promise<RecordMarks> {
   const rows = (await db.query<MarkRow & { mark: string }>(
-    `SELECT mark, kind, record_id, label, href, at FROM user_record_marks WHERE user_id = $1 ORDER BY at DESC LIMIT 60`, [userId])).rows;
+    `SELECT mark, kind, record_id, label, href, at FROM user_record_marks m
+     WHERE ${visibleMark} ORDER BY at DESC LIMIT 60`, [actor.id, actor.role])).rows;
   return { starred: rows.filter(row => row.mark === 'star').map(toMark), recent: rows.filter(row => row.mark === 'recent').slice(0, 10).map(toMark) };
 }
 
-async function saveMark(userId: string, mark: 'star' | 'recent', type: RecordKind, id: string) {
-  const label = await recordLabel(type, id);
+async function saveMark(actor: RecordViewer, mark: 'star' | 'recent', type: RecordKind, id: string) {
+  const scope = type === 'contact' ? { contactId: Number(id) } : type === 'company' ? { companyId: Number(id) }
+    : type === 'deal' ? { dealId: id } : null;
+  const label = scope && actor.role === 'analyst' ? null : await recordLabel(actor, type, id);
   if (!label) {
     if (mark === 'recent') return;
     throw new AppError(404, 'That record no longer exists.');
   }
-  const href = recordRoutes.find(item => item.kind === type)!.href(id);
-  await db.query(
-    `INSERT INTO user_record_marks (user_id, mark, kind, record_id, label, href) VALUES ($1, $2, $3, $4, $5, $6)
-     ON CONFLICT (user_id, mark, kind, record_id) DO UPDATE SET label = EXCLUDED.label, at = now()`,
-    [userId, mark, type, id, label.slice(0, 200), href],
-  );
-  if (mark === 'recent') {
-    await db.query(`DELETE FROM user_record_marks WHERE user_id = $1 AND mark = 'recent' AND (kind, record_id) NOT IN (
-      SELECT kind, record_id FROM user_record_marks WHERE user_id = $1 AND mark = 'recent' ORDER BY at DESC LIMIT 20)`, [userId]);
-  }
+  const persist = async () => {
+    const href = recordRoutes.find(item => item.kind === type)!.href(id);
+    await db.query(
+      `INSERT INTO user_record_marks (user_id, mark, kind, record_id, label, href) VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (user_id, mark, kind, record_id) DO UPDATE SET label = EXCLUDED.label, at = now()`,
+      [actor.id, mark, type, id, label.slice(0, 200), href],
+    );
+    if (mark === 'recent') {
+      await db.query(`DELETE FROM user_record_marks m WHERE ${visibleMark} AND mark='recent' AND (kind, record_id) NOT IN (
+        SELECT kind, record_id FROM user_record_marks m WHERE ${visibleMark} AND mark='recent' ORDER BY at DESC LIMIT 20)`, [actor.id, actor.role]);
+    }
+  };
+  // Revalidate under lock after any external directory call. Do not hold locks over the network.
+  return scope ? editRecords(actor, scope, persist) : persist();
 }
 
 const markInput = z.object({ kind, recordId });
@@ -80,15 +105,15 @@ export const workspaceModule: LaneModule = {
       await markNotificationsRead(user.id, input.ids);
       return listNotifications(user.id);
     }),
-    route('GET', /^platform\/marks$/, async ({ user }) => marks(user.id)),
+    route('GET', /^platform\/marks$/, async ({ user }) => marks(user)),
     route('POST', /^platform\/marks\/(star|recent)$/, async ({ request, user, params }) => {
       const input = await readBody(request, markInput);
-      await saveMark(user.id, params[0] as 'star' | 'recent', input.kind, input.recordId);
-      return marks(user.id);
+      await saveMark(user, params[0] as 'star' | 'recent', input.kind, input.recordId);
+      return marks(user);
     }),
     route('DELETE', /^platform\/marks\/star\/(deal|contact|company|campaign|page|flow)\/([0-9a-f-]{36}|\d{1,18})$/, async ({ user, params }) => {
-      await db.query(`DELETE FROM user_record_marks WHERE user_id = $1 AND mark = 'star' AND kind = $2 AND record_id = $3`, [user.id, params[0], params[1]]);
-      return marks(user.id);
+      await db.query(`DELETE FROM user_record_marks m WHERE ${visibleMark} AND mark='star' AND kind=$3 AND record_id=$4`, [user.id, user.role, params[0], params[1]]);
+      return marks(user);
     }),
     route('GET', /^platform\/preferences$/, async ({ user }) => preferences(user.id)),
     route('PATCH', /^platform\/preferences$/, async ({ request, user }) => {

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, test } from 'node:test';
 import type { User } from '../../src/contracts';
+import type { RecordMarks } from '../../src/contracts/workspace';
 
 process.env.OVELIO_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
@@ -10,6 +11,7 @@ delete process.env.STRIPE_SECRET_KEY;
 const { db } = await import('../../src/server/db');
 const { devPreviewTeam } = await import('../../src/server/dev-preview');
 const { upsertContact, createCompany, linkContactToCompany } = await import('../../src/server/directory');
+const { workspaceModule } = await import('../../src/server/platform/workspace');
 const { crmModule } = await import('../../src/server/crm/module');
 const { revenueModule } = await import('../../src/server/revenue/module');
 const { hiddenEntityIds, visibleRecordIds } = await import('../../src/server/crm/record-access');
@@ -19,7 +21,7 @@ after(() => db.close());
 
 async function call<T = unknown>(user: User, method: string, url: string, data?: unknown): Promise<T> {
   const [path, query] = url.split('?');
-  const entry = [...crmModule.endpoints, ...revenueModule.endpoints].find(e => e.method === method && e.path.test(path));
+  const entry = [...crmModule.endpoints, ...revenueModule.endpoints, ...workspaceModule.endpoints].find(e => e.method === method && e.path.test(path));
   assert.ok(entry, method + ' ' + path);
   const request = new Request('http://localhost/api/console/' + url, {
     method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(data),
@@ -205,4 +207,71 @@ test('C14-13 a visible contact cannot expose a restricted proposal through a mes
   assert.ok(JSON.stringify(await call(admin, 'GET', path)).includes(secret));
   assert.ok(!JSON.stringify(await call(rep, 'GET', path)).includes(secret));
   assert.equal((await listEvents({ entityId: message.id }, rep.id)).length, 0);
+});
+
+async function markUser(): Promise<User> {
+  const id = randomUUID();
+  const actor = { ...rep, id, email: id + '@example.test' };
+  await db.query("INSERT INTO users (id,email,name,role,password_hash) VALUES ($1,$2,'Test','marketer','test')", [id, actor.email]);
+  return actor;
+}
+
+test('C14-14 starred and recent labels follow contact, company and secondary deal contact handoffs', async () => {
+  const user = await markUser();
+  const contact = await customer('star');
+  const company = await createCompany({ name: 'Starred ' + randomUUID() });
+  await assign(contact.id, user);
+  await assign(company.id, user, 'company');
+  const deal = await call<Document>(user, 'POST', 'sales/deals', { name: 'Private ' + randomUUID() });
+  await call(user, 'POST', 'sales/deals/' + deal.id + '/people', { contactId: contact.id });
+  const records = [
+    { kind: 'contact', recordId: String(contact.id) },
+    { kind: 'company', recordId: String(company.id) },
+    { kind: 'deal', recordId: deal.id },
+  ];
+  for (const item of records) {
+    await call(user, 'POST', 'platform/marks/star', item);
+    await call(user, 'POST', 'platform/marks/recent', item);
+  }
+  const initial = await call<RecordMarks>(user, 'GET', 'platform/marks');
+  assert.equal(initial.starred.length, 3);
+  assert.equal(initial.recent.length, 3);
+  await assign(contact.id, admin);
+  await assign(company.id, admin, 'company');
+  const empty = { starred: [], recent: [] };
+  assert.deepEqual(await call(user, 'GET', 'platform/marks'), empty);
+  for (const item of records) {
+    await assert.rejects(call(user, 'POST', 'platform/marks/star', item), denied);
+    assert.deepEqual(await call(user, 'POST', 'platform/marks/recent', item), empty);
+    assert.deepEqual(await call(user, 'DELETE', 'platform/marks/star/' + item.kind + '/' + item.recordId), empty);
+    const own = await call<RecordMarks>(admin, 'POST', 'platform/marks/star', item);
+    assert.ok(own.starred.some(mark => mark.kind === item.kind && mark.recordId === item.recordId));
+  }
+  await assign(contact.id, null);
+  assert.equal((await call<RecordMarks>(user, 'GET', 'platform/marks')).starred.length, 2);
+  const result = await call<RecordMarks>(user, 'DELETE', 'platform/marks/star/deal/' + deal.id);
+  assert.deepEqual(result.starred.map(m => m.kind), ['contact']);
+});
+
+test('C14-15 marks reject private deal lookups, filter stale labels before limiting and hide CRM from downgraded members', async () => {
+  const user = await markUser();
+  const contact = await customer('keep');
+  await assign(contact.id, null);
+  const own = { kind: 'contact', recordId: String(contact.id) };
+  await call(user, 'POST', 'platform/marks/star', own);
+  const privateDeal = await call<Document>(admin, 'POST', 'sales/deals', { name: 'Secret ' + randomUUID() });
+  const hidden = { kind: 'deal', recordId: privateDeal.id };
+  await assert.rejects(call(user, 'POST', 'platform/marks/star', hidden), denied);
+  const recent = await call<RecordMarks>(user, 'POST', 'platform/marks/recent', hidden);
+  assert.deepEqual(recent.recent, []);
+  await db.query(`INSERT INTO user_record_marks (user_id,mark,kind,record_id,label,href,at)
+    SELECT $1,'star','deal',gen_random_uuid()::text,'Stale','/sales/deals',now()+interval '1 second'
+    FROM generate_series(1,61)`, [user.id]);
+  const fresh = await call<RecordMarks>(user, 'GET', 'platform/marks');
+  assert.deepEqual(fresh.starred.map(m => m.recordId), [own.recordId]);
+  await db.query("UPDATE users SET role='analyst' WHERE id=$1", [user.id]);
+  for (const actor of [user, { ...user, role: 'analyst' as const }]) {
+    assert.deepEqual(await call(actor, 'GET', 'platform/marks'), { starred: [], recent: [] });
+    await assert.rejects(call(actor, 'POST', 'platform/marks/star', own), denied);
+  }
 });
