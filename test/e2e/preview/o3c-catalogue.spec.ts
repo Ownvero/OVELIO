@@ -21,6 +21,10 @@ test('O3C-26 and O3C-27 keep only nearby email documents mounted and reuse the v
   await first.click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.locator('iframe')).toHaveAttribute('title', 'Monthly digest preview');
+  // The frame title can exist while the preview is still an empty document.
+  // Send Escape only once the content is visible and the modal owns focus.
+  await expect(dialog.frameLocator('iframe').locator('body')).not.toBeEmpty();
+  await expect(dialog.locator(':focus')).toHaveCount(1);
   expect(batches.flat().filter(key => key === 'newsletter-digest')).toHaveLength(1);
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
