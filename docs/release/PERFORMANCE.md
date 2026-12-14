@@ -6,6 +6,20 @@
 
 # Performance evidence (PERF-01)
 
+## Local stress during integration
+
+[PostgreSQL 17.12, source a354694](evidence/v31/perf-shared.json) used `scripts/bench.ts --scale 0.2 --iterations 10 --audience` at reduced CPU priority while Next.js builds, browser suites, scanning and Docker VFS shared four CPUs. The schema and benchmark are unchanged at b7b5a5f. The local data comprised 100,000 contact states, 100,000 messages, 10,000 suppressions, 400,000 events, 60,000 activities, 12,000 tasks and 10,000 deals. Eligibility returned 90,000. This dataset measures application projections. The historical 100,024-record Mautic measurement below is separate.
+
+| Query | Shared-host p95 |
+|---|---:|
+| Eligibility over 100,000 candidates | 1,334.8 ms |
+| Messages by contact | 98.2 ms |
+| Open-deal board | 8,578.2 ms |
+| Attribution | 13,005.2 ms |
+| Marketing | 25,184.3 ms |
+
+Eight simultaneous writers achieved 49 events, 18 new deals, 19 moves or 65 tasks per second in their respective tests. The database measured 277 MB. The slowest report exceeded 25 seconds. These timings expose a contention risk. The different hosts, volumes and competing workloads prevent a direct regression comparison with the GitHub benchmark. Keep C11 and C28 open pending repeated sustained measurement at the intended concurrency.
+
 ## 12 December candidate measurements
 
 Linux AMD64 was shared with build and browser jobs. Node reported five logical CPUs on an AMD EPYC 9V74 host and 19 GB host memory. The environment quota was four CPUs and 16 GiB. PostgreSQL 17.12 ran over a Unix socket. These results are observations under concurrent workload. They are unsuitable as a latency guarantee or comparison with dedicated hardware.

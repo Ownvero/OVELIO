@@ -1,0 +1,1 @@
+PASS. Two isolated temporary configs. Each declares 18 services, 20 distinct networks and volumes and 17 unique credentials. Only local app and Mailpit ports published. No services started.

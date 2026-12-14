@@ -1,0 +1,2 @@
+  ✓  1 [journeys] › test/e2e/preview/o3d-drag.spec.ts:34:1 › C02 insert into a selected grid column and move to the adjacent column using the Style controls (32.6s)
+  1 passed (45.4s)

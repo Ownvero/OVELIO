@@ -1,0 +1,117 @@
+[
+  {
+    "route": "/agency",
+    "issues": [],
+    "layouts": [
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0
+      },
+      {
+        "width": 820,
+        "height": 1100,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0
+      }
+    ],
+    "heading": "Agency",
+    "axe": []
+  },
+  {
+    "route": "/agency/media",
+    "issues": [],
+    "layouts": [
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0
+      },
+      {
+        "width": 820,
+        "height": 1100,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0
+      }
+    ],
+    "heading": "Social & ads",
+    "axe": []
+  },
+  {
+    "route": "/enterprise",
+    "issues": [],
+    "layouts": [
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0
+      },
+      {
+        "width": 820,
+        "height": 1100,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0
+      }
+    ],
+    "heading": "Enterprise governance",
+    "axe": []
+  },
+  {
+    "route": "/sales/inbox/providers",
+    "issues": [],
+    "layouts": [
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0
+      },
+      {
+        "width": 820,
+        "height": 1100,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0
+      }
+    ],
+    "heading": "Messages, calls and reviews",
+    "axe": []
+  },
+  {
+    "route": "/settings/workspaces/snapshots",
+    "issues": [],
+    "layouts": [
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0
+      },
+      {
+        "width": 820,
+        "height": 1100,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0
+      }
+    ],
+    "heading": "Client snapshots",
+    "axe": []
+  }
+]

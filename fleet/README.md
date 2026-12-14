@@ -60,3 +60,7 @@ Inspect the private state and local daemon before any further action. A repeated
 ## Offline checks
 
 Run `python3 -I -B fleet/test_local.py -v`. The tests use private temporary directories, the real local environment generator, synthetic resources and intercepted command calls. No daemon, remote host, provider or real tenant is accessed. Future acceptance needs two independently provisioned projects, distinct credentials and content, successful pause of only one, verified export and restore, and proof that the other remains operable throughout.
+
+## Repeat configuration acceptance
+
+Run `python3 -I -B fleet/check-compose.py` on a host with Docker Compose installed. This uses two temporary directories, the actual credential generator and Compose's JSON renderer. It checks the two origins, service set, distinct network and volume names, secret separation and loopback port bindings. It discards generated configuration on exit. The test never starts services. [Recorded result](../docs/release/evidence/v31/config.log).

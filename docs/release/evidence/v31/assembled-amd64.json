@@ -1,0 +1,94 @@
+{
+  "artifact": "ovelio-3.1.0-internal.1-linux-amd64.tar",
+  "size": 328407040,
+  "sha256": "sha256:ceb6187430caf2b20b8f2cc4c66af5823a81889966a7c86fb628b87f14a8beae",
+  "tag": "ovelio-local:3.1.0-internal.1",
+  "revision": "b7b5a5f38831e62ca6605a97824dcce048a8ba41",
+  "platform": {
+    "architecture": "amd64",
+    "os": "linux"
+  },
+  "nodeIndex": "sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070",
+  "nodeManifest": "sha256:7d44e1134e45410e9d513b5b0ca605e0d5b2140eee40fcf77e85f3dded87e4ce",
+  "applicationManifest": "sha256:c09af3355da733baa62d56b4fc4149540b28bf4d369a867bcbd3ebbd81d135bc",
+  "applicationConfig": "sha256:fd3e66302ea9714de32e1b5931db5aa23640510fc5be20db9bb416a2804ccbb2",
+  "layers": [
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:b1dd3d113aab1041fd80cc61d9db7ffbc058f756bf46fc149a0d9aa8b85935f4",
+      "size": 28247960
+    },
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:113023ab6545606ccc0fcf29598f6665fa4aaa13b1aaecdb10e3fcdf9ac840d5",
+      "size": 3312
+    },
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:7b4a092553c14a2eae49a3208c5837b7ab0098e5972998e626cc438149f4f83d",
+      "size": 50003103
+    },
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:6eed964225b62fcb4e68304a67925c25f0d7097b5bf171b966b7b4df3792b979",
+      "size": 1713069
+    },
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:71b5e3e9b03795687c571302d377aae0a55313ccb8323bcbb42a7ca27aeb070c",
+      "size": 448
+    },
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:13a52f9bd7678fe35c0c83757e895b0612c6c83e5b06d048dfb4940f9a108f16",
+      "size": 310
+    },
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:d9b5460dcc908d3cd35e339318660103ff37f5743968e43b9e7987e6ae11bb04",
+      "size": 37277520
+    },
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:c3d550b97a2efd3ffc7b28eb1d7112ce9a420a73b28daaf746eda99a978c698f",
+      "size": 211133577
+    }
+  ],
+  "diffIDs": [
+    "sha256:606229031e76a82c486df00d2565c45a89bb848a4df0fb315d9c4c47b3682530",
+    "sha256:2eeb158af47609ee48d392c79dde9f58247849799b72d18d91eee510f654ac42",
+    "sha256:534df5fbabdda95db172110eb4b8748a1d74ddec6bf3b5f64795d0f75f1321ea",
+    "sha256:edf1de15a6526249a2637f97b0ad280f357369b31ce6e565610fe60f60352933",
+    "sha256:32aae1e1f7ea01a1b52e8e21226752966e8057f40ce7b58652fa3ce7f292f13f",
+    "sha256:e11d8e03a18ca6c5ec37cf2490bfec2c2744ff4c8869aa3d74f05b456a7c42a5",
+    "sha256:b675a10a2d26446590fac540f2869e4cb0fd8ecb573b8491124a8146667dc1f9",
+    "sha256:8073d169688df580e69478d25531e289f58cbcfb6f41e54449147ea644f26de5"
+  ],
+  "sourceRevision": {
+    "local": "b7b5a5f38831e62ca6605a97824dcce048a8ba41",
+    "tree": "8b10f90cc1467773408adb194adf1895cd4a6d29",
+    "created": "2026-12-14T21:50:47Z"
+  },
+  "nextBuildId": "vIVJEObz6GDbmS5Ky7wA7",
+  "removed": [
+    "usr/local/lib/node_modules/npm",
+    "usr/local/lib/node_modules/corepack",
+    "opt/yarn-v1.22.22",
+    "usr/local/bin/npm",
+    "usr/local/bin/npx",
+    "usr/local/bin/yarn",
+    "usr/local/bin/yarnpkg",
+    "usr/local/bin/corepack"
+  ],
+  "dependencySet": "sha256:0d167ab39384eb8590586e5a5d66950560f57b15d473eb3304f9dab56eae13fe",
+  "productionPackages": 346,
+  "nativeBinaries": {
+    "app/node_modules/@esbuild/linux-x64/bin/esbuild": 62,
+    "app/node_modules/@img/sharp-libvips-linux-x64/lib/libvips-cpp.so.8.18.7": 62,
+    "app/node_modules/@img/sharp-libvips-linuxmusl-x64/lib/libvips-cpp.so.8.18.7": 62,
+    "app/node_modules/@img/sharp-linux-x64/lib/sharp-linux-x64-0.35.5.node": 62,
+    "app/node_modules/@img/sharp-linuxmusl-x64/lib/sharp-linuxmusl-x64-0.35.5.node": 62,
+    "app/node_modules/@next/swc-linux-x64-gnu/next-swc.linux-x64-gnu.node": 62,
+    "app/node_modules/@next/swc-linux-x64-musl/next-swc.linux-x64-musl.node": 62
+  }
+}

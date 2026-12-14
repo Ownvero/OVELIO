@@ -1,0 +1,41 @@
+image	original_line	comparison	advisory_id	ecosystem	package	installed	original_rating	original_fix	original_status	current_rating	current_fix	current_status	component	report_index	feed	severity_source	review_group	next_action	decision	advisory
+umami-amd64	1788	REPEATED	CVE-2026-137199	node-pkg	cross-spawn	6.0.6	CRITICAL	7.1.0, 6.0.7	fixed	CRITICAL	7.1.0, 6.0.7	fixed	umami-amd64-1	1/0	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-137199
+umami-amd64	1789	REPEATED	CVE-2026-137199	node-pkg	cross-spawn	7.0.6	CRITICAL	7.1.0, 6.0.7	fixed	CRITICAL	7.1.0, 6.0.7	fixed	umami-amd64-2	1/3	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-137199
+umami-amd64	1790	REPEATED	CVE-2026-107494	alpine	libcrypto3	3.5.9-r0	HIGH	3.5.10-r0	fixed	HIGH	3.5.10-r0	fixed	umami-amd64-3	0/2	alpine		TRANSPORT	PATCH_IMAGE	OPEN	https://avd.aquasec.com/nvd/cve-2026-107494
+umami-amd64	1791	REPEATED	CVE-2026-107494	alpine	libssl3	3.5.9-r0	HIGH	3.5.10-r0	fixed	HIGH	3.5.10-r0	fixed	umami-amd64-4	0/14	alpine		TRANSPORT	PATCH_IMAGE	OPEN	https://avd.aquasec.com/nvd/cve-2026-107494
+umami-amd64	1792	REPEATED	CVE-2026-109383	node-pkg	undici	6.28.0	HIGH	6.29.1, 7.30.1, 8.12.2	fixed	HIGH	6.29.1, 7.30.1, 8.12.2	fixed	umami-amd64-5	1/41	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-109383
+umami-amd64	1793	REPEATED	CVE-2026-109869	node-pkg	undici	6.28.0	HIGH	6.29.1, 7.30.1, 8.12.2	fixed	HIGH	6.29.1, 7.30.1, 8.12.2	fixed	umami-amd64-5	1/42	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-109869
+umami-amd64	1794	REPEATED	CVE-2026-121707	node-pkg	effect	3.20.0	HIGH	3.22.1	fixed	HIGH	3.22.1	fixed	umami-amd64-6	1/6	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-121707
+umami-amd64	1795	REPEATED	CVE-2026-124709	alpine	libcrypto3	3.5.9-r0	HIGH	3.5.9-r2	fixed	HIGH	3.5.9-r2	fixed	umami-amd64-3	0/3	alpine		TRANSPORT	PATCH_IMAGE	OPEN	https://avd.aquasec.com/nvd/cve-2026-124709
+umami-amd64	1796	REPEATED	CVE-2026-124709	alpine	libssl3	3.5.9-r0	HIGH	3.5.9-r2	fixed	HIGH	3.5.9-r2	fixed	umami-amd64-4	0/15	alpine		TRANSPORT	PATCH_IMAGE	OPEN	https://avd.aquasec.com/nvd/cve-2026-124709
+umami-amd64	1797	REPEATED	CVE-2026-137197	node-pkg	cross-spawn	6.0.6	HIGH	7.1.1, 6.0.8	fixed	HIGH	7.1.1, 6.0.8	fixed	umami-amd64-1	1/1	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-137197
+umami-amd64	1798	REPEATED	CVE-2026-137197	node-pkg	cross-spawn	7.0.6	HIGH	7.1.1, 6.0.8	fixed	HIGH	7.1.1, 6.0.8	fixed	umami-amd64-2	1/4	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-137197
+umami-amd64	1799	REPEATED	CVE-2026-137198	node-pkg	cross-spawn	6.0.6	HIGH	7.1.0, 6.0.7	fixed	HIGH	7.1.0, 6.0.7	fixed	umami-amd64-1	1/2	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-137198
+umami-amd64	1800	REPEATED	CVE-2026-137198	node-pkg	cross-spawn	7.0.6	HIGH	7.1.0, 6.0.7	fixed	HIGH	7.1.0, 6.0.7	fixed	umami-amd64-2	1/5	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-137198
+umami-amd64	1801	REPEATED	CVE-2026-140044	alpine	busybox	1.37.0-r31	HIGH	1.37.0-r32	fixed	HIGH	1.37.0-r32	fixed	umami-amd64-7	0/0	alpine		OS	PATCH_IMAGE	OPEN	https://avd.aquasec.com/nvd/cve-2026-140044
+umami-amd64	1802	REPEATED	CVE-2026-140044	alpine	busybox-binsh	1.37.0-r31	HIGH	1.37.0-r32	fixed	HIGH	1.37.0-r32	fixed	umami-amd64-8	0/1	alpine		OS	PATCH_IMAGE	OPEN	https://avd.aquasec.com/nvd/cve-2026-140044
+umami-amd64	1803	REPEATED	CVE-2026-140044	alpine	ssl_client	1.37.0-r31	HIGH	1.37.0-r32	fixed	HIGH	1.37.0-r32	fixed	umami-amd64-9	0/26	alpine		OS	PATCH_IMAGE	OPEN	https://avd.aquasec.com/nvd/cve-2026-140044
+umami-amd64	1804	REPEATED	CVE-2026-140118	node-pkg	tar	7.5.22	HIGH	8.0.0	fixed	HIGH	8.0.0	fixed	umami-amd64-10	1/18	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-140118
+umami-amd64	1805	REPEATED	CVE-2026-140119	node-pkg	tar	7.5.22	HIGH	8.0.0	fixed	HIGH	8.0.0	fixed	umami-amd64-10	1/19	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-140119
+umami-amd64	1806	REPEATED	CVE-2026-140229	node-pkg	tar	7.5.22	HIGH	8.0.0	fixed	HIGH	8.0.0	fixed	umami-amd64-10	1/20	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-140229
+umami-amd64	1807	REPEATED	CVE-2026-140230	node-pkg	tar	7.5.22	HIGH	8.0.0	fixed	HIGH	8.0.0	fixed	umami-amd64-10	1/21	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-140230
+umami-amd64	1808	REPEATED	CVE-2026-140231	node-pkg	tar	7.5.22	HIGH	8.0.0	fixed	HIGH	8.0.0	fixed	umami-amd64-10	1/22	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-140231
+umami-amd64	1809	REPEATED	CVE-2026-140234	node-pkg	tar	7.5.22	HIGH	8.0.0	fixed	HIGH	8.0.0	fixed	umami-amd64-10	1/23	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-140234
+umami-amd64	1810	REPEATED	CVE-2026-140235	node-pkg	tar	7.5.22	HIGH	8.0.0	fixed	HIGH	8.0.0	fixed	umami-amd64-10	1/24	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-140235
+umami-amd64	1811	REPEATED	CVE-2026-140236	node-pkg	tar	7.5.22	HIGH	8.0.0	fixed	HIGH	8.0.0	fixed	umami-amd64-10	1/25	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-140236
+umami-amd64	1812	REPEATED	CVE-2026-140238	node-pkg	tar	7.5.22	HIGH	8.0.0	fixed	HIGH	8.0.0	fixed	umami-amd64-10	1/26	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-140238
+umami-amd64	1813	REPEATED	CVE-2026-140239	node-pkg	tar	7.5.22	HIGH	8.0.0	fixed	HIGH	8.0.0	fixed	umami-amd64-10	1/27	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-140239
+umami-amd64	1814	REPEATED	CVE-2026-140240	node-pkg	tar	7.5.22	HIGH	8.0.2	fixed	HIGH	8.0.2	fixed	umami-amd64-10	1/28	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-140240
+umami-amd64	1815	REPEATED	CVE-2026-140241	node-pkg	tar	7.5.22	HIGH	8.0.0	fixed	HIGH	8.0.0	fixed	umami-amd64-10	1/29	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-140241
+umami-amd64	1816	REPEATED	CVE-2026-140242	node-pkg	tar	7.5.22	HIGH	7.5.24	fixed	HIGH	7.5.24	fixed	umami-amd64-10	1/30	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-140242
+umami-amd64	1817	REPEATED	CVE-2026-140244	node-pkg	tar	7.5.22	HIGH	8.0.0	fixed	HIGH	8.0.0	fixed	umami-amd64-10	1/31	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-140244
+umami-amd64	1818	REPEATED	CVE-2026-140245	node-pkg	tar	7.5.22	HIGH	8.0.0	fixed	HIGH	8.0.0	fixed	umami-amd64-10	1/32	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-140245
+umami-amd64	1819	REPEATED	CVE-2026-140246	node-pkg	tar	7.5.22	HIGH	8.0.0	fixed	HIGH	8.0.0	fixed	umami-amd64-10	1/33	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-140246
+umami-amd64	1820	REPEATED	CVE-2026-140247	node-pkg	tar	7.5.22	HIGH	8.0.0	fixed	HIGH	8.0.0	fixed	umami-amd64-10	1/34	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-140247
+umami-amd64	1821	REPEATED	CVE-2026-140248	node-pkg	tar	7.5.22	HIGH	8.0.0	fixed	HIGH	8.0.0	fixed	umami-amd64-10	1/35	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-140248
+umami-amd64	1822	REPEATED	CVE-2026-140249	node-pkg	tar	7.5.22	HIGH	8.0.0	fixed	HIGH	8.0.0	fixed	umami-amd64-10	1/36	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-140249
+umami-amd64	1823	REPEATED	CVE-2026-140250	node-pkg	tar	7.5.22	HIGH	8.0.0	fixed	HIGH	8.0.0	fixed	umami-amd64-10	1/37	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-140250
+umami-amd64	1824	REPEATED	CVE-2026-140251	node-pkg	tar	7.5.22	HIGH	8.0.0	fixed	HIGH	8.0.0	fixed	umami-amd64-10	1/38	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-140251
+umami-amd64	1825	REPEATED	CVE-2026-140252	node-pkg	tar	7.5.22	HIGH	8.0.0	fixed	HIGH	8.0.0	fixed	umami-amd64-10	1/39	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-140252
+umami-amd64	1826	REPEATED	CVE-2026-19534	node-pkg	undici	6.28.0	HIGH	6.28.1, 7.29.1, 8.10.2	fixed	HIGH	6.28.1, 7.29.1, 8.10.2	fixed	umami-amd64-5	1/43	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-19534
+umami-amd64	1827	REPEATED	CVE-2026-87018	node-pkg	undici	6.28.0	HIGH	6.29.1, 7.30.1, 8.12.2	fixed	HIGH	6.29.1, 7.30.1, 8.12.2	fixed	umami-amd64-5	1/44	ghsa	ghsa	NODE	REBUILD	OPEN	https://avd.aquasec.com/nvd/cve-2026-87018

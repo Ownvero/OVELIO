@@ -1,0 +1,41 @@
+{
+  "architecture": "amd64",
+  "archive": "ovelio-3.1.0-internal.1-linux-amd64.tar",
+  "archive_sha256": "sha256:ceb6187430caf2b20b8f2cc4c66af5823a81889966a7c86fb628b87f14a8beae",
+  "decision": "OPEN",
+  "dpkg_lists": 88,
+  "entries_per_layer": [
+    4226,
+    18,
+    3074,
+    48,
+    4,
+    8,
+    4475,
+    36002
+  ],
+  "image_config": "sha256:fd3e66302ea9714de32e1b5931db5aa23640510fc5be20db9bb416a2804ccbb2",
+  "libraries": [
+    {
+      "link": "libz.so.1.2.13",
+      "owner": "/var/lib/dpkg/info/zlib1g:amd64.list",
+      "path": "/usr/lib/x86_64-linux-gnu/libz.so.1"
+    },
+    {
+      "bytes": 121280,
+      "matches_dpkg_md5": true,
+      "owner": "/var/lib/dpkg/info/zlib1g:amd64.list",
+      "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
+      "sha256": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68"
+    }
+  ],
+  "manifest": "sha256:c09af3355da733baa62d56b4fc4149540b28bf4d369a867bcbd3ebbd81d135bc",
+  "minizip_hits": [],
+  "node_base": "sha256:7d44e1134e45410e9d513b5b0ca605e0d5b2140eee40fcf77e85f3dded87e4ce",
+  "package": "zlib1g",
+  "revision": "b7b5a5f38831e62ca6605a97824dcce048a8ba41",
+  "scope": "Final path and link names, dpkg names, sources, file lists and zlib1g library ownership. Embedded or renamed copies require separate review.",
+  "source": "zlib",
+  "version": "1:1.2.13.dfsg-1",
+  "whiteouts": 8
+}

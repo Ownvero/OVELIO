@@ -1,0 +1,459 @@
+{
+  "baseline_sha256": "2ab47cff18627666af62d2e972261715bcf698c540ab6bec9a4aad9768022e09",
+  "database_updated_utc": "2026-12-14 19:30:08",
+  "images": {
+    "caddy-amd64": {
+      "baseline": [
+        3,
+        97,
+        128,
+        113,
+        11
+      ],
+      "current": {
+        "CRITICAL": 3,
+        "HIGH": 97,
+        "LOW": 113,
+        "MEDIUM": 128,
+        "UNKNOWN": 11
+      },
+      "files": [
+        "findings-caddy-amd64.tsv"
+      ],
+      "reconciliation": {
+        "REPEATED": 100
+      },
+      "sbom": "MATCH",
+      "scan": "PIN_MATCH",
+      "status": {
+        "affected": 1,
+        "fixed": 99
+      }
+    },
+    "caddy-arm64": {
+      "baseline": [
+        3,
+        97,
+        128,
+        113,
+        11
+      ],
+      "current": {
+        "CRITICAL": 3,
+        "HIGH": 97,
+        "LOW": 113,
+        "MEDIUM": 128,
+        "UNKNOWN": 11
+      },
+      "files": [
+        "findings-caddy-arm64.tsv"
+      ],
+      "reconciliation": {
+        "REPEATED": 100
+      },
+      "sbom": "MATCH",
+      "scan": "PIN_MATCH",
+      "status": {
+        "affected": 1,
+        "fixed": 99
+      }
+    },
+    "listmonk-amd64": {
+      "baseline": [
+        1,
+        63,
+        67,
+        24,
+        9
+      ],
+      "current": {
+        "CRITICAL": 1,
+        "HIGH": 63,
+        "LOW": 24,
+        "MEDIUM": 67,
+        "UNKNOWN": 9
+      },
+      "files": [
+        "findings-listmonk-amd64.tsv"
+      ],
+      "reconciliation": {
+        "REPEATED": 64
+      },
+      "sbom": "MATCH",
+      "scan": "PIN_MATCH",
+      "status": {
+        "fixed": 64
+      }
+    },
+    "listmonk-arm64": {
+      "baseline": [
+        1,
+        63,
+        67,
+        24,
+        9
+      ],
+      "current": {
+        "CRITICAL": 1,
+        "HIGH": 63,
+        "LOW": 24,
+        "MEDIUM": 67,
+        "UNKNOWN": 9
+      },
+      "files": [
+        "findings-listmonk-arm64.tsv"
+      ],
+      "reconciliation": {
+        "REPEATED": 64
+      },
+      "sbom": "MATCH",
+      "scan": "PIN_MATCH",
+      "status": {
+        "fixed": 64
+      }
+    },
+    "mailpit-amd64": {
+      "baseline": [
+        3,
+        77,
+        79,
+        44,
+        9
+      ],
+      "current": {
+        "CRITICAL": 3,
+        "HIGH": 77,
+        "LOW": 44,
+        "MEDIUM": 79,
+        "UNKNOWN": 9
+      },
+      "files": [
+        "findings-mailpit-amd64.tsv"
+      ],
+      "reconciliation": {
+        "REPEATED": 80
+      },
+      "sbom": "MATCH",
+      "scan": "PIN_MATCH",
+      "status": {
+        "fixed": 80
+      }
+    },
+    "mailpit-arm64": {
+      "baseline": [
+        3,
+        77,
+        79,
+        44,
+        9
+      ],
+      "current": {
+        "CRITICAL": 3,
+        "HIGH": 77,
+        "LOW": 44,
+        "MEDIUM": 79,
+        "UNKNOWN": 9
+      },
+      "files": [
+        "findings-mailpit-arm64.tsv"
+      ],
+      "reconciliation": {
+        "REPEATED": 80
+      },
+      "sbom": "MATCH",
+      "scan": "PIN_MATCH",
+      "status": {
+        "fixed": 80
+      }
+    },
+    "mariadb-amd64": {
+      "baseline": [
+        1,
+        35,
+        494,
+        90,
+        6
+      ],
+      "current": {
+        "CRITICAL": 1,
+        "HIGH": 35,
+        "LOW": 90,
+        "MEDIUM": 494,
+        "UNKNOWN": 6
+      },
+      "files": [
+        "findings-mariadb-amd64.tsv"
+      ],
+      "reconciliation": {
+        "REPEATED": 36
+      },
+      "sbom": "MATCH",
+      "scan": "PIN_MATCH",
+      "status": {
+        "fixed": 36
+      }
+    },
+    "mariadb-arm64": {
+      "baseline": [
+        1,
+        35,
+        494,
+        90,
+        6
+      ],
+      "current": {
+        "CRITICAL": 1,
+        "HIGH": 35,
+        "LOW": 90,
+        "MEDIUM": 494,
+        "UNKNOWN": 6
+      },
+      "files": [
+        "findings-mariadb-arm64.tsv"
+      ],
+      "reconciliation": {
+        "REPEATED": 36
+      },
+      "sbom": "MATCH",
+      "scan": "PIN_MATCH",
+      "status": {
+        "fixed": 36
+      }
+    },
+    "mautic-amd64": {
+      "baseline": [
+        14,
+        501,
+        2296,
+        1329,
+        59
+      ],
+      "current": {
+        "CRITICAL": 15,
+        "HIGH": 500,
+        "LOW": 1334,
+        "MEDIUM": 2294,
+        "UNKNOWN": 53
+      },
+      "files": [
+        "findings-mautic-amd64.tsv"
+      ],
+      "reconciliation": {
+        "FIX": 1,
+        "NEW": 2,
+        "NOT_REPORTED": 1,
+        "RATING": 1,
+        "REPEATED": 512
+      },
+      "sbom": "MATCH",
+      "scan": "PIN_MATCH",
+      "status": {
+        "affected": 194,
+        "fix_deferred": 34,
+        "fixed": 281,
+        "will_not_fix": 6
+      }
+    },
+    "mautic-arm64": {
+      "baseline": [
+        14,
+        501,
+        2296,
+        1329,
+        59
+      ],
+      "current": {
+        "CRITICAL": 15,
+        "HIGH": 500,
+        "LOW": 1334,
+        "MEDIUM": 2294,
+        "UNKNOWN": 53
+      },
+      "files": [
+        "findings-mautic-arm64.tsv"
+      ],
+      "reconciliation": {
+        "FIX": 1,
+        "NEW": 2,
+        "NOT_REPORTED": 1,
+        "RATING": 1,
+        "REPEATED": 512
+      },
+      "sbom": "MATCH",
+      "scan": "PIN_MATCH",
+      "status": {
+        "affected": 194,
+        "fix_deferred": 34,
+        "fixed": 281,
+        "will_not_fix": 6
+      }
+    },
+    "ovelio-amd64": {
+      "baseline": [
+        1,
+        24,
+        118,
+        99,
+        16
+      ],
+      "current": {
+        "CRITICAL": 1,
+        "HIGH": 24,
+        "LOW": 99,
+        "MEDIUM": 120,
+        "UNKNOWN": 14
+      },
+      "files": [
+        "findings-ovelio-amd64.tsv"
+      ],
+      "reconciliation": {
+        "REPEATED": 25
+      },
+      "sbom": "MATCH",
+      "scan": "CONFIG_MATCH",
+      "status": {
+        "affected": 3,
+        "fix_deferred": 5,
+        "fixed": 16,
+        "will_not_fix": 1
+      }
+    },
+    "ovelio-arm64": {
+      "baseline": [
+        1,
+        24,
+        118,
+        99,
+        16
+      ],
+      "current": {
+        "CRITICAL": 1,
+        "HIGH": 24,
+        "LOW": 99,
+        "MEDIUM": 120,
+        "UNKNOWN": 14
+      },
+      "files": [
+        "findings-ovelio-arm64.tsv"
+      ],
+      "reconciliation": {
+        "REPEATED": 25
+      },
+      "sbom": "MATCH",
+      "scan": "CONFIG_MATCH",
+      "status": {
+        "affected": 3,
+        "fix_deferred": 5,
+        "fixed": 16,
+        "will_not_fix": 1
+      }
+    },
+    "postgres-amd64": {
+      "baseline": [
+        1,
+        72,
+        67,
+        48,
+        6
+      ],
+      "current": {
+        "CRITICAL": 1,
+        "HIGH": 72,
+        "LOW": 48,
+        "MEDIUM": 67,
+        "UNKNOWN": 6
+      },
+      "files": [
+        "findings-postgres-amd64.tsv"
+      ],
+      "reconciliation": {
+        "REPEATED": 73
+      },
+      "sbom": "MATCH",
+      "scan": "PIN_MATCH",
+      "status": {
+        "fixed": 73
+      }
+    },
+    "postgres-arm64": {
+      "baseline": [
+        1,
+        72,
+        67,
+        48,
+        6
+      ],
+      "current": {
+        "CRITICAL": 1,
+        "HIGH": 72,
+        "LOW": 48,
+        "MEDIUM": 67,
+        "UNKNOWN": 6
+      },
+      "files": [
+        "findings-postgres-arm64.tsv"
+      ],
+      "reconciliation": {
+        "REPEATED": 73
+      },
+      "sbom": "MATCH",
+      "scan": "PIN_MATCH",
+      "status": {
+        "fixed": 73
+      }
+    },
+    "umami-amd64": {
+      "baseline": [
+        2,
+        38,
+        24,
+        13,
+        0
+      ],
+      "current": {
+        "CRITICAL": 2,
+        "HIGH": 38,
+        "LOW": 13,
+        "MEDIUM": 24
+      },
+      "files": [
+        "findings-umami-amd64.tsv"
+      ],
+      "reconciliation": {
+        "REPEATED": 40
+      },
+      "sbom": "MATCH",
+      "scan": "PIN_MATCH",
+      "status": {
+        "fixed": 40
+      }
+    },
+    "umami-arm64": {
+      "baseline": [
+        2,
+        38,
+        24,
+        13,
+        0
+      ],
+      "current": {
+        "CRITICAL": 2,
+        "HIGH": 38,
+        "LOW": 13,
+        "MEDIUM": 24
+      },
+      "files": [
+        "findings-umami-arm64.tsv"
+      ],
+      "reconciliation": {
+        "REPEATED": 40
+      },
+      "sbom": "MATCH",
+      "scan": "PIN_MATCH",
+      "status": {
+        "fixed": 40
+      }
+    }
+  },
+  "scanner": "0.77.0"
+}
