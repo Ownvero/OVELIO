@@ -13,6 +13,8 @@ import {
   channelConsent, channelMessages, messageColumns, normalizePhone, recordChannelConsent, sendSms, sendWhatsApp, toChannelMessage,
   whatsappWindowEndsAt,
 } from './messaging';
+import { providerEndpoints } from './provider-inbox';
+import { reviewHandlers } from './reputation';
 import { disconnectProvider, providerStatus, saveProvider } from './providers';
 
 export { sendSms, sendWhatsApp } from './messaging';
@@ -75,6 +77,7 @@ async function inbox(query: URLSearchParams): Promise<{ items: ChannelInboxItem[
 export const channelsModule: LaneModule = {
   name: 'channels',
   endpoints: [
+    ...providerEndpoints,
     route('GET', /^channels\/settings$/, async () => ({ providers: await Promise.all([providerStatus('twilio'), providerStatus('whatsapp')]) }), 'admin'),
     route('PATCH', /^channels\/settings\/(twilio|whatsapp)$/, async ({ request, params, user }) =>
       saveProvider(provider(params[0]), await readBody(request, z.record(z.string(), z.unknown()), 16_384), user.id), 'admin'),
@@ -103,7 +106,7 @@ export const channelsModule: LaneModule = {
       return json(result, result.status === 'sent' ? 201 : 200);
     }, 'marketer'),
   ],
-  jobHandlers: {},
+  jobHandlers: reviewHandlers,
   async onPlatformEvent() {},
   async search() { return []; },
   async seedPreview() {},

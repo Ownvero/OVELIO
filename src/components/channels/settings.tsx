@@ -34,7 +34,8 @@ const descriptions: Record<MessagingProvider, string> = {
 export function ChannelSettings() {
   const status = useResource<{ providers: ProviderStatus[] }>('/channels/settings');
   return <div className="ov-stack ov-channels">
-    <PageHeader title="SMS & WhatsApp" description="Connect your own Twilio and WhatsApp Business accounts. Credentials are stored encrypted and never shown again." />
+    <PageHeader title="SMS & WhatsApp" description="Connect your own Twilio and WhatsApp Business accounts. Credentials are stored encrypted and never shown again."
+      actions={<Button href="/sales/inbox/providers" label="Messenger, voice and reviews" />} />
     {status.data ? <div className="ov-grid">
       {status.data.providers.map(provider => <ProviderPanel key={provider.provider} status={provider} onChanged={status.refresh} />)}
     </div> : <Panel><AsyncState loading={status.loading} error={status.error} retry={status.refresh} /></Panel>}

@@ -85,3 +85,20 @@ test('CHN-10..17 an admin sees providers truthfully and a marketer texts a conta
   await page.setViewportSize({ width: 1440, height: 900 });
   expect(guard.problems()).toEqual([]);
 });
+
+test('E08 E09 E14 owner sees the three connection forms disabled in preview on phone', async ({page,guard}) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/sales/inbox');
+  await page.getByRole('link',{name:'Messages, calls and reviews'}).click();
+  await expect(page).toHaveURL(/\/sales\/inbox\/providers$/);
+  await expect(page.getByText('External channels are disabled in the developer preview.')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Verify and connect'})).toBeDisabled();
+  expect(await horizontalOverflow(page)).toEqual([]);
+  await choose(page,page.locator('.ov-provider-inbox'),'Choose a channel','Twilio Voice');
+  await expect(page.getByRole('button',{name:'Review routing'})).toBeDisabled();
+  expect(await horizontalOverflow(page)).toEqual([]);
+  await choose(page,page.locator('.ov-provider-inbox'),'Choose a channel','Google Business Profile');
+  await expect(page.getByRole('button',{name:'Verify and connect'})).toBeDisabled();
+  expect(await horizontalOverflow(page)).toEqual([]);
+  expect(guard.problems()).toEqual([]);
+});

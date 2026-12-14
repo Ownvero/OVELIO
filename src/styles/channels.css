@@ -5,3 +5,8 @@
 .ov-channels-messages > li, .ov-channels-list > li { display: block; }
 .ov-channels-consent { display: grid; gap: 4px; min-width: 0; }
 .ov-channels-consent > * { overflow-wrap: anywhere; }
+
+.ov-provider-inbox .ov-panel { min-width: 0; overflow-wrap: anywhere; }
+.ov-provider-inbox summary { cursor: pointer; padding-block: 0.5rem; }
+.ov-provider-inbox .ov-channels-messages { border-block: 1px solid var(--color-border-subtle); }
+.ov-provider-inbox .ov-channels-messages li { padding-block: 0.5rem; }

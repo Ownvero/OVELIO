@@ -42,7 +42,7 @@ let fixture: typeof fetch | null = null;
 export function setChannelFetch(next: typeof fetch | null) {
   fixture = next;
 }
-const providerFetch: typeof fetch = (...args) => (fixture ?? fetch)(...args);
+export const providerFetch: typeof fetch = (...args) => (fixture ?? fetch)(...args);
 
 export function publicOrigin() {
   const raw = process.env.APP_ORIGIN?.trim();

@@ -729,6 +729,7 @@ const inboxViews = [
 ];
 
 export function SalesInbox({ chatId, initiallyUnread = false }: { chatId?: string; initiallyUnread?: boolean }) {
+  const user = useUser();
   const small = useSmallScreen();
   const [view, setView] = useState(chatId ? 'chat' : 'conversations');
   const [search, setSearch] = useState('');
@@ -759,7 +760,10 @@ export function SalesInbox({ chatId, initiallyUnread = false }: { chatId?: strin
   };
   return <div className="ov-stack">
     <PageHeader title="Inbox" description="Review synced mailbox conversations and email activity recorded in CRM."
-      actions={<Button label="Mailbox settings" href="/settings/mailboxes" icon={<Inbox size={15} />} />} />
+      actions={<>
+        {user.role === 'admin' ? <Button label="Messages, calls and reviews" href="/sales/inbox/providers" /> : null}
+        <Button label="Mailbox settings" href="/settings/mailboxes" icon={<Inbox size={15} />} />
+      </>} />
     <Panel>
       <Toolbar end={view !== 'response' && view !== 'chat' && view !== 'texts' ? <form className="ov-crm-inbox-search" role="search" onSubmit={event => { event.preventDefault(); setQuery(search.trim()); }}>
         <TextInput label="Search email" isLabelHidden type="search" startIcon="search" placeholder="Subject, address or snippet" width="100%"
