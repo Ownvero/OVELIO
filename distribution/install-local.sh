@@ -80,7 +80,15 @@ actual=$(clean sha256sum <"$stage/image.tar")
 # No caller-supplied application settings or ports override the generated file.
 clean sh deploy/init-env.sh
 compose config --quiet
-project=$(compose config --format json | sed -n 's/^[[:space:]]*"name": "\([^"]*\)",*$/\1/p' | head -n 1)
+project=$(compose config --format json | clean python3 -I -B -c '
+import json, re, sys
+try:
+    value = json.load(sys.stdin)["name"]
+    if isinstance(value, str) and re.fullmatch("[a-z0-9][a-z0-9_-]*", value):
+        print(value)
+except (KeyError, TypeError, ValueError):
+    pass
+')
 case "$project" in ''|*[!a-z0-9_-]*|-*|_*) fail 'Cannot identify the Compose project.';; esac
 label="label=com.docker.compose.project=$project"
 volumes=$(local_docker volume ls -q --filter "$label")

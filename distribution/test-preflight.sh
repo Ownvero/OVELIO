@@ -66,7 +66,12 @@ case "$1 $2" in
     [ "$3 $4 $5" = '.env -f compose.yaml' ] || bad 'Wrong configuration'
     case "$6 $7" in
       'config --quiet') ;;
-      'config --format') echo '  "name": "private-rehearsal",' ;;
+      'config --format')
+        if [ "$probe" = missing-project ]; then
+          echo '{"volumes":{"sample":{"name":"wrong-project"}}}'
+        else
+          echo '{"volumes":{"sample":{"name":"wrong-project"}},"name":"private-rehearsal"}'
+        fi ;;
       'config --networks') echo edge ;;
       'config --volumes') echo ovelio-data ;;
       'config --services') echo app ;;
@@ -155,6 +160,7 @@ if [ "$#" -eq 0 ]; then
   probe tag 'Tag already present'
   probe engine-tag 'Mautic tag already present'
   probe build 'Build failed'
+  probe missing-project 'Cannot identify the Compose project.'
   for resource in volume network ps; do probe "label-$resource" 'Project already exists'; done
   for resource in volume network container; do probe "$resource" "Existing $resource name"; done
   probe failed 'Inventory failed'
