@@ -20,7 +20,7 @@ the vendor.
 ## 2. Evaluate locally
 
 ```sh
-git clone --branch codex/ovelio-v3-completion-20261212 https://github.com/Ownvero/OVELIO.git
+git clone --branch codex/ovelio-v3.1-completion-20261214 https://github.com/Ownvero/OVELIO.git
 cd OVELIO
 sh deploy/install.sh
 ```

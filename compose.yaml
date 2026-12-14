@@ -8,7 +8,7 @@ x-postgres: &postgres
     retries: 30
 
 x-platform: &platform
-  image: ovelio-local:3.0.0
+  image: ovelio-local:3.1.0-internal.1
   pull_policy: never
   init: true
 
@@ -24,6 +24,10 @@ x-platform-env: &platform-env
   OVELIO_MAUTIC_ASSETS: "${OVELIO_MAUTIC_ASSETS:-}"
   OVELIO_MAUTIC_HOOKS: "${OVELIO_MAUTIC_HOOKS:-}"
   OVELIO_AGENCY_META: "${OVELIO_AGENCY_META:-}"
+  PACTORA_OWNER_ID: "${PACTORA_OWNER_ID:-}"
+  PACTORA_WEBHOOK_SECRET: "${PACTORA_WEBHOOK_SECRET:-}"
+  SIGNAL_WEBHOOK_URL: "${SIGNAL_WEBHOOK_URL:-}"
+  SIGNAL_WEBHOOK_SECRET: "${SIGNAL_WEBHOOK_SECRET:-}"
   OVELIO_WEBHOOK_ORIGINS: "${OVELIO_WEBHOOK_ORIGINS:-}"
   MAUTIC_USERNAME: "${MAUTIC_USERNAME:-ovelio}"
   MAUTIC_PASSWORD: "${MAUTIC_PASSWORD:?Set MAUTIC_PASSWORD}"

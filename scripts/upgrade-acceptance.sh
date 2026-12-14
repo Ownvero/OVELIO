@@ -7,7 +7,7 @@
 #   4. Check every 2.0 record survived (verify-state persisted) and run the 3.0 integration suite against the upgraded data.
 #   5. Roll back: restore the 2.0 backup into a fresh project with the 2.0 image and check the records again.
 # Usage: BASE_DIR=/path/to/ovelio-2.0 sh scripts/upgrade-acceptance.sh LOG_DIR
-# SKIP_BUILD=1 uses ovelio-local:2.0.0 and ovelio-local:3.0.0 images built beforehand (for example where image builds need
+# SKIP_BUILD=1 uses ovelio-local:2.0.0 and ovelio-local:3.1.0-internal.1 images built beforehand (for example where image builds need
 # an extra CA certificate); everything else is unchanged.
 set -eu
 log=${1:?Usage: BASE_DIR=... sh scripts/upgrade-acceptance.sh LOG_DIR}

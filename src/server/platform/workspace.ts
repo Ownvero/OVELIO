@@ -1,3 +1,4 @@
+import { exportPayment } from '../ownvero';
 import { publishPost } from '../agency/media';
 // Per-user workspace module (Product Engineering): notifications, starred and recent records, and preferences.
 // Registered in ./modules.ts as the 'workspace' lane, so platform events reach the notification producers.
@@ -100,7 +101,7 @@ export const workspaceModule: LaneModule = {
       return preferences(user.id);
     }),
   ],
-  jobHandlers: { 'agency.publish': data => publishPost(data), [TASK_REMINDER_JOB]: data => runTaskReminderNotification(data) },
+  jobHandlers: { 'signal.conversion': data => exportPayment(data), 'agency.publish': data => publishPost(data), [TASK_REMINDER_JOB]: data => runTaskReminderNotification(data) },
   onPlatformEvent: notifyFromEvent,
   search: async () => [],
   seedPreview: async () => {},
