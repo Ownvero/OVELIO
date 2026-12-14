@@ -391,10 +391,10 @@ function AudienceStep({ draft, locked, change }: { draft: NewsletterDraft; locke
         ].filter(Boolean).join(' ')} />
         : <AsyncState loading={estimate.loading} error={estimate.error} retry={estimate.refresh} />) : <Text type="supporting" color="secondary">No lists chosen yet.</Text>}
     </Panel>
-    <Panel title="A/B test" description="Compare two versions in one send. Assignment is stable for each address and approximately half receive each version.">
+    <Panel title="A/B test" description="Compare both versions across your whole audience or try them on a smaller group first.">
       <CheckboxInput label="Run an A/B test" value={draft.subjectB !== null} isDisabled={locked}
         description="Compare clicks on static web links. A fragment identifies each version. Links with existing fragments are left unchanged."
-        onChange={value => change({ subjectB: value ? draft.subject : null, designBId: null }, true)} />
+        onChange={value => change({ subjectB: value ? draft.subject : null, designBId: null, samplePercent: 0 }, true)} />
       {draft.subjectB !== null ? <div className="ov-form-grid">
         <TextInput label="Subject B" value={draft.subjectB} isDisabled={locked} onChange={value => change({ subjectB: value })} isRequired
           description="Keep the same subject to test content alone." />
@@ -402,7 +402,17 @@ function AudienceStep({ draft, locked, change }: { draft: NewsletterDraft; locke
           options={[{ value: 'same', label: 'Same as A' }, ...versions.data.items.filter(item => item.id !== draft.designId).map(item => ({ value: item.id, label: item.name }))]}
           onChange={value => { if (value) change({ designBId: value === 'same' ? null : value }, true); }} />
           : <AsyncState loading={versions.loading} error={versions.error} retry={versions.refresh} />}
+        <Selector label="Test audience" value={String(draft.samplePercent)} isDisabled={locked}
+          options={[{ value: '0', label: 'Whole audience · no automatic winner' },
+            ...[10, 20, 30, 40, 50].map(n => ({ value: String(n), label: `${n}% sample · ${n / 2}% per version` }))]}
+          onChange={value => { if (value) change({ samplePercent: Number(value) as NewsletterDraft['samplePercent'] }, true); }} />
+        {draft.samplePercent ? <Selector label="Wait after sample finishes" isDisabled={locked} value={String(draft.windowHours)}
+          options={[1, 4, 12, 24, 48].map(n => ({ value: String(n), label: n === 1 ? '1 hour' : `${n} hours` }))}
+          onChange={value => { if (value) change({ windowHours: Number(value) as NewsletterDraft['windowHours'] }, true); }} /> : null}
       </div> : null}
+      {draft.samplePercent ? <Banner status={preview ? 'warning' : 'info'} title="Automatic winner"
+        description={preview ? 'Timed tests need a connected newsletter engine. You can configure the test here and compare the whole audience in preview.'
+          : 'The version with more tagged clicks goes to the remaining eligible people. Repeat visits and automated scans count. A wins ties, including zero clicks. Only the winner can appear in the archive.'} /> : null}
     </Panel>
     <Panel title="Public web archive">
       <CheckboxInput label="Make this edition public after sending" value={draft.publicArchive} isDisabled={locked}
@@ -493,16 +503,36 @@ function ReviewStep({ draft, locked, flush, go }: { draft: NewsletterDraft; lock
 
 // ── Step 4: schedule and send ───────────────────────────────────────────────────────────────────────────────────
 
-function ExperimentResults({ draft }: { draft: NewsletterDraft }) {
+function ExperimentResults({ draft, reload }: { draft: NewsletterDraft; reload: () => Promise<void> }) {
+  const [confirm, setConfirm] = useState(false);
+  const action = useAction();
+  const { role } = useUser();
   const report = useResource<NewsletterExperiment>(`/studio/newsletters/${draft.id}/experiment`);
-  return <Panel title="A/B link clicks" action={<Button size="sm" icon={<RefreshCw size={14} />} label="Refresh clicks" onClick={report.refresh} />}>
+  const test = report.data?.holdback;
+  const refresh = async () => { report.refresh(); await reload(); };
+  return <Panel title={test ? 'Timed A/B test' : 'A/B link clicks'} action={<Button size="sm" icon={<RefreshCw size={14} />}
+    label={test ? 'Refresh results' : 'Refresh clicks'} onClick={() => void action.run(refresh)} />}>
     {report.data ? <>
+      {test ? <div className="ov-stack-sm" aria-live="polite">
+        <Text>{number(test.sample / 2)} per version · {number(test.held)} held back · {number(test.released)} selected for the remainder</Text>
+        {test.winner ? <Text weight="bold">Winner · {test.winner}</Text>
+          : test.decideAt && test.canStop ? <Text>Decision due {date(test.decideAt)}</Text> : null}
+        {test.remainderId ? <NextLink href={`/marketing/emails/${test.remainderId}`}>Open remainder report</NextLink> : null}
+        {test.canStop && role !== 'analyst' ? <span><Button size="sm" label="Stop remainder" onClick={() => setConfirm(true)} /></span> : null}
+        {confirm ? <ConfirmDialog title="Stop the automatic remainder?" actionLabel="Stop remainder"
+          description="The sample campaign stays active. The winner will never be sent automatically to the remaining recipients."
+          busy={action.busy} onClose={() => setConfirm(false)} onConfirm={() => {
+            setConfirm(false);
+            void action.run(async () => { await api(`/studio/newsletters/${draft.id}/stop-remainder`, 'POST', {}); await refresh(); });
+          }} /> : null}
+      </div> : null}
       {report.data.clicks ? <div className="ov-form-grid">
         <Text><strong>A · {number(report.data.clicks.A)}</strong> · {draft.subject}</Text>
         <Text><strong>B · {number(report.data.clicks.B)}</strong> · {draft.subjectB}</Text>
       </div> : null}
       <Text type="supporting">{report.data.reason}</Text>
     </> : <AsyncState loading={report.loading} error={report.error} retry={report.refresh} />}
+    <Feedback error={action.error} />
   </Panel>;
 }
 
@@ -549,16 +579,16 @@ function SendStep({ draft, locked, change, flush, go, onLaunched, currentVersion
   if (locked) return <div className="ov-stack"><Panel title={draftStatusLabel[draft.status]}>
     <Text>{draft.status === 'scheduled' && draft.sendAt
       ? `Scheduled for ${new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeStyle: 'short', timeZone: draft.timezone }).format(new Date(draft.sendAt))} (${draft.timezone}).`
-      : draft.status === 'sending' ? 'The newsletter engine is sending this newsletter now.' : draft.status === 'sent' ? 'This newsletter has been sent.' : `Status: ${draftStatusLabel[draft.status]}.`}</Text>
+      : draft.status === 'sending' ? (draft.samplePercent ? 'Check the timed test below for sample and remainder progress.' : 'The newsletter engine is sending this newsletter now.') : draft.status === 'sent' ? 'This newsletter has been sent.' : `Status: ${draftStatusLabel[draft.status]}.`}</Text>
     {result && ['sending', 'scheduled', 'sent'].includes(draft.status) ? <Banner status="success" title={result.duplicate ? 'This launch had already gone through' : draft.sendMode === 'now' ? 'Newsletter launched' : 'Newsletter scheduled'}
-      description={preview ? 'Developer preview: the newsletter engine is simulated, so nothing is delivered.' : draft.excludedListIds.length
+      description={preview ? 'Developer preview: the newsletter engine is simulated, so nothing is delivered.' : draft.excludedListIds.length || draft.samplePercent
         ? 'The filtered audience was saved at launch. Consent and suppression are checked again at delivery.'
         : 'Recipients are refreshed from your lists just before sending, and consent and suppression are checked again for each address.'} /> : null}
     {draft.nextEditionId ? <NextLink href={`/marketing/emails/drafts/${draft.nextEditionId}`}>Edit the next edition</NextLink> : null}
     {draft.publicArchive && !preview ? <span>Public sharing was requested. The archive requires a completed campaign with at least one recorded send. <NextLink prefetch={false} target="_blank" rel="noopener noreferrer" href="/archive">Open public archive</NextLink></span> : null}
-    {draft.engineCampaignId ? <span><Button icon={<ExternalLink size={15} />} label="Open delivery and reports" href={`/marketing/emails/${draft.engineCampaignId}`} /></span> : null}
+    {draft.engineCampaignId ? <span><Button icon={<ExternalLink size={15} />} label={draft.samplePercent ? "Open sample report" : "Open delivery and reports"} href={`/marketing/emails/${draft.engineCampaignId}`} /></span> : null}
   </Panel>
-    {draft.subjectB !== null && draft.engineCampaignId ? <ExperimentResults draft={draft} /> : null}
+    {draft.subjectB !== null && draft.engineCampaignId ? <ExperimentResults draft={draft} reload={async () => onLaunched({ ...await api<NewsletterDraft>(`/studio/newsletters/${draft.id}`), step: 'send' })} /> : null}
   </div>;
 
   const blocking = review.data?.blocking ?? 0;
@@ -566,7 +596,7 @@ function SendStep({ draft, locked, change, flush, go, onLaunched, currentVersion
   return <div className="ov-stack">
     <Panel title="When to send" description="A launched newsletter cannot be edited; duplicate it to change and resend.">
       <div className="ov-studio-choice" role="radiogroup" aria-label="When to send">
-        {([['schedule', 'Schedule', 'Pick a date and time in a time zone.', <Timer key="t" size={16} />], ['now', 'Send now', 'Start sending to everyone eligible as soon as you launch.', <Send key="s" size={16} />]] as const)
+        {([['schedule', 'Schedule', 'Pick a date and time in a time zone.', <Timer key="t" size={16} />], ['now', 'Send now', draft.samplePercent ? 'Start the sample campaign as soon as you launch.' : 'Start sending to everyone eligible as soon as you launch.', <Send key="s" size={16} />]] as const)
           .map(([value, label, help, icon]) => <button key={value} type="button" role="radio" aria-checked={draft.sendMode === value} className="ov-studio-choice-item"
             onClick={() => change({ sendMode: value }, true)}>
             <strong className="ov-actions">{icon}{label}</strong><span className="ov-studio-card-meta">{help}</span>
@@ -593,7 +623,8 @@ function SendStep({ draft, locked, change, flush, go, onLaunched, currentVersion
           description={blocking ? 'Launch is disabled until every “Must fix” check passes.' : preview ? 'Developer preview: the newsletter engine is simulated, so nothing is delivered.' : 'The newsletter engine sends with tracking and an unsubscribe link; consent and suppression are checked again at delivery.'} />
         {blocking ? <ReviewList review={{ ...review.data, checks: review.data.checks.filter(check => check.status === 'fail') }} go={go} /> : null}
       </> : <AsyncState loading={review.loading} error={review.error} retry={review.refresh} />}
-      {draft.subjectB !== null ? <Text type="supporting">Both versions share one campaign. Each recipient sees one version. {draft.publicArchive ? 'The archive shows A.' : ''}</Text> : null}
+      {draft.samplePercent ? <Text type="supporting">The sample goes to {draft.samplePercent}% of eligible recipients, rounded down to two equal groups. After the sample finishes, the worker waits {draft.windowHours} h and sends the version with more tagged clicks to everyone still eligible from the original audience. A wins ties.</Text>
+        : draft.subjectB !== null ? <Text type="supporting">Both versions share one campaign. Each recipient sees one version. {draft.publicArchive ? 'The archive shows A.' : ''}</Text> : null}
       {draft.publicArchive ? <Banner status="warning" title={preview ? 'Public sharing simulated in preview' : 'Public after sending finishes and at least one send is recorded'} /> : null}
       {draft.excludedListIds.length ? <Text type="supporting" color="secondary">{draft.excludedListIds.length} list(s) excluded. The audience is fixed when you launch.</Text> : null}
       <Feedback error={action.error} />
@@ -604,7 +635,8 @@ function SendStep({ draft, locked, change, flush, go, onLaunched, currentVersion
       </div>
     </Panel>
     {confirming ? <ConfirmDialog title="Send this newsletter now?" destructive={false} busy={action.busy} actionLabel="Send now"
-      description={`“${draft.name}” starts sending to everyone eligible on the chosen lists straight away. This cannot be undone.`}
+      description={draft.samplePercent ? `“${draft.name}” starts sending to the sample now. The winner goes to the remaining eligible recipients automatically after ${draft.windowHours} h.`
+        : `“${draft.name}” starts sending to everyone eligible on the chosen lists straight away. This cannot be undone.`}
       onClose={() => setConfirming(false)} onConfirm={() => void action.run(async () => { await launch(); setConfirming(false); })} /> : null}
   </div>;
 }

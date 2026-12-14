@@ -29,9 +29,10 @@ import {
   saveDesign, saveVersion, setStatus,
 } from './designs';
 import {
-  authorisedTestAddresses, clearUnsentLaunch, createDraft, deleteDraft, duplicateDraft, getDraft, launchDraft, listDrafts, patchDraft, renderDraft, reviewDraft, setArchived, testDraft,
+  authorisedTestAddresses, clearUnsentLaunch, createDraft, deleteDraft, duplicateDraft, getDraft, launchDraft, listDrafts, patchDraft, processHoldback, renderDraft, reviewDraft, setArchived, testDraft,
 } from './newsletters';
 import { deliveryReport, reviewHandoff, reviewInput } from './receipts';
+import { holdbackJob, holdbackReport, stopHoldback, type Member } from './newsletter-holdbacks';
 import { experimentReport } from './newsletter-variants';
 import { studioMarker } from './sanitize';
 
@@ -61,6 +62,8 @@ const draftPatch = z.object({
   excludedListIds: z.array(z.number().int().min(1)).max(20).optional(),
   repeatWeeks: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(4)]).optional(),
   publicArchive: z.boolean().optional(),
+  samplePercent: z.literal([0, 10, 20, 30, 40, 50]).optional(),
+  windowHours: z.literal([1, 4, 12, 24, 48]).optional(),
   subjectB: z.string().max(200).nullable().optional(),
   designBId: z.uuid().nullable().optional(),
   sendMode: z.enum(['schedule', 'now']).optional(),
@@ -138,7 +141,7 @@ const toMessage = (row: MessageRow): SentMessage => ({
 });
 
 /** Who a newsletter to these lists reaches: eligible (consent recorded, not suppressed) versus excluded. */
-async function audience(listIds: number[], excludedListIds: number[] = []): Promise<AudienceEstimate> {
+async function audience(listIds: number[], excludedListIds: number[] = [], collect?: Member[]): Promise<AudienceEstimate> {
   function checkLists(lists: { id: number }[]) {
     const all = new Set(lists.map(list => list.id));
     if ([...listIds, ...excludedListIds].some(id => !all.has(id))) {
@@ -168,6 +171,9 @@ async function audience(listIds: number[], excludedListIds: number[] = []): Prom
       return { id: list.id, name: list.name, subscribers, eligible: ok.length, excluded: subscribers - ok.length, optin: list.optin ?? '' };
     });
     for (const id of reached) left.delete(id);
+    if (collect) {
+      for (const c of contacts) if (reached.has(c.id)) collect.push({ id: c.id, email: c.email });
+    }
     const onExcludedList = [...left].filter(id => omitted.has(id)).length;
     const suppressed = [...left].filter(id => !omitted.has(id) && contacts.find(contact => contact.id === id)?.suppressed).length;
     const known = new Set(contacts.filter(contact => listIds.some(listId => (contact.mailingListIds ?? []).includes(listId))).map(contact => contact.id));
@@ -181,6 +187,7 @@ async function audience(listIds: number[], excludedListIds: number[] = []): Prom
   const all = await listmonk.lists();
   checkLists(all);
   const cap = 5000;
+  const identities = new Map<string, Member>();
   const omitted = new Set<string>();
   let sampled = false;
   const reached = new Set<string>();
@@ -195,6 +202,10 @@ async function audience(listIds: number[], excludedListIds: number[] = []): Prom
       const batch = await listmonk.newsletterMembers(list.id, page);
       for (const item of batch.items) {
         const key = emailKey(item.email);
+        if (collect) {
+          if (identities.has(key) && identities.get(key)?.id !== item.id) throw new AppError(409, 'The audience changed while counting.');
+          identities.set(key, { id: item.id, email: item.email });
+        }
         keys.push(key);
         if (item.blocked || item.lists.some(entry => entry.status === 'unsubscribed')) suppressedKeys.add(key);
         if (item.lists.some(entry => excludedListIds.includes(entry.id))) omitted.add(key);
@@ -218,6 +229,7 @@ async function audience(listIds: number[], excludedListIds: number[] = []): Prom
     if (omitted.has(key) || suppressedKeys.has(key)) { reached.delete(key); left.add(key); }
     else left.delete(key);
   }
+  if (collect) for (const key of reached) collect.push(identities.get(key)!);
   const onExcludedList = [...left].filter(key => omitted.has(key)).length;
   const suppressedLeft = [...left].filter(key => !omitted.has(key) && suppressedKeys.has(key)).length;
   return {
@@ -319,7 +331,18 @@ export const studioModule: LaneModule = {
     route('POST', new RegExp(`^studio/newsletters/${uuid}/(archive|unarchive)$`), async ({ params, user }) => setArchived(params[0], params[1] === 'archive', user.id), 'marketer'),
     route('GET', new RegExp(`^studio/newsletters/${uuid}/render$`), async ({ params, query }) =>
       renderDraft(params[0], query.get('contactId') ? z.coerce.number().int().min(1).parse(query.get('contactId')) : null, query.get('variant') === 'B')),
-    route('GET', new RegExp(`^studio/newsletters/${uuid}/experiment$`), async ({ params }) => experimentReport(await getDraft(params[0]))),
+    route('GET', new RegExp(`^studio/newsletters/${uuid}/experiment$`), async ({ params }) => {
+      const draft = await getDraft(params[0]);
+      if (draft.samplePercent) {
+        const result = await holdbackReport(draft.id);
+        if (result) return result;
+      }
+      return experimentReport(draft);
+    }),
+    route('POST', new RegExp(`^studio/newsletters/${uuid}/stop-remainder$`), async ({ params, user }) => {
+      await stopHoldback(params[0], user.id);
+      return holdbackReport(params[0]);
+    }, 'marketer'),
     route('GET', new RegExp(`^studio/newsletters/${uuid}/review$`), async ({ params }) => reviewDraft(await getDraft(params[0]), audience), 'marketer'),
     route('POST', new RegExp(`^studio/newsletters/${uuid}/test$`), async ({ params, request, user }) => {
       const { to, variant } = await readBody(request, z.object({ to: z.array(z.email().max(254)).min(1).max(5), variant: z.enum(['A', 'B']).optional() }));
@@ -477,7 +500,9 @@ export const studioModule: LaneModule = {
       return audience(ids('listIds'), ids('excludedListIds'));
     }, 'marketer'),
   ],
-  jobHandlers: {},
+  jobHandlers: {
+    [holdbackJob]: (job, { attempt }) => processHoldback(job, audience, attempt),
+  },
   async onPlatformEvent() {},
   async search(q: string, user: User): Promise<SearchResult[]> {
     if (user.role === 'analyst') return [];

@@ -438,3 +438,149 @@ test('B14-07 stalled launch release requires current admin, explicit confirmatio
     assert.equal((await call('POST', path, body)).status, 409);
   } finally { setNewsletterEngine(null); }
 });
+
+test('B11 deterministic, equal-sized sample arms leave a disjoint, identity-bound remainder', async () => {
+  const { sampleCohort, remainingMembers } = await import('../../src/server/studio/newsletter-holdbacks');
+  const { assignment } = await import('../../src/server/studio/newsletter-variants');
+  const id = 'f24f08c0-2206-4a80-b7ef-3e0056e003b8';
+  const members = Array.from({ length: 100 }, (_, i) => ({ id: i + 1, email: 'member' + i + '@example.test' }));
+  const { sample, held } = sampleCohort(id, members, 20);
+  assert.deepEqual(sampleCohort(id, [...members].reverse(), 20).sample, sample);
+  assert.equal(sample.length, 20);
+  assert.equal(sample.filter(m => assignment(id, m.email) === 'A').length, 10);
+  const rest = remainingMembers(held, members);
+  assert.equal(rest.length, 80);
+  assert.equal(new Set([...sample, ...rest].map(m => m.id)).size, 100);
+  assert.ok(!JSON.stringify(held).includes('@'));
+  assert.deepEqual(remainingMembers(held, [{ ...rest[0], id: 201 }, { ...rest[1], email: 'changed@example.test' }, ...sample]), []);
+  assert.throws(() => sampleCohort(id, [members[0], members[1]], 20), /sample/i);
+  assert.throws(() => sampleCohort(id, [...members, { id: 120, email: members[0].email.toUpperCase() }], 20), /audience/i);
+});
+
+test('B11 queued timed tests release only the approved winner to still eligible identities once, including after a lost response', async () => {
+  const { devPreviewContacts } = await import('../../src/server/dev-preview');
+  const { runPlatformJob } = await import('../../src/server/platform/jobs');
+  const contacts = devPreviewContacts();
+  const fixtures: typeof contacts = Array.from({ length: 80 }, (_, i) => ({
+    ...contacts[0], id: 810000 + i, email: 'synthetic' + i + '@example.test', consent: 'opted_in' as const, suppressed: false, mailingListIds: [1],
+  }));
+  contacts.push(...fixtures);
+  type Campaign = import('../../src/contracts').Campaign;
+  type Report = import('../../src/contracts/studio').NewsletterExperiment;
+  const campaigns = new Map<number, Campaign>();
+  const starts: number[] = [];
+  const snapshots: number[][] = [];
+  let cutoff = 0;
+  let links: import('../../src/contracts').CampaignLinkStat[] = [];
+  let unconfirmed = false;
+  setNewsletterEngine({
+    templateId: async () => 1,
+    create: async payload => {
+      const id = 9200 + campaigns.size;
+      const campaign = { ...payload, id, status: 'draft', metrics: { sent: 0, clicks: 0 } } as Campaign;
+      campaigns.set(id, campaign);
+      return campaign;
+    },
+    snapshot: async members => { snapshots.push(members.map(m => m.id)); return 700 + snapshots.length; },
+    links: async (_id, range) => { cutoff = range.endAt; return links; },
+    get: async id => campaigns.get(id)!,
+    update: async () => assert.fail('unexpected update'),
+    start: async id => {
+      starts.push(id);
+      const campaign = campaigns.get(id)!;
+      campaign.status = 'running';
+      if (unconfirmed) throw new Error('Lost response');
+    },
+    schedule: async () => assert.fail('unexpected schedule'),
+  });
+  async function launch() {
+    const draft = await readyDraft('B11 timing');
+    const path = 'studio/newsletters/' + draft.id;
+    const patch = await call<Draft>('PATCH', path, {
+      version: draft.version, samplePercent: 20, windowHours: 1, subjectB: 'Time-limited offer', sendMode: 'now', publicArchive: true,
+    });
+    assert.equal(patch.data.windowHours, 1);
+    const args = { version: patch.data.version, idempotencyKey: 'b11-launch' };
+    const result = await call<{ campaignId: number }>('POST', path + '/launch', args);
+    assert.equal(result.status, 200, JSON.stringify(result.data));
+    assert.equal((await call<{ duplicate: boolean }>('POST', path + '/launch', args)).data.duplicate, true);
+    const campaign = campaigns.get(result.data.campaignId)!;
+    assert.equal(campaign.archive, false, 'only the winner can become public');
+    assert.equal(campaign.listIds.length, 1);
+    const job = (await db.query(`SELECT payload FROM jobs WHERE payload->'data'->>'id'=$1 AND payload->>'handler'='studio.newsletter-holdback'`, [draft.id])).rows[0].payload;
+    const tick = () => runPlatformJob(job);
+    const report = async () => (await call<Report>('GET', path + '/experiment')).data;
+    const due = async () => {
+      const end = Date.now() - 100;
+      await db.query('UPDATE newsletter_holdbacks SET decide_at=$1 WHERE draft_id=$2', [new Date(end), draft.id]);
+      return end;
+    };
+    return { id: draft.id, path, tick, campaign, report, due };
+  }
+
+  try {
+    const first = await launch();
+    const sample = snapshots[0];
+    assert.equal(sample.length, 16);
+    assert.equal((await first.report()).holdback?.decideAt, null);
+    await first.tick();
+    first.campaign.status = 'finished';
+    first.campaign.metrics.sent = sample.length;
+    await first.tick();
+    const pending = await first.report();
+    assert.ok(Date.parse(pending.holdback!.decideAt!) > Date.now() + 3_500_000);
+    assert.equal((await call<Draft>('GET', first.path)).data.status, 'sending');
+    await first.tick();
+    assert.equal(starts.length, 1, 'never sends before the deadline');
+    const rest = fixtures.filter(c => !sample.includes(c.id));
+    rest[0].suppressed = true;
+    rest[1].consent = 'unknown';
+    rest[2].email = 'changed@example.test';
+    rest[3].mailingListIds = [];
+    contacts.push({ ...rest[4], id: 920000, email: 'new@example.test' });
+    links = [{ url: 'https://example.test/#ov-ab-' + first.id + '-B', count: 6 }];
+    const end = await first.due();
+    unconfirmed = true;
+    const raced = await Promise.allSettled([first.tick(), first.tick()]);
+    assert.equal(raced.filter(r => r.status === 'rejected').length, 1);
+    assert.equal(cutoff, end);
+    assert.equal(starts.length, 2);
+    const remainder = campaigns.get(starts[1])!;
+    assert.equal(remainder.subject, 'Time-limited offer');
+    assert.equal(remainder.archive, true);
+    assert.doesNotMatch(remainder.body, /sha256sum/);
+    assert.ok(!snapshots[1].some(id => [...sample, ...rest.slice(0, 4).map(c => c.id), 920000].includes(id)));
+    assert.equal(snapshots[1].length, pending.holdback!.held - 4);
+    await first.tick();
+    assert.equal(starts.length, 2, 'no second submission even after an ambiguous response');
+    assert.equal((await first.report()).holdback?.winner, 'B');
+    assert.equal((await call('POST', first.path + '/stop-remainder')).status, 409);
+    remainder.status = 'finished';
+    remainder.metrics.sent = snapshots[1].length;
+    await first.tick();
+    assert.equal((await call<Draft>('GET', first.path)).data.status, 'sent');
+    unconfirmed = false;
+    links = [];
+    const second = await launch();
+    second.campaign.status = 'finished';
+    second.campaign.metrics.sent = snapshots[2].length;
+    await second.tick();
+    await second.due();
+    await second.tick();
+    assert.equal((await second.report()).holdback?.winner, 'A', 'zero clicks uses the explicit tie rule');
+    const third = await launch();
+    assert.equal((await call('POST', third.path + '/stop-remainder', undefined, editor)).status, 409);
+    assert.equal((await call('POST', third.path + '/stop-remainder')).status, 200);
+    await third.tick();
+    assert.equal((await third.report()).holdback?.canStop, false);
+    const fourth = await launch();
+    await db.query("UPDATE users SET role='analyst' WHERE id=$1", [user.id]);
+    await fourth.tick();
+    assert.match((await fourth.report()).reason, /no longer has sending access/);
+    assert.equal(starts.length, 6);
+  } finally {
+    await db.query("UPDATE users SET role='admin' WHERE id=$1", [user.id]);
+    contacts.splice(contacts.indexOf(fixtures[0]));
+    setNewsletterEngine(null);
+  }
+});

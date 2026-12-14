@@ -266,6 +266,9 @@ export type NewsletterDraft = {
   /** Non-null enables an A/B test. Null designBId uses A's design. */
   subjectB: string | null;
   designBId: string | null;
+  /** Zero compares the whole audience. A positive share reserves the rest for the winner. */
+  samplePercent: 0 | 10 | 20 | 30 | 40 | 50;
+  windowHours: 1 | 4 | 12 | 24 | 48;
   /** Campaign-specific: never written back to the design, so campaigns sharing a design stay independent. */
   subject: string;
   preheader: string;
@@ -293,7 +296,7 @@ export type NewsletterDraft = {
   sharedWith: number;
 };
 
-export type NewsletterDraftPatch = Partial<Pick<NewsletterDraft, 'name' | 'step' | 'designId' | 'subject' | 'preheader' | 'fromName' | 'replyTo' | 'listIds' | 'excludedListIds' | 'publicArchive' | 'repeatWeeks' | 'subjectB' | 'designBId' | 'sendMode' | 'sendAt' | 'timezone'>> & { version: number };
+export type NewsletterDraftPatch = Partial<Pick<NewsletterDraft, 'name' | 'step' | 'designId' | 'subject' | 'preheader' | 'fromName' | 'replyTo' | 'listIds' | 'excludedListIds' | 'publicArchive' | 'repeatWeeks' | 'subjectB' | 'designBId' | 'samplePercent' | 'windowHours' | 'sendMode' | 'sendAt' | 'timezone'>> & { version: number };
 
 export type ReviewCheck = {
   id: string;
@@ -307,7 +310,14 @@ export type ReviewCheck = {
 
 export type NewsletterReview = { checks: ReviewCheck[]; blocking: number; warnings: number; sender: { email: string; name: string; simulated: boolean } };
 
-export type NewsletterExperiment = { clicks: { A: number; B: number } | null; reason: string };
+export type NewsletterExperiment = {
+  clicks: { A: number; B: number } | null;
+  reason: string;
+  holdback?: {
+    sample: number; held: number; released: number; decideAt: string | null; winner: 'A' | 'B' | null;
+    remainderId: number | null; canStop: boolean;
+  };
+};
 
 export type NewsletterLaunchResult = { draft: NewsletterDraft; campaignId: number | null; duplicate: boolean };
 

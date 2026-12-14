@@ -73,6 +73,18 @@ current workspace is listed in the bar above the page. Press `Ctrl/Cmd+K` or `/`
    (unsubscribe link, postal address, required template placeholders, links, image descriptions, sender, audience,
    schedule); a launch is claimed once, and the approved content is snapshotted. Test sends go to workspace members
    only. In the Email Studio, the **Write** tab edits the email's words, buttons and images as plain fields.
+   Under **Audience → A/B test**, choose a second subject or design. The default compares both versions across the whole audience.
+   On a connected installation, choose a 10–50% sample and a 1–48 hour wait to send the winner automatically.
+   The worker draws two equally sized groups from the eligible audience and keeps the remaining identities private.
+   The wait begins when the worker first confirms the sample finished. Tagged clicks from launch through that deadline
+   determine the winner, including repeat clicks and scans. A wins ties, including zero clicks. This is a delivery rule
+   and does not establish statistical significance. Only the winner can appear in the public archive.
+   **Schedule & send → Timed A/B test** shows the deadline, final counts and remainder report. The approver or an administrator
+   can stop the remainder before submission. To stop the sample too, manage its campaign separately.
+   Lists must have a complete count (up to 5,000 subscribers per list). A missing permission, changed identity, suppression
+   or lost consent prevents automatic delivery to affected recipients. If the link report reaches Listmonk's 50 URL limit,
+   the remainder is withheld. If a launch is unconfirmed, check the engine log and report before intervening. The worker
+   checks the reserved campaign status and never retries a start after an ambiguous response.
 5. **Landing pages**: choose a template (search, industry, use case, layout, favourites, device preview) or a blank
    page, insert sections from the Insert panel, reorder them with the section toolbar's up and down buttons, hide,
    duplicate or save a section for reuse, and publish from the checklist: title and description, social image, forms

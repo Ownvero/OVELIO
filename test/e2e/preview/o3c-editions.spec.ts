@@ -37,3 +37,26 @@ test('O3C-17 keyboard editing persists exclusions and recurrence while public sh
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   expect(guard.problems()).toEqual([]);
 });
+
+test('B11 phone editing saves a timed sample and prevents a simulated automatic launch', async ({ page, guard }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/marketing/emails/new?template=announce-update');
+  await page.waitForURL(/\/marketing\/emails\/drafts\//);
+  await page.getByRole('checkbox', { name: /^Product & marketing dispatch/ }).check();
+  await page.getByRole('checkbox', { name: /^Run an A\/B test/ }).press('Space');
+  await page.getByLabel('Subject B').fill('A second headline');
+  await page.getByText('Whole audience · no automatic winner', { exact: true }).first().click();
+  await page.getByRole('option', { name: '20% sample · 10% per version' }).click();
+  await page.getByText('4 hours', { exact: true }).first().click();
+  await page.getByRole('option', { name: '12 hours', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: /Saved/ })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('20% sample · 10% per version', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('12 hours', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(/Timed tests need a connected newsletter engine/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  await page.getByRole('button', { name: /Schedule & send/ }).first().click();
+  await expect(page.getByText(/Automatic remainder delivery requires a connected newsletter engine/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Schedule', exact: true })).toBeDisabled();
+  expect(guard.problems()).toEqual([]);
+});

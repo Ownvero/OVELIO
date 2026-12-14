@@ -9,7 +9,7 @@
 import type { Campaign, CampaignInput, Template } from '@/contracts';
 import { renderMergeTags, unknownMergeTags } from '@/contracts/merge-tags';
 import type {
-  AudienceEstimate, NewsletterDraft, NewsletterDraftPatch, NewsletterLaunchResult, NewsletterReview, NewsletterStatus, NewsletterStep,
+  NewsletterDraft, NewsletterDraftPatch, NewsletterLaunchResult, NewsletterReview, NewsletterStatus, NewsletterStep,
   RenderedPreview, ReviewCheck, TestSendResult,
 } from '@/contracts/studio';
 import { utcToZoned, zonedToUtc } from '@/components/studio/zoned-time';
@@ -27,6 +27,7 @@ import { compileMjml } from './compile';
 import { resolveConditionalBlocks } from './conditions';
 import { toListmonkHtml } from './convert';
 import { createDesign, getDesign, linkDesign } from './designs';
+import { eligibleMembers, registerHoldback, runHoldback, sampleCohort, type CohortEngine, type Estimate } from './newsletter-holdbacks';
 import { combineVariants, hasExperimentLink, variantB } from './newsletter-variants';
 import { studioMarker, studioNewsletterBody, safeListmonkSubject } from './sanitize';
 
@@ -35,6 +36,7 @@ type Row = {
   subject: string; preheader: string; from_name: string; reply_to: string; list_ids: number[]; send_mode: 'schedule' | 'now';
   subject_b: string | null; design_b_id: string | null; approved_html: string | null; approved_html_b: string | null;
   excluded_list_ids: number[]; public_archive: boolean; repeat_weeks: NewsletterDraft['repeatWeeks'];
+  sample_percent: NewsletterDraft['samplePercent']; window_hours: NewsletterDraft['windowHours'];
   next_edition_id: string | null; archived_from: NewsletterStatus | null;
   send_at: Date | null; timezone: string; engine_campaign_id: number | null; launch_key: string | null; approved_at: Date | null;
   approved_by: string | null; approved_by_name: string | null; last_error: string; version: number; created_by_name: string | null; updated_by_name: string | null;
@@ -56,7 +58,7 @@ function toDraft(row: Row): NewsletterDraft {
   return {
     id: row.id, name: row.name, status: row.status, step: row.step, designId: row.design_id, designName: row.design_name,
     subject: row.subject, preheader: row.preheader, fromName: row.from_name, replyTo: row.reply_to, listIds: (row.list_ids ?? []).map(Number),
-    subjectB: row.subject_b, designBId: row.design_b_id,
+    subjectB: row.subject_b, designBId: row.design_b_id, samplePercent: row.sample_percent, windowHours: row.window_hours,
     excludedListIds: row.excluded_list_ids.map(Number), publicArchive: row.public_archive, repeatWeeks: row.repeat_weeks,
     nextEditionId: row.next_edition_id, sendMode: row.send_mode, sendAt: iso(row.send_at), timezone: row.timezone, engineCampaignId: row.engine_campaign_id,
     approvedAt: iso(row.approved_at), approvedBy: row.approved_by_name, lastError: row.last_error, version: Number(row.version),
@@ -84,12 +86,9 @@ export function validTimezone(zone: string) {
 
 const passthroughName = 'OVELIO studio · full design';
 
-type Engine = {
+type Engine = CohortEngine & {
   templateId(): Promise<number>;
-  create(input: CampaignInput): Promise<Campaign>;
   update(id: number, input: CampaignInput): Promise<Campaign>;
-  get(id: number): Promise<Campaign>;
-  start(id: number): Promise<void>;
   schedule(id: number, sendAt: string): Promise<void>;
 };
 
@@ -116,6 +115,20 @@ const previewEngine: Engine = {
 };
 
 const liveEngine: Engine = {
+  async prepare(lists) {
+    const { assertDeliveryReady, syncCampaignSegments } = await import('../delivery');
+    await assertDeliveryReady();
+    const report = await syncCampaignSegments(lists);
+    if (report.segments.some(item => item.deferred)) throw new AppError(409, 'Use explicit mailing lists for a timed test with large segments.');
+  },
+  async snapshot(members, label) {
+    const { listmonk } = await import('../listmonk');
+    return listmonk.createCohortSnapshot(members, label);
+  },
+  async links(id, range) {
+    const { listmonk } = await import('../listmonk');
+    return listmonk.campaignLinks([id], range, true);
+  },
   async templateId() {
     const { listmonk } = await import('../listmonk');
     const { mailContent } = await import('../delivery');
@@ -150,6 +163,13 @@ let engineOverride: Engine | null = null;
 export function setNewsletterEngine(engine: Engine | null) { engineOverride = engine; }
 const engine = () => engineOverride ?? (isDevPreviewMode() ? previewEngine : liveEngine);
 
+export async function processHoldback(job: { id: string; run: string }, estimate: Estimate, attempt: number) {
+  // Reconcile an interrupted sample launch without requiring a user to visit the draft.
+  const pending = await db.query("SELECT 1 FROM newsletter_drafts WHERE id=$1 AND status='launching'", [job.id]);
+  if (pending.rows.length) await getDraft(job.id);
+  await runHoldback(job, engine(), estimate, attempt);
+}
+
 const engineStatus: Partial<Record<Campaign['status'], NewsletterStatus>> = {
   scheduled: 'scheduled', running: 'sending', paused: 'sending', finished: 'sent', cancelled: 'cancelled',
 };
@@ -178,7 +198,9 @@ export async function getDraft(id: string): Promise<NewsletterDraft> {
   if (found.engine_campaign_id && (interrupted || ['scheduled', 'sending'].includes(found.status))) {
     try {
       const campaign = await engine().get(found.engine_campaign_id);
-      const next = engineStatus[campaign.status];
+      // For timed tests the sample finishing starts the window. Only the
+      // holdback job can mark the whole newsletter sent or cancelled.
+      const next = found.sample_percent && campaign.status === 'finished' ? 'sending' : engineStatus[campaign.status];
       if (next && next !== found.status) {
         await transaction(async client => {
           const changed = await client.query(
@@ -252,6 +274,10 @@ export async function patchDraft(id: string, patch: NewsletterDraftPatch, userId
     set('design_id', patch.designId);
     set('subject', patch.subject);
     set('subject_b', patch.subjectB);
+    const hasB = (patch.subjectB === undefined ? current.subject_b : patch.subjectB) !== null;
+    if (!hasB && patch.samplePercent) throw new AppError(400, 'Enable both versions before choosing a test sample.');
+    set('sample_percent', hasB ? patch.samplePercent : 0);
+    set('window_hours', patch.windowHours);
     set('design_b_id', patch.subjectB === null ? null : patch.designBId);
     set('preheader', patch.preheader);
     set('from_name', patch.fromName?.replace(/[<>"\r\n]/g, '').trim());
@@ -279,10 +305,10 @@ export async function duplicateDraft(id: string, userId: string): Promise<Newsle
   const source = await row(id);
   if (source.status === 'launching') throw new AppError(409, 'Wait for confirmation before duplicating this newsletter.');
   const created = (await db.query<{ id: string }>(
-    `INSERT INTO newsletter_drafts (name, step, design_id, subject, preheader, from_name, reply_to, list_ids, timezone, created_by, updated_by, excluded_list_ids, subject_b, design_b_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11, $12, $13) RETURNING id`,
+    `INSERT INTO newsletter_drafts (name, step, design_id, subject, preheader, from_name, reply_to, list_ids, timezone, created_by, updated_by, excluded_list_ids, subject_b, design_b_id, sample_percent, window_hours)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11, $12, $13, $14, $15) RETURNING id`,
     [`${source.name} (copy)`.slice(0, 120), source.design_id ? 'audience' : 'design', source.design_id, source.subject, source.preheader,
-      source.from_name, source.reply_to, source.list_ids, source.timezone, userId, source.excluded_list_ids, source.subject_b, source.design_b_id])).rows[0];
+      source.from_name, source.reply_to, source.list_ids, source.timezone, userId, source.excluded_list_ids, source.subject_b, source.design_b_id, source.sample_percent, source.window_hours])).rows[0];
   await audit(userId, 'duplicate', 'newsletter_draft', created.id, `${source.name} → copy`);
   return toDraft(await row(created.id));
 }
@@ -479,7 +505,7 @@ async function checkContent(draft: NewsletterDraft, company: Awaited<ReturnType<
   return html;
 }
 
-async function verifyDraft(draft: NewsletterDraft, estimate: (listIds: number[], excluded: number[]) => Promise<AudienceEstimate>, now = Date.now()) {
+async function verifyDraft(draft: NewsletterDraft, estimate: Estimate, now = Date.now()) {
   const checks: ReviewCheck[] = [];
   const add = (check: ReviewCheck) => checks.push(check);
   const company = await workspaceProfile();
@@ -516,6 +542,16 @@ async function verifyDraft(draft: NewsletterDraft, estimate: (listIds: number[],
     try {
       const result = await estimate(draft.listIds, draft.excludedListIds);
       const eligible = result.eligible ?? 0;
+      if (draft.samplePercent) {
+        const size = 2 * Math.floor(eligible * draft.samplePercent / 200);
+        const ready = !result.sampled && size >= 2 && draft.subjectB !== null && !!engine().snapshot;
+        add({ id: 'holdback', group: 'Audience', label: 'Timed test', status: ready ? 'pass' : 'fail',
+          detail: !engine().snapshot ? 'Automatic remainder delivery requires a connected newsletter engine. In preview, compare the whole audience.'
+            : result.sampled ? 'Choose lists small enough for a complete count (up to 5,000 subscribers per list).'
+            : !ready ? 'Increase the sample or choose a larger audience to include at least one person per version.'
+            : `${size / 2} per version. After the sample finishes, collect tagged clicks for ${draft.windowHours} h, then send the winner to up to ${eligible - size} others. A wins ties.`,
+          step: 'audience' });
+      }
       add(eligible > 0
         ? { id: 'audience', group: 'Audience', label: 'Recipients', status: 'pass', detail: `${eligible.toLocaleString('en-GB')} eligible recipient(s); ${(result.excluded ?? 0).toLocaleString('en-GB')} left out including ${result.reasons?.onExcludedList ?? 0} on excluded lists.${result.sampled ? ' ' + result.note : ''}`, step: 'audience' }
         : { id: 'audience', group: 'Audience', label: 'Recipients', status: 'fail', detail: 'No eligible recipients remain after list exclusions, consent and suppression checks.', step: 'audience' });
@@ -548,7 +584,7 @@ async function verifyDraft(draft: NewsletterDraft, estimate: (listIds: number[],
   return { review, html, htmlB, company };
 }
 
-export async function reviewDraft(draft: NewsletterDraft, estimate: (listIds: number[], excluded: number[]) => Promise<AudienceEstimate>, now = Date.now()): Promise<NewsletterReview> {
+export async function reviewDraft(draft: NewsletterDraft, estimate: Estimate, now = Date.now()): Promise<NewsletterReview> {
   return (await verifyDraft(draft, estimate, now)).review;
 }
 
@@ -580,7 +616,7 @@ export async function testDraft(id: string, to: string[], userId: string, second
 // ── Launch ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export async function launchDraft(
-  id: string, input: { version: number; idempotencyKey: string }, userId: string, estimate: (listIds: number[], excluded: number[]) => Promise<AudienceEstimate>,
+  id: string, input: { version: number; idempotencyKey: string }, userId: string, estimate: Estimate,
 ): Promise<NewsletterLaunchResult> {
   const before = await row(id);
   if (before.launch_key === input.idempotencyKey && before.status !== 'failed') return { draft: toDraft(before), campaignId: before.engine_campaign_id, duplicate: true };
@@ -603,6 +639,8 @@ export async function launchDraft(
       `UPDATE newsletter_drafts SET status = 'launching', launch_key = $2, approved_subject = $3, approved_preheader = $4, approved_html = $5,
          approved_at = now(), approved_by = $6, approved_html_b = $7, last_error = '', version = version + 1, updated_by = $6, updated_at = now() WHERE id = $1`,
       [id, input.idempotencyKey, draft.subject, draft.preheader, html, userId, htmlB]);
+    // Any previous generation belonged to a rejected or confirmed-unsent launch.
+    await client.query('DELETE FROM newsletter_holdbacks WHERE draft_id=$1', [id]);
     await audit(userId, 'launch', 'newsletter_draft', id, `${draft.name}: ${draft.sendMode === 'now' ? 'send now' : `scheduled ${draft.sendAt}`}`, client);
     return current;
   });
@@ -620,7 +658,15 @@ export async function launchDraft(
     const sender = await senderState();
     const target = engine();
     let lists = draft.listIds;
-    if (draft.excludedListIds.length) {
+    let cohort: ReturnType<typeof sampleCohort> | undefined;
+    if (draft.samplePercent) {
+      if (!target.snapshot || !target.links) throw new AppError(409, 'Timed tests require the newsletter engine.');
+      await target.prepare?.([...draft.listIds, ...draft.excludedListIds]);
+      cohort = sampleCohort(draft.id, await eligibleMembers(draft.listIds, draft.excludedListIds, estimate), draft.samplePercent);
+      const snapshotId = await target.snapshot(cohort.sample, id + ' · sample');
+      lists = [snapshotId];
+      await db.query('UPDATE newsletter_drafts SET snapshot_list_id=$2 WHERE id=$1', [id, snapshotId]);
+    } else if (draft.excludedListIds.length) {
       let snapshotId: number;
       if (isDevPreviewMode()) {
         const { previewNewsletterSnapshot } = await import('../dev-preview');
@@ -646,10 +692,13 @@ export async function launchDraft(
       ? (input: CampaignInput) => ({ ...input, body: studioNewsletterBody(input.body) })
       : (await import('../delivery')).approvedCampaign;
     const first = approve(raw);
-    const payload = htmlB && draft.subjectB !== null ? combineVariants(id, first, approve({
+    const second = htmlB && draft.subjectB !== null ? approve({
       ...raw, subject: toListmonkHtml(draft.subjectB, workspace).html,
       body: toListmonkHtml(htmlB, workspace).html.replace(/<body([^>]*)>/i, `<body$1>${studioMarker}`),
-    })) : first;
+    }) : null;
+    const payload = second ? combineVariants(id, first, second) : first;
+    if (cohort && !second) throw new AppError(409, 'The sample requires two approved variants.');
+    if (cohort) payload.archive = false;
     if (campaignId) await target.update(campaignId, payload);
     else {
       const created = await target.create(payload);
@@ -663,6 +712,11 @@ export async function launchDraft(
          AND EXISTS (SELECT 1 FROM users WHERE id = $3 AND disabled_at IS NULL AND role IN ('admin','marketer'))
        RETURNING id`, [id, input.idempotencyKey, userId]);
     if (!active.rows.length) throw new AppError(403, 'Your permission to launch newsletters has changed.');
+    if (cohort && second) {
+      const sampleId = campaignId;
+      const frozen = cohort;
+      await transaction(client => registerHoldback(client, draft, sampleId, frozen, { A: first, B: second }));
+    }
     submitting = true;
     if (draft.sendMode === 'now') await target.start(campaignId);
     else await target.schedule(campaignId, new Date(draft.sendAt!).toISOString());
@@ -682,6 +736,8 @@ export async function launchDraft(
     const reason = error instanceof AppError ? error.message.slice(0, 500) : 'The newsletter engine did not accept the newsletter.';
     await db.query(`UPDATE newsletter_drafts SET status = 'failed', last_error = $2, version = version + 1, updated_at = now()
       WHERE id = $1 AND status = 'launching' AND launch_key = $3`, [id, reason, input.idempotencyKey]);
+    await db.query(`DELETE FROM newsletter_holdbacks h USING newsletter_drafts n
+      WHERE h.draft_id=$1 AND n.id=h.draft_id AND n.status='failed' AND n.launch_key=$2`, [id, input.idempotencyKey]);
     await audit(userId, 'launch_failed', 'newsletter_draft', id, reason);
     throw new AppError(error instanceof AppError && error.status < 500 ? error.status : 502, `The newsletter was not launched: ${reason} Nothing was sent; fix the problem and launch again.`);
   }
@@ -705,6 +761,7 @@ export async function clearUnsentLaunch(id: string, version: number, actorId: st
     }
     await client.query(`UPDATE newsletter_drafts SET status = 'failed', version = version + 1, updated_at = now(),
       last_error = 'An administrator confirmed this launch did not send.' WHERE id = $1`, [id]);
+    await client.query('DELETE FROM newsletter_holdbacks WHERE draft_id=$1', [id]);
     await audit(actorId, 'launch_reviewed_unsent', 'newsletter_draft', id, 'Administrator checked engine records and confirmed no sends.', client);
     return toDraft(await row(id, client));
   });

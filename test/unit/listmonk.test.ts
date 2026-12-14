@@ -900,3 +900,31 @@ test('O3C-19 private snapshots validate ids, use a single Listmonk query, verify
   await assert.rejects(adapter.createAudienceSnapshot([1, 2], [3], 'issue'), /audience changed/);
   assert.equal(cleaned, true);
 });
+
+test('B11 private sample snapshot confirms exact ids, addresses and opt-in, and removes an unsafe list', async () => {
+  let changed = false;
+  let removed = false;
+  const rows = [31, 57].map(id => ({ id, email: id + '@example.test' }));
+  const adapter = fakeListmonk((url, method, body) => {
+    if (method === 'POST') return reply({ ...body as object, id: 18 });
+    if (method === 'PUT') {
+      assert.equal(url.pathname, '/api/subscribers/lists');
+      assert.deepEqual(body, { action: 'add', status: 'confirmed', ids: [31, 57], target_list_ids: [18] });
+      return reply(true);
+    }
+    if (method === 'DELETE') {
+      assert.equal(url.pathname, '/api/lists/18');
+      removed = true;
+      return reply(true);
+    }
+    assert.equal(url.searchParams.get('list_id'), '18');
+    return reply({ total: 2, results: rows.map(member => ({
+      ...member, email: changed ? 'drift@example.test' : member.email, status: 'enabled',
+      lists: [{ id: 18, subscription_status: 'confirmed' }],
+    })) });
+  });
+  assert.equal(await adapter.createCohortSnapshot(rows, 'sample'), 18);
+  changed = true;
+  await assert.rejects(adapter.createCohortSnapshot(rows, 'sample'), /changed/);
+  assert.ok(removed);
+});

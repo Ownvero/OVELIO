@@ -792,6 +792,47 @@ export function createListmonk(options: Options) {
       }
     },
 
+    // Listmonk 6.2.0 cmd/subscribers.go:452–516 accepts an explicit set of
+    // subscriber IDs. Check identities too, since email can change under a stable ID.
+    async createCohortSnapshot(members: { id: number; email: string }[], label: string) {
+      const expected = new Map(members.map(m => [safeId(m.id), emailKey(m.email)]));
+      if (!expected.size || expected.size !== members.length) throw new UpstreamError(service, 409, 'Invalid sample audience.');
+      const list = await request<NativeList>('/api/lists', 'POST', listPayload({
+        name: `Newsletter snapshot · ${label}`, type: 'private', optin: 'double', tags: [snapshotTag],
+        description: 'Private recipient snapshot. Do not modify this list.',
+      }));
+      const id = safeId(list.id);
+      if (list.type !== 'private' || !list.tags?.includes(snapshotTag)) {
+        throw new UpstreamError(service, 502, 'Could not confirm the private recipient list.');
+      }
+      try {
+        const changed = () => new UpstreamError(service, 409, 'The sample audience changed. Check the lists and retry.');
+        for (let offset = 0; offset < members.length; offset += 500) {
+          const ids = members.slice(offset, offset + 500).map(m => m.id);
+          const added = await request<boolean>('/api/subscribers/lists', 'PUT', {
+            action: 'add', status: 'confirmed', ids, target_list_ids: [id],
+          });
+          if (!added) throw changed();
+        }
+        for (let page = 1; expected.size; page++) {
+          const query = new URLSearchParams({ page: String(page), per_page: '100', order_by: 'id', order: 'asc',
+            list_id: String(id), query: 'subscribers.id > 0' });
+          const result = await request<NativePage<NativeSubscriber>>(`/api/subscribers?${query}`);
+          if (result.total !== members.length || !result.results?.length) throw changed();
+          for (const m of result.results) {
+            if (expected.get(m.id) !== emailKey(m.email) || m.status !== 'enabled'
+              || !m.lists?.some(row => row.id === id && row.subscription_status === 'confirmed')
+              || m.lists.some(row => row.subscription_status === 'unsubscribed')) throw changed();
+            expected.delete(m.id);
+          }
+        }
+        return id;
+      } catch (error) {
+        await request<boolean>(`/api/lists/${id}`, 'DELETE').catch(() => undefined);
+        throw error;
+      }
+    },
+
     /** Full membership information is needed to check opt-in and exclusions on the same read. */
     async newsletterMembers(listId: number, page: number) {
       const query = withPagination({ page, limit: 100 });
@@ -1290,10 +1331,13 @@ export function createListmonk(options: Options) {
       return [...counts].sort(([a], [b]) => a.localeCompare(b)).map(([label, value]) => ({ label, value }));
     },
 
-    async campaignLinks(ids: number[], range: DateRange): Promise<CampaignLinkStat[]> {
+    async campaignLinks(ids: number[], range: DateRange, requireTracking = false): Promise<CampaignLinkStat[]> {
       if (!ids.length) return [];
       const flags = await metricSettings();
-      if (flags['privacy.disable_tracking'] !== false) return [];
+      if (flags['privacy.disable_tracking'] !== false) {
+        if (requireTracking) throw new UpstreamError(service, 409, 'Click tracking is unavailable.');
+        return [];
+      }
       const counts = new Map<string, number>();
       const from = new Date(range.startAt).toISOString();
       const to = new Date(range.endAt).toISOString();
