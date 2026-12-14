@@ -28,8 +28,12 @@ const hour = 60 * minute;
 const day = 24 * hour;
 const graph = 'https://graph.microsoft.com/v1.0/me/calendarView/delta';
 const quarter = 15 * minute;
-const base = Math.ceil((Date.now() + 2 * day) / quarter) * quarter;
+// A 30-minute appointment at 23:45 would cross the host's daily window.
+// Pick midday UTC and keep the all-day event within the rolling provider range.
+const base = (Math.floor(Date.now() / day) + 2) * day + 12 * hour;
 const iso = (at: number) => new Date(at).toISOString();
+const allDayStart = iso(base + 6 * day).slice(0, 10);
+const allDayEnd = iso(base + 7 * day).slice(0, 10);
 const graphTime = (at: number) => ({ dateTime: iso(at).slice(0, -1) + '0000', timeZone: 'UTC' });
 const googleEvent = (id: string, start: number, end: number, extra: object = {}) =>
   ({ id, status: 'confirmed', start: { dateTime: iso(start) }, end: { dateTime: iso(end) }, ...extra });
@@ -74,7 +78,7 @@ test('CAL-11 Google changes start from a bounded window, continue from the sync 
       ] });
     }
     assert.equal(url.searchParams.get('pageToken'), 'page-2');
-    return Response.json({ timeZone: 'America/New_York', nextSyncToken: 'sync-1', items: [{ id: 'all-day', status: 'confirmed', start: { date: '2027-01-05' }, end: { date: '2027-01-06' } }] });
+    return Response.json({ timeZone: 'America/New_York', nextSyncToken: 'sync-1', items: [{ id: 'all-day', status: 'confirmed', start: { date: allDayStart }, end: { date: allDayEnd } }] });
   };
   t.mock.method(globalThis, 'fetch', async (raw: string, init: RequestInit) => {
     const url = new URL(raw);
@@ -98,7 +102,11 @@ test('CAL-11 Google changes start from a bounded window, continue from the sync 
   assert.equal(cached.length, 3);
   assert.ok(cached.every(row => /^[a-f0-9]{40}$/.test(row.event_key)), 'provider identifiers are not stored');
   assert.deepEqual(cached.map(row => row.transparent), [false, true, false]);
-  assert.equal(cached[2].starts_at.toISOString(), '2027-01-05T05:00:00.000Z', 'all-day events use the calendar time zone');
+  const local = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit',
+    day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const parts = Object.fromEntries(local.formatToParts(cached[2].starts_at).map(({ type, value }) => [type, value]));
+  assert.equal([parts.year, parts.month, parts.day].join('-'), allDayStart);
+  assert.equal(parts.hour + ':' + parts.minute, '00:00', 'all-day events use the calendar time zone');
   const columns = (await db.query("SELECT column_name FROM information_schema.columns WHERE table_name = 'calendar_busy_cache'")).rows.map(row => row.column_name).sort();
   assert.deepEqual(columns, ['ends_at', 'event_key', 'provider', 'starts_at', 'transparent', 'user_id']);
   const scheduled = (await nextRun(owner, 'google')).getTime() - Date.now();
