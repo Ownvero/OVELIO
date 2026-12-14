@@ -1,11 +1,11 @@
 import type { MediaItem } from '@/contracts';
 import { recordActivity } from '@/server/activity';
 import { rateLimit, requireUser } from '@/server/auth';
-import { AppError, assertOrigin, logError } from '@/server/config';
+import { assertOrigin, logError } from '@/server/config';
 import { assertPreviewOrigin, devPreviewMediaList, isDevPreviewMode } from '@/server/dev-preview';
 import { json, respondError } from '@/server/http';
 import { listmonk } from '@/server/listmonk';
-import { listMedia, maxMediaBytes, saveMedia } from '@/server/media';
+import { listMedia, saveMedia, uploadedMedia } from '@/server/media';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -38,13 +38,7 @@ export async function POST(request: Request) {
       assertOrigin(request);
       await rateLimit('console:media:' + user.id, 30, 60);
     }
-    const length = Number(request.headers.get('content-length') ?? 0);
-    if (length > maxMediaBytes + 64 * 1024) throw new AppError(413, 'Upload a file smaller than 8 MB.');
-    const form = await request.formData();
-    const file = form.get('file');
-    if (!(file instanceof File) || !file.size) throw new AppError(400, 'Choose an image or PDF file to upload.');
-    if (file.size > maxMediaBytes) throw new AppError(413, 'Upload a file smaller than 8 MB.');
-    const item = await saveMedia({ filename: file.name, bytes: new Uint8Array(await file.arrayBuffer()), uploadedBy: user.id });
+    const item = await saveMedia({ ...await uploadedMedia(request), uploadedBy: user.id });
     if (!isDevPreviewMode()) await recordActivity('Media file uploaded', '/marketing/media');
     return json(item, 201);
   } catch (error) {

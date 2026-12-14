@@ -103,3 +103,47 @@ test('MED-04 stored files persist in the database and are served with safe heade
   assert.equal((await fetchPublic(image.url)).status, 404);
   assert.equal((await fetchPublic('/media/not-a-uuid/x.png')).status, 404);
 });
+
+test('H04-01 chunked multipart enforces the wire limit before parsing, and still accepts an ordinary file', async () => {
+  const { uploadedMedia } = await import('../../src/server/media');
+  let cancelled = false;
+  const payload = new ReadableStream<Uint8Array>({
+    pull(controller) { controller.enqueue(new Uint8Array(1024 * 1024)); },
+    cancel() { cancelled = true; },
+  });
+  const oversized = new Request('http://localhost', {
+    method: 'POST', headers: { 'content-type': 'multipart/form-data; boundary=x' }, body: payload, duplex: 'half',
+  } as RequestInit);
+  await assert.rejects(uploadedMedia(oversized), { status: 413 });
+  assert.equal(cancelled, true);
+  const form = new FormData();
+  form.append('file', new Blob([png]), 'pixel.png');
+  const input = await uploadedMedia(new Request('http://localhost', { method: 'POST', body: form }));
+  assert.equal(input.filename, 'pixel.png');
+  assert.deepEqual(input.bytes, png);
+});
+
+test('H04-02 a marketer may only delete their own uploads and loses upload rights on demotion', async () => {
+  const { devPreviewTeam } = await import('../../src/server/dev-preview');
+  const [admin, rep, analyst] = devPreviewTeam();
+  const save = (uploadedBy: string) => saveMedia({ uploadedBy, filename: 'logo.png', bytes: png });
+  const owned = await save(rep.id);
+  const foreign = await save(admin.id);
+  await assert.rejects(deleteMedia(foreign.id, rep.id), { status: 403 });
+  assert.ok(await readMedia(foreign.uuid));
+  await assert.rejects(save(analyst.id), { status: 403 });
+  assert.equal(await deleteMedia(owned.id, rep.id), true);
+  const another = await save(rep.id);
+  assert.equal(await deleteMedia(another.id, admin.id), true);
+  assert.equal((await fetchPublic(foreign.url.replace('logo.png', 'different.png'))).status, 404);
+});
+
+test('H04-03 SVG presentation attributes cannot retain external references through escaped CSS or XML base changes', () => {
+  const cleaned = sanitizeSvg(String.raw`<svg xmlns="http://www.w3.org/2000/svg" xml:base="https://invalid.example/">
+    <rect style="fill:u\72l(https://invalid.example/x)" stroke="url(#local)"/>
+    <use href="#local"/><title>Local logo</title>
+  </svg>`);
+  assert.doesNotMatch(cleaned, /invalid\.example|xml:base/);
+  assert.match(cleaned, /stroke="url\(#local\)"/);
+  assert.match(cleaned, /href="#local"/);
+});

@@ -11,6 +11,7 @@ import sanitizeHtml from 'sanitize-html';
 import type { MediaItem } from '@/contracts';
 import { AppError } from './config';
 import { db } from './db';
+import { readBodyBytes } from './http';
 
 export const maxMediaBytes = 8 * 1024 * 1024;
 export const mediaTypes = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/pdf', 'image/svg+xml'] as const;
@@ -55,7 +56,9 @@ function cleanAttributes(attributes: Record<string, string>): Record<string, str
     const key = name.toLowerCase();
     const value = String(raw);
     const flat = value.replace(/[\s\u0000-\u001f]+/g, '').toLowerCase();
-    if (key.startsWith('on')) continue;
+    if (key.startsWith('on') || key === 'xml:base' || key === 'srcset') continue;
+    // CSS escapes, comments and custom property expansion can hide references.
+    if (value.includes('\\') || value.includes('/*') || flat.includes('var(')) continue;
     if (/(javascript|vbscript|data):/.test(flat)) continue;
     // Internal references (#id) only: no external files, origins or data URLs.
     if (referenceAttributes.has(key) && !/^#[\w.:-]+$/.test(value.trim())) continue;
@@ -113,6 +116,20 @@ function toItem(row: MediaRow): MediaItem {
   };
 }
 
+/** Bound the wire stream before invoking the multipart parser. Neither a
+ * missing Content-Length nor extra fields can bypass the upload budget. */
+export async function uploadedMedia(request: Request) {
+  const type = request.headers.get('content-type') ?? '';
+  if (!/^multipart\/form-data\s*;/i.test(type)) throw new AppError(400, 'Choose an image or PDF file to upload.');
+  const bytes = await readBodyBytes(request, maxMediaBytes + 64 * 1024);
+  const form = await new Response(new Uint8Array(bytes), { headers: { 'Content-Type': type } })
+    .formData().catch(() => { throw new AppError(400, 'Upload a valid multipart file.'); });
+  const file = form.get('file');
+  if (!(file instanceof File) || !file.size || form.getAll('file').length !== 1) throw new AppError(400, 'Choose one image or PDF file to upload.');
+  if (file.size > maxMediaBytes) throw new AppError(413, 'Upload a file smaller than 8 MB.');
+  return { filename: file.name, bytes: new Uint8Array(await file.arrayBuffer()) };
+}
+
 /** Validates, sniffs and stores an upload. The declared type is ignored; the bytes decide. */
 export async function saveMedia(input: { filename: string; bytes: Uint8Array; uploadedBy?: string | null }): Promise<MediaItem> {
   if (!input.bytes.length) throw new AppError(400, 'Choose an image or PDF file to upload.');
@@ -124,12 +141,18 @@ export async function saveMedia(input: { filename: string; bytes: Uint8Array; up
     const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
     bytes = new TextEncoder().encode(sanitizeSvg(text));
   }
+  if (bytes.length > maxMediaBytes) throw new AppError(413, 'Upload a file smaller than 8 MB.');
   const buffer = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const result = await db.query<MediaRow>(
-    `INSERT INTO media_files (filename, content_type, byte_size, sha256, bytes, uploaded_by) VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO media_files (filename, content_type, byte_size, sha256, bytes, uploaded_by)
+     SELECT $1, $2, $3, $4, $5, $6::uuid
+     WHERE $6::uuid IS NULL OR EXISTS (
+       SELECT 1 FROM users WHERE id = $6 AND disabled_at IS NULL AND role IN ('admin','marketer') FOR SHARE
+     )
      RETURNING id, uuid, filename, content_type, byte_size, sha256, created_at`,
     [mediaFilename(input.filename, type), type, buffer.length, createHash('sha256').update(buffer).digest('hex'), buffer, input.uploadedBy ?? null],
   );
+  if (!result.rows.length) throw new AppError(403, 'You no longer have permission to upload files.');
   return toItem(result.rows[0]);
 }
 
@@ -141,9 +164,21 @@ export async function listMedia(limit = 500): Promise<MediaItem[]> {
 }
 
 /** True when the id belongs to this store (ids start at 1,000,000,000, above any engine's media ids). */
-export async function deleteMedia(id: number): Promise<boolean> {
-  const result = await db.query('DELETE FROM media_files WHERE id = $1 RETURNING id', [id]);
-  return result.rows.length > 0;
+export async function deleteMedia(id: number, actorId?: string): Promise<boolean> {
+  const result = await db.query(
+    `DELETE FROM media_files m WHERE m.id = $1 AND ($2::uuid IS NULL OR EXISTS (
+       SELECT 1 FROM users u WHERE u.id = $2 AND u.disabled_at IS NULL
+         AND (u.role = 'admin' OR (u.role = 'marketer' AND u.id = m.uploaded_by)) FOR SHARE
+     )) RETURNING id`, [id, actorId ?? null]);
+  if (result.rows.length) return true;
+  // Never pass a private store ID to the upstream engine after a denial.
+  if (id >= 1_000_000_000) {
+    if ((await db.query('SELECT 1 FROM media_files WHERE id=$1', [id])).rows.length) {
+      throw new AppError(403, 'Only the uploader or an administrator can remove this file.');
+    }
+    if (actorId) throw new AppError(404, 'That media file was not found.');
+  }
+  return false;
 }
 
 export async function readMedia(uuid: string): Promise<{ filename: string; contentType: MediaType; bytes: Buffer; sha256: string } | null> {

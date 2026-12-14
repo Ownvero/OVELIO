@@ -15,12 +15,13 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
     const raw = (await context.params).id;
     if (!/^\d{1,18}$/.test(raw)) throw new AppError(404, 'That media file was not found.');
     const id = Number(raw);
+    if (!Number.isSafeInteger(id) || id <= 0) throw new AppError(404, 'That media file was not found.');
     if (isDevPreviewMode()) assertPreviewOrigin(request);
     else {
       assertOrigin(request);
       await rateLimit('console:write:' + user.id, 180, 60);
     }
-    if (await deleteMedia(id)) return new Response(null, { status: 204 });
+    if (await deleteMedia(id, user.id)) return new Response(null, { status: 204 });
     if (isDevPreviewMode()) return await handleDevPreviewConsole(request, ['media', raw]);
     await listmonk.deleteMedia(id);
     return new Response(null, { status: 204 });
