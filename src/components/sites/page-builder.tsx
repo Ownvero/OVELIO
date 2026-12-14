@@ -23,7 +23,7 @@ import { api, message, useResource } from '../client';
 import { Empty, Modal } from '../ui';
 import { blockDefinitions } from './blocks';
 import { MediaPicker, PublishDrawer, VersionsDrawer } from './builder-panels';
-import { InsertPanel, SectionToolbar, topSection } from './builder-sections';
+import { ColumnTools, InsertPanel, SectionToolbar, topSection } from './builder-sections';
 import { formCss as formPreviewCss } from '@/templates/pages/form-css';
 
 /** Builder-only canvas styles: hidden sections stay visible (dimmed) to the editor, placeholders are outlined. */
@@ -429,6 +429,7 @@ export function PageBuilder({ pageId, variant }: { pageId: string; variant: stri
         </div>
         <div className="ov-sites-panel" hidden={rightTab !== 'style'}>
           {!selected ? <Empty title="Select an element" description={`Click anything on the page to style it. Changes in ${device} view apply ${device === 'Desktop' ? 'to every screen size' : `to ${device.toLowerCase()} screens and smaller`}.`} /> : null}
+          {selected && editor ? <ColumnTools editor={editor} /> : null}
           <div ref={stylesRef} hidden={!selected} />
         </div>
         <div className="ov-sites-panel" hidden={rightTab !== 'settings'}>

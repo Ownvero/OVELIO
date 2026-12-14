@@ -23,6 +23,7 @@ import {
   addVariant, createPage, deletePage, deleteRedirect, deleteVariant, listPublications, restorePublication, designFor, draftPreview, duplicatePage, getPage, pageLibrary, listVersions, loadDesign,
   publishPage, restoreVersion, saveDesign, saveNamedVersion, searchPages, setPageStatus, updatePageSettings, updateVariant,
 } from './pages';
+import { navigationEditor, navigationInput, saveNavigation } from './navigation';
 import { seedSites } from './seed';
 import { catalogSummaries, catalogTemplate } from './templates';
 
@@ -54,7 +55,11 @@ const settingsInput = z.object({
   seoTitle: z.string().trim().max(120),
   seoDescription: z.string().trim().max(320),
   ogImageUrl: optionalUrl,
-  canonicalUrl: optionalUrl,
+  canonicalUrl: optionalUrl.refine(value => {
+    if (!value) return true;
+    const url = URL.parse(value);
+    return !!url && !url.username && !url.password && !url.hash;
+  }, 'Use a full canonical URL without credentials or a fragment.'),
   faviconUrl: optionalUrl,
   noindex: z.boolean(),
   utmDefaults: utm,
@@ -166,6 +171,10 @@ export const sitesModule: LaneModule = {
       if (!template) throw new AppError(404, 'That template was not found.');
       return new Response(templatePreviewDocument(template), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, max-age=300', 'x-robots-tag': 'noindex' } });
     }, 'marketer'),
+
+    // Shared navigation is managed by publishing staff, independently for each host.
+    route('GET', path('navigation'), async ({ query }) => navigationEditor(z.uuid().nullable().parse(query.get('domainId'))), 'marketer'),
+    route('PUT', path('navigation'), async ({ request, user }) => saveNavigation(await readBody(request, navigationInput), user), 'marketer'),
 
     // Landing pages
     route('GET', path('pages'), async ({ query }) => pageLibrary(libraryFilter(query, 'pages'))),

@@ -30,3 +30,28 @@ test('O3D-18 drag a section into the page canvas and reopen the autosaved design
   await expect(frame.contentFrame().getByText('Column two', { exact: true })).toBeVisible();
   expect(guard.problems()).toEqual([]);
 });
+
+test('C02 insert into a selected grid column and move to the adjacent column using the Style controls', async ({ page, baseURL, guard }) => {
+  const { id } = await json<{ id: string }>(await page.request.post('/api/console/sites/pages', {
+    headers: { origin: baseURL! }, data: { name: `C02 nested ${unique()}`, templateKey: 'blank' },
+  }));
+  await page.goto(`/studio/page/${id}`);
+  const find = page.getByLabel('Find a section');
+  await find.fill('Two columns');
+  await page.getByRole('button', { name: 'Add Two columns', exact: true }).click();
+  const frame = page.locator('iframe.gjs-frame').contentFrame();
+  await frame.getByText('Column one', { exact: true }).click();
+  await find.fill('Heading');
+  await page.getByRole('button', { name: 'Add Heading', exact: true }).click();
+  const columns = frame.locator('.ovp-grid-2 > div');
+  const heading = (index: number) => columns.nth(index).getByText('Your heading', { exact: true });
+  await expect(heading(0)).toBeVisible();
+  await page.getByRole('button', { name: 'Move block to next column' }).click();
+  await expect(heading(1)).toBeVisible();
+  await expect(heading(0)).toHaveCount(0);
+  await expect.poll(async () => (await json<PageDesign>(await page.request.get(`/api/console/sites/pages/${id}/design`))).html,
+    { timeout: 20_000 }).toMatch(/Column two[\s\S]*Your heading/);
+  await page.reload();
+  await expect(heading(1)).toBeVisible();
+  expect(guard.problems()).toEqual([]);
+});

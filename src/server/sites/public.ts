@@ -17,6 +17,7 @@ import type { DomainRow, FormRow, PageRow, VariantRow } from './data';
 import { formSettings, getForm, pageUrl, uuidPattern } from './data';
 import { validateAnswers } from './forms';
 import { branchTarget, funnelForPage } from './funnels';
+import { siteFrame } from './navigation';
 import { formsByIds } from './pages';
 import { escapeHtml, hydratePage, renderDocument, renderFormHtml } from './render';
 import { boundFormIds } from './sanitize';
@@ -56,7 +57,7 @@ export async function findPublishedPage(slug: string, hostname?: string | null):
     if (!domain) return null;
     const page = slug
       ? (await db.query<PageRow>(`SELECT * FROM landing_pages WHERE domain_id = $1 AND slug = $2 AND status = 'published'`, [domain.id, slug])).rows[0]
-      : domain.home_page_id ? (await db.query<PageRow>(`SELECT * FROM landing_pages WHERE id = $1 AND status = 'published'`, [domain.home_page_id])).rows[0] : undefined;
+      : domain.home_page_id ? (await db.query<PageRow>(`SELECT * FROM landing_pages WHERE id = $1 AND domain_id = $2 AND status = 'published'`, [domain.home_page_id, domain.id])).rows[0] : undefined;
     return page ? { page, domain } : null;
   }
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) return null;
@@ -92,13 +93,15 @@ export async function servePage(request: Request, slug: string, hostname?: strin
   const html = chosen ? chosen.published_html : page.published_html;
   const css = chosen ? chosen.published_css : page.published_css;
   const funnel = await funnelForPage(page.id, url.searchParams.get('fn'));
-  const [forms, withBookings] = await Promise.all([formsByIds(boundFormIds(html)), hydrateBookingLinks(html, Boolean(domain))]);
+  const [forms, withBookings, frame] = await Promise.all([
+    formsByIds(boundFormIds(html)), hydrateBookingLinks(html, Boolean(domain)), siteFrame(page, domain),
+  ]);
   let nextUrl: string | null = null;
   if (funnel?.nextPage) {
     const target = pageUrl(funnel.nextPage, funnel.nextPage.domain);
     nextUrl = `${target}${target.includes('?') ? '&' : '?'}fn=${funnel.funnelId}`;
   }
-  const origin = `${request.headers.get('x-forwarded-proto')?.split(',')[0] || url.protocol.replace(':', '')}://${request.headers.get('x-forwarded-host') || request.headers.get('host') || url.host}`;
+  const origin = process.env.APP_ORIGIN ? new URL(process.env.APP_ORIGIN).origin : url.origin;
   const canonical = page.canonical_url || (domain ? pageUrl(page, domain) : `${origin}/s/${page.slug}`);
   const visitor = cookie(request, 'ov_vid');
   const known = new Map<string, Set<string>>();
@@ -106,7 +109,7 @@ export async function servePage(request: Request, slug: string, hostname?: strin
   const body = hydratePage(withBookings, forms, { pageId: page.id, variant, funnelId: funnel?.funnelId ?? null, stepIndex: funnel?.stepIndex ?? null }, nextUrl, known);
   const document = renderDocument({
     title: page.seo_title || page.name, description: page.seo_description, canonicalUrl: canonical, ogImageUrl: page.og_image_url,
-    faviconUrl: page.favicon_url, noindex: page.noindex, css, bodyHtml: body,
+    faviconUrl: page.favicon_url, noindex: page.noindex, css: css + frame.css, bodyHtml: frame.before + body + frame.after,
     config: { pageId: page.id, variant, funnelId: funnel?.funnelId ?? null, stepIndex: funnel?.stepIndex ?? null, utm: page.utm_defaults ?? {}, track: page.tracking !== 'none' },
   });
   const headers: Record<string, string> = {};
@@ -444,10 +447,16 @@ export async function redirectFor(request: Request, slug: string, hostname?: str
      WHERE coalesce(r.domain_id::text, '') = coalesce($1::text, '') AND r.from_slug = $2 AND p.status = 'published'`, [domain?.id ?? null, slug],
   )).rows[0];
   if (!row) return null;
-  await db.query('UPDATE page_redirects SET hits = hits + 1 WHERE id = $1', [row.redirect_id]);
   const target = row.domain_id ? (row.domain_id === domain?.id ? domain : (await db.query<DomainRow>('SELECT * FROM site_domains WHERE id = $1', [row.domain_id])).rows[0] ?? null) : null;
+  if (row.domain_id && target?.status !== 'verified') return null;
   let location = pageUrl(row, target);
   if (domain && target?.id === domain.id) location = new URL(location).pathname;
+  if (domain && !target) {
+    // A relative /s/ path on a custom domain would stay on that custom host.
+    if (!process.env.APP_ORIGIN) return null;
+    location = new URL(location, process.env.APP_ORIGIN).href;
+  }
+  await db.query('UPDATE page_redirects SET hits = hits + 1 WHERE id = $1', [row.redirect_id]);
   return new Response(null, { status: 301, headers: { location: location + new URL(request.url).search, 'cache-control': 'public, max-age=300' } });
 }
 
@@ -455,18 +464,22 @@ const xml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;'
 
 /** sitemap.xml of the published, indexable pages on the workspace address or on one verified domain. */
 export async function sitemapXml(origin: string, hostname?: string | null): Promise<string | null> {
-  let rows: (PageRow & { home: boolean })[];
-  let base = origin;
+  let domain: DomainRow | null = null;
   if (hostname) {
-    const domain = (await db.query<DomainRow>(`SELECT * FROM site_domains WHERE hostname = $1 AND status = 'verified'`, [hostname.toLowerCase()])).rows[0];
+    domain = (await db.query<DomainRow>(`SELECT * FROM site_domains WHERE hostname = $1 AND status = 'verified'`, [hostname.toLowerCase()])).rows[0];
     if (!domain) return null;
-    base = `https://${domain.hostname}`;
-    rows = (await db.query<PageRow & { home: boolean }>(
-      `SELECT *, id = $2 AS home FROM landing_pages WHERE domain_id = $1 AND status = 'published' AND NOT noindex ORDER BY slug`, [domain.id, domain.home_page_id])).rows;
-  } else {
-    rows = (await db.query<PageRow & { home: boolean }>(`SELECT *, false AS home FROM landing_pages WHERE domain_id IS NULL AND status = 'published' AND NOT noindex ORDER BY slug`)).rows;
   }
-  const urls = rows.map(row => `<url><loc>${xml(`${base}${hostname ? (row.home ? '/' : `/${row.slug}`) : `/s/${row.slug}`}`)}</loc>${row.published_at ? `<lastmod>${new Date(row.published_at).toISOString()}</lastmod>` : ''}</url>`);
+  // Fetch only metadata. Large published bodies must not be loaded to build a sitemap.
+  const rows = await db.query<Pick<PageRow, 'id' | 'slug' | 'domain_id' | 'canonical_url' | 'published_at'>>(
+    `SELECT id, slug, domain_id, canonical_url, published_at FROM landing_pages
+      WHERE domain_id IS NOT DISTINCT FROM $1::uuid AND status = 'published' AND NOT noindex ORDER BY slug`, [domain?.id ?? null]);
+  const urls: string[] = [];
+  for (const row of rows.rows) {
+    const location = domain ? pageUrl(row, domain) : new URL(pageUrl(row), origin).href;
+    // A page that declares a different canonical URL is a duplicate, not a crawl target.
+    if (row.canonical_url && URL.parse(row.canonical_url)?.href !== location) continue;
+    urls.push(`<url><loc>${xml(location)}</loc>${row.published_at ? `<lastmod>${new Date(row.published_at).toISOString()}</lastmod>` : ''}</url>`);
+  }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>\n`;
 }
 

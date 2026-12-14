@@ -346,3 +346,12 @@ export function visibleFieldKeys(fields: FormField[], values: AnswerValues, know
 export function formStepCount(settings: Pick<FormSettings, 'steps'>) {
   return Math.max(1, settings.steps?.length ?? 1);
 }
+
+export type SiteLink = { pageId: string; label: string; parentId: string | null };
+export type SiteNavigation = {
+  enabled: boolean; title: string; footer: string; accent: string; font: 'inherit' | 'sans' | 'serif'; links: SiteLink[];
+};
+export type NavigationEditor = {
+  domainId: string | null; version: number; config: SiteNavigation; previous: SiteNavigation | null;
+  pages: { id: string; name: string; url: string; status: PageStatus }[];
+};

@@ -22,6 +22,7 @@ import type { FormSummary, LandingPageSummary, PageStats, PageTemplate, PageTemp
 import { pageTemplateCategories } from '@/contracts/sites';
 import { api, date, message, number, request, useResource } from '../client';
 import { AsyncState, Bars, ConfirmDialog, Distribution, Empty, Metric, Modal, PageHeader, Panel, SlideDrawer, StatusBadge } from '../ui';
+import { NavigationButton } from './site-navigation';
 import { absoluteUrl, percent } from './shared';
 import { LibraryPager, LibraryStatus, LibraryTools, NoMatches, replaceQuery, useLibrary, useLibraryResults } from './library';
 
@@ -71,6 +72,7 @@ export function LandingPages() {
   const [statsFor, setStatsFor] = useState<LandingPageSummary | null>(null);
   const [confirm, setConfirm] = useState<{ page: LandingPageSummary; action: 'delete' | 'archive' } | null>(null);
   const [notice, setNotice] = useState<{ error?: string; notice?: string }>({});
+  const [navigationVersion, setNavigationVersion] = useState(0);
   const pages = useLibraryResults<LandingPageSummary>(library);
   const items = pages.data?.items ?? [];
   const act = async (label: string, task: () => Promise<unknown>) => {
@@ -86,7 +88,10 @@ export function LandingPages() {
 
   return <div className="ov-stack ov-wide ov-sites-library">
     <PageHeader title="Landing pages" description="Review draft changes and compare how live pages convert visitors"
-      actions={<Button label="New landing page" variant="primary" icon={<Plus size={16} />} onClick={() => setCreating(true)} />} />
+      actions={<div className="ov-actions">
+        <NavigationButton onSaved={() => { setNavigationVersion(value => value + 1); setNotice({ notice: 'Site navigation updated.' }); }} />
+        <Button label="New landing page" variant="primary" icon={<Plus size={16} />} onClick={() => setCreating(true)} />
+      </div>} />
     <LibraryTools library={library} count={pages.data?.total} />
     {notice.error ? <Banner status="error" title={notice.error} /> : null}
     {notice.notice ? <Banner status="success" title={notice.notice} /> : null}
@@ -97,7 +102,7 @@ export function LandingPages() {
         : <div className="ov-sites-cards ov-sites-pages" data-view={library.compact ? 'list' : 'grid'}>
           {items.map(page => <article key={page.id} className="ov-sites-card" aria-label={page.name}>
             {!library.compact ? <NextLink prefetch={false} className="ov-sites-artwork" href={`/studio/page/${page.id}`} aria-label={`Edit ${page.name}`}>
-              <PageThumbnail key={page.updatedAt} page={page} />
+              <PageThumbnail key={page.updatedAt + ':' + navigationVersion} page={page} />
             </NextLink> : null}
             <div className="ov-sites-card-body">
               <div className="ov-sites-identity">

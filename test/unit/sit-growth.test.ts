@@ -179,3 +179,86 @@ test('SIT-16 the page template factory is deterministic, covers every industry a
   assert.match(html, /Momentum Summit 2027/);
   assert.match(html, /name="ticket"/, 'the generated form is live on the page');
 });
+
+test('C06 a versioned site menu shares header, footer and typography only between selected pages on one host', async () => {
+  const { navigationInput, saveNavigation, navigationEditor } = await import('../../src/server/sites/navigation');
+  const home = await pages.createPage({ name: 'C06 home', templateKey: 'saas-demo' }, user);
+  const services = await pages.createPage({ name: 'C06 services', templateKey: 'saas-demo' }, user);
+  const hidden = await pages.createPage({ name: 'C06 unreleased', templateKey: 'saas-demo' }, user);
+  await publishFilled(pages, home.id, user);
+  await publishFilled(pages, services.id, user);
+  const view = async () => (await pub.servePage(new Request('https://pages.example/s/c06-home'), 'c06-home')).text();
+  assert.doesNotMatch(await view(), /ov-site-menu/);
+  const settings = navigationInput.parse({
+    domainId: null, version: 0, enabled: true, title: 'North & Pine', accent: '#09542e', font: 'serif', footer: '© <script>blocked</script>',
+    links: [
+      { pageId: home.id, label: 'Home', parentId: null },
+      { pageId: services.id, label: 'Company & services', parentId: home.id },
+      { pageId: hidden.id, label: 'Not yet public', parentId: null },
+    ],
+  });
+  assert.throws(() => navigationInput.parse({ ...settings, accent: 'red;</style>' }));
+  await assert.rejects(saveNavigation(settings, { ...user, role: 'analyst' }), { status: 403 });
+  await assert.rejects(saveNavigation({ ...settings, links: [settings.links[0], settings.links[0]] }, user), /once/);
+  await assert.rejects(saveNavigation({ ...settings, links: [settings.links[1]] }, user), /parent/);
+  const saved = await saveNavigation(settings, user);
+  assert.equal(saved.version, 1);
+  await assert.rejects(saveNavigation(settings, user), { status: 409 });
+  const html = await view();
+  assert.match(html, /ov-site-menu/);
+  assert.match(html, /North &amp; Pine/);
+  assert.match(html, /href="\/s\/c06-home" aria-current="page"/);
+  assert.match(html, /href="\/s\/c06-services">Company &amp; services/);
+  assert.match(html, /© &lt;script&gt;blocked&lt;\/script&gt;/);
+  assert.match(html, /Georgia/);
+  assert.doesNotMatch(html, /Not yet public|<script>blocked/);
+  assert.match(await pages.draftPreview(services.id), /ov-site-menu/);
+  await pages.updatePageSettings(services.id, { slug: 'c06-new' }, user);
+  assert.match(await view(), /href="\/s\/c06-new"/);
+  await pages.setPageStatus(services.id, 'draft', user);
+  assert.doesNotMatch(await view(), /c06-new/);
+  await saveNavigation({ ...settings, version: 1, enabled: false }, user);
+  assert.doesNotMatch(await view(), /ov-site-menu/);
+  assert.equal((await navigationEditor(null)).previous?.enabled, true);
+});
+
+test('C12 canonical addresses, sitemap, redirects and home pages respect verified domain ownership after a move', async () => {
+  const { addDomain, updateDomain } = await import('../../src/server/sites/domains');
+  const { saveNavigation } = await import('../../src/server/sites/navigation');
+  const origin = 'https://workspace.example.test';
+  const one = await addDomain({ hostname: 'c12-one.example.test' }, user);
+  const two = await addDomain({ hostname: 'c12-two.example.test' }, user);
+  await db.query("UPDATE site_domains SET status='verified' WHERE id=$1", [one.id]);
+  const page = await pages.createPage({ name: 'C12 moved', templateKey: 'saas-demo', domainId: one.id }, user);
+  await publishFilled(pages, page.id, user);
+  await updateDomain(one.id, { homePageId: page.id }, user);
+  const first = () => pub.servePage(new Request('https://' + one.hostname + '/'), '', one.hostname);
+  assert.match(await (await first()).text(), /rel="canonical" href="https:\/\/c12-one.example.test\/"/);
+  assert.match((await pub.sitemapXml(origin, one.hostname))!, /<loc>https:\/\/c12-one.example.test\/<\/loc>/);
+  assert.equal(await pub.sitemapXml(origin, two.hostname), null);
+  await pages.updatePageSettings(page.id, { domainId: two.id }, user);
+  assert.equal((await first()).status, 404);
+  const old = () => pub.servePage(new Request('https://' + one.hostname + '/c12-moved?ref=ok'), 'c12-moved', one.hostname);
+  assert.equal((await old()).status, 404, 'no redirect to an unverified destination');
+  await assert.rejects(saveNavigation({
+    domainId: one.id, version: 0, enabled: true, title: '', footer: '', font: 'inherit', accent: '#332255',
+    links: [{ pageId: page.id, label: 'Moved', parentId: null }],
+  }, user), /domain/);
+  await db.query("UPDATE site_domains SET status='verified' WHERE id=$1", [two.id]);
+  assert.equal((await old()).headers.get('location'), 'https://' + two.hostname + '/c12-moved?ref=ok');
+  await pages.updatePageSettings(page.id, { canonicalUrl: origin + '/s/source' }, user);
+  assert.doesNotMatch((await pub.sitemapXml(origin, two.hostname))!, /c12-moved/);
+  await pages.updatePageSettings(page.id, { domainId: null, canonicalUrl: origin + '/s/c12-moved' }, user);
+  assert.match((await pub.sitemapXml(origin))!, /c12-moved/);
+  await pages.updatePageSettings(page.id, { canonicalUrl: '' }, user);
+  const previous = process.env.APP_ORIGIN;
+  process.env.APP_ORIGIN = origin;
+  try {
+    const result = await pub.servePage(new Request(origin + '/s/c12-moved', { headers: { 'x-forwarded-host': 'spoof.example.test' } }), 'c12-moved');
+    assert.match(await result.text(), /rel="canonical" href="https:\/\/workspace.example.test\/s\/c12-moved"/);
+    assert.equal((await old()).headers.get('location'), origin + '/s/c12-moved?ref=ok');
+  } finally {
+    if (previous) process.env.APP_ORIGIN = previous;
+    else delete process.env.APP_ORIGIN;
+  }
+});

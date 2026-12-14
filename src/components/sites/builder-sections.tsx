@@ -2,7 +2,7 @@
 
 // O3D builder tools: the Insert panel (click to insert after the selected section, or drag), the section toolbar
 // (move up/down, duplicate, hide, delete, select section) with keyboard shortcuts, and template placeholder notices.
-import { ArrowDown, ArrowUp, CalendarDays, Copy, Eye, EyeOff, MousePointerSquareDashed, Search, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CalendarDays, Copy, Eye, EyeOff, MousePointerSquareDashed, Search, Trash2, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Component, Editor } from 'grapesjs';
 import { Banner } from '@astryxdesign/core/Banner';
@@ -48,13 +48,55 @@ export function placeholderComponents(editor: Editor, kind?: 'required' | 'optio
   return wrapper.find('[data-ov-placeholder], [data-ov-sample], .ov-ph-required, .ov-ph-optional').filter(item => !kind || placeholderOf(item)?.kind === kind);
 }
 
-/** Inserts block content after the selected section (or at the end) and selects it. */
-export function insertContent(editor: Editor, content: BlockDefinition['content'], activate = false, position?: { anchor: Component; before: boolean }) {
+// Nested content stays inside the selected grid column, while entire sections
+// keep their original before/after placement. Only models from this canvas are used.
+type Position = { anchor: Component; before: boolean } | { column: Component; at: number };
+const columnSelector = '.ovp-grid-2 > div, .ovp-grid-3 > div, .ovp-grid-4 > div';
+function isColumn(item: Component) {
+  return item.get('tagName') === 'div' && item.get('droppable') !== false
+    && Boolean(item.parent()?.getClasses().some(name => /^ovp-grid-[234]$/.test(name)));
+}
+
+function selectedColumn(editor: Editor) {
+  let child: Component | undefined;
+  for (let current: Component | undefined = editor.getSelected(); current; current = current.parent()) {
+    if (isColumn(current)) return { column: current, child };
+    child = current;
+  }
+}
+
+function placement(editor: Editor, block: BlockDefinition, drop?: DragEvent): Position | undefined {
+  if (block.category === 'Basics' || block.category === 'Forms' || ['spacer', 'divider'].includes(block.id)) {
+    if (!drop) {
+      const spot = selectedColumn(editor);
+      if (spot) return { column: spot.column, at: spot.child ? spot.child.index() + 1 : spot.column.components().length };
+    } else {
+      const column = editor.getWrapper()?.find(columnSelector).reverse().find(item =>
+        isColumn(item) && item.getEl()?.contains(drop.target as Node));
+      if (column) {
+        const next = column.components().find((item: Component) => {
+          const rect = item.getEl()?.getBoundingClientRect();
+          return rect && drop.clientY < rect.top + rect.height / 2;
+        });
+        return { column, at: next?.index() ?? column.components().length };
+      }
+    }
+  }
+  if (!drop) return;
+  const anchor = editor.getWrapper()?.components().find((component: Component) => component.getEl()?.contains(drop.target as Node));
+  const rect = anchor?.getEl()?.getBoundingClientRect();
+  return anchor && rect ? { anchor, before: drop.clientY < rect.top + rect.height / 2 } : undefined;
+}
+
+/** Inserts block content in a selected column or after the selected section. */
+export function insertContent(editor: Editor, content: BlockDefinition['content'], activate = false, position?: Position) {
   const wrapper = editor.getWrapper();
   if (!wrapper) return;
-  const section = position?.anchor ?? topSection(editor, editor.getSelected());
-  const parent = section?.parent() ?? wrapper;
-  const at = section ? section.index() + (position?.before ? 0 : 1) : parent.components().length;
+  const section = position && 'anchor' in position ? position.anchor : topSection(editor, editor.getSelected());
+  const nested = position && 'column' in position ? position : null;
+  const parent = nested?.column ?? section?.parent() ?? wrapper;
+  const before = position && 'before' in position && position.before;
+  const at = nested?.at ?? (section ? section.index() + (before ? 0 : 1) : parent.components().length);
   const added = parent.components().add(content as never, { at });
   const first = (Array.isArray(added) ? added[0] : added) as Component | undefined;
   if (!first) return;
@@ -95,17 +137,14 @@ export function InsertPanel({ editor, ready, onBookingButton }: { editor: Editor
       controller.abort();
       // Never insert HTML or arbitrary block identifiers supplied by a drag source.
       if (drag.dataTransfer.getData(type) !== block.id) return;
-      const anchor = editor.getWrapper()?.components().find((component: Component) => component.getEl()?.contains(drag.target as Node));
-      const rect = anchor?.getEl()?.getBoundingClientRect();
-      insertContent(editor, block.content, block.activate, anchor && rect
-        ? { anchor, before: drag.clientY < rect.top + rect.height / 2 } : undefined);
+      insertContent(editor, block.content, block.activate, placement(editor, block, drag));
     };
     canvas.addEventListener('dragenter', receive, options);
     canvas.addEventListener('dragover', receive, options);
     canvas.addEventListener('drop', receive, options);
   };
   return <div className="ov-stack-sm">
-    <Text type="supporting" color="secondary">Click to add after the selected section, or drag onto the page.</Text>
+    <Text type="supporting" color="secondary">Select a column to insert text, media or forms inside it. Drag a section to place it above or below another.</Text>
     <TextInput label="Find a section" isLabelHidden size="sm" placeholder="Find a section or block" value={query} onChange={setQuery} startIcon={<Search size={14} />} hasClear />
     {grouped.map(({ group, items }) => {
       const shown = items.filter(item => matches(item.label, group));
@@ -116,7 +155,7 @@ export function InsertPanel({ editor, ready, onBookingButton }: { editor: Editor
         <div className="ov-sites-insert-grid">
           {shown.map(block => <button key={block.id} type="button" className="ov-sites-insert-item" draggable={ready} disabled={!ready}
             onDragStart={event => dragStart(block, event)} onDragEnd={() => activeDrag.current?.abort()}
-            onClick={() => editor && insertContent(editor, block.content, block.activate)} aria-label={`Add ${block.label}`} title={`Add ${block.label}`}>
+            onClick={() => editor && insertContent(editor, block.content, block.activate, placement(editor, block))} aria-label={`Add ${block.label}`} title={`Add ${block.label}`}>
             <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: block.media }} />
             <span>{block.label}</span>
           </button>)}
@@ -145,6 +184,33 @@ export function InsertPanel({ editor, ready, onBookingButton }: { editor: Editor
               }} />
             </span>
           </li>)}</ul>}
+    </div>
+  </div>;
+}
+
+/** Accessible alternatives to dragging nested blocks. GrapesJS move() takes
+ * insertion offsets before removal, so down one row targets index + 2. */
+export function ColumnTools({ editor }: { editor: Editor }) {
+  const spot = selectedColumn(editor);
+  if (!spot?.child) return null;
+  const { column, child } = spot;
+  const grid = column.parent();
+  if (!grid) return null;
+  const columns = grid.components().filter((item: Component) => isColumn(item));
+  const index = columns.indexOf(column);
+  const row = child.index();
+  const move = (destination: Component, at?: number) => {
+    child.move(destination, { at: at ?? destination.components().length });
+    editor.select(child);
+    child.getEl()?.scrollIntoView({ block: 'nearest' });
+  };
+  return <div className="ov-sites-hint" role="group" aria-label="Column layout">
+    <Text type="supporting">Column {index + 1} of {columns.length} · Block {row + 1} of {column.components().length}</Text>
+    <div className="ov-actions">
+      <IconButton size="sm" variant="ghost" label="Move block up" icon={<ArrowUp size={16} />} isDisabled={row <= 0} onClick={() => move(column, row - 1)} />
+      <IconButton size="sm" variant="ghost" label="Move block down" icon={<ArrowDown size={16} />} isDisabled={row >= column.components().length - 1} onClick={() => move(column, row + 2)} />
+      <IconButton size="sm" variant="ghost" label="Move block to previous column" icon={<ArrowLeft size={16} />} isDisabled={index <= 0} onClick={() => move(columns[index - 1])} />
+      <IconButton size="sm" variant="ghost" label="Move block to next column" icon={<ArrowRight size={16} />} isDisabled={index < 0 || index >= columns.length - 1} onClick={() => move(columns[index + 1])} />
     </div>
   </div>;
 }

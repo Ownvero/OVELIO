@@ -13,6 +13,7 @@ import { createForm } from './forms';
 import { libraryRows, type LibraryFilter } from './library';
 import { assertBookingLinksLive, hydrateBookingLinks } from './booking-links';
 import { catalogTemplate } from './templates';
+import { siteFrame } from './navigation';
 import { hydratePage, renderDocument } from './render';
 import { boundFormIds, sanitizePageCss, sanitizePageHtml, unboundFormBlocks } from './sanitize';
 import { blockingMessage, publishChecks } from './checks';
@@ -211,6 +212,9 @@ export async function updatePageSettings(id: string, input: Partial<PageSettings
       input.faviconUrl ?? null, input.noindex ?? null, input.utmDefaults ? JSON.stringify(input.utmDefaults) : null, input.abEnabled ?? null,
       input.controlWeight ?? null, user.id, input.tracking ?? null],
   );
+  if (page.domain_id && page.domain_id !== next.domainId) {
+    await db.query('UPDATE site_domains SET home_page_id=NULL, updated_at=now() WHERE id=$1 AND home_page_id=$2', [page.domain_id, id]);
+  }
   if (input.name && input.name.trim() !== page.name) await db.query('UPDATE designs SET name = $2 WHERE id = $1', [page.design_id, input.name.trim()]);
   return getPage(id);
 }
@@ -473,9 +477,12 @@ export async function draftPreview(pageId: string, variantKey?: string | null) {
   const design = await loadDesign(designId);
   const html = sanitizePageHtml(design.html);
   const forms = await formsByIds(boundFormIds(html));
+  const domain = page.domain_id ? (await domainsById([page.domain_id])).get(page.domain_id) ?? null : null;
+  const frame = await siteFrame(page, domain, true);
   return renderDocument({
     title: page.seo_title || page.name, description: page.seo_description, canonicalUrl: '', ogImageUrl: page.og_image_url, faviconUrl: page.favicon_url,
-    noindex: true, css: sanitizePageCss(design.css), bodyHtml: hydratePage(await hydrateBookingLinks(html), forms, { pageId: null }, '#'),
+    noindex: true, css: sanitizePageCss(design.css) + frame.css,
+    bodyHtml: frame.before + hydratePage(await hydrateBookingLinks(html), forms, { pageId: null }, '#') + frame.after,
     config: { pageId: null, variant: null, funnelId: null, stepIndex: null, utm: {}, track: false },
     banner: `Draft preview of “${page.name}”${variantKey && variantKey !== 'a' ? ` · variant ${variantKey.toUpperCase()}` : ''} · visible only to signed-in team members · form submissions here are real`,
   });
