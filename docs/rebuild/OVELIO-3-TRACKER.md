@@ -1,3 +1,7 @@
+# V3.1 checkpoint · 14 December 2026
+
+Continue on `codex/ovelio-v3.1-completion-20261214`. Reference the [current integration record](../../BUILD_PROGRESS.md) and [release evidence](../release/V31.md). All 62 prior migration files are retained, with 13 additions through 117. Reserve fresh IDs above 117. Review the Mautic child volumes before any previous installation is recreated. Independent approvals, security disposition and engineering gates remain open.
+
 # OVELIO 3.0 tracker
 
 ## Consolidated evaluation · 12 December 2026

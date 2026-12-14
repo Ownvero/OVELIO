@@ -1,0 +1,16 @@
+listmonk-access.tar: OK
+listmonk-uploads.tar: OK
+listmonk.dump: OK
+mautic.sql: OK
+mautic.tar: OK
+ovelio.dump: OK
+umami.dump: OK
+Snapshot encrypted. Verify it with the offline identity before relying on this copy.
+listmonk-access.tar: OK
+listmonk-uploads.tar: OK
+listmonk.dump: OK
+mautic.sql: OK
+mautic.tar: OK
+ovelio.dump: OK
+umami.dump: OK
+O3F-02 PASS: round trip, overwrite refusal, unlisted manifest entry, wrong key, swapped payload, corruption, incomplete copy and scratch cleanup

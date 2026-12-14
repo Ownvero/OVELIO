@@ -1,12 +1,12 @@
-# Commercial handover · V3 evaluation only
+# Commercial handover · V3.1 private evaluation
 
-**Do not release or sell this build.** Review [draft PR 7](https://github.com/Ownvero/OVELIO/pull/7) against main. The [register](CAPABILITIES.md) counts 67 verified, 36 partial, 7 missing and 6 blocked product outcomes, plus two explicit exclusions. Infrastructure is separate. The [test record](evidence/completion/README.md) identifies what was actually exercised. This is not an assertion of feature parity, regulatory compliance, email deliverability or production safety.
+**Do not release or sell this build.** Review [the completion branch](https://github.com/Ownvero/OVELIO/tree/codex/ovelio-v3.1-completion-20261214) against draft PR 7 and main. Follow [the current decision](V31.md) and [expanded outcome matrix](MISSION.md). The [register](CAPABILITIES.md) counts 67 verified, 43 partial and 6 externally blocked product outcomes, plus two explicit exclusions. Infrastructure is separate. The [test record](V31.md) identifies what was actually exercised. This is not an assertion of feature parity, regulatory compliance, email deliverability or production safety.
 
 ## Decision owners
 
 | Owner | Evidence required before approval |
 |---|---|
-| Product | Complete B11, E08, E09, E14, F11, F17 and G12. Close 36 partial outcomes, including site, editor, calendar, automation, reporting and CRM dependencies. Demonstrate the four end-to-end journeys on representative data. Obtain human sign-off on setup, mobile interaction, permission and recovery states. |
+| Product | Complete B11, E08, E09, E14, F11, F17 and G12. Close the remaining 36 partial outcomes, including site, editor, calendar, automation, reporting and CRM dependencies. Demonstrate the four end-to-end journeys on representative data. Obtain human sign-off on setup, mobile interaction, permission and recovery states. |
 | Engineering | Resolve [C11–12, C14–19 and C28–31](DEFECTS.md). Repeat full native service, isolation, role revocation, concurrent import/export and interrupted-send tests. Verify the full worker cadence against queued and overdue items. Provide an uninterrupted clean-install, upgrade, restore and image rollback on both platforms. |
 | Security | Independently review every object boundary, author-supplied content, media, outbound destinations and restored authority. Investigate each [critical/high package match](evidence/completion/priority.tsv), reachability and remediation. Require a fresh report for each replacement digest. No exceptions have been granted. |
 | Owner and counsel | Decide the repository terms independently of PR 5. Review distribution rights, notices, marks, processor agreements, evidence retention, consent, tax and payout handling. Assemble exact corresponding source and build materials for each binary distributed, including upstream changes and packaging. |

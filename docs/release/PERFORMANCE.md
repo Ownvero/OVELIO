@@ -1,3 +1,9 @@
+# V3.1 performance · 14 December 2026
+
+[GitHub Actions 49400651192](https://github.com/Ownvero/OVELIO/actions/runs/49400651192) passed its performance job on 63f1f06. [PostgreSQL 17.9 measurements](evidence/v31/perf-63f1f06.json) cover 50,000 deals, 150,000 moves, 2,000,000 events, 300,000 activities and 60,000 tasks. Across 15 warm reads p95 was 125 ms for the board, 177.9 ms for forecast, 430.4 ms for attribution and 826.3 ms for marketing. Eight concurrent writers produced 4,279 events, 327 new deals, 249 moves or 2,978 tasks per second in separate runs. These are short server function timings. They exclude HTTP, browser rendering and provider calls.
+
+[Agency benchmark](evidence/agency/benchmark.json) uses 500 records in one database. [Active chart evidence](evidence/recovery-31/README.md) uses 100 links and 100 pixels on the recovered baseline. See [the current decision](V31.md) for candidate mixed-load limits and unresolved engineering gates.
+
 # Performance evidence (PERF-01)
 
 ## 12 December candidate measurements

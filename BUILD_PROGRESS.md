@@ -1,3 +1,17 @@
+# V3.1 integration record · 14 December 2026
+
+**HOLD.** Use [the current decision](docs/release/V31.md), [outcome matrix](docs/release/MISSION.md), [defects](docs/release/DEFECTS.md) and [acceptance procedure](docs/release/ACCEPTANCE-31.md) before the historical records below. Dedicated branch `codex/ovelio-v3.1-completion-20261214` extends PR 7. No changes to main, root terms or applied migrations.
+
+| Lane | Integrated changes | Verification boundary |
+|---|---|---|
+| CRM and access | 101 delegation, 110 departments, 115 estimates, 117 access retirement | Active-owner checks, revocation and billing tests cover selected paths. Universal read isolation still open. |
+| Studio | 100 audience holdback, 112 shared navigation | Local click and publication checks. Complete timed sends and cross-client rendering remain open. |
+| Delivery | 102 inbox channels, 105 client delivery, 111 Page and ad records, 113 snapshots | Local contracts and structural import. Provider grants and independently deployed capacity remain open. |
+| Commerce | 107 order items, lessons, assessments and activity | Local entitlement tests. Payment and operational review required. |
+| Platform | 109 queue classification, 116 partner receipts, native clients, recovery | PostgreSQL upgrade and restore passed for 44, 54 and 62 migration sources. Recheck the current release gates before deployment. |
+
+The earlier backlog remains traceable. Resolve the current blocker list against the exact code and package digests before changing status.
+
 # V3 integration record · 12 December 2026
 
 Release remains on hold. Work is on `codex/ovelio-v3-completion-20261212`. Use synthetic records and local sinks. Preserve independent installations, no shared customer database, no credentials or backup data in Git.

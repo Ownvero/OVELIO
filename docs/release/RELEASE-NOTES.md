@@ -1,3 +1,13 @@
+# OVELIO 3.1.0-internal.1 · 14 December 2026
+
+**Private engineering evaluation only.** [Decision](V31.md) · [Installation](INSTALL.md) · [Migration and recovery](RECOVERY.md) · [Acceptance](ACCEPTANCE-31.md)
+
+- Switch between Business, Agency and Enterprise. Administrators can assign department membership and grant temporary authority to end sessions. Agency teams can track costs, capacity, tasks, milestones and client approvals.
+- Preserve estimate revisions, convert one quotation and invoice multiple products. Review materials, assessments, certificates and learner counts.
+- Configure a Listmonk newsletter sample and timed winner, move blocks between columns, share site navigation and selectively install structural snapshots. Check held deliveries before retrying.
+- Evaluate Messenger, Twilio voicemail, Google reviews, Meta Page scheduling, ad summaries, PACTORA receipts and SIGNAL payment exports against the documented boundaries. No provider account or mobile app-store approval is included.
+- Upgrade all components together. Preserve nested Mautic media first. Apply 75 migrations in order. Back up and verify the original release before any upgrade. A role change may retire provider credentials and pending approvals. Restoring requires access reconciliation and reissue.
+
 # V3 consolidated candidate · 12 December 2026
 
 **Hold for internal review.** [Draft PR 7](https://github.com/Ownvero/OVELIO/pull/7) carries the advanced continuation plus 8 new migrations, bringing the ledger to 62. Read the [current checks](evidence/completion/README.md) before installation.

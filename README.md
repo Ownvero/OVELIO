@@ -2,7 +2,7 @@
 
 **Marketing. Connected.** A self-hosted CRM, sales, marketing and analytics platform: contacts and companies, deal pipelines and tasks, a visual email studio, landing pages and funnels, campaigns and workflow automation, and revenue attribution, in one product with seven workspaces (Home, CRM, Marketing, Sites & Forms, Automation, Reports, Settings).
 
-**V3 evaluation build · release on hold** · [Evidence](docs/release/evidence/completion/README.md) · [Commercial handover](docs/release/COMMERCIAL-HANDOVER.md) · [Outstanding defects](docs/release/DEFECTS.md)
+**V3.1 private evaluation · release on hold** · [Decision and evidence](docs/release/V31.md) · [Acceptance checklist](docs/release/ACCEPTANCE-31.md) · [Commercial handover](docs/release/COMMERCIAL-HANDOVER.md) · [Outstanding defects](docs/release/DEFECTS.md)
 
 For a **new local installation** with no existing project, run `sh deploy/install.sh`. Open [Setup](http://localhost:3100/setup) using the generated private administrator credentials in `.env`. Local mail is routed to Mailpit. Keep the candidate isolated. For existing data use the [upgrade and recovery procedure](docs/release/INSTALL.md).
 
@@ -216,7 +216,7 @@ The integration and browser suites require the local Compose stack and use synth
 OVELIO 3.0 additions:
 
 - The Excel importer accepts first-sheet values only. Eligible new imports have seven-day field recovery. Later edits, withdrawals and linked identities are preserved. See [import recovery](docs/release/IMPORTS.md).
-- Newsletter recurrence prepares a draft for approval. The two-way experiment has no automatic winner or remainder send.
+- Newsletter recurrence prepares a draft for approval. A full-audience split has no remainder. On connected Listmonk, sample mode can reserve the remainder and select by tagged clicks. Reconcile interrupted submissions at the engine before starting another campaign.
 - Public newsletter links require the archive to be enabled globally and on the issue, a regular campaign, a finished send and a positive Listmonk send count. That count records handoff to the messenger. Keep private issues out of the public archive. Individual subscriber web views require completion and subscriber validation but are independent of public opt-in.
 - Upgrade the app and `deploy/Caddyfile` together. Keep Listmonk private. Direct access to the engine bypasses the application’s publication checks. Apply the additive `084_crm_conversation_tags.sql` migration with the normal migrator before resuming traffic. Verify the archive index, a previously published issue and a scheduled issue in isolation. If reverting to an older proxy, block newsletter web views until the guard is restored.
 - Template placeholders (customer quotes, statistics, client logos, prices, dates) must be replaced with real content or
@@ -306,3 +306,11 @@ Recover in a fresh project with the original credentials and image. Keep it isol
 Use the **Operating mode** selector in the sidebar to switch between Business (My work), Agency (clients, team capacity and financials) and Enterprise (departments, session management and governance history). The choice is personal and does not grant permissions. The home logo opens your selected dashboard. Only administrators can assign a department. A delegated marketer can end other non-administrator sessions in that department for up to 30 days. Changes to either party’s role or activation end the delegation.
 
 [Agency social and advertising setup](docs/release/AGENCY-MEDIA.md) · [Engineering register](docs/release/V31.md). Keep the candidate isolated. Review the [recovery procedure](docs/release/RECOVERY.md) **before** recreating a previous Mautic installation.
+
+A demotion or disabled account can permanently retire approvals and provider connections. An administrator must grant fresh access after verification. In **Settings → Mailboxes**, only the mailbox owner can reconcile an uncertain Gmail or Outlook handoff older than five minutes. Check provider records first. Leave an unknown outcome held.
+
+Before enabling inherited Mautic hooks or remote assets, run `docker compose exec -T app node --import tsx scripts/check-engine-destinations.ts`. Exit 0 means no flagged destinations in the returned inventory. For exit 1 review the IDs under **Automations → Assets** or **Webhooks** and disable or unpublish retired targets. Exit 2 means the inventory was incomplete. Check the engine and repeat before proceeding.
+
+Follow the guides for [estimates](docs/release/ESTIMATES.md), [agency delivery](docs/release/AGENCY.md), [client snapshots](docs/release/CLIENT-SNAPSHOTS.md), [optional partner connections](docs/release/INTEROPERABILITY.md) and [native companion sources](mobile/README.md). The [installation guide](docs/release/INSTALL.md) includes the private image route.
+
+For isolated host administration see the [local project utility](fleet/README.md). Its offline tests cover the safeguards and generated commands. Qualify actual provisioning and handoff separately.

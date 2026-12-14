@@ -1,6 +1,25 @@
-# Continuation defect register · 12 December 2026
+# Defect register · 14 December 2026
 
 The [capability register](CAPABILITIES.md) tracks missing product features separately. Each open item below needs fresh evidence before closure. Historical DEF-01–06 remain in the [original tracker](../rebuild/OVELIO-3-TRACKER.md#5-defect-register).
+
+## V3.1 reassessment
+
+The [current decision and measurements](V31.md) take precedence over earlier results. C11, C12, C14–C19 and C28–C31 here denote defects. In the older tables C28 and C29 also denote two unrelated closed interface issues. The product matrix reuses C numbers for website features.
+
+| ID | Status | New evidence and remaining work |
+|---|---|---|
+| C11 | PARTIAL | [Mailbox contention procedure](evidence/recovery-31/README.md). Require sustained large exports during imports and grant changes, including denial after revocation. |
+| C12 | PARTIAL | The recovered app returned 100 successful reads against 200 active IDs. [Timing and cleanup](evidence/recovery-31/README.md). A larger hot population and tail latency across multiple concurrent operators remain open. |
+| C14 | PARTIAL | CRM mutation checks, scoped session termination, workflow and sequence authority retirement, inbox disconnects and restoration controls. Verify every list, detail, export, media path, engine grant and delayed action with independent users, including during handoff. |
+| C15 | PARTIAL | [Field recovery](IMPORTS.md) preserves later edits. No safe automatic reversal after arbitrary partial writes or prior imports. Validate crash, uncertain engine write, restore and withdrawal reconciliation. |
+| C16 | EXTERNALLY BLOCKED | [Provider matrix](evidence/ovelio-3/live-providers.md), [new channels](PROVIDER-INBOX.md) and [agency media](AGENCY-MEDIA.md). No authorised credentials, verified domains or live decisions supplied. Fixture evidence remains local. |
+| C17 | PARTIAL | [Acceptance plan](ACCEPTANCE-31.md). Require native clean installations and rollback, real mobile devices, accessibility and human acceptance on the same build. |
+| C18 | EXTERNALLY BLOCKED | Owner and counsel must decide terms, notices, third-party distribution and source delivery, including proposed PR 5. [Handover](COMMERCIAL-HANDOVER.md). |
+| C19 | PARTIAL | [Priority review](V31.md) covers the historical and fresh matches. Critical blockers remain. Require replacement builds and scans or signed evidence on every unresolved match. |
+| C28 | PARTIAL | [Worker tests](../../test/unit/worker-fairness.test.ts) exercise rotating classes and separate consumers. Test sustained throughput, completion latency, restart and import backlog recovery with the real engines. |
+| C29 | PARTIAL | [Three database restores](evidence/v31/pg-7604214.log), [encryption checks](evidence/v31/age.log) and [nested volumes](evidence/recovery-31/README.md). Repeat an uninterrupted clean production-like stack recovery and prior-image rollback on native hosts. |
+| C30 | PARTIAL | Keep prior PROSPECTRA timing failures visible. Require repeatable cold starts under target load. |
+| C31 | PARTIAL | Keep prior IQ-11 and IQ-20 failures visible. A pass in isolation does not establish a clean run under contention. See [regression evidence](V31.md). |
 
 ## Fixed or bounded by regression tests
 
@@ -29,6 +48,8 @@ The [capability register](CAPABILITIES.md) tracks missing product features separ
 | C29 | Three preview journeys sent an empty body to the deal archive endpoint and ignored the rejected cleanup. | 6eca254 supplies the archive flag and checks success. The corrected journeys passed at the same revision. |
 
 ## Open and release-relevant
+
+The table below preserves the 12 December diagnosis. Use the reassessment above for current status.
 
 | ID | Priority | Evidence, exposure and closure test |
 |---|---|---|

@@ -110,3 +110,14 @@ switch DNS or the Compose project name back. Do not run an older build against a
 Vercel can host the developer preview (labelled sample data on an embedded or Neon/Vercel PostgreSQL). It cannot run
 the worker, the SMTP gateway, queues or the engines, so it is never a production installation. `/api/health` reports
 `mode: developer_preview` there.
+
+## 8. V3.1 private image evaluation
+
+Use a fresh isolated Linux Docker host with an empty project name and sufficient scratch space for the container storage driver. The VFS driver makes full layer copies and can exceed the general disk sizing above. Use a dedicated unprivileged operator account. Keep the browser and development inbox bound to loopback. Do not use customer data, public DNS, production keys or an external SMTP route.
+
+1. Obtain the source archive, matching application image tar for the daemon architecture, the checksums and release record through a trusted private channel. Authenticate their origin separately. Keep a copy of the record off the host. Verify each file in the delivery directory with `sha256sum -c SHA256SUMS` when using the complete set. The source archive contains the Compose file, proxy, scripts and documentation. The image tar contains the application and commands for the worker, gateway to SMTP and migrator. The seven upstream images are fetched by digest from their registries. This is an online installation.
+2. Extract the source archive into an empty directory. From its root run `sh distribution/install-local.sh ../ovelio-3.1.0-internal.1-linux-amd64.tar RUNTIME_GIT_SHA` using the full **runtime** revision from the release record. Use the arm64 archive only for a native qualification exercise. The helper rejects a populated environment, an existing image tag and a platform or revision mismatch. It leaves generated credentials in a private file if setup fails. Inspect the cause and preserve the project. Do not start over on top of a failed installation.
+3. Inspect `docker compose ps --all` and `curl -fsS http://localhost:3100/api/health`. Check the revision, production storage and all engine health states. At /setup use the generated administrator email and password in .env. Confirm local delivery in Mailpit on port 8025. Check the [acceptance plan](ACCEPTANCE-31.md) before granting any access.
+4. For a source build use the original `sh deploy/install.sh` from a Git checkout of the **runtime** revision. The Dockerfile uses a separate build stage. A different build produces different image hashes. Rescan before considering it for use.
+
+The installation helper has a local preflight test. Successful preflight alone gives no assurance of a clean native installation. Hold commercial distribution until the [decision register](V31.md) clears the engineering and independent gates.

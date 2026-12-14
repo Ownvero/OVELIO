@@ -1,3 +1,12 @@
+# V3.1 security checkpoint · 14 December 2026
+
+**HOLD.** [Current findings and verification](V31.md) take precedence over historical package counts. Both [production](evidence/v31/prod-audit.json) and [full](evidence/v31/dev-audit.json) npm audits report zero. Engine and OS risk remains separate. Every unresolved high or critical package match requires patch evidence or an independently reviewed rationale.
+
+- **Access**. Previously queued flows and sequence grants retire on loss of authority. Session revocation increments the authority version while holding the user lock. Restoring a role leaves revoked inbox credentials disconnected. Demotion to analyst or disablement stops waiting newsletter samples. The provider can still have an earlier submission. Check the owner, engine history and accounting before retrying.
+- **Boundaries**. CRM mutations have additional access checks. Agency access is scoped by assignment. The application bounds multipart input and restricts media deletion. Inspect inherited Mautic targets with [the inventory script](../../scripts/check-engine-destinations.ts) and enforce service egress independently. Shared views, delegated workflows, public content, role changes during long-running work and all engine administration surfaces need independent review.
+- **Data movement**. [Client snapshots](CLIENT-SNAPSHOTS.md) use structural fields and template identifiers. Verify exports manually before transfer. A [backup](RECOVERY.md) contains confidential client records. Keep it in the original client’s security boundary, encrypted with separately held keys. Review recordings, reviews, inbound identity mapping, retention and erasure with the data controller.
+- **Release**. Require native package testing on each architecture, independent authorisation and network review, provider acceptance and owner and legal decisions. No production credentials were required for the local fixtures.
+
 # Security and distribution review · 11 December 2026
 
 ## 12 December candidate review
