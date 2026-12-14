@@ -1,22 +1,24 @@
-# Operator runbook · V3 candidate
+# Operator runbook · V3.1 engineering evaluation
 
-## V3 precautions
+**Before stopping or recreating an older Mautic container**, [preserve the nested media](INSTALL.md#5-backups-and-restore). Its uploads may live in anonymous volumes. Keep the original container and volumes until the independent copy is verified. Follow [the current decision](V31.md) and [the restored access checklist](#v31-authority-after-a-restore). Use these steps on disposable test projects while release is on hold.
+
+## Precautions
 
 [The rehearsal](evidence/completion/README.md) needed additional disk space on Docker VFS. Budget for old and new images, writable layers, all four databases, engine volume copies and decrypted scratch space simultaneously. Check the result of automatic restart and verify every service, even after the archive verifies. The default restore refuses a populated destination. If interrupted, keep the partially restored project isolated, record completed stages and restore to a separate fresh project. Never bypass the non-empty database checks for a normal restore.
 
 A restored workspace invalidates console sessions, unredeemed invitations and portal credentials where those tables exist. Check the restored grant history and reissue access only after identity verification. Reconcile withdrawals, refunds, provider deliveries and membership changes recorded since the snapshot before connecting outbound services. Verify each installation separately.
 
 
-Use an isolated host and synthetic accounts for rehearsal. Review the [release gates](evidence/continuation/README.md) before choosing an image. One Compose project, its keys, networks, database volumes and engine files belong to one installation. Never import a customer database into another customer’s project.
+Use an isolated host and synthetic accounts for rehearsal. Review the [release gates](V31.md) before choosing an image. One Compose project, its keys, networks, database volumes and engine files belong to one installation. Never import a customer database into another customer’s project.
 
 ## Install and identify
 
-Use Docker Engine, Compose v2.24.4 or later, Git and OpenSSL. For encrypted snapshots install [age](https://github.com/FiloSottile/age) separately. Start from a clean checkout on the desired commit. The run below reproduces the application code used in the image acceptance run. A rebuild may resolve different base image tags. Preserve verified image digests and the old image in your private registry or offline image store.
+Use Docker Engine, Compose v2.24.4 or later, Git and OpenSSL. For encrypted snapshots install [age](https://github.com/FiloSottile/age) separately. Start from a clean checkout on the desired commit. The run below builds the application at the packaged runtime revision. A source build creates its own image identity and requires a fresh scan. To load the supplied image, use [the archive procedure](INSTALL.md#8-v31-private-image-evaluation) instead. Preserve verified image digests and the old image in your private registry or offline image store.
 
 ```sh
-git clone --branch codex/ovelio-v3-continuation-20261211 https://github.com/Ownvero/OVELIO.git
+git clone --branch codex/ovelio-v3.1-completion-20261214 https://github.com/Ownvero/OVELIO.git
 cd OVELIO
-git switch --detach ccda337cd47569a2c3baeb94b3f4e7fecca6272d
+git switch --detach b7b5a5f38831e62ca6605a97824dcce048a8ba41
 export COMPOSE_PROJECT_NAME=ovelio-trial
 export OVELIO_COMMIT="$(git rev-parse HEAD)"
 sh deploy/init-env.sh
@@ -48,7 +50,7 @@ For an installed V2 checkout, use `sh deploy/backup.sh /secure/scratch/v2-copy` 
 
 ## Upgrade and verify
 
-Preserve the previous checkout with its matching image and credentials. Stop the old project with `docker compose down` after taking a verified backup. Keep all volumes. In the new checkout provide the original .env securely and export the **same** project name. Set OVELIO_COMMIT from the selected checkout, run config validation, build app and bring up the stack as above. The migration service checks applied hashes and adds 080, 082, 083, 086, 087, 088, 090, 091 and 094 on V2. Never edit the ledger to bypass a mismatch.
+These in-place steps assume named Mautic child volumes. For any other layout, preserve the current installation and [rehearse recovery in a new project](INSTALL.md#5-backups-and-restore) first. Preserve the previous checkout with its matching image and credentials. Stop the old project with `docker compose down` after taking a verified backup. Keep all volumes. In the new checkout provide the original .env securely and export the **same** project name. Set OVELIO_COMMIT from the selected checkout, run config validation, build app and bring up the stack as above. The migration service checks applied hashes and adds pending migrations. Expect 75 entries including the 13 additions from 100 through 117 when starting at the recovered 62-migration baseline. Never edit the ledger to bypass a mismatch.
 
 ```sh
 docker compose logs --tail 100 migrate

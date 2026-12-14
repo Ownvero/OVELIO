@@ -4,7 +4,17 @@
 
 [Agency benchmark](evidence/agency/benchmark.json) uses 500 records in one database. [Active chart evidence](evidence/recovery-31/README.md) uses 100 links and 100 pixels on the recovered baseline. See [the current decision](V31.md) for candidate mixed-load limits and unresolved engineering gates.
 
-# Performance evidence (PERF-01)
+The later [af940c2 performance job](https://github.com/Ownvero/OVELIO/actions/runs/49403892987/job/152060756759) passed with [a 1,264.8 ms marketing p95](evidence/v31/perf-af940c2.json) at the same volumes. [b5e9673](evidence/v31/perf-b5e9673.json) measured 120.4 ms on the open board, 193.2 ms on forecast, 415.7 ms on attribution and 792.4 ms on marketing at p95. The three jobs used equivalent performance code.
+
+## Candidate engine traffic on AMD64
+
+[Reproduction and limits](evidence/v31/native/native-summary.md) cover the local synthetic stack with shared CPU and VFS. These runs used the b7b5a5f application and exercised authenticated HTTP routes.
+
+| Measurement | Observation | Remaining risk |
+|---|---|---|
+| [C11 mailbox](evidence/v31/native/inbox-final.json) | 100,000 activities on four contacts. In 215.636 s, 30 authorised exports succeeded, all 20 revocation races returned 403 and ten subsequent exports were empty. Two exports overlapped two imports. | Authorised p95 was 13.467 s. Test long-running operations with a larger response and more distinct contacts. |
+| [C12 lists and charts](evidence/v31/native/read-final.json) | 100 authenticated reads completed in 7.970 s at concurrency 12. All 100 links and 100 pixels had chart data. Link and pixel responses were 110 each. | List and chart p95 ranged from 1.000 to 1.030 s. Increase the active population and concurrent operators. |
+| [C28 mixed requests](evidence/v31/native/mixed-final.json) | All 20 single-row imports succeeded across five bursts of four, 30 seconds apart. Fifteen suppression jobs also completed. | Elapsed import time was 23.691 s median, 40.258 s p95 and 47.618 s maximum. The 158.380 s trial does not establish sustained throughput, restart recovery or a bounded wait. |
 
 ## Local stress during integration
 

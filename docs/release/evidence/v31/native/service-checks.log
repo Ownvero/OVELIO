@@ -1,0 +1,38 @@
+Diagnostic migration
+migrate-1  | Applied migration 100_newsletter_holdbacks.sql
+migrate-1  | Applied migration 101_delegated_authority.sql
+migrate-1  | Applied migration 102_provider_inbox.sql
+migrate-1  | Applied migration 105_agency.sql
+migrate-1  | Applied migration 107_order_items.sql
+migrate-1  | Applied migration 109_job_class.sql
+migrate-1  | Applied migration 110_departments.sql
+migrate-1  | Applied migration 111_agency_media.sql
+migrate-1  | Applied migration 112_site_navigation.sql
+migrate-1  | Applied migration 113_workspace_snapshots.sql
+migrate-1  | Applied migration 115_estimates.sql
+migrate-1  | Applied migration 116_partner_receipts.sql
+migrate-1  | Applied migration 117_retire_approvals.sql
+migrate Exited (0) About a minute ago
+b7b5a5f startup
+app Up 23 seconds (healthy)
+gateway Up 14 seconds (healthy)
+listmonk Up 41 minutes (healthy)
+listmonk-db Up 44 minutes (healthy)
+listmonk-init Exited (0) 43 minutes ago
+mailpit Up 44 minutes (healthy)
+mautic Up 22 minutes (healthy)
+mautic-db Up 44 minutes (healthy)
+migrate Exited (0) 10 minutes ago
+ovelio-db Up 44 minutes (healthy)
+smtp-policy Up 23 seconds (healthy)
+umami Up 37 minutes (healthy)
+umami-db Up 44 minutes (healthy)
+umami-init Exited (0) 35 minutes ago
+worker Up 10 seconds (healthy)
+Native acceptance
+Mon Dec 14 22:04:41 UTC 2026
+true
+Mon Dec 14 22:10:37 UTC 2026
+Mon Dec 14 22:12:14 UTC 2026
+integration:0 browser:0
+Verified persisted application data.

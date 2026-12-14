@@ -10,7 +10,7 @@ For a **new local installation** with no existing project, run `sh deploy/instal
 - **CRM → Orders** manages [multi-product orders, individual fulfilment, customer codes, paid courses, moderation and partner reconciliation](docs/release/ORDERS.md). Verify identity before handing out a code.
 - **Settings → Workspaces** manages separate sign-in links, expiring local invitations and pipeline transfer. Each client needs an independent installation. [Operator instructions](docs/release/OPERATIONS.md).
 - **Marketing → Deliverability** includes [held deliveries, relay pacing and signed receipt intake](docs/release/DELIVERY.md). Unknown outcomes require investigation before retrying.
-- Supported browsers can install the web app from HTTPS or localhost. It requires a connection. Browser shortcuts open My work, Contacts or Inbox and use the same authorisation checks. Native clients are outstanding.
+- Supported browsers can install the web app from HTTPS or localhost. It requires a connection. Browser shortcuts open My work, Contacts or Inbox and use the same authorisation checks. [Native companion projects](mobile/README.md) are available as source. Device builds and acceptance remain open.
 
 **Workspace guide** · [Explore the seven workspaces](#working-across-pages) · [Checks and remaining limits](docs/release/evidence/experience/README.md)
 

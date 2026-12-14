@@ -8,18 +8,18 @@ The [current decision and measurements](V31.md) take precedence over earlier res
 
 | ID | Status | New evidence and remaining work |
 |---|---|---|
-| C11 | PARTIAL | [Mailbox contention procedure](evidence/recovery-31/README.md). Require sustained large exports during imports and grant changes, including denial after revocation. |
-| C12 | PARTIAL | The recovered app returned 100 successful reads against 200 active IDs. [Timing and cleanup](evidence/recovery-31/README.md). A larger hot population and tail latency across multiple concurrent operators remain open. |
+| C11 | PARTIAL | [Mailbox benchmark](evidence/v31/native/inbox-final.json) passed all 20 revocation races and ten post-revocation checks. Authorised p95 was 13.467 s across 100,000 activities on four contacts. Require sustained large exports with greater contact diversity and concurrent imports. |
+| C12 | PARTIAL | [Candidate charts](evidence/v31/native/read-final.json) returned 100 successful console reads against 200 active IDs. List and chart p95 reached 1.030 s. A larger hot population and tail latency across multiple concurrent operators remain open. |
 | C14 | PARTIAL | CRM mutation checks, scoped session termination, workflow and sequence authority retirement, inbox disconnects and restoration controls. Verify every list, detail, export, media path, engine grant and delayed action with independent users, including during handoff. |
 | C15 | PARTIAL | [Field recovery](IMPORTS.md) preserves later edits. No safe automatic reversal after arbitrary partial writes or prior imports. Validate crash, uncertain engine write, restore and withdrawal reconciliation. |
 | C16 | EXTERNALLY BLOCKED | [Provider matrix](evidence/ovelio-3/live-providers.md), [new channels](PROVIDER-INBOX.md) and [agency media](AGENCY-MEDIA.md). No authorised credentials, verified domains or live decisions supplied. Fixture evidence remains local. |
 | C17 | PARTIAL | [Acceptance plan](ACCEPTANCE-31.md). Require native clean installations and rollback, real mobile devices, accessibility and human acceptance on the same build. |
 | C18 | EXTERNALLY BLOCKED | Owner and counsel must decide terms, notices, third-party distribution and source delivery, including proposed PR 5. [Handover](COMMERCIAL-HANDOVER.md). |
 | C19 | PARTIAL | [Priority review](V31.md) covers the historical and fresh matches. Critical blockers remain. Require replacement builds and scans or signed evidence on every unresolved match. |
-| C28 | PARTIAL | [Worker tests](../../test/unit/worker-fairness.test.ts) exercise rotating classes and separate consumers. Test sustained throughput, completion latency, restart and import backlog recovery with the real engines. |
-| C29 | PARTIAL | [Three database restores](evidence/v31/pg-7604214.log), [encryption checks](evidence/v31/age.log) and [nested volumes](evidence/recovery-31/README.md). Repeat an uninterrupted clean production-like stack recovery and prior-image rollback on native hosts. |
-| C30 | PARTIAL | Keep prior PROSPECTRA timing failures visible. Require repeatable cold starts under target load. |
-| C31 | PARTIAL | Keep prior IQ-11 and IQ-20 failures visible. A pass in isolation does not establish a clean run under contention. See [regression evidence](V31.md). |
+| C28 | PARTIAL | [Worker tests](../../test/unit/worker-fairness.test.ts) exercise rotating classes and separate consumers. [All 20 single-row imports](evidence/v31/native/mixed-final.json) finished alongside suppression jobs. Completion p95 reached 40.258 s. Test sustained throughput, restart and larger backlog recovery. |
+| C29 | PARTIAL | [Three PostgreSQL upgrade and restore trials](V31.md#engineering-outcomes), [encryption checks](evidence/v31/age.log) and [nested volumes](evidence/recovery-31/README.md). [Uninterrupted local encrypted recovery](evidence/v31/native/recovery.log) passed with 26 matched counts and 14 authority checks. Require the normal topology and prior-image rollback on both native host types. |
+| C30 | PARTIAL | F18-07 passed in [af940c2](evidence/v31/results-af940c2.txt) after older PROSPECTRA timeouts. Require repeatable cold starts under target load. |
+| C31 | PARTIAL | IQ-11 and IQ-20 passed in [af940c2](evidence/v31/results-af940c2.txt) after historical failures. Require reliable repeated execution under contention. See [regression evidence](V31.md). |
 
 ## Additional blockers for template publication
 

@@ -8,7 +8,7 @@
 |---|---|
 | Product | Complete B11, E08, E09, E14, F11, F17 and G12. Close the remaining 36 partial outcomes, including site, editor, calendar, automation, reporting and CRM dependencies. Demonstrate the four end-to-end journeys on representative data. Obtain human sign-off on setup, mobile interaction, permission and recovery states. |
 | Engineering | Resolve [C11–12, C14–19 and C28–31](DEFECTS.md). Repeat full native service, isolation, role revocation, concurrent import/export and interrupted-send tests. Verify the full worker cadence against queued and overdue items. Provide an uninterrupted clean-install, upgrade, restore and image rollback on both platforms. |
-| Security | Independently review every object boundary, author-supplied content, media, outbound destinations and restored authority. Investigate each [critical/high package match](evidence/completion/priority.tsv), reachability and remediation. Require a fresh report for each replacement digest. No exceptions have been granted. |
+| Security | Independently review every object boundary, author-supplied content, media, outbound destinations and restored authority. Investigate each [critical/high package match](evidence/v31/priority/README.md), reachability and remediation. Require a fresh report for each replacement digest. No exceptions have been granted. |
 | Owner and counsel | Decide the repository terms independently of PR 5. Review distribution rights, notices, marks, processor agreements, evidence retention, consent, tax and payout handling. Assemble exact corresponding source and build materials for each binary distributed, including upstream changes and packaging. |
 | Provider and operations owners | Supply authorised test accounts, domains, callbacks and data-processing approvals. Exercise opt-out, actual delivery, bounce and complaint, OAuth refresh/revocation, free/busy conflict, refund, webhook replay, rate limits and reconnect. Verify native hardware, accessibility and device-store acceptance separately. |
 
@@ -16,24 +16,13 @@
 
 Use the [installer](INSTALL.md) and [guided setup](ONBOARDING.md) with a private synthetic client. Keep test email in Mailpit. The [operator handbook](OPERATIONS.md) links to the import, order, delivery and recovery procedures. Separate clients require separate projects, volumes, credentials, engine instances, backup identities and hostnames. No central account provisioning or shared login is certified.
 
-Verify the supplied `SHA256SUMS` in the artifact directory. The source archive identifies the documentation head. The OCI archives identify runtime commit `c0de032a07d4b2e20b16d18c93f6b7f2c2331d5b`. The AMD64 application image ran with the restored PostgreSQL database. The ARM64 image was cross-assembled and scanned. Guard test logs and backups as confidential. Do not distribute secrets, browser sessions, payment data, test credentials or customer records.
+Verify the supplied `SHA256SUMS` in the artifact directory. The source archive includes the current documentation and the runtime code. The OCI archives identify runtime commit `b7b5a5f38831e62ca6605a97824dcce048a8ba41`. Check [the measured installation scope](V31.md) before handling any existing client. The ARM64 image was cross-assembled. Require native host and device matrix results separately.
 
-The private archives of Mautic, Listmonk and Umami contain application source at their inspected tags. These alone do not constitute verified corresponding source for every shipped image, OS package, image recipe or transitive dependency. [Notices](../../NOTICE.md), [licences](../../deploy/licenses), the lock, the [production SBOM](evidence/completion/prod-app.cdx.json) and [image identities](evidence/completion/IMAGES.md) are inputs for review. No root grant or new legal conclusion has been added.
+The report archive includes raw native image reports, CycloneDX files, both lockfile SBOMs, npm audit results, the package inventory and assembly records. The seven engine and infrastructure images are pulled separately from pinned registries. The package does not bundle corresponding source for those images. Verify exact source, build recipes and source delivery obligations with each supplier and counsel. [Notices](../../NOTICE.md) and [licences](../../deploy/licenses) are part of this review. The current evaluation does not authorise redistribution, sale or a claim of independent approval.
 
 ## Optional contracts
 
-The following are integration boundaries from repository inspection. Only the PROSPECTRA shortlist has a new adapter here. The other rows describe possible handoffs. They do not establish API compatibility, authorise sharing, or introduce runtime dependencies.
-
-| Source and revision | Boundary |
-|---|---|
-| Business-Core `f5737244b4cf29265181c3d8854be8521092af85` | Private development foundation. Retain the local identity and installation contracts. Do not bundle its code. |
-| PACTORA `660c7b1e5b614145a998305aac671e9963788592` | Optional signing handoff would need an immutable document hash, approved signers, case ID and verified, idempotent completion receipt. Local proposal acceptance remains independent. |
-| PROSPECTRA `a483a7dfce6726a2a875d9ad92e3fa1f608a91af` | Company-only shortlist review using contact_data.py lines 25–29 and 437–454 and workspace.py lines 319–322 and 550–553. No automatic contact creation or outreach. [Import conditions](IMPORTS.md). |
-| Seo-Signal `dd54b17dcb0600b6901db580063e6196ec676a7f` | Potential aggregate, dated search metrics per verified domain. Do not infer revenue or identity from search traffic. |
-| AI-WORKFORCE-OPERATING-SYSTEM `6f8caf16df069b5cd3cb99603df928ec440e38bb` | Reviewable task exports would require scoped inputs, an approved budget, expiry, validation and an audit log. No automatic write access. |
-| CUSTOMER-SERVICE-OPERATING-SYSTEM `aeea44e3eca9a6f20351567e3655a23a0abbf53c` | Potential ticket or commitment handoff with a case key, owner, deadline and explicit customer disclosure policy. Never forward a mailbox wholesale. |
-
-No separate conversational automation repository was conclusively identified in the accessible catalogue. The dictation, voice and publishing tools examined were insufficient evidence of such a contract. Leave this integration unconfigured.
+The [integration register](INTEROPERABILITY.md) records all eight repositories, revisions and specific interface limits. The company-only PROSPECTRA path, signed PACTORA completion receipts, outbound SIGNAL payment conversions and existing conversational event formats have local evidence. SIGNAL domain and SEO intake, AI Workforce OS, Customer Service OS, Video Communication Platform and Business-Core require additional engineering. No cross-product sharing is enabled by default. Verify each recipient, permitted purpose, data retention, revocation and recovery before enabling any exchange.
 
 ## Engineering sources and choices
 

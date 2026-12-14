@@ -1,0 +1,10 @@
+ovelio-3.1.0-internal.1-linux-amd64.tar: OK
+Loaded image: ovelio-local:3.1.0-internal.1
+image=sha256:fd3e66302ea9714de32e1b5931db5aa23640510fc5be20db9bb416a2804ccbb2 user=node os=linux cpu=amd64
+runtime dependency check passed
+▲ Next.js 16.4.6
+- Local:         http://127.0.0.1:3000
+- Network:       http://127.0.0.1:3000
+✓ Ready in 506ms
+✓ Running next.config.ts took 207ms
+verified local preview health {"status":"ready","commit":"b7b5a5f38831e62ca6605a97824dcce048a8ba41","mode":"developer_preview","storage":"embedded"}

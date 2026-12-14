@@ -1,0 +1,46 @@
+{
+  "measuredAt": "2026-12-14T22:16:06.224Z",
+  "rows": 100000,
+  "contacts": 4,
+  "concurrentExports": 2,
+  "elapsed": 215636,
+  "outcomes": {
+    "grants": 10,
+    "revocations": 10,
+    "racingForbidden": 20,
+    "racingVisible": 0,
+    "racingEmpty": 0
+  },
+  "latencyMs": {
+    "changeAccess": {
+      "n": 20,
+      "p50": 85,
+      "p95": 241,
+      "max": 700
+    },
+    "visible": {
+      "n": 30,
+      "p50": 5654,
+      "p95": 13467,
+      "max": 14394
+    },
+    "import": {
+      "n": 2,
+      "p50": 9241,
+      "p95": 12583,
+      "max": 12583
+    },
+    "racing": {
+      "n": 20,
+      "p50": 6726,
+      "p95": 9164,
+      "max": 9493
+    },
+    "denied": {
+      "n": 10,
+      "p50": 3564,
+      "p95": 9770,
+      "max": 9770
+    }
+  }
+}

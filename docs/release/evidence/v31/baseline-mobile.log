@@ -1,0 +1,2 @@
+  ✓  1 [mobile] › test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /automations/templates renders without errors, overflow or unnamed controls (11.0s)
+  1 passed (22.8s)

@@ -1,0 +1,4 @@
+  ✓  1 [journeys] › test/e2e/preview/o3c-editions.spec.ts:41:1 › B11 phone editing saves a timed sample and prevents a simulated automatic launch (6.1s)
+  ✓  2 [journeys] › test/e2e/preview/o3c-editions.spec.ts:41:1 › B11 phone editing saves a timed sample and prevents a simulated automatic launch (5.7s)
+  ✓  3 [journeys] › test/e2e/preview/o3c-editions.spec.ts:41:1 › B11 phone editing saves a timed sample and prevents a simulated automatic launch (7.5s)
+  3 passed (26.1s)

@@ -1,0 +1,6 @@
+  ✘  1 [journeys] › test/e2e/preview/wave2.spec.ts:333:1 › IQ-20 revenue: line items → proposal → client signs on a phone → deposit invoice → payment → revenue states (1.0m)
+    Test timeout of 60000ms exceeded.
+          - element is outside of the viewport
+          - element is outside of the viewport
+           - element is outside of the viewport
+  1 failed

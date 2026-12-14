@@ -1,0 +1,52 @@
+{
+  "measuredAt": "2026-12-14T22:17:26.278Z",
+  "perCollection": 100,
+  "requests": 100,
+  "concurrency": 12,
+  "elapsed": 7970,
+  "latencyMs": {
+    "export": {
+      "n": 20,
+      "p50": 269,
+      "p95": 445,
+      "max": 449
+    },
+    "pixels": {
+      "n": 20,
+      "p50": 753,
+      "p95": 1024,
+      "max": 1068
+    },
+    "links": {
+      "n": 20,
+      "p50": 732,
+      "p95": 1030,
+      "max": 1033
+    },
+    "links-charts": {
+      "n": 20,
+      "p50": 731,
+      "p95": 1019,
+      "max": 1105
+    },
+    "pixels-charts": {
+      "n": 20,
+      "p50": 728,
+      "p95": 1000,
+      "max": 1007
+    }
+  },
+  "failures": {},
+  "traffic": {
+    "links": {
+      "307": 110
+    },
+    "pixels": {
+      "200": 110
+    }
+  },
+  "chartCoverage": {
+    "links-charts": 100,
+    "pixels-charts": 100
+  }
+}

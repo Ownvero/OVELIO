@@ -1,0 +1,27 @@
+✔ CAL-05 PostgreSQL serializes overlapping public bookings across booking types (16792.774459ms)
+✔ O3F-05 a discarded dry run leaves no contact, a public quiz creates one with its real score and no opt-in (37567.729634ms)
+✔ O3F-06 a newsletter variant and recurrence persist without making a public campaign (3407.289106ms)
+✔ A13 committed contact fields can be restored without overwriting a subsequent edit or unsubscribe (31410.641236ms)
+✔ IQ-25 one captured lead becomes a paid client and renews once per period (18216.023732ms)
+ℹ Payment confirmation uses a signed Stripe fixture.
+✔ JRN-12 the Compose gateway forwards inbound webhook credentials and acknowledges one delivery (812.77505ms)
+▶ INB-01 mailbox ownership and sharing apply across authenticated console surfaces
+  ✔ INB-02 record ownership and administrator privileges do not grant mailbox content (13867.828347ms)
+  ✔ INB-03 owner sharing and member removal apply to existing sessions (9747.278171ms)
+  ✔ INB-04 disabled owners, connection revocation and disconnection close content access (15800.435458ms)
+✔ INB-01 mailbox ownership and sharing apply across authenticated console surfaces (56356.921752ms)
+✔ OVELIO 2.0 records exist for the persistence checks (3252.916598ms)
+✔ real audience, newsletter, suppression and welcome workflows (78907.203073ms)
+ℹ Confirmed native contacts, list membership, test and bulk mail, cross-engine unsubscribe and workflow delivery.
+✔ extended audience, delivery, automation and analytics capabilities across all three engines (101209.327302ms)
+ℹ Asset creation requires OVELIO_TEST_ASSET on the approved HTTPS list. Tested refusal only.
+ℹ Hook creation requires OVELIO_TEST_HOOK on the approved HTTPS list. Tested refusal only.
+ℹ Verified full Mautic 7.2.2, Listmonk v6.2.0, and Umami v3.5.0 Phase 1 & Phase 2 APIs end-to-end against live services.
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 355625.186363

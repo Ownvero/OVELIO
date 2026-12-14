@@ -1,0 +1,27 @@
+✔ CRM-01 GET sales/pipelines honours the cross-lane contract (29414.970651ms)
+✔ CRM-02 board positions fall between neighbours and renumber when the gap closes (1.488449ms)
+✔ CRM-03 dragging a deal to another stage and within a column persists order, totals and history (140.517166ms)
+✔ CRM-04 closing a deal as won records the measured amount; lost keeps the reason (667.433845ms)
+✔ CRM-05 deal edits refresh association snapshots, filters narrow the table and export is CSV (82.828189ms)
+✔ CRM-06 stages: reorder, refuse deleting a stage with deals unless a target is given (131.960216ms)
+✔ CRM-07 a task reminder job marks the task as due and lists it under reminders (1995.849168ms)
+✔ CRM-08 forecast separates estimates from measured won revenue and computes win rate (66.802848ms)
+✔ CRM-09 a sequence sends through the mailer with honest status and stops when the contact replies (720.745356ms)
+✔ CRM-10 mailbox tokens are encrypted, OAuth URLs carry state and PKCE, and sync emits email.replied for our threads (44.501656ms)
+✔ CRM-11 preview seed creates two pipelines and sample deals; search finds deals and tasks (20.641638ms)
+✔ INB-05 mailbox connection state belongs to the signed-in owner and reconnect preserves ownership (111.931552ms)
+✔ CRM-12 contact profile: owner change emits an event, 1:1 email reports the mailer status, activities join the timeline (201.951349ms)
+✔ PLT-20 embedded database applies every migration (14008.981911ms)
+✔ PLT-20 developer preview can use embedded SQL with an inherited database URL (1.948708ms)
+✔ PLT-21 transactions roll back and nested queries join the open transaction (8.582103ms)
+✔ PLT-22 emitEvent is idempotent and dispatches to every lane (2983.546612ms)
+✔ PLT-23 delayed platform jobs wait for their run time (4.110803ms)
+✔ PLT-24 a job that reschedules its own key keeps the requested run time (4.896668ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 55855.854745
