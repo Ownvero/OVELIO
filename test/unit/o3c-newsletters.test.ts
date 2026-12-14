@@ -109,12 +109,12 @@ test('O3C-01 drafts persist every choice, resume by id and refuse a stale versio
   assert.equal(blank.data.designId, null);
 });
 
-test('O3C-02 analysts read drafts; every draft mutation needs the marketer role', () => {
+test('O3C-02 analysts read drafts and marketers render personalisation, review, access recipients and mutate', () => {
   const drafts = studioModule.endpoints.filter(entry => entry.path.source.includes('newsletters'));
   assert.ok(drafts.length >= 10);
   for (const entry of drafts) {
     const role = (entry as { role?: string }).role ?? 'analyst';
-    if (entry.method === 'GET' && !/review|test-addresses/.test(entry.path.source)) assert.equal(role, 'analyst', entry.path.source);
+    if (entry.method === 'GET' && !/render|review|test-addresses/.test(entry.path.source)) assert.equal(role, 'analyst', entry.path.source);
     else assert.equal(role, 'marketer', `${entry.method} ${entry.path.source}`);
   }
 });
