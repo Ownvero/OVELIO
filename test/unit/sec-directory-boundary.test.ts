@@ -21,6 +21,17 @@ const create = async (key: string) => (await upsertContact({
   email: key + '@example.test', consent: 'opted_in', evidence: 'Synthetic fixture', source: 'test',
 })).contact;
 
+test('C14-36 a cold authenticated request seeds the preview before consulting record ownership', { timeout: 60_000 }, async () => {
+  const parties = await Promise.all([admin, rep].map(actor =>
+    recordBoundary(actor, 'GET', 'contacts', async () => {
+      assert.equal(recordViewer()?.id, actor.id);
+      assert.ok((await searchContacts('')).length > 0);
+      return (await db.query('SELECT id FROM users WHERE id=$1', [actor.id])).rows[0].id;
+    })));
+  assert.deepEqual(parties, [admin.id, rep.id]);
+  assert.equal(recordViewer(), undefined);
+});
+
 test('C14-32 nested identities, directory search, detail, notes and conflicting email upserts', async () => {
   const privateRow = await create('owned-boundary');
   await assign(privateRow.id, admin.id);

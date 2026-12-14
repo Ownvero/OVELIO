@@ -145,6 +145,14 @@ function embedded(): Promise<Embedded> {
   return globalPg.ovelioEmbedded;
 }
 
+// The fixture loader itself reads the sample directory. Start it before binding
+// a viewer, or a scoped directory lookup can await its own unfinished seed.
+export async function preparePreviewForViewer() {
+  if (!isDevPreviewMode()) return;
+  if (usesEmbeddedDatabase()) await embedded();
+  else await readyPool();
+}
+
 async function embeddedQuery<T extends QueryResultRow>(sql: string, values?: unknown[]) {
   const target = await embedded();
   const run = async () => toResult<T>(await target.pg.query<T>(sql, normaliseParams(values)));

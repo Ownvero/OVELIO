@@ -1,5 +1,5 @@
 import { AppError } from './config';
-import { db } from './db';
+import { db, preparePreviewForViewer } from './db';
 import { withRecordViewer, type RecordViewer } from './record-viewer';
 import { assertCanRead } from './crm/record-access';
 
@@ -21,7 +21,8 @@ async function checkpoint(actor: RecordViewer, path: string) {
   return row.revision;
 }
 
-export function recordBoundary<T>(actor: RecordViewer, method: string, path: string, work: () => Promise<T>) {
+export async function recordBoundary<T>(actor: RecordViewer, method: string, path: string, work: () => Promise<T>) {
+  await preparePreviewForViewer();
   return withRecordViewer(actor, async () => {
     const revision = actor.role === 'admin' ? undefined : await checkpoint(actor, path);
     const match = /^(contacts|companies)\/(\d+)(?:\/|$)/i.exec(path);
