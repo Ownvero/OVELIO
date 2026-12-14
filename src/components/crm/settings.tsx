@@ -480,7 +480,7 @@ function MailboxHandoffs() {
       }}>
         <Text>{review.subject} · {review.recipient}</Text>
         <Text type="supporting">Leave this unresolved if delivery is uncertain. A failed outcome will allow a new send.</Text>
-        <Selector label="Confirmed outcome" options={[{ value: 'sent', label: 'Provider accepted' }, { value: 'failed', label: 'Provider rejected' }]}
+        <Selector hasClear label="Confirmed outcome" options={[{ value: 'sent', label: 'Provider accepted' }, { value: 'failed', label: 'Provider rejected' }]}
           value={outcome} onChange={setOutcome} placeholder="Choose an outcome" />
         <TextInput label="Provider log reference" value={reference} onChange={setReference} isRequired
           description="Keep the original evidence. Only its reference hash is stored in the audit log." />
