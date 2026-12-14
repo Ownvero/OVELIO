@@ -275,3 +275,63 @@ test('C14-15 marks reject private deal lookups, filter stale labels before limit
     await assert.rejects(call(actor, 'POST', 'platform/marks/star', own), denied);
   }
 });
+
+test('C14-16 Stripe imports and historic account data require an active administrator, including either side of a payout', async () => {
+  const { importStripeBalance } = await import('../../src/server/revenue/reconciliation');
+  const user = await markUser();
+  const path = 'revenue/reconciliation';
+  const since = '2026-11-01';
+  await assert.rejects(call(user, 'POST', path + '/stripe', { since }), denied);
+  let requests = 0;
+  const fixture = async () => {
+    requests++;
+    return Response.json({ has_more: false, data: [
+      { id: 'txn_' + randomUUID(), type: 'charge', currency: 'gbp', amount: 522, net: 522, fee: 0,
+        description: 'Private account charge', created: 1795132800 },
+      { id: 'txn_' + randomUUID(), type: 'payout', currency: 'gbp', amount: -37191, net: -37191, fee: 0,
+        description: 'Private account payout', created: 1795132800 },
+    ] });
+  };
+  await assert.rejects(importStripeBalance({ since }, user, fixture), denied);
+  assert.equal(requests, 0);
+  await call(user, 'POST', path + '/bank', {
+    csv: 'Date,Description,Amount\n20/11/2026,Operator transfer,371.91\n20/11/2026,Operator bank,0.01', currency: 'GBP',
+  });
+  await db.query("UPDATE users SET role='admin' WHERE id=$1", [user.id]);
+  process.env.STRIPE_SECRET_KEY = 'sk_test_fixture_only';
+  try {
+    const result = await importStripeBalance({ since }, user, fixture);
+    assert.equal(result.inserted, 2);
+    assert.equal(result.matched, 1);
+  } finally { delete process.env.STRIPE_SECRET_KEY; }
+  await db.query("UPDATE users SET role='marketer' WHERE id=$1", [user.id]);
+  type Queue = import('../../src/contracts/revenue').Reconciliation;
+  const full = await call<Queue>(admin, 'GET', path);
+  const privateLines = full.items.filter(line => line.source === 'stripe' || line.description === 'Operator transfer');
+  assert.equal(privateLines.length, 3);
+  const scoped = await call<Queue>(user, 'GET', path);
+  assert.deepEqual(scoped.items.map(line => line.description), ['Operator bank']);
+  assert.deepEqual(scoped.imports.map(batch => batch.source), ['bank_csv']);
+  assert.deepEqual(scoped.counts, { unmatched: 1, matched: 0, ignored: 0 });
+  assert.deepEqual(scoped.unmatchedTotals, [{ currency: 'GBP', amount: 0.01 }]);
+  for (const item of privateLines) {
+    const line = path + '/lines/' + item.id;
+    await assert.rejects(call(user, 'GET', line + '/candidates'), denied);
+    await assert.rejects(call(user, 'POST', line + '/unmatch'), denied);
+    await assert.rejects(call(user, 'POST', line + '/ignore', { reason: 'Test' }), denied);
+  }
+});
+
+test('C14-17 loss of administrator rights during Stripe retrieval prevents persistence', async () => {
+  const { importStripeBalance } = await import('../../src/server/revenue/reconciliation');
+  const user = await markUser();
+  await db.query("UPDATE users SET role='admin' WHERE id=$1", [user.id]);
+  process.env.STRIPE_SECRET_KEY = 'sk_test_fixture_only';
+  try {
+    await assert.rejects(importStripeBalance({ since: '2026-11-01' }, user, async () => {
+      await db.query("UPDATE users SET role='marketer' WHERE id=$1", [user.id]);
+      return Response.json({ has_more: false, data: [] });
+    }), denied);
+  } finally { delete process.env.STRIPE_SECRET_KEY; }
+  assert.equal((await db.query('SELECT 1 FROM rev_statement_imports WHERE created_by=$1', [user.id])).rows.length, 0);
+});

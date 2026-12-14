@@ -15,6 +15,7 @@ import { agingBuckets, agingLabels } from '@/contracts/revenue';
 import { api, date, saveFile, useAction, useResource } from '../client';
 import { AsyncState, Empty, Feedback, FormActions, PageHeader, Panel, SlideDrawer, StatusBadge, Tabs } from '../ui';
 import type { Tone } from '../ui';
+import { useUser } from '../shell';
 import { InvoiceDrawer, RevenueDashboard } from './billing';
 import { cash } from './common';
 
@@ -34,7 +35,7 @@ export function RevenueWorkspace({ initialView = 'Overview' }: { initialView?: R
   return <div className="ov-stack">
     <PageHeader title="Revenue" description={view === 'Receivables'
       ? 'What clients still owe, by how late it is. Overdue invoices are marked daily and reminded automatically.'
-      : 'Match Stripe and bank statement lines to recorded payments and invoices.'} />
+      : 'Match statement lines to recorded payments and invoices.'} />
     {tabs}
     {view === 'Receivables' ? <AgedReceivablesView /> : <ReconciliationView />}
   </div>;
@@ -106,6 +107,7 @@ const lineTone = (line: StatementLine): Tone => line.status === 'matched' ? 'suc
 
 function ImportPanel({ stripe, onImported }: { stripe: Reconciliation['stripe']; onImported: () => void }) {
   const action = useAction();
+  const admin = useUser().role === 'admin';
   const [since, setSince] = useState(() => new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10));
   const [file, setFile] = useState<File | null>(null);
   const [currency, setCurrency] = useState('GBP');
@@ -115,7 +117,7 @@ function ImportPanel({ stripe, onImported }: { stripe: Reconciliation['stripe'];
     <div className="ov-revenue-imports">
       <div className="ov-stack-sm">
         <Text weight="semibold">Stripe balance</Text>
-        {stripe.configured ? <>
+        {!admin ? <Text color="secondary">Only administrators can import and reconcile the Stripe account balance.</Text> : stripe.configured ? <>
           <DateInput label="Transactions since" value={since as never} onChange={value => { if (typeof value === 'string' && value) setSince(value); }} />
           <div><Button label="Import from Stripe" isLoading={action.busy} onClick={() => void action.run(async () => {
             setResult(await api<ImportResult>('/revenue/reconciliation/stripe', 'POST', { since })); onImported();
@@ -206,7 +208,7 @@ export function ReconciliationView() {
         <Feedback error={action.error} />
         {!data ? <AsyncState loading={queue.loading} error={queue.error} retry={queue.refresh} />
           : !data.items.length ? <Empty title={view === 'Unmatched' ? (data.counts.matched + data.counts.ignored ? 'Everything is reconciled' : 'Nothing imported yet') : `No ${view.toLowerCase()} lines`}
-            description={view === 'Unmatched' ? 'Import a bank statement or Stripe balance above. Lines that cannot be matched automatically wait here.' : 'Lines appear here as they are matched or set aside.'} />
+            description={view === 'Unmatched' ? 'Import a statement above. Lines that need a manual match appear here.' : 'Lines appear here as they are matched or set aside.'} />
             : <Table data={data.items} idKey="id" hasHover columns={[
               { key: 'occurredAt', header: 'Date', renderCell: item => date(item.occurredAt.slice(0, 10)) },
               { key: 'description', header: 'Line', renderCell: item => <span className="ov-cell">{item.description || item.kind}

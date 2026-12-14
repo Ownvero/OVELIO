@@ -181,7 +181,7 @@ export const revenueEndpoints: Entry[] = [
   route('POST', /^revenue\/reconciliation\/stripe$/, async ({ request, user }) => {
     const input = await readBody(request, z.object({ since: isoDate }));
     return json(await importStripeBalance(input, actor(user)), 201);
-  }, 'marketer'),
+  }, 'admin'),
   route('POST', /^revenue\/reconciliation\/bank$/, async ({ request, user }) => {
     const input = await readBody(request, z.object({
       csv: z.string().min(1, 'Choose a CSV file.').max(3 * 1024 * 1024, 'The CSV is larger than 3 MB.'), currency,

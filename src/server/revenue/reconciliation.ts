@@ -3,8 +3,8 @@
 // payments and invoices: Stripe lines by payment intent, bank lines by an invoice number in the reference or by a
 // single recorded payment of the same amount, and bank credits to the Stripe payout they received. Whatever stays
 // unmatched waits in a queue; every manual match, unmatch and ignore is written to the audit log.
-import { requestVisible } from '../crm/record-route';
-import { recordViewer } from '../record-viewer';
+import { viewerSQL } from '../crm/record-route';
+import { recordViewer, withRecordViewer } from '../record-viewer';
 import { documentVisible, lockDocument } from './access';
 import { createHash } from 'node:crypto';
 import Papa from 'papaparse';
@@ -35,13 +35,33 @@ type LineRow = {
 const lineSelect = `SELECT l.*, l.available_on::text AS available_on, i.number AS invoice_number, u.name AS matched_by_name FROM rev_statement_lines l
   LEFT JOIN rev_invoices i ON i.id = l.invoice_id LEFT JOIN users u ON u.id = l.matched_by`;
 
-// Unmatched bank references can contain personal data before any CRM link
-// exists. Restrict the raw statement to its importer and administrators too.
+// Stripe statements describe the entire account, including unmatched transactions.
+// A historical importer may have lost admin access. Hide both sides of paired
+// payouts too, since unmatching a bank line also changes its Stripe counterpart.
+function batchVisible(batch: string, line?: string) {
+  const viewer = recordViewer();
+  if (!viewer) return 'FALSE';
+  return `EXISTS (SELECT 1 FROM users operator
+    WHERE operator.id=${viewerSQL(viewer.id)} AND operator.disabled_at IS NULL
+      AND (operator.role='admin' OR (operator.role='marketer'
+        AND ${batch}.source='bank_csv' AND ${batch}.created_by=operator.id
+        ${line ? `AND ${line}.counterpart_id IS NULL` : ''})))`;
+}
+
 function statementVisible(alias: string) {
   return `(EXISTS (SELECT 1 FROM rev_statement_imports batch WHERE batch.id=${alias}.import_id
-      AND ${requestVisible({ ownerId: 'batch.created_by' })})
+      AND batch.source=${alias}.source AND ${batchVisible('batch', alias)})
     AND (${alias}.invoice_id IS NULL OR EXISTS (SELECT 1 FROM rev_invoices inv WHERE inv.id=${alias}.invoice_id
       AND ${documentVisible('invoice', 'inv')})))`;
+}
+
+async function requireStripeAdmin(id: string | null, client: Sql = db) {
+  const viewer = recordViewer();
+  if (!id || (viewer && (viewer.id !== id || viewer.role !== 'admin')) || !(await client.query(
+    "SELECT 1 FROM users WHERE id=$1 AND role='admin' AND disabled_at IS NULL FOR SHARE", [id])).rows.length) {
+    throw new AppError(403, 'Only active administrators can import Stripe balances.');
+  }
+  return id;
 }
 
 function toLine(row: LineRow, suggestion: StatementLine['suggestion'] = null): StatementLine {
@@ -60,6 +80,7 @@ type NewLine = {
 
 async function saveImport(source: StatementSource, label: string, lines: NewLine[], actorId: string | null) {
   return transaction(async client => {
+    if (source === 'stripe') await requireStripeAdmin(actorId, client);
     const batch = (await client.query<{ id: string }>(
       'INSERT INTO rev_statement_imports (source, label, rows, created_by) VALUES ($1, $2, $3, $4) RETURNING id', [source, label, lines.length, actorId])).rows[0];
     const inserted: string[] = [];
@@ -113,6 +134,7 @@ async function stripeGet<T>(path: string, params: URLSearchParams, fetcher: Fetc
 export async function importStripeBalance(input: { since: string }, actor: Actor, fetcher: Fetcher = fetch): Promise<ImportResult> {
   const created = Math.floor(new Date(input.since + 'T00:00:00Z').getTime() / 1000);
   if (!Number.isFinite(created)) throw new AppError(400, 'Choose the date to import from.');
+  const adminId = await requireStripeAdmin(actor.id);
   const all: StripeBalanceTransaction[] = [];
   let after = '';
   let more = false;
@@ -120,6 +142,7 @@ export async function importStripeBalance(input: { since: string }, actor: Actor
     const params = new URLSearchParams({ limit: '100', 'created[gte]': String(created) });
     params.append('expand[]', 'data.source');
     if (after) params.set('starting_after', after);
+    if (page > 0) await requireStripeAdmin(adminId);
     const result = await stripeGet<{ data?: StripeBalanceTransaction[]; has_more?: boolean }>('balance_transactions', params, fetcher);
     const data = Array.isArray(result.data) ? result.data : [];
     all.push(...data);
@@ -141,7 +164,8 @@ export async function importStripeBalance(input: { since: string }, actor: Actor
       currency, raw: { id: item.id, type: item.type, reporting_category: item.reporting_category, source: idOf(item.source) },
     };
   });
-  const saved = await saveImport('stripe', `Stripe balance since ${input.since}`, lines, actor.id);
+  const saved = await withRecordViewer({ id: adminId, role: 'admin' }, () =>
+    saveImport('stripe', `Stripe balance since ${input.since}`, lines, adminId));
   return { ...saved, issues: [], more };
 }
 
@@ -398,7 +422,7 @@ export async function listReconciliation(filter: { status?: StatementStatus; sou
     db.query<LineRow>(`${lineSelect} ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY l.occurred_at DESC, l.created_at DESC LIMIT 300`, values),
     db.query<{ status: StatementStatus; n: string }>(`SELECT status, count(*) AS n FROM rev_statement_lines l WHERE ${statementVisible('l')} GROUP BY status`),
     db.query<{ currency: string; amount: string }>(`SELECT currency, sum(amount) AS amount FROM rev_statement_lines l WHERE ${statementVisible('l')} AND status = 'unmatched' GROUP BY currency ORDER BY currency`),
-    db.query<ImportRow>(`SELECT * FROM rev_statement_imports WHERE ${requestVisible({ ownerId: 'created_by' })} ORDER BY created_at DESC LIMIT 5`),
+    db.query<ImportRow>(`SELECT * FROM rev_statement_imports batch WHERE ${batchVisible('batch')} ORDER BY created_at DESC LIMIT 5`),
     db.query<{ id: string; number: string; currency: string; balance: string }>(`SELECT id, number, currency, total - amount_paid AS balance FROM rev_invoices i WHERE ${documentVisible('invoice', 'i')} AND status = 'open' AND total - amount_paid > 0 LIMIT 1000`),
   ]);
   const byNumber = new Map(open.rows.map(row => [row.number.toUpperCase(), row]));
