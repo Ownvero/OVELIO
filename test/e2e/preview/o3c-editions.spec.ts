@@ -45,10 +45,21 @@ test('B11 phone editing saves a timed sample and prevents a simulated automatic 
   await page.getByRole('checkbox', { name: /^Product & marketing dispatch/ }).check();
   await page.getByRole('checkbox', { name: /^Run an A\/B test/ }).press('Space');
   await page.getByLabel('Subject B').fill('A second headline');
-  await page.getByText('Whole audience · no automatic winner', { exact: true }).first().click();
-  await page.getByRole('option', { name: '20% sample · 10% per version' }).click();
-  await page.getByText('4 hours', { exact: true }).first().click();
-  await page.getByRole('option', { name: '12 hours', exact: true }).click();
+  // Confirm the specific write. The live region can still show an earlier save while
+  // the next selection is pending, and reloading then can hit the unsaved-changes guard.
+  const choose = async (label: string, option: string, field: 'samplePercent' | 'windowHours', value: number) => {
+    await page.getByText(label, { exact: true }).first().click();
+    const [response] = await Promise.all([
+      page.waitForResponse(res => res.request().method() === 'PATCH'
+        && new URL(res.url()).pathname.startsWith('/api/console/studio/newsletters/')
+        && res.request().postDataJSON()?.[field] === value, { timeout: 10_000 }),
+      page.getByRole('option', { name: option, exact: true }).click(),
+    ]);
+    expect(response.ok()).toBe(true);
+    expect((await response.json())[field]).toEqual(value);
+  };
+  await choose('Whole audience · no automatic winner', '20% sample · 10% per version', 'samplePercent', 20);
+  await choose('4 hours', '12 hours', 'windowHours', 12);
   await expect(page.getByRole('status').filter({ hasText: /Saved/ })).toBeVisible();
   await page.reload();
   await expect(page.getByText('20% sample · 10% per version', { exact: true }).first()).toBeVisible();
