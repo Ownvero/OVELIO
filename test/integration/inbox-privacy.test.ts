@@ -48,7 +48,11 @@ test('INB-01 mailbox ownership and sharing apply across authenticated console su
   const company = await admin.get<{ id: number }>('/crm/lookup/companies', 'POST', { name: 'Mailbox fixture ' + tag, contactId });
   const { id: dealId } = await outsider.api.get<{ id: string }>('/sales/deals', 'POST', { name: 'Mailbox fixture ' + tag, contactId, companyId: company.id });
   fixture.dealId = dealId;
-  await admin.get('/crm/owners', 'POST', { object: 'contact', ids: [contactId], ownerId: outsider.id });
+  async function assignContact(ownerId: string | null) {
+    const result = await admin.get<{ updated: number }>('/crm/owners', 'POST', { object: 'contact', ids: [contactId], ownerId });
+    assert.equal(result.updated, 1);
+  }
+  await assignContact(outsider.id);
 
   await fixtureSql(`
     BEGIN;
@@ -87,14 +91,17 @@ test('INB-01 mailbox ownership and sharing apply across authenticated console su
   const message = '/sales/inbox/message?' + new URLSearchParams({ mailboxId, messageId: 'msg-1' });
   const attachment = '/sales/inbox/attachment?' + new URLSearchParams({ mailboxId, messageId: 'msg-1', attachmentId: '0' });
   const team = '/sales/inbox/team?' + new URLSearchParams({ mailboxId, threadId });
+  const contactProfile = '/crm/contacts/' + contactId + '/profile';
+  const dealDetail = '/sales/deals/' + dealId;
   const contentPaths = ['/sales/inbox', '/sales/inbox' + findPrivate, '/sales/inbox/threads' + findPrivate, '/sales/inbox/export' + findPrivate,
-    '/crm/activities?contactId=' + contactId, '/crm/contacts/' + contactId + '/profile', '/crm/companies/' + company.id + '/profile',
-    '/sales/deals/' + dealId, events];
+    '/crm/activities?contactId=' + contactId, contactProfile, '/crm/companies/' + company.id + '/profile', dealDetail, events];
 
-  async function assertContents(api: Api, visible: boolean) {
+  async function assertContents(api: Api, access: 'visible' | 'no mailbox' | 'restricted contact') {
+    const visible = access === 'visible';
     await Promise.all(contentPaths.map(async path => {
       const response = await api.response(path);
-      assert.equal(response.status, 200, path);
+      const hiddenRecord = access === 'restricted contact' && (path === contactProfile || path === dealDetail);
+      assert.equal(response.status, hiddenRecord ? 404 : 200, path);
       assert.equal(response.headers.get('cache-control'), 'no-store', path);
       if (path.startsWith('/sales/inbox/export')) assert.match(response.headers.get('content-type') ?? '', /^text\/csv/);
       const body = await response.text();
@@ -117,7 +124,13 @@ test('INB-01 mailbox ownership and sharing apply across authenticated console su
   }
 
   await context.test('INB-02 record ownership and administrator privileges do not grant mailbox content', async () => {
-    await Promise.all([assertContents(owner.api, true), assertContents(member.api, false), assertContents(outsider.api, false), assertContents(admin, false)]);
+    // The mailbox owner cannot read the outsider's contact. The contact owner
+    // and administrator can read both CRM records but lack a mailbox grant.
+    await Promise.all([assertContents(owner.api, 'restricted contact'), assertContents(outsider.api, 'no mailbox'), assertContents(admin, 'no mailbox')]);
+    const sharedDeal = await admin.get<{ ownerId: string | null }>(dealDetail, 'PATCH', { ownerId: null });
+    assert.equal(sharedDeal.ownerId, null);
+    await assignContact(null);
+    await Promise.all([assertContents(owner.api, 'visible'), assertContents(member.api, 'no mailbox')]);
     assert.equal((await owner.api.response(thread(otherMailboxId))).status, 404);
     const [adminMailboxes, outsiderMailboxes] = await Promise.all([admin.get<MailboxOverview>('/mailboxes'), outsider.api.get<MailboxOverview>('/mailboxes')]);
     assert.ok(adminMailboxes.mailboxes.some(mailbox => mailbox.id === mailboxId), 'administrators see connection metadata');
@@ -148,7 +161,16 @@ test('INB-01 mailbox ownership and sharing apply across authenticated console su
   await context.test('INB-03 owner sharing and member removal apply to existing sessions', async () => {
     const updated = await owner.api.get<{ members: { userId: string }[] }>(membersPath, 'PATCH', { userIds: [member.id] });
     assert.deepEqual(updated.members.map(item => item.userId), [member.id]);
-    await assertContents(member.api, true);
+    await assertContents(member.api, 'visible');
+    // A live mailbox grant cannot bypass a later CRM handoff. The same
+    // session regains access only once the contact is shared again.
+    await assignContact(outsider.id);
+    try {
+      await assertContents(member.api, 'restricted contact');
+    } finally {
+      await assignContact(null);
+    }
+    await assertContents(member.api, 'visible');
     const snapshot = await member.api.get<{ unread: boolean; readVersion: string }>(thread(mailboxId));
     assert.ok(snapshot.unread);
     assert.deepEqual(await member.api.get(thread(mailboxId), 'PATCH', { read: true, through: snapshot.readVersion }), { unread: false });
@@ -168,7 +190,7 @@ test('INB-01 mailbox ownership and sharing apply across authenticated console su
     member.api = await apiClient({ ...env, ...member.credentials });
 
     await owner.api.get(membersPath, 'PATCH', { userIds: [] });
-    await assertContents(member.api, false);
+    await assertContents(member.api, 'no mailbox');
     assert.equal((await owner.api.get<unknown[]>(queue + '&assignment=unassigned')).length, 1);
     await owner.api.get(membersPath, 'PATCH', { userIds: [member.id] });
   });
@@ -176,14 +198,14 @@ test('INB-01 mailbox ownership and sharing apply across authenticated console su
   await context.test('INB-04 disabled owners, connection revocation and disconnection close content access', async () => {
     await admin.get('/settings/team/' + owner.id, 'PATCH', { disabled: true });
     assert.equal((await owner.api.response('/sales/inbox')).status, 401);
-    await assertContents(member.api, false);
+    await assertContents(member.api, 'no mailbox');
     await admin.get('/settings/team/' + owner.id, 'PATCH', { disabled: false });
     const reconnectedOwner = await apiClient({ ...env, ...owner.credentials });
 
     await fixtureSql("UPDATE crm_mailboxes SET status = 'revoked' WHERE id = :'id';", { id: mailboxId });
-    await assertContents(reconnectedOwner, false);
+    await assertContents(reconnectedOwner, 'no mailbox');
     assert.equal((await admin.response('/mailboxes/' + mailboxId, 'DELETE')).status, 204);
-    await assertContents(reconnectedOwner, false);
-    await assertContents(member.api, false);
+    await assertContents(reconnectedOwner, 'no mailbox');
+    await assertContents(member.api, 'no mailbox');
   });
 });
