@@ -39,6 +39,7 @@ const inboxSql = `WITH ${inboxAccess}, matched AS (
   WHERE a.type='email' AND a.contact_id IS NOT NULL
     AND (a.mailbox_id IS NULL OR a.mailbox_id=ANY(ARRAY(SELECT id FROM allowed)))
     AND (m.mailbox_id IS NULL OR m.mailbox_id=a.mailbox_id)
+    AND (m.contact_id IS NULL OR m.contact_id=a.contact_id)
     AND ($2='' OR strpos(lower(a.subject),lower($2))>0
       OR strpos(lower(concat_ws(' ',a.subject,a.body,m.to_email)),lower($2))>0)
   UNION ALL

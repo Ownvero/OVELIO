@@ -134,3 +134,21 @@ test('C11-05 changing a related company owner during directory enrichment blocks
   assert.ok(assigned);
   assert.deepEqual((await csv(reader,'C11-05')).map(row=>row[6]),['1']);
 });
+
+test('C11-06 a changed directory match cannot expose an earlier restricted recipient', async () => {
+  const box = await account();
+  await grant(box);
+  const original = randomUUID();
+  await db.query("INSERT INTO record_owners(object,record_id,owner_id) VALUES ('contact',88007,$1)",[owner.id]);
+  await db.query(`INSERT INTO messages(id,category,status,to_email,from_email,subject,html,source,mailbox_id,contact_id,provider_message_id)
+    VALUES ($1,'sales','sent','private@example.test','mailbox@example.test','C11-06','','sales',$2,88007,'changed')`,[original,box]);
+  await db.query(`INSERT INTO activities(type,subject,mailbox_id,contact_id,message_id,direction)
+    VALUES ('email','C11-06',$1,88008,$2,'outbound')`,[box,original]);
+  await db.query(`INSERT INTO crm_mailbox_messages(mailbox_id,provider_message_id,thread_id,subject,contact_id,direction)
+    VALUES ($1,'changed','changed','C11-06',88008,'outbound')`,[box]);
+  assert.deepEqual(await csv(reader,'C11-06'),[]);
+  const { mailboxEndpoints } = await import('../../src/server/crm/mailboxes');
+  const route = mailboxEndpoints.find(entry=>entry.method==='GET' && entry.path.test('sales/inbox/message'))!;
+  const query = new URLSearchParams({mailboxId:box,messageId:'changed'});
+  await assert.rejects(async()=>route.handler({user:reader,query,params:[],request:new Request('https://local.example.test')}),{status:404});
+});
