@@ -27,7 +27,8 @@ export function PortfolioView() {
   const sum = (key: 'projects' | 'campaigns' | 'overdue') => current.reduce((n,c) => n + c[key], 0);
   return <div className="ov-stack">
     <PageHeader title="Agency" description="Plan client work, review capacity and track service margins."
-      actions={data?.admin && <><IntentLink href="/settings/workspaces">Workspace links</IntentLink>
+      actions={data?.admin && <><IntentLink href="/agency/media">Social &amp; ads</IntentLink>
+        <IntentLink href="/settings/workspaces">Workspace links</IntentLink>
         <Button label="Add client" variant="primary" onClick={() => setAdding(true)} /></>} />
     {!data ? <AsyncState loading={resource.loading} error={resource.error} retry={resource.refresh} /> : <>
       <div className="ov-metrics">

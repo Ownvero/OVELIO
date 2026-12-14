@@ -1,0 +1,39 @@
+{
+  "scope": "One synthetic agency database, no independently deployed client stacks or HTTP requests",
+  "server": "PostgreSQL 17.12 (Debian 17.12-0+deb13u1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+  "migrations": 63,
+  "clients": 500,
+  "staff": 25,
+  "tasks": 5000,
+  "timeEntries": 5000,
+  "invoices": 500,
+  "expenses": 500,
+  "parallelLoops": 5,
+  "elapsedMs": 7796.6,
+  "operationsMs": {
+    "contractorPortfolio": {
+      "n": 20,
+      "p50": 17.6,
+      "p95": 58,
+      "max": 61.5
+    },
+    "profileWrite": {
+      "n": 20,
+      "p50": 15.5,
+      "p95": 64.2,
+      "max": 99.5
+    },
+    "clientBoard": {
+      "n": 20,
+      "p50": 46.7,
+      "p95": 135.1,
+      "max": 192.4
+    },
+    "ownerPortfolio": {
+      "n": 40,
+      "p50": 327.9,
+      "p95": 732.3,
+      "max": 931.9
+    }
+  }
+}
