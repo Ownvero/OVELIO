@@ -40,6 +40,10 @@ test('C14-32 nested identities, directory search, detail, notes and conflicting 
       request: new Request('http://localhost/' + path) }), denied);
   }
   await assert.rejects(recordBoundary(rep, 'POST', 'campaigns/12/start', async () => assert.fail('unscoped engine call')), denied);
+  for (const path of ['reports', 'reports/1', 'segment-options', 'Websites/123/Export', 'links/charts',
+    'pixels', 'CAMPAIGNS/1', 'Contacts/' + privateRow.id + '/notes', 'studio/newsletters/1/render']) {
+    await assert.rejects(recordBoundary(rep, 'GET', path, async () => assert.fail('Unscoped request to ' + path)), denied);
+  }
   await recordBoundary(admin, 'GET', 'contacts', async () => assert.equal((await getContact(privateRow.id))?.email, privateRow.email));
 });
 
