@@ -63,7 +63,7 @@ test('H04-32 CAP eventRequest envelopes fit the existing analytics and signed le
   assert.ok(!verifyHookRequest(raw+' ',h,secret));
 });
 
-test('H04-32 PACTORA throttles the client before reading receipt bytes', async () => {
+test('H04-33 PACTORA throttles the client before reading receipt bytes', async () => {
   const { POST } = await import('../../src/app/api/public/v1/pactora/route');
   const { hashIp } = await import('../../src/server/sites/public');
   const ip = '192.0.2.48';

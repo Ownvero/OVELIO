@@ -8,7 +8,7 @@ test('O3D-18 drag a section into the page canvas and reopen the autosaved design
     headers: { origin: baseURL! }, data: { name: `O3D drag ${unique()}`, templateKey: 'blank' },
   }));
   await page.goto(`/studio/page/${id}`);
-  await page.getByLabel('Find a section').fill('Two columns');
+  await page.getByRole('textbox', { name: 'Find a section', exact: true }).fill('Two columns');
   const block = page.getByRole('button', { name: 'Add Two columns', exact: true });
   await expect(block).toBeEnabled();
   const frame = page.locator('iframe.gjs-frame');
@@ -36,7 +36,7 @@ test('C02 insert into a selected grid column and move to the adjacent column usi
     headers: { origin: baseURL! }, data: { name: `C02 nested ${unique()}`, templateKey: 'blank' },
   }));
   await page.goto(`/studio/page/${id}`);
-  const find = page.getByLabel('Find a section');
+  const find = page.getByRole('textbox', { name: 'Find a section', exact: true });
   await find.fill('Two columns');
   await page.getByRole('button', { name: 'Add Two columns', exact: true }).click();
   const frame = page.locator('iframe.gjs-frame').contentFrame();
