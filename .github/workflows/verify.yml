@@ -30,12 +30,40 @@ jobs:
           npm run typecheck
           npm test
           npm audit --omit=dev --audit-level=high
+
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
       - name: Install acceptance browser
         run: npx playwright install --with-deps chromium
       - name: Preview suite on the embedded database (no Docker)
         run: |
           npm run build
           npm run test:e2e:preview
+
+  deployment:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - name: Install acceptance browser
+        run: npx playwright install --with-deps chromium
       - name: Build and start test deployment
         run: |
           sh deploy/init-env.sh
@@ -199,7 +227,7 @@ jobs:
   release:
     # Publishing a GitHub release is gated on every acceptance and performance step for the tagged commit.
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [acceptance, performance, recovery, image-security]
+    needs: [acceptance, preview, deployment, performance, recovery, image-security]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
