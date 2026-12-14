@@ -1,6 +1,7 @@
 // C17. Called only from rehearse-installer.sh inside the generated installation.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { randomBytes } from 'node:crypto';
 import { basename } from 'node:path';
 import { installation } from './stack';
@@ -26,8 +27,11 @@ await stack.readMarker(session, marker, true);
 const media = randomBytes(16).toString('hex');
 stack.media(media, true);
 await noDeliveries();
+// Let the event loop retire old keep-alive sockets while Compose replaces the
+// gateway. A synchronous child blocks its close events until the next request.
+const docker = promisify(execFile);
 for (const args of [['down'], ['up', '--no-build', '-d', '--wait', '--wait-timeout', '600']]) {
-  execFileSync('docker', ['compose', '-p', project, ...args], { stdio: 'inherit', timeout: 720000 });
+  await docker('docker', ['compose', '-p', project, ...args], { timeout: 720000 });
 }
 const restarted = await stack.inspect(commit, '.');
 assert.deepEqual(restarted.images, first.images);
