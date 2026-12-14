@@ -5,17 +5,21 @@ source_dir=${1:?Specify a backup directory}
 (
   cd -- "$source_dir"
   files='ovelio.dump listmonk.dump umami.dump mautic.sql mautic.tar listmonk-access.tar listmonk-uploads.tar'
-  if [ ! -f SHA256SUMS ] || [ -L SHA256SUMS ] || [ "$(wc -l <SHA256SUMS | tr -d ' ')" != 7 ]; then
+  if [ ! -f SHA256SUMS ] || [ -L SHA256SUMS ] || ! LC_ALL=C awk -v files="$files" '
+    BEGIN { count=split(files, names, " "); for (i=1; i<=count; i++) valid[names[i]]=1 }
+    {
+      name=substr($0, 67)
+      if (length($0)<67 || substr($0, 1, 64) !~ /^[0-9a-f]+$/ ||
+          substr($0, 65, 2) !~ /^ [ *]$/ || !(name in valid) || seen[name]++) exit 1
+    }
+    END { if (NR != count) exit 1 }
+  ' SHA256SUMS; then
     echo 'Invalid backup manifest.' >&2
     exit 1
   fi
   for file in $files; do
     if [ ! -f "$file" ] || [ -L "$file" ]; then
       echo "Missing or invalid $file" >&2
-      exit 1
-    fi
-    if ! awk -v name="$file" 'NF == 2 && ($2 == name || $2 == "*" name) && length($1) == 64 && $1 ~ /^[0-9a-f]+$/ { matches++ } END { exit matches != 1 }' SHA256SUMS; then
-      echo 'Invalid backup manifest.' >&2
       exit 1
     fi
   done

@@ -71,16 +71,23 @@ docker compose --env-file .env.client2 -p ovelio-client2 up -d --wait --wait-tim
 
 ## 5. Backups and restore
 
+**Before removing or recreating an older Mautic web container**, use the V3.1 backup scripts from the original project directory. Mautic 7.2.2 declares volumes for `docroot/media/files` and `docroot/media/images`. Earlier Compose files named only the parent directory, so an older archive can omit actual uploads. The revised backup reads the web container's mounts while writers are stopped. Keep the source installation and original volumes intact until a restore has been checked. If the web container has already been removed, preserve the remaining volumes for manual recovery.
+
+For the first migration to named child volumes, take a fresh snapshot with the new scripts before any `compose up`, restore to a fresh project, verify known attachments and images in both directories, then switch traffic. Stop the old senders before enabling the new ones. Do not apply the ordinary in-place upgrade to an installation using anonymous child volumes.
+
+
 ```sh
 sh deploy/backup.sh /secure/backups/ovelio-$(date +%F)
 COMPOSE_PROJECT_NAME=ovelio-restored sh deploy/restore.sh /secure/backups/ovelio-YYYY-MM-DD
 docker compose -p ovelio-restored up -d --wait --wait-timeout 420
 ```
 
-Keep each backup with its matching `.env` in encrypted storage. Restore refuses a database that already has tables and
-revokes sessions before start-up. Verify a fresh-project restore locally. [Current evidence](evidence/completion/README.md) identifies rehearsal overrides.
+Keep each backup with its matching `.env` in encrypted storage. [Encrypted backup commands](../../README.md#backup-and-restore). Restore requires a new project name with no containers or project volumes. If interrupted, keep the partial project isolated and retry in a new one. The restore invalidates console and customer sessions, outstanding portal codes, open team invitations, chat visitor tokens, pending OAuth requests and analytics API keys. Reissue these after reviewing access. Existing chat histories remain available to operators. Before enabling traffic or workers, reconcile withdrawals, erasures, role changes, payment receipts and uncertain sends made since the snapshot. Review provider grants, stored connections, public links and webhooks independently. Verify a fresh-project restore locally. [Current evidence](evidence/completion/README.md) identifies rehearsal overrides.
 
 ## 6. Upgrades and rollback
+
+These in-place instructions assume that the installation already uses the named Mautic child volumes described in section 5.
+
 
 Before upgrading, set `REVIEWED_COMMIT` to the full approved revision. Pause all senders, reconcile holds, export newer withdrawals separately and protect the original configuration. Review outbound URL lists and [delivery trust settings](DELIVERY.md). Blank allowlists will block new Mautic destinations and production workflow webhooks. Check existing engine destinations separately. Migrations are forward-only and additive. Each is applied once and checksummed, so an edited migration stops start-up
 instead of corrupting data.

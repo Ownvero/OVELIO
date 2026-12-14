@@ -14,6 +14,15 @@ for f in ovelio.dump listmonk.dump umami.dump mautic.sql mautic.tar listmonk-acc
   printf '%s\n' "OVELIO-SYNTHETIC-$f" >"$temp/input/$f"
 done
 (cd "$temp/input" && (if command -v sha256sum >/dev/null; then sha256sum ./*; else shasum -a 256 ./*; fi) | sed 's|  \./|  |' >../SHA256SUMS && mv ../SHA256SUMS .)
+# No extra manifest record is allowed, even when the final newline is missing.
+cp "$temp/input/SHA256SUMS" "$temp/original"
+(
+  cd "$temp/input"
+  cp ovelio.dump unlisted
+  sed -n '/  ovelio.dump$/s/ovelio.dump$/unlisted/p' "$temp/original" | tr -d '\n' >>SHA256SUMS
+)
+fail_if_accepted sh deploy/check-snapshot.sh "$temp/input"
+mv "$temp/original" "$temp/input/SHA256SUMS"
 age-keygen -o "$temp/id" 2>/dev/null
 age-keygen -o "$temp/wrong" 2>/dev/null
 recipient=$(age-keygen -y "$temp/id")
@@ -31,4 +40,4 @@ fail_if_accepted run verify "$temp/output" "$temp/id"
 rm "$temp/output/SHA256SUMS.age"
 fail_if_accepted run verify "$temp/output" "$temp/id"
 [ -z "$(find "$temp" -name 'ovelio-snapshot.*')" ]
-echo 'O3F-02 PASS: round trip, overwrite refusal, wrong key, swapped payload, corruption, incomplete copy and scratch cleanup'
+echo 'O3F-02 PASS: round trip, overwrite refusal, unlisted manifest entry, wrong key, swapped payload, corruption, incomplete copy and scratch cleanup'

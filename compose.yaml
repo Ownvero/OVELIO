@@ -117,7 +117,13 @@ x-mautic: &mautic
   volumes:
     - mautic-config:/var/www/html/config
     - mautic-media:/var/www/html/docroot/media
+    # The upstream image declares nested VOLUMEs. Name them to avoid per-container,
+    # anonymous copies that disappear from the web service on recreation.
+    - mautic-files:/var/www/html/docroot/media/files
+    - mautic-images:/var/www/html/docroot/media/images
   environment: *mautic-env
+
+x-listmonk-image: &listmonk-image listmonk/listmonk:v6.2.0@sha256:f535d59e14991337a9f2d570273685378ae86b0d7698c3e00da444e3bc205286
 
 x-listmonk-env: &listmonk-env
   LISTMONK_app__address: 0.0.0.0:9000
@@ -148,7 +154,7 @@ services:
       app:
         condition: service_healthy
     healthcheck:
-      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:9900/health"]
+      test: [CMD, wget, -Y, 'off', -q, -O, /dev/null, "http://127.0.0.1:9900/health"]
 
       interval: 15s
       timeout: 5s
@@ -258,6 +264,8 @@ services:
     volumes:
       - mautic-config:/var/www/html/config
       - mautic-media:/var/www/html/docroot/media
+      - mautic-files:/var/www/html/docroot/media/files
+      - mautic-images:/var/www/html/docroot/media/images
       - ./deploy/mautic-init.sh:/ovelio/mautic-init.sh:ro
     environment:
       <<: *mautic-env
@@ -315,6 +323,20 @@ services:
       timeout: 5s
       retries: 10
 
+  # Restore via the existing small Alpine image. Starting an extra Mautic
+  # container just for tar can exhaust copy-on-write or VFS storage.
+  snapshot-files:
+    profiles: [maintenance]
+    image: *listmonk-image
+    entrypoint: [tar]
+    network_mode: none
+    read_only: true
+    volumes:
+      - mautic-config:/var/www/html/config
+      - mautic-media:/var/www/html/docroot/media
+      - mautic-files:/var/www/html/docroot/media/files
+      - mautic-images:/var/www/html/docroot/media/images
+
   listmonk-db:
     <<: *postgres
     environment:
@@ -325,7 +347,7 @@ services:
     volumes: [listmonk-data:/var/lib/postgresql/data]
 
   listmonk-init:
-    image: listmonk/listmonk:v6.2.0@sha256:f535d59e14991337a9f2d570273685378ae86b0d7698c3e00da444e3bc205286
+    image: *listmonk-image
     entrypoint: [/bin/sh, /ovelio/listmonk-init.sh]
     environment:
       <<: *listmonk-env
@@ -341,7 +363,7 @@ services:
         condition: service_healthy
 
   listmonk:
-    image: listmonk/listmonk:v6.2.0@sha256:f535d59e14991337a9f2d570273685378ae86b0d7698c3e00da444e3bc205286
+    image: *listmonk-image
     init: true
     restart: unless-stopped
     command: [./listmonk, '--config=']
@@ -355,7 +377,7 @@ services:
       listmonk-init:
         condition: service_completed_successfully
     healthcheck:
-      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:9000/health']
+      test: [CMD, wget, -Y, 'off', -q, -O, /dev/null, 'http://127.0.0.1:9000/health']
       interval: 8s
       timeout: 5s
       retries: 20
@@ -437,6 +459,8 @@ volumes:
   mautic-data:
   mautic-config:
   mautic-media:
+  mautic-files:
+  mautic-images:
   listmonk-data:
   listmonk-access:
   listmonk-uploads:

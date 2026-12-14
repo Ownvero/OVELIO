@@ -24,7 +24,10 @@ resume() {
   if [ -n "$paused" ]; then
     # Service names come from the fixed list above.
     # shellcheck disable=SC2086
-    docker compose start $paused >&2 || echo 'Restart the Compose stack to resume service.' >&2
+    if ! docker compose start $paused >&2; then
+      echo 'Service restart failed. Check the Compose stack before resuming traffic.' >&2
+      exit 1
+    fi
   fi
 }
 trap resume 0
@@ -38,7 +41,7 @@ for component in ovelio listmonk umami; do
   docker compose exec -T "$component-db" sh -c 'exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' >"$target/$component.dump"
 done
 docker compose exec -T mautic-db sh -c 'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; exec mariadb-dump -u root --single-transaction --routines --events --databases "$MARIADB_DATABASE"' >"$target/mautic.sql"
-docker compose run --rm -T --no-deps --entrypoint tar mautic-init -C /var/www/html -cf - config docroot/media >"$target/mautic.tar"
+sh deploy/backup-mautic-files.sh >"$target/mautic.tar"
 docker compose run --rm -T --no-deps --entrypoint tar listmonk-init -C /setup -cf - token >"$target/listmonk-access.tar"
 docker compose run --rm -T --no-deps --entrypoint tar listmonk -C /listmonk/uploads -cf - . >"$target/listmonk-uploads.tar"
 

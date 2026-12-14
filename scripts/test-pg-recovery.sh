@@ -53,9 +53,12 @@ sql "INSERT INTO setup_steps(key,status,updated_by) VALUES('migration-proof','co
 pg_ctl -D "$work/data" -l "$work/server.log" -m fast restart >/dev/null
 [ "$(sql "SELECT updated_by FROM setup_steps WHERE key='migration-proof'")" = "$owner" ]
 echo "Candidate: $after migrations. Retry, checksum rejection, restart and owner relationship passed."
+psql -Xq -v ON_ERROR_STOP=1 -f test/recovery/restore-authority.sql
+echo "C14/C29 PASS: restored sessions, OAuth requests, invites, visitor and portal credentials and analytics keys invalidated."
 createdb rollback
 pg_restore --exit-on-error --single-transaction --no-owner --no-acl -d rollback "$work/v2.dump"
 export PGDATABASE=rollback DATABASE_URL="postgresql://$PGUSER@localhost:$PGPORT/rollback?host=$PGHOST"
+psql -Xq -v ON_ERROR_STOP=1 -f deploy/revoke-restored-access.sql
 run "$work/v2" >"$work/restored.log"
 [ "$(sql 'SELECT md5(string_agg(name || sha256, chr(10) ORDER BY name)) FROM schema_migrations')" = "$snapshot" ]
 [ "$(sql "SELECT id FROM users WHERE email='owner@example.test' AND role='marketer'")" = "$owner" ]

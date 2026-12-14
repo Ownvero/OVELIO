@@ -129,20 +129,22 @@ Send authenticated, normalized permanent bounce, complaint and unsubscribe notif
 
 ### Backup and restore
 
-Create a snapshot to a new directory. Backup briefly pauses the services that write data. Store the files and their matching private `.env` in encrypted storage.
+Before the first V3.1 upgrade, [preserve the current Mautic web container’s media](docs/release/INSTALL.md#5-backups-and-restore). Older deployments can keep uploads in anonymous volumes. Removing the container first can lose access to those files.
+
+Create a snapshot to a new directory while the original containers still exist. Backup briefly pauses the services that write data. Store the files and their matching private `.env` in encrypted storage.
 
 ```sh
 sh deploy/backup.sh /path/to/new-backup
 ```
 
-Restore in a fresh Compose project using the backup's credentials and HMAC key. Start under the same public origin or update engine settings as part of the migration. Restore refuses a database with existing tables.
+Restore in a fresh Compose project using the backup's credentials and HMAC key. Start under the same public origin or update engine settings as part of the migration. Restore requires a new project with no existing containers or project volumes.
 
 ```sh
 COMPOSE_PROJECT_NAME=ovelio-restored sh deploy/restore.sh /path/to/backup
 docker compose -p ovelio-restored up -d --wait --wait-timeout 420
 ```
 
-Run the production commands with `COMPOSE_FILE=compose.yaml:compose.production.yaml` when taking or restoring a production backup. Revoke active user sessions and review pending campaigns when rehearsing disaster recovery. The restore script invalidates OVELIO sessions before startup.
+Run the production commands with `COMPOSE_FILE=compose.yaml:compose.production.yaml` when taking or restoring a production backup. Keep outbound traffic isolated during recovery. Review pending campaigns and post-snapshot access changes. Restore invalidates browser, portal and chat sessions, outstanding OAuth requests, invitations and analytics API keys. Reissue keys and reconnect clients after review.
 
 ### Consent and privacy
 

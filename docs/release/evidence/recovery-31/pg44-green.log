@@ -1,0 +1,6 @@
+PostgreSQL 17.12 (Debian 17.12-0+deb13u1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+Source: 44 migrations, two users. Custom-format dump created.
+Failed upgrade rolled back the failing transaction and its migration ledger entry.
+Candidate: 62 migrations. Retry, checksum rejection, restart and owner relationship passed.
+C14/C29 PASS: restored sessions, OAuth requests, invites, visitor and portal credentials and analytics keys invalidated.
+O3F-04 PASS: Source restored into a fresh database with original checksums, owner ID and role. Original table inventory matched.
