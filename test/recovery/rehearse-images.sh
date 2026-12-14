@@ -97,7 +97,7 @@ ln -s "$scratch/receipts" test-results
 echo 'C17 previous installation and pre-upgrade encrypted snapshot'
 select_image "$previous" "$old_sha"
 start_stack
-node --import tsx --test --test-concurrency=1 "$previous/test/integration/records.test.ts" "$previous/test/integration/services.test.ts"
+node --import tsx --test --test-concurrency=1 test/integration/records.test.ts "$previous/test/integration/services.test.ts"
 node_modules/.bin/playwright test test/e2e/console.spec.ts --grep 'tracking snippet' --trace off
 snapshot previous "$previous"
 

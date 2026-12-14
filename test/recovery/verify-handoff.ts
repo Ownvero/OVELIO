@@ -17,8 +17,18 @@ const file = (stage: string) => join(folder, stage + '.json');
 const load = async (stage: string) => JSON.parse(await readFile(file(stage), 'utf8')) as Receipt;
 const { persistenceLogin } = JSON.parse(await readFile('test-results/acceptance.json', 'utf8')) as { persistenceLogin: Login };
 
+const { assignedDealId } = JSON.parse(await readFile('test-results/records.json', 'utf8')) as { assignedDealId: string };
+assert.match(assignedDealId, /^[0-9a-f-]{36}$/);
+assert.equal(stack.sql("SELECT u.role FROM deals d JOIN users u ON d.owner_id=u.id WHERE d.id='" + assignedDealId + "'"), 'admin');
+async function checkRestrictedDeal(cookie: string) {
+  if (version !== 'candidate') return;
+  await stack.consoleRequest(cookie, 'sales/deals/' + assignedDealId, 404);
+  console.log('C14 preserved the administrator assignment and denied the marketer access.');
+}
+
 if (mode === 'snapshot') {
   const cookie = await stack.signIn(persistenceLogin, 200);
+  await checkRestrictedDeal(cookie);
   const marker = await stack.writeMarker(cookie);
   await stack.readMarker(cookie, marker, true);
   let media = randomBytes(16).toString('hex');
@@ -46,6 +56,7 @@ if (mode === 'snapshot') {
   assert.equal(stack.sql('SELECT count(*) FROM sessions'), '0', 'Restored database retained active sessions');
   await stack.consoleRequest(source.cookie, 'sales/deals', 401);
   const fresh = await stack.signIn(persistenceLogin, 200);
+  await checkRestrictedDeal(fresh);
   await stack.readMarker(fresh, (await load('previous')).marker, true);
   await stack.readMarker(fresh, (await load('candidate')).marker, version === 'candidate');
   stack.media(source.media, false);

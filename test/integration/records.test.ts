@@ -11,7 +11,11 @@ test('OVELIO 2.0 records exist for the persistence checks', { timeout: 120000 },
   const api = await apiClient(env);
   const tag = Date.now().toString(36);
 
-  const deal = await api.get<{ id: string }>('/sales/deals', 'POST', { name: 'Persisted deal ' + tag, amount: 1200 });
+  // The persistence login is a marketer. Keep a shared record and a distinct admin-only fixture.
+  const deal = await api.get<{ id: string }>('/sales/deals', 'POST', { name: 'Persisted deal ' + tag, amount: 1200, ownerId: null });
+  const assigned = await api.get<{ id: string }>('/sales/deals', 'POST', {
+    name: 'Assigned deal ' + tag, amount: 2300, ownerId: api.user.id,
+  });
   const emailTemplates = await api.get<{ items: { key: string }[] }>('/studio/templates');
   const design = await api.get<{ id: string }>('/studio/designs', 'POST', { templateKey: emailTemplates.items[0].key, name: 'Persisted design ' + tag });
   const pageTemplates = await api.get<{ items: { key: string; hasForm: boolean }[] }>('/sites/templates');
@@ -45,6 +49,6 @@ test('OVELIO 2.0 records exist for the persistence checks', { timeout: 120000 },
 
   await mkdir('test-results', { recursive: true });
   await writeFile('test-results/records.json', JSON.stringify({
-    dealId: deal.id, designId: design.id, pageId: page.id, flowId: flow.id, mediaPath: new URL(media.url, env.origin).pathname,
+    dealId: deal.id, assignedDealId: assigned.id, designId: design.id, pageId: page.id, flowId: flow.id, mediaPath: new URL(media.url, env.origin).pathname,
   }), { mode: 0o600 });
 });
