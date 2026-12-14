@@ -9,7 +9,8 @@ import { devPreviewBulkContacts, devPreviewContacts, devPreviewStages, isDevPrev
 import { audit, emitEvent } from '../events';
 import { readBody } from '../http';
 import { mautic } from '../mautic';
-import { id, numberId, route, type Entry } from '../routes/shared';
+import { id, numberId, type Entry } from '../routes/shared';
+import { route } from './record-route';
 import { UpstreamError } from '../upstream';
 import { lockEditableRecords } from './record-access';
 

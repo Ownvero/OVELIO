@@ -5,7 +5,7 @@ import type { PlatformEvent } from '@/contracts/platform';
 import type { Sequence, SequenceEnrolment, SequenceStep, StepRun } from '@/contracts/crm';
 import { AppError } from '../config';
 import { atomic, db, transaction } from '../db';
-import { editRecords, lockEditScope } from './record-access';
+import { editRecords, lockEditScope, recordVisible } from './record-access';
 import type { Sql } from '../db';
 import { getContact } from '../directory';
 import { audit, emitEvent } from '../events';
@@ -13,7 +13,7 @@ import { json, readBody } from '../http';
 import { sendEmail } from '../mailer';
 import { schedulePlatformJob } from '../platform/jobs';
 import { createTask } from '../records';
-import { route } from '../routes/shared';
+import { requestVisible, route } from './record-route';
 import type { Entry } from '../routes/shared';
 import { engineContactCountry } from './engine';
 import { textToHtml } from './people';
@@ -120,7 +120,7 @@ export async function listSequences(ids?: string[]): Promise<Sequence[]> {
     `SELECT s.id, s.name, s.description, s.status, s.created_at, s.updated_at, s.window_start, s.window_end, s.window_days, s.daily_limit,
        count(e.id) FILTER (WHERE e.status = 'active') AS active, count(e.id) FILTER (WHERE e.status = 'completed') AS completed,
        count(e.id) FILTER (WHERE e.status = 'stopped') AS stopped
-     FROM crm_sequences s LEFT JOIN crm_sequence_enrolments e ON e.sequence_id = s.id
+     FROM crm_sequences s LEFT JOIN crm_sequence_enrolments e ON e.sequence_id = s.id AND ${requestVisible({ contactId: 'e.contact_id', dealId: 'e.deal_id' })}
      ${ids ? 'WHERE s.id = ANY($1::uuid[])' : ''} GROUP BY s.id ORDER BY s.status = 'archived', lower(s.name)`, ids ? [ids] : [],
   );
   const steps = rows.rows.length ? await db.query<StepRow>('SELECT * FROM crm_sequence_steps WHERE sequence_id = ANY($1::uuid[]) ORDER BY position', [rows.rows.map(row => row.id)]) : { rows: [] as StepRow[] };
@@ -151,7 +151,8 @@ async function checkSequenceEditor(client: Sql, actorId: string, sequenceId?: st
   if (editor.role === 'admin') return;
   if (sequence.created_by !== actorId) throw new AppError(403, 'Only the creator or an administrator can edit this sequence.');
   const delegated = await client.query(
-    "SELECT 1 FROM crm_sequence_enrolments WHERE sequence_id=$1 AND status='active' AND sender_id IS DISTINCT FROM $2 LIMIT 1",
+    `SELECT 1 FROM crm_sequence_enrolments e WHERE sequence_id=$1 AND status='active'
+      AND (sender_id IS DISTINCT FROM $2 OR NOT ${recordVisible('$2', { contactId: 'e.contact_id', dealId: 'e.deal_id' })}) LIMIT 1`,
     [sequenceId, actorId]);
   if (delegated.rows.length) throw new AppError(403, 'Ask an administrator to change a sequence with other active senders.');
 }
@@ -192,7 +193,7 @@ type EnrolmentRow = {
 };
 
 export async function enrolmentsFor(filter: { contactId?: number; sequenceId?: string; id?: string }): Promise<SequenceEnrolment[]> {
-  const where: string[] = [];
+  const where: string[] = [requestVisible({ contactId: 'e.contact_id', dealId: 'e.deal_id' })];
   const values: unknown[] = [];
   if (filter.contactId) { values.push(filter.contactId); where.push(`e.contact_id = $${values.length}`); }
   if (filter.sequenceId) { values.push(filter.sequenceId); where.push(`e.sequence_id = $${values.length}`); }
@@ -205,7 +206,7 @@ export async function enrolmentsFor(filter: { contactId?: number; sequenceId?: s
      ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY e.enrolled_at DESC LIMIT 300`, values,
   );
   const runs = rows.rows.length ? await db.query<{ enrolment_id: string; position: number; kind: StepRun['kind']; status: StepRun['status']; reason: string; message_id: string | null; task_id: string | null; ran_at: Date }>(
-    'SELECT enrolment_id, position, kind, status, reason, message_id, task_id, ran_at FROM crm_sequence_step_runs WHERE enrolment_id = ANY($1::uuid[]) ORDER BY position',
+    `SELECT enrolment_id, position, kind, status, reason, message_id, task_id, ran_at FROM crm_sequence_step_runs WHERE ${requestVisible({ taskId: 'task_id' })} AND enrolment_id = ANY($1::uuid[]) ORDER BY position`,
     [rows.rows.map(row => row.id)],
   ) : { rows: [] };
   return rows.rows.map(row => ({
@@ -273,14 +274,12 @@ async function currentSender(enrolmentId: string, position: number, dispatch?: {
     `SELECT u.id, u.role, u.email, u.name
        FROM crm_sequence_enrolments e
        JOIN users u ON u.id=e.sender_id AND u.disabled_at IS NULL AND u.role IN ('admin','marketer')
-       LEFT JOIN record_owners o ON o.object='contact' AND o.record_id=e.contact_id
-       LEFT JOIN deals d ON d.id=e.deal_id
       WHERE e.id=$1 AND e.status='active' AND e.next_position=$2 AND e.authority_revoked_at IS NULL
         AND ($3::bigint IS NULL OR (e.contact_id=$3 AND EXISTS (
           SELECT 1 FROM crm_sequences s JOIN crm_sequence_steps st ON st.sequence_id=s.id
           WHERE s.id=e.sequence_id AND s.status='active' AND st.id=$4 AND st.position=e.next_position
         )))
-        AND (u.role='admin' OR ((o.owner_id IS NULL OR o.owner_id=u.id) AND (d.owner_id IS NULL OR d.owner_id=u.id)))`,
+        AND ${recordVisible('u.id', { contactId: 'e.contact_id', dealId: 'e.deal_id' })}`,
     [enrolmentId, position, dispatch?.contactId ?? null, dispatch?.stepId ?? null])).rows[0];
 }
 
@@ -438,11 +437,11 @@ export const sequenceEndpoints: Entry[] = [
   route('POST', /^sales\/enrolments\/([0-9a-f-]{36})\/stop$/, async ({ params, user }) => {
     const id = uuid.parse(params[0]);
     await atomic(async client => {
-      const record = (await client.query<{ sender_id: string; contact_id: string }>(
-        'SELECT sender_id, contact_id FROM crm_sequence_enrolments WHERE id=$1 FOR UPDATE', [id])).rows[0];
+      const record = (await client.query<{ sender_id: string; contact_id: string; deal_id: string | null }>(
+        'SELECT sender_id, contact_id, deal_id FROM crm_sequence_enrolments WHERE id=$1 FOR UPDATE', [id])).rows[0];
       if (!record) throw new AppError(404, 'That enrolment was not found.');
       if (user.role !== 'admin' && record.sender_id !== user.id) throw new AppError(403, 'Only the sender or an administrator can stop this enrolment.');
-      await lockEditScope(client, user, { contactId: Number(record.contact_id) });
+      await lockEditScope(client, user, { contactId: Number(record.contact_id), dealId: record.deal_id });
       await stopEnrolment(id, `Stopped by ${user.name}.`);
     });
     return (await enrolmentsFor({ id: uuid.parse(params[0]) }))[0];

@@ -5,7 +5,8 @@ import { AppError } from '../config';
 import { db, transaction, type Sql } from '../db';
 import { audit } from '../events';
 import { readBody } from '../http';
-import { page, route } from '../routes/shared';
+import { page } from '../routes/shared';
+import { route } from '../crm/record-route';
 import { escapeHtml as e } from '../sites/render';
 import { uuid } from './shared';
 

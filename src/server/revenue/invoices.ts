@@ -1,5 +1,7 @@
 // Invoices, payments and refunds. Payments and refunds are keyed by the provider's reference, so a Stripe webhook
 // redelivered ten times is counted once. A refund is recorded as the change in the provider's refunded total.
+import { recordViewer, type RecordViewer } from '../record-viewer';
+import { documentVisible, lockDocument } from './access';
 import { randomUUID } from 'node:crypto';
 import type { Invoice, InvoiceKind, Line } from '@/contracts/revenue';
 import { priceLine, round2, totals } from '@/contracts/revenue';
@@ -45,9 +47,9 @@ export async function issueInvoice(input: IssueInput, client: Sql = db): Promise
 }
 
 export async function loadInvoice(id: string, client: Sql = db): Promise<Invoice> {
-  const row = (await client.query<InvoiceRow>(`${invoiceSelect} WHERE i.id = $1`, [id])).rows[0];
+  const row = (await client.query<InvoiceRow>(`${invoiceSelect} WHERE i.id = $1 AND ${documentVisible('invoice', 'i')}`, [id])).rows[0];
   if (!row) throw new AppError(404, 'That invoice was not found.');
-  const payments = await client.query<PaymentRow>(`${paymentSelect} WHERE p.invoice_id = $1 ORDER BY p.received_at`, [id]);
+  const payments = await client.query<PaymentRow>(`${paymentSelect} WHERE p.invoice_id = $1 AND ${documentVisible('invoice', 'i')} ORDER BY p.received_at`, [id]);
   const lines = readLines(row.lines);
   return { ...toInvoiceSummary(row), lines, subtotal: Number(row.subtotal), taxTotal: Number(row.tax_total), payments: payments.rows.map(toPayment) };
 }
@@ -74,16 +76,21 @@ export type PaymentInput = {
   receivedAt?: Date | string; actorId?: string | null;
 };
 
-async function requireOrderAuthority(client: Sql, invoiceId: string, actor?: string | null) {
-  if (!(await client.query('SELECT 1 FROM rev_orders WHERE invoice_id = $1', [invoiceId])).rows.length) return;
-  const allowed = actor && (await client.query("SELECT 1 FROM users WHERE id = $1 AND role = 'admin' AND disabled_at IS NULL FOR SHARE", [actor])).rows.length;
-  if (!allowed) throw new AppError(403, 'An administrator must manage order payments.');
+async function requireInvoiceAuthority(client: Sql, invoiceId: string, actor?: string | null) {
+  const order = (await client.query('SELECT 1 FROM rev_orders WHERE invoice_id = $1', [invoiceId])).rows.length;
+  const current = recordViewer();
+  if (current && current.id !== actor) throw new AppError(403, 'Invalid payment operator.');
+  const viewer = current ?? (actor ? (await client.query<RecordViewer>(
+    'SELECT id, role FROM users WHERE id=$1 AND disabled_at IS NULL FOR SHARE', [actor])).rows[0] : null);
+  if (order && viewer?.role !== 'admin') throw new AppError(403, 'An administrator must manage order payments.');
+  if (actor && !viewer) throw new AppError(403, 'Invalid payment operator.');
+  if (viewer) await lockDocument(client, viewer, 'invoice', invoiceId);
 }
 
 /** Records a payment against an invoice. Returns null when this provider reference was already recorded. */
 export async function recordPayment(input: PaymentInput, client: Sql = db): Promise<{ paymentId: string; settled: boolean } | null> {
   if (client === db) return transaction(tx => recordPayment(input, tx));
-  if (input.provider === 'manual') await requireOrderAuthority(client, input.invoiceId, input.actorId);
+  if (input.provider === 'manual') await requireInvoiceAuthority(client, input.invoiceId, input.actorId);
   const invoice = (await client.query<InvoiceRow>('SELECT *, NULL::text AS quote_number FROM rev_invoices WHERE id = $1 FOR UPDATE', [input.invoiceId])).rows[0];
   if (!invoice) throw new AppError(404, 'That invoice was not found.');
   if (invoice.status === 'void') throw new AppError(409, `${invoice.number} is void; payments cannot be recorded against it.`);
@@ -143,7 +150,7 @@ export async function recordRefund(input: { paymentId: string; providerRef: stri
 
 export async function voidInvoice(id: string, actorId: string) {
   return transaction(async client => {
-    await requireOrderAuthority(client, id, actorId);
+    await requireInvoiceAuthority(client, id, actorId);
     const invoice = (await client.query<{ status: string; amount_paid: string; number: string }>('SELECT status, amount_paid, number FROM rev_invoices WHERE id = $1 FOR UPDATE', [id])).rows[0];
     if (!invoice) throw new AppError(404, 'That invoice was not found.');
     if (Number(invoice.amount_paid) > 0) throw new AppError(409, `${invoice.number} has payments; refund them instead of voiding the invoice.`);

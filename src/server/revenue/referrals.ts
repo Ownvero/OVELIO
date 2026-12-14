@@ -7,7 +7,8 @@ import { db, transaction, type Sql } from '../db';
 import { getContact } from '../directory';
 import { audit } from '../events';
 import { readBody } from '../http';
-import { numberId, page, route } from '../routes/shared';
+import { numberId, page } from '../routes/shared';
+import { route } from '../crm/record-route';
 import { checkPurchaser } from './privacy';
 import { uuid } from './shared';
 

@@ -1,3 +1,4 @@
+import { activityColumns, lockEditScope, recordVisible } from './record-access';
 import { z } from 'zod';
 import type { FollowUpPage } from '@/contracts/crm';
 import { AppError } from '../config';
@@ -5,11 +6,12 @@ import { db, transaction } from '../db';
 import { audit } from '../events';
 import { json, readBody } from '../http';
 import { createTask } from '../records';
-import { route, type Entry } from '../routes/shared';
+import { type Entry } from '../routes/shared';
+import { route } from './record-route';
 import { dealSelect, toDeal, type DealQueryRow } from './shared';
 
-const owned = "d.owner_id = $1 AND d.status = 'open' AND d.archived_at IS NULL";
-export const noOpenTask = "NOT EXISTS (SELECT 1 FROM tasks t WHERE t.deal_id = d.id AND t.status = 'open')";
+const owned = `d.owner_id = $1 AND d.status = 'open' AND d.archived_at IS NULL AND ${recordVisible('$1', { dealId: 'd.id' })}`;
+export const noOpenTask = `NOT EXISTS (SELECT 1 FROM tasks t WHERE t.deal_id = d.id AND t.status = 'open' AND ${recordVisible('$1', { taskId: 't.id' })})`;
 
 // Match dealHealth exactly. Compare elapsed 24-hour periods for stage age, and UTC dates for expected close.
 // Keep the latest interaction lookups separate so each can stop on its own index. Exclude private mailbox data.
@@ -19,12 +21,12 @@ const risk = `(${overdue} OR
     (SELECT max(h.changed_at) FROM deal_stage_history h WHERE h.deal_id = d.id AND h.to_stage_id = d.stage_id),
     d.created_at) <= $2::timestamptz - (s.rotting_days + 1) * interval '24 hours') OR
   coalesce(greatest(
-    (SELECT max(a.occurred_at) FROM activities a WHERE a.deal_id = d.id AND a.mailbox_id IS NULL),
-    (SELECT max(a.occurred_at) FROM activities a WHERE a.contact_id = d.contact_id AND a.mailbox_id IS NULL)
+    (SELECT max(a.occurred_at) FROM activities a WHERE a.deal_id = d.id AND a.mailbox_id IS NULL AND ${recordVisible('$1', activityColumns)}),
+    (SELECT max(a.occurred_at) FROM activities a WHERE a.contact_id = d.contact_id AND a.mailbox_id IS NULL AND ${recordVisible('$1', activityColumns)})
   ), d.created_at) < $2::timestamptz - interval '336 hours')`;
 
 export async function riskPreview(owner: string, now: number) {
-  const result = await db.query<DealQueryRow>(`${dealSelect}
+  const result = await db.query<DealQueryRow>(`${dealSelect(owner)}
     WHERE ${owned} AND ${risk}
     ORDER BY (${overdue}) DESC NULLS LAST, d.expected_close_date, d.amount DESC, d.id LIMIT 6`,
     [owner, new Date(now)]);
@@ -46,7 +48,7 @@ async function followUps(owner: string, offset: number): Promise<FollowUpPage> {
       SELECT * FROM candidates ORDER BY ${order} LIMIT $3 OFFSET $4
     )
     SELECT chosen.*, b.total FROM batch b
-    JOIN LATERAL (${dealSelect} WHERE d.id = b.id AND ${owned}) chosen ON true
+    JOIN LATERAL (${dealSelect(owner)} WHERE d.id = b.id AND ${owned}) chosen ON true
     ORDER BY b.past_due DESC, b.at_risk DESC, b.expected_close_date, b.currency, b.amount DESC, b.id`, [owner, new Date(now), limit, offset]);
   if (!result.rows.length && offset) return followUps(owner, 0);
   return { offset, total: Number(result.rows[0]?.total ?? 0), items: result.rows.map(row => toDeal(row, now)) };
@@ -69,7 +71,8 @@ export const followUpEndpoints: Entry[] = [
         `SELECT d.id, d.company_id, d.contact_id FROM deals d WHERE ${owned} AND d.id = $2 FOR UPDATE`,
         [user.id, input.dealId]);
       if (!deal) throw new AppError(404, 'This deal is no longer in your open pipeline. Refresh the queue.');
-      const existing = await client.query("SELECT 1 FROM tasks WHERE deal_id = $1 AND status = 'open' LIMIT 1", [deal.id]);
+      await lockEditScope(client, user, { dealId: deal.id });
+      const existing = await client.query(`SELECT 1 FROM tasks WHERE deal_id = $1 AND status = 'open' AND ${recordVisible('$2', { taskId: 'tasks.id' })} LIMIT 1`, [deal.id, user.id]);
       if (existing.rows.length) throw new AppError(409, 'This deal already has an open task. Refresh the queue to continue.');
       const task = await createTask({
         ...input, actorId: user.id, assigneeId: user.id, source: 'manual',

@@ -1,4 +1,6 @@
 // Lane module: see docs/rebuild/TRACKER.md for ownership. The lead registers this file once; keep its export shape.
+import type { User } from '@/contracts';
+import { assertCanRead, recordVisible } from './record-access';
 import type { SearchResult } from '@/contracts/platform';
 import { db } from '../db';
 import type { LaneModule } from '../platform/types';
@@ -23,15 +25,17 @@ import { REMINDER_JOB, runTaskReminder, taskEndpoints } from './tasks';
 
 const money = (amount: string, currency: string) => new Intl.NumberFormat('en-GB', { style: 'currency', currency, maximumFractionDigits: 0 }).format(Number(amount));
 
-export async function searchSales(query: string): Promise<SearchResult[]> {
+export async function searchSales(query: string, user: User): Promise<SearchResult[]> {
+  if (user.role === 'analyst') return [];
+  await assertCanRead(user);
   const like = `%${query.trim().replace(/[%_\\]/g, '\\$&')}%`;
   const [deals, tasks] = await Promise.all([
     db.query<{ id: string; name: string; amount: string; currency: string; company_name: string; status: string }>(
       `SELECT id, name, amount, currency, company_name, status FROM deals
-       WHERE archived_at IS NULL AND (name ILIKE $1 OR company_name ILIKE $1 OR contact_name ILIKE $1 OR contact_email ILIKE $1)
-       ORDER BY status = 'open' DESC, updated_at DESC LIMIT 4`, [like]),
+       WHERE ${recordVisible('$2', { dealId: 'deals.id' })} AND archived_at IS NULL AND (name ILIKE $1 OR company_name ILIKE $1 OR contact_name ILIKE $1 OR contact_email ILIKE $1)
+       ORDER BY status = 'open' DESC, updated_at DESC LIMIT 4`, [like, user.id]),
     db.query<{ id: string; title: string; due_at: Date | null }>(
-      `SELECT id, title, due_at FROM tasks WHERE status = 'open' AND title ILIKE $1 ORDER BY due_at NULLS LAST LIMIT 2`, [like]),
+      `SELECT id, title, due_at FROM tasks WHERE ${recordVisible('$2', { taskId: 'tasks.id' })} AND status = 'open' AND title ILIKE $1 ORDER BY due_at NULLS LAST LIMIT 2`, [like, user.id]),
   ]);
   return [
     ...deals.rows.map(deal => ({
@@ -59,9 +63,7 @@ export const crmModule: LaneModule = {
     await routeLead(event);
     await captureLead(event);
   },
-  async search(query) {
-    return searchSales(query);
-  },
+  search: searchSales,
   async seedPreview(sql) {
     await seedCrmPreview(sql);
   },

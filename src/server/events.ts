@@ -1,4 +1,8 @@
 // Emits the unified platform events (src/contracts/platform.ts) and records the audit log.
+import { messageVisible } from './crm/message-access';
+import { recordViewer } from './record-viewer';
+import { documentVisible } from './revenue/access';
+import { recordVisible } from './crm/record-access';
 import type { EventInput, PlatformEvent, PlatformEventType } from '@/contracts/platform';
 import { platformEventTypes } from '@/contracts/platform';
 import { db } from './db';
@@ -65,12 +69,23 @@ export async function emitEvent(input: EventInput, client: Sql = db): Promise<Pl
 export async function listEvents(filter: {
   contactId?: number; companyId?: number; dealId?: string; campaignId?: string; entityType?: string; entityId?: string;
   types?: PlatformEventType[]; since?: Date; until?: Date; limit?: number;
-}, viewerId?: string): Promise<PlatformEvent[]> {
+}, viewerId = recordViewer()?.id): Promise<PlatformEvent[]> {
   const where: string[] = [];
   const values: unknown[] = [];
   const add = (sql: string, value: unknown) => { values.push(value); where.push(sql.replace('?', '$' + values.length)); };
-  if (viewerId) add(mailboxRecordVisible('events.mailbox_id', '?'), viewerId);
-  else where.push('events.mailbox_id IS NULL');
+  if (viewerId) {
+    add(mailboxRecordVisible('events.mailbox_id', '?'), viewerId);
+    where.push(recordVisible('$1', {
+      contactId: 'events.contact_id', companyId: 'events.company_id', dealId: 'events.deal_id',
+      taskId: `CASE WHEN events.entity_type='task' AND events.entity_id ~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' THEN events.entity_id::uuid END`,
+    }));
+    where.push(`(events.entity_type IS DISTINCT FROM 'message' OR EXISTS (SELECT 1 FROM messages
+      WHERE messages.id::text=events.entity_id AND ${messageVisible(viewerId)}))`);
+    for (const [kind, table] of [['quote', 'rev_quotes'], ['invoice', 'rev_invoices'], ['subscription', 'rev_subscriptions']] as const) {
+      where.push(`(events.entity_type IS DISTINCT FROM '${kind}' OR EXISTS (SELECT 1 FROM ${table} doc
+        WHERE doc.id::text=events.entity_id AND ${documentVisible(kind, 'doc', viewerId)}))`);
+    }
+  } else where.push('events.mailbox_id IS NULL');
   if (filter.contactId) add('contact_id = ?', filter.contactId);
   if (filter.companyId) add('company_id = ?', filter.companyId);
   if (filter.dealId) add('deal_id = ?', filter.dealId);

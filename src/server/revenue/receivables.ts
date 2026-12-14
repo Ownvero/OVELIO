@@ -2,6 +2,7 @@
 // past its due date overdue once (emitting invoice.overdue, a workflow trigger) and emails numbered reminders on the
 // configured days, through the mailer as transactional mail like the other invoice emails, with one idempotency key
 // per invoice and reminder number.
+import { documentVisible } from './access';
 import type { AgedInvoice, AgedReceivables, AgingBucket } from '@/contracts/revenue';
 import { agingBucket, round2 } from '@/contracts/revenue';
 import { db } from '../db';
@@ -21,7 +22,7 @@ const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&l
 /** Open balances by age past the due date, per currency, with the invoices behind each bucket. */
 export async function agedReceivables(asOf = utcDay()): Promise<AgedReceivables> {
   const rows = await db.query<InvoiceRow>(
-    `${invoiceSelect} WHERE i.status = 'open' AND i.total - i.amount_paid > 0.005 AND i.issued_at < $1::date + 1 ORDER BY i.due_date NULLS LAST, i.issued_at`, [asOf]);
+    `${invoiceSelect} WHERE ${documentVisible('invoice', 'i')} AND i.status = 'open' AND i.total - i.amount_paid > 0.005 AND i.issued_at < $1::date + 1 ORDER BY i.due_date NULLS LAST, i.issued_at`, [asOf]);
   const invoices: AgedInvoice[] = rows.rows.map(row => {
     const invoice = toInvoiceSummary(row, asOf);
     const daysOverdue = invoice.dueDate ? Math.max(0, daysBetween(invoice.dueDate, asOf)) : 0;

@@ -12,8 +12,8 @@ import { json, readBody } from '../http';
 import { canReadMailbox, mailboxRecordVisible } from '../mailbox-access';
 import { cancelPlatformJob, schedulePlatformJob } from '../platform/jobs';
 import { completeTask, createTask, logActivity } from '../records';
-import { route } from '../routes/shared';
-import { editRecords } from './record-access';
+import { requestVisible, route } from './record-route';
+import { activityColumns, editRecords, recordVisible } from './record-access';
 import type { Entry } from '../routes/shared';
 import { activitySelect, assertUser, taskSelect, toActivity, toTask, uuid } from './shared';
 import type { ActivityQueryRow, TaskQueryRow } from './shared';
@@ -75,7 +75,7 @@ export async function mapTasks(rows: TaskQueryRow[]): Promise<CrmTask[]> {
 }
 
 export async function loadTask(id: string): Promise<CrmTask> {
-  const row = (await db.query<TaskQueryRow>(`${taskSelect} WHERE t.id = $1`, [id])).rows[0];
+  const row = (await db.query<TaskQueryRow>(`${taskSelect} WHERE t.id = $1 AND ${requestVisible({ taskId: 't.id' })}`, [id])).rows[0];
   if (!row) throw new AppError(404, 'That task was not found.');
   return (await mapTasks([row]))[0];
 }
@@ -94,7 +94,7 @@ const viewWhere: Record<TaskView, string> = {
 export async function listTasks(user: User, query: URLSearchParams): Promise<TaskPage> {
   const view = (z.enum(taskViews).optional().parse(query.get('view') || undefined) ?? 'mine') as TaskView;
   const values: unknown[] = [user.id];
-  const where = [viewWhere[view], '$1::uuid IS NOT NULL'];
+  const where = [viewWhere[view], recordVisible('$1', { taskId: 't.id' })];
   const add = (sql: string, value: unknown) => { values.push(value); where.push(sql.replaceAll('?', '$' + values.length)); };
   const assignee = query.get('assigneeId');
   if (assignee && view !== 'mine' && view !== 'due' && view !== 'reminders') {
@@ -110,13 +110,25 @@ export async function listTasks(user: User, query: URLSearchParams): Promise<Tas
   const rows = await db.query<TaskQueryRow>(`${taskSelect} WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT 500`, values);
   const counts = await db.query<Record<TaskView, string>>(
     `SELECT ${Object.entries(viewWhere).map(([key, sql]) => `count(*) FILTER (WHERE ${sql}) AS "${key}"`).join(', ')}
-     FROM tasks t`, [user.id],
+     FROM tasks t WHERE ${recordVisible('$1', { taskId: 't.id' })}`, [user.id],
   );
   const countRow = counts.rows[0];
   return {
     items: await mapTasks(rows.rows), total: rows.rows.length,
     counts: Object.fromEntries(Object.keys(viewWhere).map(key => [key, Number(countRow[key as TaskView] ?? 0)])) as Record<TaskView, number>,
   };
+}
+
+// Confirm an assignment inside the write transaction, even when subsequent
+// access belongs to the new assignee. Never take this path on GET.
+async function savedTask(id: string, assignedTo?: string | null) {
+  if (!assignedTo) return loadTask(id);
+  const row = (await db.query<TaskQueryRow>(
+    `${taskSelect} WHERE t.id=$1 AND t.assignee_id=$2 AND ${requestVisible({
+      contactId: 't.contact_id', companyId: 't.company_id', dealId: 't.deal_id',
+    })}`, [id, assignedTo])).rows[0];
+  if (!row) throw new AppError(404, 'That task was not found.');
+  return (await mapTasks([row]))[0];
 }
 
 export async function saveTask(input: z.infer<typeof taskInput>, actorId: string, id?: string): Promise<CrmTask> {
@@ -127,7 +139,7 @@ export async function saveTask(input: z.infer<typeof taskInput>, actorId: string
   if (!id) {
     const task = await createTask({ ...input, assigneeId: input.assigneeId === undefined ? actorId : input.assigneeId, actorId, source: 'manual' });
     await syncReminder(task);
-    return loadTask(task.id);
+    return savedTask(task.id, input.assigneeId);
   }
   const fields: [string, unknown][] = [];
   const map: Record<string, string> = {
@@ -148,7 +160,7 @@ export async function saveTask(input: z.infer<typeof taskInput>, actorId: string
   if (!updated.rows[0]) throw new AppError(404, 'That task was not found.');
   await syncReminder(updated.rows[0]);
   await audit(actorId, 'update', 'task', id, input.title ?? '');
-  return loadTask(id);
+  return savedTask(id, input.assigneeId);
 }
 
 const activityInput = z.object({
@@ -217,7 +229,7 @@ export const taskEndpoints: Entry[] = [
 
   route('GET', /^crm\/activities$/, async ({ query, user }) => {
     const values: unknown[] = [user.id];
-    const where = [mailboxRecordVisible('a.mailbox_id', '$1')];
+    const where = [recordVisible('$1', activityColumns), mailboxRecordVisible('a.mailbox_id', '$1')];
     for (const [param, column] of [['contactId', 'a.contact_id'], ['companyId', 'a.company_id'], ['dealId', 'a.deal_id']] as const) {
       const value = query.get(param);
       if (!value) continue;
@@ -241,7 +253,7 @@ export const taskEndpoints: Entry[] = [
   }, 'marketer'),
   route('DELETE', /^crm\/activities\/([0-9a-f-]{36})$/, async ({ params, user }) => {
     const id = uuid.parse(params[0]);
-    const access = `(a.mailbox_id IS NULL OR ${canReadMailbox('a.mailbox_id', '$2', true)})`;
+    const access = `${recordVisible('$2', activityColumns)} AND (a.mailbox_id IS NULL OR ${canReadMailbox('a.mailbox_id', '$2', true)})`;
     const row = (await db.query<{ author_id: string | null }>(
       `SELECT a.author_id FROM activities a WHERE a.id = $1 AND ${access}`, [id, user.id])).rows[0];
     if (!row) return new Response(null, { status: 204 });

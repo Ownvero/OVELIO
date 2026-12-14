@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Deal, Forecast, ForecastRow } from '@/contracts/crm';
 import { db } from '../db';
 import { defaultPipelineId } from '../records';
-import { route } from '../routes/shared';
+import { requestVisible, route } from './record-route';
 import type { Entry } from '../routes/shared';
 import { dealSelect, loadPipeline, toDeal, uuid } from './shared';
 import type { DealQueryRow } from './shared';
@@ -81,7 +81,7 @@ async function forecastDeals(input: { pipelineId: string | null; currency: strin
     if (input.ownerId === 'none') where.push('d.owner_id IS NULL');
     else { values.push(input.ownerId); where.push(`d.owner_id = $${values.length}`); }
   }
-  const rows = await db.query<DealQueryRow>(`${dealSelect} WHERE ${where.join(' AND ')} ORDER BY d.expected_close_date NULLS LAST, d.closed_at DESC LIMIT 5000`, values);
+  const rows = await db.query<DealQueryRow>(`${dealSelect()} WHERE ${requestVisible({ dealId: 'd.id' })} AND ${where.join(' AND ')} ORDER BY d.expected_close_date NULLS LAST, d.closed_at DESC LIMIT 5000`, values);
   const now = Date.now();
   return rows.rows.map(row => toDeal(row, now));
 }
@@ -90,7 +90,7 @@ export async function forecast(query: URLSearchParams): Promise<Forecast> {
   const pipelineParam = query.get('pipelineId');
   const pipelineId = pipelineParam === 'all' ? null : pipelineParam ? uuid.parse(pipelineParam) : await defaultPipelineId();
   const pipeline = pipelineId ? await loadPipeline(pipelineId) : null;
-  const currencies = (await db.query<{ currency: string }>('SELECT DISTINCT currency FROM deals WHERE archived_at IS NULL ORDER BY currency')).rows.map(row => row.currency);
+  const currencies = (await db.query<{ currency: string }>(`SELECT DISTINCT currency FROM deals WHERE ${requestVisible({ dealId: 'deals.id' })} AND archived_at IS NULL ORDER BY currency`)).rows.map(row => row.currency);
   const currency = (query.get('currency') || pipeline?.currency || currencies[0] || 'GBP').toUpperCase();
   const count = z.coerce.number().int().min(1).max(24).parse(query.get('months') ?? 6);
   const start = query.get('from') ? month.parse(query.get('from')) : new Date().toISOString().slice(0, 7);

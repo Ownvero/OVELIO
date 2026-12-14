@@ -8,7 +8,8 @@ import { transaction, type Sql } from '../db';
 import { createCompany } from '../directory';
 import { audit } from '../events';
 import { readBody } from '../http';
-import { route, page, type Entry } from '../routes/shared';
+import { page, type Entry } from '../routes/shared';
+import { route } from './record-route';
 import { engineCompanies } from './engine';
 import { uuid } from './shared';
 
@@ -125,7 +126,7 @@ function websiteDomain(value: string) {
 async function exactCompany(prospect: Prospect) {
   // Mautic 7.2.2 LeadBundle/Entity/CompanyRepository.php:153–171 does not guarantee
   // website search. Use the directory adapter and compare the exact host locally.
-  const companies = await engineCompanies();
+  const companies = await engineCompanies(undefined, true);
   const matches = companies.filter(company => company.website && websiteDomain(company.website) === prospect.domain);
   if (matches.length > 1 || (!matches.length && companies.some(company => company.name.trim().toLowerCase() === prospect.name.toLowerCase()))) {
     throw new AppError(409, 'Resolve the competing company records in CRM first.');

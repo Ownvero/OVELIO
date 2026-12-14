@@ -1,14 +1,15 @@
 // Sales pipelines and their stages (Sales › Pipelines). Deals move between stages with records.moveDeal, so a
 // stage removed with a target keeps every deal's history.
+import { checkOperator, lockEditScope } from './record-access';
 import { z } from 'zod';
 import type { Pipeline } from '@/contracts/crm';
 import { AppError } from '../config';
-import { db, transaction } from '../db';
+import { atomic, db, transaction } from '../db';
 import type { Sql } from '../db';
 import { audit } from '../events';
 import { readBody, json } from '../http';
 import { moveDeal } from '../records';
-import { route } from '../routes/shared';
+import { requestVisible, route } from './record-route';
 import type { Entry } from '../routes/shared';
 import { currency, loadPipeline, loadPipelines, uuid } from './shared';
 
@@ -89,7 +90,7 @@ export async function deleteStage(id: string, targetStageId: string | undefined,
     if (targetStageId === id) throw new AppError(400, 'Choose a different stage for its deals.');
     const target = await stageRow(targetStageId);
     if (target.pipeline_id !== stage.pipeline_id) throw new AppError(400, 'Move the deals to a stage in the same pipeline.');
-    const deals = await db.query<{ id: string }>('SELECT id FROM deals WHERE stage_id = $1 ORDER BY board_position', [id]);
+    const deals = await db.query<{ id: string }>(`SELECT id FROM deals WHERE stage_id = $1 AND ${requestVisible({ dealId: 'id' })} ORDER BY board_position`, [id]);
     for (const deal of deals.rows) await moveDeal(deal.id, { stageId: targetStageId, actorId });
   }
   await transaction(async client => {
@@ -179,6 +180,13 @@ export const pipelineEndpoints: Entry[] = [
   }, 'marketer'),
   route('DELETE', /^sales\/stages\/([0-9a-f-]{36})$/, async ({ params, query, user }) => {
     const target = query.get('targetStageId');
-    return deleteStage(uuid.parse(params[0]), target ? uuid.parse(target) : undefined, user.id);
+    const stageId = uuid.parse(params[0]);
+    return atomic(async client => {
+      await checkOperator(client, user);
+      await client.query('SELECT id FROM pipeline_stages WHERE id=$1 FOR UPDATE', [stageId]);
+      const deals = await client.query<{ id: string }>('SELECT id FROM deals WHERE stage_id=$1 ORDER BY id FOR UPDATE', [stageId]);
+      for (const deal of deals.rows) await lockEditScope(client, user, { dealId: deal.id });
+      return deleteStage(stageId, target ? uuid.parse(target) : undefined, user.id);
+    });
   }, 'marketer'),
 ];

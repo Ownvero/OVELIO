@@ -1,4 +1,7 @@
 // Lane module: Revenue (wave two, CRM & Revenue specialist). docs/rebuild/TRACKER.md §7.
+import type { User } from '@/contracts';
+import { assertCanRead } from '../crm/record-access';
+import { documentVisible } from './access';
 import type { SearchResult } from '@/contracts/platform';
 import { priceLine, totals } from '@/contracts/revenue';
 import { db } from '../db';
@@ -10,13 +13,15 @@ import { ensureOverdueSweep, OVERDUE_JOB, runOverdueSweep } from './receivables'
 import { revenueEndpoints } from './routes';
 import { formatMoney } from './shared';
 
-async function searchRevenue(query: string): Promise<SearchResult[]> {
+async function searchRevenue(query: string, user: User): Promise<SearchResult[]> {
+  if (user.role === 'analyst') return [];
+  await assertCanRead(user);
   const like = `%${query.trim().replace(/[%_\\]/g, '\\$&')}%`;
   const [quotes, invoices] = await Promise.all([
     db.query<{ id: string; number: string; title: string; status: string; total: string; currency: string }>(
-      `SELECT id, number, title, status, total, currency FROM rev_quotes WHERE number ILIKE $1 OR title ILIKE $1 OR company_name ILIKE $1 OR contact_name ILIKE $1 ORDER BY updated_at DESC LIMIT 3`, [like]),
+      `SELECT id, number, title, status, total, currency FROM rev_quotes q WHERE ${documentVisible('quote', 'q', user.id)} AND (number ILIKE $1 OR title ILIKE $1 OR company_name ILIKE $1 OR contact_name ILIKE $1) ORDER BY updated_at DESC LIMIT 3`, [like]),
     db.query<{ id: string; number: string; status: string; total: string; currency: string; company_name: string; contact_name: string }>(
-      `SELECT id, number, status, total, currency, company_name, contact_name FROM rev_invoices WHERE number ILIKE $1 OR company_name ILIKE $1 OR contact_name ILIKE $1 ORDER BY issued_at DESC LIMIT 2`, [like]),
+      `SELECT id, number, status, total, currency, company_name, contact_name FROM rev_invoices i WHERE ${documentVisible('invoice', 'i', user.id)} AND (number ILIKE $1 OR company_name ILIKE $1 OR contact_name ILIKE $1) ORDER BY issued_at DESC LIMIT 2`, [like]),
   ]);
   return [
     ...quotes.rows.map(row => ({ id: 'quote:' + row.id, kind: 'quote' as const, title: `${row.number} · ${row.title}`, subtitle: `${formatMoney(Number(row.total), row.currency)} · ${row.status}`, href: `/sales/proposals/${row.id}` })),
@@ -31,7 +36,10 @@ async function ownerOf(entityType: string | null, entityId: string | null) {
   if (!table) return null;
   const row = (await db.query<{ owner: string | null; number: string; quote_id: string | null }>(
     `SELECT coalesce(d.owner_id, x.created_by) AS owner, x.number, ${table === 'rev_invoices' ? 'x.quote_id' : 'x.id'} AS quote_id FROM ${table} x LEFT JOIN deals d ON d.id = x.deal_id WHERE x.id = $1`, [entityId])).rows[0];
-  return row ?? null;
+  if (!row?.owner) return null;
+  const accessible = await db.query(`SELECT 1 FROM ${table} x WHERE x.id=$1
+    AND ${documentVisible(table === 'rev_invoices' ? 'invoice' : 'quote', 'x', row.owner)}`, [entityId]);
+  return accessible.rows.length ? row : null;
 }
 
 async function seedRevenuePreview(sql: Sql) {

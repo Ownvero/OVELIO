@@ -8,7 +8,7 @@ import { lockEditScope } from '../crm/record-access';
 import { atomic, type Sql } from '../db';
 import { audit } from '../events';
 import { readBody } from '../http';
-import { route } from '../routes/shared';
+import { requestVisible, route } from '../crm/record-route';
 import { dealLines, loadProduct, priceIn } from './catalog';
 import { addDays } from './invoices';
 import { createQuoteFromDeal, updateQuote } from './quotes';
@@ -44,7 +44,9 @@ async function records(sql: Sql, dealId: string, estimateId?: string) {
       'lines',h.lines,'total',h.total,'validUntil',h.valid_until,'savedAt',h.saved_at) ORDER BY h.revision DESC)
       FROM rev_estimate_versions h WHERE h.estimate_id=e.id) AS versions
     FROM rev_estimates e JOIN rev_estimate_versions v ON v.estimate_id=e.id AND v.revision=e.revision
-    WHERE e.deal_id=$1 AND ($2::uuid IS NULL OR e.id=$2) ORDER BY e.number DESC`, [dealId,estimateId ?? null])).rows;
+    WHERE e.deal_id=$1 AND NOT EXISTS (SELECT 1 FROM rev_estimate_versions prior
+      WHERE prior.estimate_id=e.id AND NOT ${requestVisible({ contactId: 'prior.contact_id', companyId: 'prior.company_id' })})
+      AND ($2::uuid IS NULL OR e.id=$2) ORDER BY e.number DESC`, [dealId,estimateId ?? null])).rows;
 }
 
 function book(actor: User, dealId: string): Promise<EstimateBook> {
@@ -59,7 +61,9 @@ function book(actor: User, dealId: string): Promise<EstimateBook> {
 
 async function existing(sql: Sql, dealId: string, id: string, revision: number) {
   const row = (await sql.query<{ revision: number; archived_at: Date | null; quote_id: string | null; currency: string }>(
-    'SELECT revision,archived_at,quote_id,currency FROM rev_estimates WHERE deal_id=$1 AND id=$2 FOR UPDATE',[dealId,id])).rows[0];
+    `SELECT revision,archived_at,quote_id,currency FROM rev_estimates e WHERE deal_id=$1 AND id=$2
+      AND NOT EXISTS (SELECT 1 FROM rev_estimate_versions prior
+        WHERE prior.estimate_id=e.id AND NOT ${requestVisible({ contactId: 'prior.contact_id', companyId: 'prior.company_id' })}) FOR UPDATE`,[dealId,id])).rows[0];
   if (!row) throw new AppError(404,'Estimate not found.');
   if (row.revision !== revision) throw new AppError(409,'This estimate changed. Review the latest version.');
   return row;

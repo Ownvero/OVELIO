@@ -1,4 +1,6 @@
 // Row mappers and small helpers shared by the CRM & Sales endpoints.
+import { activityColumns } from './record-access';
+import { requestVisible } from './record-route';
 import Papa from 'papaparse';
 import { z } from 'zod';
 import type { Activity, CrmTask, Deal, MessageSummary, Pipeline, PipelineStage, StageChange, TeamMember } from '@/contracts/crm';
@@ -6,7 +8,7 @@ import { effectiveProbability, sourceLabel } from '@/contracts/crm';
 import { AppError } from '../config';
 import { db } from '../db';
 import type { Sql } from '../db';
-import { mailboxRecordVisible } from '../mailbox-access';
+import { messageVisible } from './message-access';
 
 export const uuid = z.uuid();
 export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a YYYY-MM-DD date.');
@@ -48,7 +50,7 @@ export async function loadPipelines(options: { includeArchived?: boolean; ids?: 
   }
   const pipelines = await client.query<PipelineRow>(
     `SELECT p.id, p.name, p.currency, p.is_default, p.archived_at,
-       (SELECT count(*) FROM deals d WHERE d.pipeline_id = p.id AND d.status = 'open' AND d.archived_at IS NULL) AS open_deals
+       (SELECT count(*) FROM deals d WHERE d.pipeline_id = p.id AND ${requestVisible({ dealId: 'd.id' })} AND d.status = 'open' AND d.archived_at IS NULL) AS open_deals
      FROM pipelines p ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
      ORDER BY p.archived_at IS NOT NULL, p.is_default DESC, p.position, p.created_at`, values,
   );
@@ -82,16 +84,16 @@ export type DealQueryRow = {
   last_activity_at: Date | null; next_task_title: string | null; next_task_due: Date | null;
 };
 
-export const dealSelect = `SELECT d.id, d.pipeline_id, p.name AS pipeline_name, d.stage_id, s.name AS stage_name, s.outcome AS stage_outcome,
+export const dealSelect = (viewerId?: string) => `SELECT d.id, d.pipeline_id, p.name AS pipeline_name, d.stage_id, s.name AS stage_name, s.outcome AS stage_outcome,
   s.probability AS stage_probability, s.rotting_days, d.name, d.amount, d.currency, d.probability, d.status, d.owner_id, u.name AS owner_name,
   d.contact_id, d.contact_name, d.contact_email, d.company_id, d.company_name, d.campaign_id, mc.name AS campaign_name, d.source,
   d.expected_close_date, d.closed_at, d.lost_reason, d.board_position, d.custom, d.created_at, d.updated_at, d.archived_at,
   coalesce((SELECT max(h.changed_at) FROM deal_stage_history h WHERE h.deal_id = d.id AND h.to_stage_id = d.stage_id), d.created_at) AS stage_entered_at,
-  (SELECT count(*) FROM tasks t WHERE t.deal_id = d.id AND t.status = 'open') AS open_tasks,
+  (SELECT count(*) FROM tasks t WHERE t.deal_id = d.id AND ${requestVisible({ taskId: 't.id' }, viewerId)} AND t.status = 'open') AS open_tasks,
   (SELECT max(a.occurred_at) FROM activities a
-   WHERE a.mailbox_id IS NULL AND (a.deal_id = d.id OR a.contact_id = d.contact_id)) AS last_activity_at,
-  (SELECT t.title FROM tasks t WHERE t.deal_id = d.id AND t.status = 'open' ORDER BY t.due_at NULLS LAST, t.created_at LIMIT 1) AS next_task_title,
-  (SELECT t.due_at FROM tasks t WHERE t.deal_id = d.id AND t.status = 'open' ORDER BY t.due_at NULLS LAST, t.created_at LIMIT 1) AS next_task_due
+   WHERE a.mailbox_id IS NULL AND ${requestVisible(activityColumns, viewerId)} AND (a.deal_id = d.id OR a.contact_id = d.contact_id)) AS last_activity_at,
+  (SELECT t.title FROM tasks t WHERE t.deal_id = d.id AND ${requestVisible({ taskId: 't.id' }, viewerId)} AND t.status = 'open' ORDER BY t.due_at NULLS LAST, t.created_at LIMIT 1) AS next_task_title,
+  (SELECT t.due_at FROM tasks t WHERE t.deal_id = d.id AND ${requestVisible({ taskId: 't.id' }, viewerId)} AND t.status = 'open' ORDER BY t.due_at NULLS LAST, t.created_at LIMIT 1) AS next_task_due
   FROM deals d
   JOIN pipelines p ON p.id = d.pipeline_id
   JOIN pipeline_stages s ON s.id = d.stage_id
@@ -136,8 +138,8 @@ export function toDeal(row: DealQueryRow, now = Date.now()): Deal {
   };
 }
 
-export async function loadDeal(id: string, client: Sql = db): Promise<Deal> {
-  const result = await client.query<DealQueryRow>(`${dealSelect} WHERE d.id = $1`, [id]);
+export async function loadDeal(id: string, client: Sql = db, viewerId?: string): Promise<Deal> {
+  const result = await client.query<DealQueryRow>(`${dealSelect(viewerId)} WHERE d.id = $1 AND ${requestVisible({ dealId: 'd.id' }, viewerId)}`, [id]);
   if (!result.rows[0]) throw new AppError(404, 'That deal was not found.');
   return toDeal(result.rows[0]);
 }
@@ -194,9 +196,9 @@ export async function loadMessages(filter: { contactIds: number[]; limit?: numbe
   if (!filter.contactIds.length) return [];
   const result = await db.query<MessageRow>(
     `SELECT id, subject, to_email, from_email, status, status_reason, category, source, created_at FROM messages
-     WHERE contact_id = ANY($1::bigint[]) AND ${mailboxRecordVisible('messages.mailbox_id', '$3')}
+     WHERE contact_id = ANY($1::bigint[]) AND ${messageVisible(viewerId)}
      ORDER BY created_at DESC LIMIT $2`,
-    [filter.contactIds, filter.limit ?? 50, viewerId],
+    [filter.contactIds, filter.limit ?? 50],
   );
   return result.rows.map(row => ({
     id: row.id, subject: row.subject, toEmail: row.to_email, fromEmail: row.from_email, status: row.status, statusReason: row.status_reason,
@@ -210,7 +212,7 @@ export async function loadHistory(dealId: string): Promise<StageChange[]> {
   const result = await db.query<HistoryRow>(
     `SELECT h.id, h.from_stage_id, f.name AS from_name, h.to_stage_id, t.name AS to_name, h.changed_by, u.name AS changed_by_name, h.changed_at
      FROM deal_stage_history h LEFT JOIN pipeline_stages f ON f.id = h.from_stage_id LEFT JOIN pipeline_stages t ON t.id = h.to_stage_id
-     LEFT JOIN users u ON u.id = h.changed_by WHERE h.deal_id = $1 ORDER BY h.changed_at DESC, h.id DESC`, [dealId],
+     LEFT JOIN users u ON u.id = h.changed_by WHERE h.deal_id = $1 AND ${requestVisible({ dealId: 'h.deal_id' })} ORDER BY h.changed_at DESC, h.id DESC`, [dealId],
   );
   return result.rows.map(row => ({
     id: String(row.id), fromStageId: row.from_stage_id, fromStageName: row.from_name ?? '', toStageId: row.to_stage_id,

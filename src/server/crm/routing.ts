@@ -7,7 +7,7 @@ import { AppError } from '../config';
 import { db, transaction } from '../db';
 import { audit, emitEvent } from '../events';
 import { json, readBody } from '../http';
-import { route } from '../routes/shared';
+import { requestVisible, route } from './record-route';
 import { lockOwner } from './record-access';
 import type { Entry } from '../routes/shared';
 import { engineContactCountry } from './engine';
@@ -87,7 +87,7 @@ export const routingEndpoints: Entry[] = [
   route('GET', /^crm\/routing$/, async () => {
     const recent = await db.query<{ contact_id: string; owner: string | null; rule: string | null; assigned_at: Date }>(
       `SELECT l.contact_id, u.name AS owner, r.name AS rule, l.assigned_at FROM crm_routing_log l LEFT JOIN users u ON u.id = l.owner_id
-       LEFT JOIN crm_routing_rules r ON r.id = l.rule_id WHERE l.owner_id IS NOT NULL ORDER BY l.assigned_at DESC LIMIT 10`);
+       LEFT JOIN crm_routing_rules r ON r.id = l.rule_id WHERE ${requestVisible({ contactId: 'l.contact_id' })} AND l.owner_id IS NOT NULL ORDER BY l.assigned_at DESC LIMIT 10`);
     return {
       rules: await listRules(),
       recent: recent.rows.map(row => ({ contactId: Number(row.contact_id), owner: row.owner ?? '', rule: row.rule ?? '', at: new Date(row.assigned_at).toISOString() })),

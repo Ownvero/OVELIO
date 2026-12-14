@@ -12,8 +12,8 @@ import { audit, emitEvent, listEvents } from '../events';
 import { json, readBody } from '../http';
 import { mailboxRecordVisible } from '../mailbox-access';
 import { createDeal, defaultPipelineId, moveDeal } from '../records';
-import { route } from '../routes/shared';
-import { editRecords } from './record-access';
+import { requestVisible, route, withRecordViewer } from './record-route';
+import { activityColumns, assertCanRead, editRecords } from './record-access';
 import type { Entry } from '../routes/shared';
 import {
   activitySelect, assertUser, csvResponse, currency, dealSelect, isoDate, loadDeal, loadHistory, loadMessages, loadPipeline,
@@ -94,12 +94,10 @@ export async function listDeals(filters: DealFilters, options: { sort?: DealSort
   const values: unknown[] = [];
   const where = dealWhere(filters, values, { archived: options.archived });
   if (options.exportActor) {
-    const actor = '$' + values.push(options.exportActor.id);
-    where.push(`EXISTS (SELECT 1 FROM users exporter WHERE exporter.id = ${actor} AND exporter.disabled_at IS NULL AND
-      (exporter.role = 'admin' OR (exporter.role = 'marketer' AND (d.owner_id = exporter.id OR d.owner_id IS NULL)
-        AND NOT EXISTS (SELECT 1 FROM record_owners ro WHERE ro.owner_id <> exporter.id AND
-          ((ro.object = 'contact' AND ro.record_id = d.contact_id) OR (ro.object = 'company' AND ro.record_id = d.company_id))))))`);
+    if (options.exportActor.role === 'analyst') throw new AppError(403, 'You cannot export deals.');
+    await assertCanRead(options.exportActor);
   }
+  where.push(requestVisible({ dealId: 'd.id' }, options.exportActor?.id));
   const page = Math.max(1, options.page ?? 1);
   const limit = Math.min(Math.max(options.limit ?? 50, 1), 10_000);
   const order = `${sortColumns[options.sort ?? 'updatedAt']} ${options.dir === 'asc' ? 'ASC' : 'DESC'} NULLS LAST, d.id`;
@@ -107,7 +105,7 @@ export async function listDeals(filters: DealFilters, options: { sort?: DealSort
     `SELECT count(*) AS total FROM deals d JOIN pipeline_stages s ON s.id = d.stage_id LEFT JOIN users u ON u.id = d.owner_id WHERE ${where.join(' AND ')}`, values,
   );
   const rows = await db.query<DealQueryRow>(
-    `${dealSelect} WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ${limit} OFFSET ${(page - 1) * limit}`, values,
+    `${dealSelect(options.exportActor?.id)} WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ${limit} OFFSET ${(page - 1) * limit}`, values,
   );
   const now = Date.now();
   return { items: rows.rows.map(row => toDeal(row, now)), total: Number(count.rows[0].total), page, limit };
@@ -118,7 +116,8 @@ export async function dealBoard(filters: DealFilters): Promise<DealBoard> {
   const status = filters.status ?? 'open';
   const values: unknown[] = [];
   const where = dealWhere({ ...filters, pipelineId: pipeline.id, status }, values);
-  const rows = await db.query<DealQueryRow>(`${dealSelect} WHERE ${where.join(' AND ')} ORDER BY d.board_position, d.created_at DESC LIMIT 2000`, values);
+  where.push(requestVisible({ dealId: 'd.id' }));
+  const rows = await db.query<DealQueryRow>(`${dealSelect()} WHERE ${where.join(' AND ')} ORDER BY d.board_position, d.created_at DESC LIMIT 2000`, values);
   const now = Date.now();
   const deals = rows.rows.map(row => toDeal(row, now));
   const stages = pipeline.stages.filter(stage => status === 'all' || stage.outcome === status || (status === 'open' && stage.outcome === 'open'));
@@ -140,6 +139,19 @@ export async function dealBoard(filters: DealFilters): Promise<DealBoard> {
 }
 
 /* ── Changes ──────────────────────────────────────────────────────────── */
+
+// Only for the response to an authorised write, inside the transaction that
+// locked the deal and all old and new contacts. A handoff may remove the
+// caller's access, so confirm only the assignment just made. Future reads
+// use loadDeal, which checks the new owner. Related cards stay scoped.
+async function savedDeal(id: string, assignedTo?: string | null) {
+  if (!assignedTo) return loadDeal(id);
+  const row = (await db.query<DealQueryRow>(
+    `${dealSelect()} WHERE d.id=$1 AND d.owner_id=$2 AND ${requestVisible({ contactId: 'd.contact_id', companyId: 'd.company_id' })}`,
+    [id, assignedTo])).rows[0];
+  if (!row) throw new AppError(404, 'That deal was not found.');
+  return toDeal(row);
+}
 
 async function companyName(id: number) {
   const company = (await getCompanies([id])).get(id);
@@ -197,7 +209,7 @@ export async function updateDeal(id: string, input: z.infer<typeof dealPatch>, a
     }, client);
     await audit(actorId, 'update', 'deal', id, `${after.name}: ${changes.join(', ')}`, client);
   });
-  return loadDeal(id);
+  return savedDeal(id, input.ownerId);
 }
 
 const listing = (items: string[]) => items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
@@ -223,14 +235,14 @@ export async function assertStageRequirements(dealId: string, stageId: string) {
 async function renumberColumn(stageId: string) {
   await db.query(
     `UPDATE deals SET board_position = ranked.n FROM (
-       SELECT id, row_number() OVER (ORDER BY board_position, created_at DESC) - 1 AS n FROM deals WHERE stage_id = $1 AND archived_at IS NULL
+       SELECT id, row_number() OVER (ORDER BY board_position, created_at DESC) - 1 AS n FROM deals WHERE stage_id = $1 AND archived_at IS NULL AND ${requestVisible({ dealId: 'deals.id' })}
      ) ranked WHERE deals.id = ranked.id`, [stageId],
   );
 }
 
 async function neighbourPosition(id: string | null | undefined, stageId: string): Promise<number | null> {
   if (!id) return null;
-  const row = (await db.query<{ board_position: number; stage_id: string }>('SELECT board_position, stage_id FROM deals WHERE id = $1', [id])).rows[0];
+  const row = (await db.query<{ board_position: number; stage_id: string }>(`SELECT board_position, stage_id FROM deals WHERE id = $1 AND ${requestVisible({ dealId: 'deals.id' })}`, [id])).rows[0];
   if (!row || row.stage_id !== stageId) return null;
   return Number(row.board_position);
 }
@@ -266,9 +278,10 @@ export async function closeDeal(id: string, outcome: 'won' | 'lost', lostReason:
   return loadDeal(id);
 }
 
-async function people(deal: Deal): Promise<DealPerson[]> {
+async function people(deal: Deal, viewerId?: string): Promise<DealPerson[]> {
   const extra = await db.query<{ contact_id: string; contact_name: string; contact_email: string; role: string }>(
-    'SELECT contact_id, contact_name, contact_email, role FROM deal_contacts WHERE deal_id = $1 ORDER BY contact_name', [deal.id],
+    `SELECT contact_id, contact_name, contact_email, role FROM deal_contacts WHERE deal_id = $1
+       AND ${requestVisible({ dealId: 'deal_id', contactId: 'contact_id' }, viewerId)} ORDER BY contact_name`, [deal.id],
   );
   const list: DealPerson[] = deal.contactId ? [{ contactId: deal.contactId, name: deal.contactName, email: deal.contactEmail, role: 'Primary contact', primary: true }] : [];
   for (const row of extra.rows) {
@@ -278,13 +291,17 @@ async function people(deal: Deal): Promise<DealPerson[]> {
   return list;
 }
 
-export async function dealDetail(id: string, viewerId: string): Promise<DealDetail> {
-  const deal = await loadDeal(id);
+export function dealDetail(id: string, viewerId: string): Promise<DealDetail> {
+  return withRecordViewer(viewerId, () => readDealDetail(id, viewerId));
+}
+
+async function readDealDetail(id: string, viewerId: string): Promise<DealDetail> {
+  const deal = await loadDeal(id, db, viewerId);
   const [pipeline, persons, activities, tasks, history, events, members] = await Promise.all([
-    loadPipeline(deal.pipelineId), people(deal),
-    db.query<ActivityQueryRow>(`${activitySelect} WHERE a.deal_id = $1 AND ${mailboxRecordVisible('a.mailbox_id', '$2')}
+    loadPipeline(deal.pipelineId), people(deal, viewerId),
+    db.query<ActivityQueryRow>(`${activitySelect} WHERE a.deal_id = $1 AND ${requestVisible(activityColumns, viewerId)} AND ${mailboxRecordVisible('a.mailbox_id', '$2')}
       ORDER BY a.occurred_at DESC LIMIT 200`, [id, viewerId]),
-    db.query<TaskQueryRow>(`${taskSelect} WHERE t.deal_id = $1 ORDER BY t.status = 'open' DESC, t.due_at NULLS LAST, t.created_at DESC`, [id]),
+    db.query<TaskQueryRow>(`${taskSelect} WHERE t.deal_id = $1 AND ${requestVisible({ taskId: 't.id' }, viewerId)} ORDER BY t.status = 'open' DESC, t.due_at NULLS LAST, t.created_at DESC`, [id]),
     loadHistory(id), listEvents({ dealId: id, limit: 200 }, viewerId), team(),
   ]);
   const messages = await loadMessages({ contactIds: persons.map(person => person.contactId), limit: 30 }, viewerId);
@@ -316,8 +333,8 @@ export const dealEndpoints: Entry[] = [
   route('GET', /^sales\/filter-options$/, async () => {
     const [campaigns, reasons, currencies] = await Promise.all([
       db.query<{ id: string; name: string }>(`SELECT id, name FROM marketing_campaigns WHERE status <> 'archived' ORDER BY lower(name) LIMIT 200`),
-      db.query<{ lost_reason: string }>(`SELECT lost_reason FROM deals WHERE lost_reason <> '' GROUP BY lost_reason ORDER BY count(*) DESC LIMIT 20`),
-      db.query<{ currency: string }>('SELECT DISTINCT currency FROM deals UNION SELECT DISTINCT currency FROM pipelines'),
+      db.query<{ lost_reason: string }>(`SELECT lost_reason FROM deals WHERE ${requestVisible({ dealId: 'deals.id' })} AND lost_reason <> '' GROUP BY lost_reason ORDER BY count(*) DESC LIMIT 20`),
+      db.query<{ currency: string }>(`SELECT DISTINCT currency FROM deals WHERE ${requestVisible({ dealId: 'deals.id' })} UNION SELECT DISTINCT currency FROM pipelines`),
     ]);
     return { campaigns: campaigns.rows, lostReasons: reasons.rows.map(row => row.lost_reason), currencies: currencies.rows.map(row => row.currency).sort() };
   }, 'marketer'),
@@ -326,7 +343,7 @@ export const dealEndpoints: Entry[] = [
     return editRecords(user, input, async () => {
       await assertUser(input.ownerId);
       const created = await createDeal({ ...input, ownerId: input.ownerId === undefined ? user.id : input.ownerId, source: 'manual', actorId: user.id });
-      return json(await loadDeal(created.id), 201);
+      return json(await savedDeal(created.id, input.ownerId), 201);
     });
   }, 'marketer'),
   route('GET', /^sales\/deals\/([0-9a-f-]{36})$/, async ({ params, user }) => dealDetail(uuid.parse(params[0]), user.id), 'marketer'),
@@ -375,7 +392,6 @@ export const dealEndpoints: Entry[] = [
     for (const id of input.ids) {
       try {
         await editRecords(user, { dealId: id }, async () => {
-          if (input.ownerId !== undefined) await updateDeal(id, { ownerId: input.ownerId }, user.id);
           if (input.stageId) {
             await assertStageRequirements(id, input.stageId);
             await moveDeal(id, { stageId: input.stageId, actorId: user.id });
@@ -386,6 +402,7 @@ export const dealEndpoints: Entry[] = [
             if (deal.status !== 'open') await moveDeal(id, { stageId: await outcomeStage(deal.pipelineId, 'open'), actorId: user.id });
           }
           if (input.archive !== undefined) await db.query('UPDATE deals SET archived_at = CASE WHEN $2 THEN now() END, updated_at = now() WHERE id = $1', [id, input.archive]);
+          if (input.ownerId !== undefined) await updateDeal(id, { ownerId: input.ownerId }, user.id);
         });
       } catch (error) {
         failed.push({ id, error: (error as Error).message });
@@ -409,7 +426,7 @@ export const dealEndpoints: Entry[] = [
     });
   }, 'marketer'),
   route('DELETE', /^sales\/deals\/([0-9a-f-]{36})\/people\/(\d+)$/, async ({ params, user }) => {
-    return editRecords(user, { dealId: uuid.parse(params[0]) }, async () => {
+    return editRecords(user, { dealId: uuid.parse(params[0]), contactId: Number(params[1]) }, async () => {
       await db.query('DELETE FROM deal_contacts WHERE deal_id = $1 AND contact_id = $2', [uuid.parse(params[0]), Number(params[1])]);
       return new Response(null, { status: 204 });
     });

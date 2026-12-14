@@ -11,7 +11,8 @@ import { findContactByEmail } from '../directory';
 import { audit } from '../events';
 import { readBody } from '../http';
 import { insertImportedDeal } from '../records';
-import { page, route, type Entry } from '../routes/shared';
+import { page, type Entry } from '../routes/shared';
+import { requestVisible, route } from './record-route';
 import { missingRequirements } from './deals';
 import { loadPipeline, uuid } from './shared';
 
@@ -64,7 +65,7 @@ async function resolveContacts(input: DealImportInput) {
         const contact = await findContactByEmail(email);
         if (contact?.email.toLowerCase() === email) contacts.set(email, contact);
       } catch (error) {
-        if ((error as { status?: number }).status !== 409) throw error;
+        if (![403, 409].includes((error as { status?: number }).status ?? 0)) throw error;
         // Ambiguous results are unresolved, just like an unavailable contact.
       }
     }));
@@ -89,7 +90,7 @@ async function review(client: Sql, actorId: string, input: DealImportInput, cont
   const seen = new Set((await client.query<{ contact_id: string; name: string }>(`SELECT candidate.id AS contact_id, candidate.name
     FROM unnest($2::bigint[], $3::text[]) AS candidate(id, name)
     WHERE EXISTS (SELECT 1 FROM deals d WHERE d.pipeline_id = $1 AND d.contact_id = candidate.id
-      AND lower(trim(d.name)) = lower(candidate.name) AND d.archived_at IS NULL)`,
+      AND ${requestVisible({ dealId: 'd.id' })} AND lower(trim(d.name)) = lower(candidate.name) AND d.archived_at IS NULL)`,
     [pipeline.id, allowed.map(item => item.id), allowed.map(item => item.name)]))
     .rows.map(row => key(Number(row.contact_id), row.name)));
   const issues: DealImportPreview['issues'] = [];

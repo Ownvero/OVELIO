@@ -5,14 +5,15 @@ import { z } from 'zod';
 import type { CrmContact } from '@/contracts/crm';
 import type { DirectoryContact } from '@/contracts/platform';
 import { AppError } from '../config';
-import { transaction } from '../db';
+import { mailboxRecordVisible } from '../mailbox-access';
+import { db, transaction } from '../db';
 import { deleteContact, getContact, listAllContacts, mergeContactFields } from '../directory';
 import { audit, emitEvent } from '../events';
 import { readBody } from '../http';
-import { route } from '../routes/shared';
+import { recordViewer, route } from './record-route';
 import type { Entry } from '../routes/shared';
 import type { User } from '@/contracts';
-import { assertCanEdit, editRecords } from './record-access';
+import { activityColumns, assertCanEdit, editRecords, recordVisible, visibleRecordIds } from './record-access';
 import { enrichContacts } from './lists';
 
 export type DuplicateGroup = { key: string; reason: string; contacts: CrmContact[] };
@@ -41,7 +42,10 @@ export function groupDuplicates(contacts: DirectoryContact[]): { key: string; re
 }
 
 export async function findDuplicates(): Promise<DuplicateGroup[]> {
-  const contacts = await listAllContacts();
+  const actor = recordViewer();
+  const all = await listAllContacts();
+  const visible = actor && new Set(await visibleRecordIds(actor, 'contact', all.map(contact => contact.id)));
+  const contacts = visible ? all.filter(contact => visible.has(contact.id)) : all;
   const groups = groupDuplicates(contacts);
   const byId = new Map(contacts.map(contact => [contact.id, contact]));
   const enriched = new Map((await enrichContacts(groups.flatMap(group => group.ids).map(id => ({ ...byId.get(id)!, stageId: null, updatedAt: null, linkedCompanyIds: [] }))))
@@ -87,6 +91,19 @@ export async function moveAssociations(survivor: DirectoryContact, duplicate: Di
 async function mergeContacts(survivorId: number, duplicateId: number, actor: User) {
   if (survivorId === duplicateId) throw new AppError(400, 'Choose two different contacts to merge.');
   const { merged, moved } = await editRecords(actor, { contacts: [survivorId, duplicateId] }, async () => {
+    // Merging rewrites related records. Refuse the entire merge before the
+    // first engine write if it would touch restricted associations.
+    const restricted = await db.query(`SELECT 1 WHERE
+      EXISTS (SELECT 1 FROM deals d WHERE (d.contact_id=$1 OR EXISTS (SELECT 1 FROM deal_contacts dc WHERE dc.deal_id=d.id AND dc.contact_id=$1))
+        AND NOT ${recordVisible('$2', { dealId: 'd.id' })})
+      OR EXISTS (SELECT 1 FROM tasks t WHERE t.contact_id=$1 AND NOT ${recordVisible('$2', { taskId: 't.id' })})
+      OR EXISTS (SELECT 1 FROM activities a WHERE a.contact_id=$1 AND
+        (NOT ${recordVisible('$2', activityColumns)} OR NOT ${mailboxRecordVisible('a.mailbox_id', '$2')}))
+      OR EXISTS (SELECT 1 FROM messages m WHERE m.contact_id=$1 AND NOT ${mailboxRecordVisible('m.mailbox_id', '$2')})
+      OR EXISTS (SELECT 1 FROM crm_mailbox_messages m WHERE m.contact_id=$1 AND NOT ${mailboxRecordVisible('m.mailbox_id', '$2')})
+      OR EXISTS (SELECT 1 FROM crm_sequence_enrolments e WHERE e.contact_id=$1 AND NOT ${recordVisible('$2', { dealId: 'e.deal_id' })})`,
+    [duplicateId, actor.id]);
+    if (restricted.rows.length) throw new AppError(403, 'You cannot merge these records.');
     const [survivor, duplicate] = await Promise.all([getContact(survivorId), getContact(duplicateId)]);
     if (!survivor || !duplicate) throw new AppError(404, 'One of these contacts no longer exists.');
     const merged = await mergeContactFields(survivorId, duplicateId);

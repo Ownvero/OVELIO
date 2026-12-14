@@ -5,14 +5,14 @@ import type { CompanyProfile, ContactProfile, CrmCompany, SalesEmailResult, Team
 import { AppError } from '../config';
 import { db, transaction } from '../db';
 import type { User } from '@/contracts';
-import { assertCanEdit, canStillEdit, editRecords, lockEditableRecords } from './record-access';
+import { activityColumns, assertCanEdit, assertCanRead, canStillEdit, editRecords, lockEditableRecords } from './record-access';
 import { createCompany, getCompanies, getContact, getContacts, linkContactToCompany, searchCompanies, searchContacts } from '../directory';
 import { audit, emitEvent, listEvents } from '../events';
 import { json, readBody } from '../http';
 import { sendEmail } from '../mailer';
 import { mailboxRecordVisible } from '../mailbox-access';
 import { logActivity } from '../records';
-import { route } from '../routes/shared';
+import { requestVisible, withRecordViewer, route } from './record-route';
 import type { Entry } from '../routes/shared';
 import { listDeals } from './deals';
 import { companyPeople, engineCompany } from './engine';
@@ -23,7 +23,7 @@ import { buildTimeline } from './timeline';
 
 export async function ownerOf(object: 'contact' | 'company', id: number): Promise<TeamMember | null> {
   const row = await db.query<TeamMember>(
-    `SELECT u.id, u.name, u.email FROM record_owners o JOIN users u ON u.id = o.owner_id WHERE o.object = $1 AND o.record_id = $2`, [object, id],
+    `SELECT u.id, u.name, u.email FROM record_owners o JOIN users u ON u.id = o.owner_id WHERE ${requestVisible({ ownerId: 'o.owner_id' })} AND o.object = $1 AND o.record_id = $2`, [object, id],
   );
   return row.rows[0] ?? null;
 }
@@ -63,20 +63,28 @@ export async function ownersFor(object: 'contact' | 'company', ids: number[]): P
   if (!ids.length) return new Map();
   const rows = await db.query<TeamMember & { record_id: string }>(
     `SELECT o.record_id, u.id, u.name, u.email FROM record_owners o JOIN users u ON u.id = o.owner_id
-     WHERE o.object = $1 AND o.record_id = ANY($2::bigint[])`, [object, ids],
+     WHERE ${requestVisible({ ownerId: 'o.owner_id' })} AND o.object = $1 AND o.record_id = ANY($2::bigint[])`, [object, ids],
   );
   return new Map(rows.rows.map(row => [Number(row.record_id), { id: row.id, name: row.name, email: row.email }]));
 }
 
 export async function contactProfile(id: number, viewerId: string): Promise<ContactProfile> {
+  return withRecordViewer(viewerId, async () => {
+    const found = await db.query(`SELECT 1 WHERE ${requestVisible({ contactId: '$1' }, viewerId)}`, [id]);
+    if (!found.rows.length) throw new AppError(404, 'That contact was not found.');
+    return readContactProfile(id, viewerId);
+  });
+}
+
+async function readContactProfile(id: number, viewerId: string): Promise<ContactProfile> {
   const contact = await getContact(id);
   if (!contact) throw new AppError(404, 'That contact was not found.');
   const [owner, deals, tasks, activities, messages, events, members] = await Promise.all([
     ownerOf('contact', id),
     listDeals({ contactId: id, status: 'all' }, { limit: 100, sort: 'updatedAt' }),
-    db.query<TaskQueryRow>(`${taskSelect} WHERE t.contact_id = $1 OR t.deal_id IN (SELECT id FROM deals WHERE contact_id = $1)
+    db.query<TaskQueryRow>(`${taskSelect} WHERE ${requestVisible({ taskId: 't.id' })} AND (t.contact_id = $1 OR t.deal_id IN (SELECT id FROM deals WHERE contact_id = $1))
       ORDER BY t.status = 'open' DESC, t.due_at NULLS LAST LIMIT 200`, [id]),
-    db.query<ActivityQueryRow>(`${activitySelect} WHERE a.contact_id = $1 AND ${mailboxRecordVisible('a.mailbox_id', '$2')}
+    db.query<ActivityQueryRow>(`${activitySelect} WHERE a.contact_id = $1 AND ${requestVisible(activityColumns)} AND ${mailboxRecordVisible('a.mailbox_id', '$2')}
       ORDER BY a.occurred_at DESC LIMIT 200`, [id, viewerId]),
     loadMessages({ contactIds: [id], limit: 50 }, viewerId),
     listEvents({ contactId: id, limit: 200 }, viewerId),
@@ -99,7 +107,7 @@ async function crmCompany(id: number): Promise<CrmCompany> {
     db.query<{ open_deals: string; open_value: string | null; won: string | null; currency: string | null }>(
       `SELECT count(*) FILTER (WHERE status = 'open') AS open_deals, sum(amount) FILTER (WHERE status = 'open') AS open_value,
          sum(amount) FILTER (WHERE status = 'won') AS won, min(currency) AS currency
-       FROM deals WHERE company_id = $1 AND archived_at IS NULL`, [id]),
+       FROM deals WHERE company_id = $1 AND ${requestVisible({ dealId: 'deals.id' })} AND archived_at IS NULL`, [id]),
   ]);
   const row = sums.rows[0];
   return {
@@ -110,14 +118,22 @@ async function crmCompany(id: number): Promise<CrmCompany> {
 }
 
 export async function companyProfile(id: number, viewerId: string): Promise<CompanyProfile> {
+  return withRecordViewer(viewerId, async () => {
+    const found = await db.query(`SELECT 1 WHERE ${requestVisible({ companyId: '$1' }, viewerId)}`, [id]);
+    if (!found.rows.length) throw new AppError(404, 'That company was not found.');
+    return readCompanyProfile(id, viewerId);
+  });
+}
+
+async function readCompanyProfile(id: number, viewerId: string): Promise<CompanyProfile> {
   const company = await crmCompany(id);
   const people = await companyPeople(company, 100);
   const [deals, tasks, activities, events, members] = await Promise.all([
     listDeals({ companyId: id, status: 'all' }, { limit: 100, sort: 'updatedAt' }),
-    db.query<TaskQueryRow>(`${taskSelect} WHERE t.company_id = $1 OR t.deal_id IN (SELECT id FROM deals WHERE company_id = $1)
+    db.query<TaskQueryRow>(`${taskSelect} WHERE ${requestVisible({ taskId: 't.id' })} AND (t.company_id = $1 OR t.deal_id IN (SELECT id FROM deals WHERE company_id = $1))
       ORDER BY t.status = 'open' DESC, t.due_at NULLS LAST LIMIT 200`, [id]),
     db.query<ActivityQueryRow>(`${activitySelect} WHERE (a.company_id = $1 OR a.deal_id IN (SELECT id FROM deals WHERE company_id = $1)
-      OR a.contact_id = ANY($2::bigint[])) AND ${mailboxRecordVisible('a.mailbox_id', '$3')}
+      OR a.contact_id = ANY($2::bigint[])) AND ${requestVisible(activityColumns)} AND ${mailboxRecordVisible('a.mailbox_id', '$3')}
       ORDER BY a.occurred_at DESC LIMIT 200`, [id, people.items.map(person => person.id), viewerId]),
     listEvents({ companyId: id, limit: 200 }, viewerId),
     team(),
@@ -160,12 +176,13 @@ export async function sendSalesEmail(contactId: number, input: { subject: string
 const recordIds = z.array(z.number().int().positive()).min(1).max(500);
 
 export const peopleEndpoints: Entry[] = [
-  route('GET', /^crm\/lookup\/contacts$/, async ({ query }) => searchContacts(query.get('q') ?? '', 10), 'marketer'),
-  route('GET', /^crm\/lookup\/companies$/, async ({ query }) => searchCompanies(query.get('q') ?? '', 10), 'marketer'),
+  route('GET', /^crm\/lookup\/contacts$/, async ({ query, user }) => searchContacts(query.get('q') ?? '', 10, user), 'marketer'),
+  route('GET', /^crm\/lookup\/companies$/, async ({ query, user }) => searchCompanies(query.get('q') ?? '', 10, user), 'marketer'),
   route('POST', /^crm\/lookup\/companies$/, async ({ request, user }) => {
     const input = await readBody(request, z.object({ name: z.string().trim().min(1).max(120), website: z.string().trim().max(200).optional(), contactId: z.number().int().positive().optional() }));
     return editRecords(user, input, async () => {
       const company = await createCompany({ name: input.name, website: input.website });
+      await assertCanRead(user, { companyId: company.id });
       if (input.contactId) await linkContactToCompany(input.contactId, company.id);
       await audit(user.id, 'create', 'company', String(company.id), company.name);
       return json(company, 201);

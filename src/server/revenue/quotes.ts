@@ -2,6 +2,9 @@
 // electronic signature (typed name + explicit consent, with a SHA-256 of the exact commercial content, time, IP hash
 // and browser recorded), or declined with a reason. Acceptance closes the deal as won, issues the first invoice,
 // starts subscriptions for recurring lines and (when no deposit is required) the onboarding tasks.
+import { canStillEdit } from '../crm/record-access';
+import { recordViewer } from '../record-viewer';
+import { documentVisible, editDocument } from './access';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { Line, Quote, QuoteSummary } from '@/contracts/revenue';
@@ -37,14 +40,14 @@ function computed(lines: Line[]) {
 }
 
 export async function loadQuote(id: string, client: Sql = db): Promise<Quote> {
-  const row = (await client.query<QuoteRow>(`${quoteSelect} WHERE q.id = $1`, [id])).rows[0];
+  const row = (await client.query<QuoteRow>(`${quoteSelect} WHERE q.id = $1 AND ${documentVisible('quote', 'q')}`, [id])).rows[0];
   if (!row) throw new AppError(404, 'That proposal was not found.');
-  const invoices = await client.query<InvoiceRow>(`${invoiceSelect} WHERE i.quote_id = $1 ORDER BY i.issued_at`, [id]);
+  const invoices = await client.query<InvoiceRow>(`${invoiceSelect} WHERE i.quote_id = $1 AND ${documentVisible('invoice', 'i')} ORDER BY i.issued_at`, [id]);
   return toQuote(row, invoices.rows.map(item => toInvoiceSummary(item)));
 }
 
 export async function listQuotes(filters: { status?: string; dealId?: string; q?: string }): Promise<QuoteSummary[]> {
-  const where: string[] = [];
+  const where: string[] = [documentVisible('quote', 'q')];
   const values: unknown[] = [];
   const add = (sql: string, value: unknown) => { values.push(value); where.push(sql.replaceAll('?', '$' + values.length)); };
   if (filters.status === 'expired') where.push(`q.status = 'sent' AND q.valid_until < current_date`);
@@ -109,13 +112,17 @@ export async function updateQuote(id: string, input: z.infer<typeof quotePatch>,
 
 /** Freezes a draft and gives it its public link; emails the contact when asked. */
 export async function sendQuote(id: string, input: { email: boolean; message?: string }, actor: { id: string; name: string; email: string }) {
-  const quote = await loadQuote(id);
-  if (quote.status !== 'draft') throw new AppError(409, `${quote.number} has already been sent.`);
-  if (!quote.lines.length || quote.totals.total <= 0) throw new AppError(400, 'Add at least one priced line before sending.');
-  if (input.email && !quote.contactEmail) throw new AppError(400, 'Choose who the proposal is for before emailing it.');
-  const token = newToken();
-  await db.query(`UPDATE rev_quotes SET status = 'sent', token = $2, sent_at = now(), updated_at = now() WHERE id = $1 AND status = 'draft'`, [id, token]);
-  const sent = await loadQuote(id);
+  const viewer = recordViewer();
+  const publish = async () => {
+    const quote = await loadQuote(id);
+    if (quote.status !== 'draft') throw new AppError(409, `${quote.number} has already been sent.`);
+    if (!quote.lines.length || quote.totals.total <= 0) throw new AppError(400, 'Add at least one priced line before sending.');
+    if (input.email && !quote.contactEmail) throw new AppError(400, 'Choose who the proposal is for before emailing it.');
+    const token = newToken();
+    await db.query(`UPDATE rev_quotes SET status = 'sent', token = $2, sent_at = now(), updated_at = now() WHERE id = $1 AND status = 'draft'`, [id, token]);
+    return loadQuote(id);
+  };
+  const sent = await (viewer ? editDocument(viewer, 'quote', id, publish) : publish());
   let delivery: SendResult | null = null;
   if (input.email) {
     const company = await workspace();
@@ -125,6 +132,7 @@ export async function sendQuote(id: string, input: { email: boolean; message?: s
       + `<p>Total ${formatMoney(sent.totals.total, sent.currency)}${sent.validUntil ? `, valid until ${sent.validUntil}` : ''}.</p><p>${escapeHtml(actor.name)}</p>`;
     delivery = await sendEmail({
       to: sent.contactEmail, subject: `${sent.title} (${sent.number})`, html, category: 'sales', source: `quote:${id}`, contactId: sent.contactId,
+      verifyAuthority: viewer ? () => canStillEdit(viewer, { contactId: sent.contactId, dealId: sent.dealId }) : undefined,
       replyTo: actor.email, fromName: actor.name, createdBy: actor.id, idempotencyKey: `quote.send:${id}`,
     });
   }

@@ -14,8 +14,8 @@ import { getContacts } from '../directory';
 import { audit, emitEvent } from '../events';
 import { json, readBody } from '../http';
 import { createDeal } from '../records';
-import { route } from '../routes/shared';
-import { editRecords } from './record-access';
+import { requestVisible, route } from './record-route';
+import { activityColumns, assertCanEdit, editRecords } from './record-access';
 import type { Entry } from '../routes/shared';
 import { engineContactsById } from './engine';
 import { assignOwner } from './people';
@@ -27,9 +27,10 @@ type LeadRow = {
   owner_id: string | null; owner_name: string | null; last_activity_at: Date | null; created_at: Date; updated_at: Date;
 };
 
-const leadSelect = `SELECT l.contact_id, l.status, l.source, l.source_detail, l.utm, l.next_action, l.next_action_at, l.disqualify_reason,
+const leadVisible = () => requestVisible({ contactId: 'l.contact_id', dealId: 'l.converted_deal_id' });
+const leadSelect = () => `SELECT l.contact_id, l.status, l.source, l.source_detail, l.utm, l.next_action, l.next_action_at, l.disqualify_reason,
   l.converted_deal_id, d.name AS deal_name, o.owner_id, u.name AS owner_name, l.created_at, l.updated_at,
-  (SELECT max(a.occurred_at) FROM activities a WHERE a.contact_id = l.contact_id AND a.mailbox_id IS NULL) AS last_activity_at
+  (SELECT max(a.occurred_at) FROM activities a WHERE a.contact_id = l.contact_id AND a.mailbox_id IS NULL AND ${requestVisible(activityColumns)}) AS last_activity_at
   FROM lead_qualifications l
   LEFT JOIN record_owners o ON o.object = 'contact' AND o.record_id = l.contact_id
   LEFT JOIN users u ON u.id = o.owner_id
@@ -55,7 +56,7 @@ async function scoreFactors(contactIds: number[]): Promise<Map<number, LeadScore
   if (!contactIds.length) return result;
   const rows = await db.query<{ contact_id: string; type: string; count: string }>(
     `SELECT contact_id, type, count(*) AS count FROM events
-     WHERE contact_id = ANY($1::bigint[]) AND type = ANY($2::text[]) AND occurred_at > now() - interval '30 days'
+     WHERE mailbox_id IS NULL AND ${requestVisible({ contactId: 'contact_id', companyId: 'company_id', dealId: 'deal_id' })} AND contact_id = ANY($1::bigint[]) AND type = ANY($2::text[]) AND occurred_at > now() - interval '30 days'
      GROUP BY contact_id, type ORDER BY count DESC`, [contactIds, Object.keys(factorTypes)]);
   for (const row of rows.rows) {
     const count = Number(row.count);
@@ -112,7 +113,7 @@ export async function syncFormLeads(client: Sql = db) {
   await client.query(
     `INSERT INTO lead_qualifications (contact_id, source, source_detail, utm, created_at, updated_at, status_changed_at)
      SELECT DISTINCT ON (e.contact_id) e.contact_id, 'form', coalesce(e.properties->>'formName', ''), e.utm, e.occurred_at, e.occurred_at, e.occurred_at
-     FROM events e WHERE e.type = 'form.submitted' AND e.contact_id IS NOT NULL
+     FROM events e WHERE e.mailbox_id IS NULL AND ${requestVisible({ contactId: 'e.contact_id', companyId: 'e.company_id', dealId: 'e.deal_id' })} AND e.type = 'form.submitted' AND e.contact_id IS NOT NULL
        AND NOT EXISTS (SELECT 1 FROM lead_qualifications l WHERE l.contact_id = e.contact_id)
      ORDER BY e.contact_id, e.occurred_at ASC
      ON CONFLICT (contact_id) DO NOTHING`);
@@ -137,7 +138,7 @@ export function readLeadFilters(query: URLSearchParams, user: Pick<User, 'id'>):
 export async function listLeads(filters: LeadFilters, options: { page?: number; limit?: number } = {}): Promise<LeadPage & { scanned?: boolean }> {
   await syncFormLeads();
   const values: unknown[] = [];
-  const where: string[] = [];
+  const where: string[] = [leadVisible()];
   const add = (sql: string, value: unknown) => { values.push(value); where.push(sql.replaceAll('?', '$' + values.length)); };
   if (filters.ownerId === 'none') where.push('o.owner_id IS NULL');
   else if (filters.ownerId) add('o.owner_id = ?', filters.ownerId);
@@ -156,18 +157,18 @@ export async function listLeads(filters: LeadFilters, options: { page?: number; 
   const countsOut = Object.fromEntries(['all', ...leadStatuses].map(key => [key, Number(counts?.[key] ?? 0)])) as LeadPage['counts'];
   if (filters.q) {
     // Names live in the audience engine: scan up to SCAN_LIMIT matching rows and filter by name, email or company.
-    const rows = (await db.query<LeadRow>(`${leadSelect} ${clause} ${order} LIMIT ${SCAN_LIMIT}`, values)).rows;
+    const rows = (await db.query<LeadRow>(`${leadSelect()} ${clause} ${order} LIMIT ${SCAN_LIMIT}`, values)).rows;
     const needle = filters.q.toLowerCase();
     const leads = (await toLeads(rows)).filter(lead => `${lead.name} ${lead.email} ${lead.company}`.toLowerCase().includes(needle));
     return { items: leads.slice((page - 1) * limit, page * limit), total: leads.length, counts: countsOut, scanned: rows.length >= SCAN_LIMIT };
   }
   const total = filters.status === 'open' ? countsOut.new + countsOut.working : countsOut[filters.status ?? 'all'];
-  const rows = (await db.query<LeadRow>(`${leadSelect} ${clause} ${order} LIMIT ${limit} OFFSET ${(page - 1) * limit}`, values)).rows;
+  const rows = (await db.query<LeadRow>(`${leadSelect()} ${clause} ${order} LIMIT ${limit} OFFSET ${(page - 1) * limit}`, values)).rows;
   return { items: await toLeads(rows), total, counts: countsOut };
 }
 
 export async function loadLead(contactId: number): Promise<Lead> {
-  const row = (await db.query<LeadRow>(`${leadSelect} WHERE l.contact_id = $1`, [contactId])).rows[0];
+  const row = (await db.query<LeadRow>(`${leadSelect()} WHERE l.contact_id = $1 AND ${leadVisible()}`, [contactId])).rows[0];
   if (!row) throw new AppError(404, 'That contact is not on the leads list.');
   return (await toLeads([row]))[0];
 }
@@ -184,7 +185,7 @@ export const leadPatch = z.object({
 /** Changes status, reason or next action. Disqualifying needs a reason; any other status clears it. */
 export async function updateLead(contactId: number, patch: z.infer<typeof leadPatch>, actorId: string | null): Promise<Lead> {
   const before = (await db.query<{ status: LeadStatus; disqualify_reason: string }>(
-    'SELECT status, disqualify_reason FROM lead_qualifications WHERE contact_id = $1', [contactId])).rows[0];
+    `SELECT status, disqualify_reason FROM lead_qualifications l WHERE contact_id = $1 AND ${leadVisible()}`, [contactId])).rows[0];
   if (!before) throw new AppError(404, 'That contact is not on the leads list.');
   const status = patch.status ?? before.status;
   const reason = status === 'disqualified' ? (patch.disqualifyReason ?? before.disqualify_reason).trim() : '';
@@ -218,7 +219,7 @@ export const convertInput = z.object({
  * Turns a lead into a deal. The conversion is claimed with `converting_at` first, so a double click, a retry or a second
  * user cannot create two deals; a previous conversion or an open deal already linked to the contact is reused.
  */
-export async function convertLead(contactId: number, input: z.infer<typeof convertInput>, actor: { id: string }): Promise<LeadConversion> {
+export async function convertLead(contactId: number, input: z.infer<typeof convertInput>, actor: Pick<User, 'id' | 'role'>): Promise<LeadConversion> {
   const existing = (await db.query<{ converted_deal_id: string | null }>(
     'SELECT converted_deal_id FROM lead_qualifications WHERE contact_id = $1', [contactId])).rows[0];
   if (!existing) throw new AppError(404, 'That contact is not on the leads list.');
@@ -230,6 +231,7 @@ export async function convertLead(contactId: number, input: z.infer<typeof conve
     return { deal: await loadDeal(dealId), created: false };
   };
   if (existing.converted_deal_id) {
+    await assertCanEdit(actor, { dealId: existing.converted_deal_id });
     const live = await db.query('SELECT 1 FROM deals WHERE id = $1 AND archived_at IS NULL', [existing.converted_deal_id]);
     if (live.rows[0]) return { deal: await loadDeal(existing.converted_deal_id), created: false };
   }
@@ -237,7 +239,10 @@ export async function convertLead(contactId: number, input: z.infer<typeof conve
     `SELECT d.id FROM deals d WHERE d.status = 'open' AND d.archived_at IS NULL
        AND (d.contact_id = $1 OR EXISTS (SELECT 1 FROM deal_contacts dc WHERE dc.deal_id = d.id AND dc.contact_id = $1))
      ORDER BY d.created_at DESC LIMIT 1`, [contactId])).rows[0];
-  if (open) return reuse(open.id);
+  if (open) {
+    await assertCanEdit(actor, { dealId: open.id });
+    return reuse(open.id);
+  }
 
   const claimed = await db.query(
     `UPDATE lead_qualifications SET converting_at = now() WHERE contact_id = $1
@@ -253,6 +258,7 @@ export async function convertLead(contactId: number, input: z.infer<typeof conve
     if (!contact) throw new AppError(404, 'That contact was not found.');
     const owner = (await db.query<{ owner_id: string }>(
       `SELECT owner_id FROM record_owners WHERE object = 'contact' AND record_id = $1`, [contactId])).rows[0]?.owner_id;
+    await assertCanEdit(actor, { companyId: contact.linkedCompanyIds[0] });
     const deal = await createDeal({
       name: input.name?.trim() || `${contact.company || contact.name} — new opportunity`, amount: input.amount ?? 0,
       pipelineId: input.pipelineId, stageId: input.stageId, contactId, companyId: contact.linkedCompanyIds[0] ?? null,
@@ -316,9 +322,9 @@ export const leadEndpoints: Entry[] = [
     if (input.status === 'disqualified' && !input.disqualifyReason?.trim()) throw new AppError(400, 'Give a reason for disqualifying these leads.');
     return editRecords(user, { contacts: input.contactIds }, async () => {
       const known = (await db.query<{ contact_id: string }>(
-        'SELECT contact_id FROM lead_qualifications WHERE contact_id = ANY($1::bigint[])', [input.contactIds])).rows.map(row => Number(row.contact_id));
-      if (input.ownerId !== undefined) await assignOwner('contact', known, input.ownerId, user);
+        `SELECT contact_id FROM lead_qualifications l WHERE ${leadVisible()} AND contact_id = ANY($1::bigint[])`, [input.contactIds])).rows.map(row => Number(row.contact_id));
       if (input.status) for (const id of known) await updateLead(id, { status: input.status, disqualifyReason: input.disqualifyReason }, user.id);
+      if (input.ownerId !== undefined) await assignOwner('contact', known, input.ownerId, user);
       return { updated: known.length };
     });
   }, 'marketer'),

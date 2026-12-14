@@ -1,3 +1,4 @@
+import { lockEditScope } from './record-access';
 import { z } from 'zod';
 import { chatStatuses } from '@/contracts/chat';
 import type { ChatDetail, ChatList, ChatMessage, ChatSettings, ChatStatus, ChatSummary } from '@/contracts/chat';
@@ -7,7 +8,7 @@ import { db, transaction } from '../db';
 import type { Sql } from '../db';
 import { json, readBody } from '../http';
 import { notify } from '../platform/notifications';
-import { route } from '../routes/shared';
+import { requestVisible, route } from './record-route';
 
 /** Strips control and bidirectional-override characters and normalises line breaks. Messages stay plain text. */
 export function chatPlainText(value: string) {
@@ -98,12 +99,12 @@ async function listChats(user: User, query: URLSearchParams): Promise<ChatList> 
   // Opening the chat inbox marks the team as available, which the widget shows to visitors.
   await db.query(`UPDATE chat_settings SET agents_seen_at = now() WHERE id AND (agents_seen_at IS NULL OR agents_seen_at < now() - interval '1 minute')`);
   const [items, settings, median] = await Promise.all([
-    db.query<ConversationRow>(`${summarySelect} WHERE c.status = $1
+    db.query<ConversationRow>(`${summarySelect} WHERE ${requestVisible({ contactId: 'c.contact_id' })} AND c.status = $1
       AND ($2 = 'any' OR ($2 = 'mine' AND c.assignee_id = $3) OR ($2 = 'unassigned' AND c.assignee_id IS NULL))
       ORDER BY c.awaiting_since IS NULL, c.last_message_at DESC LIMIT 100`, [filter.status, filter.assignment, user.id]),
     chatSettings(),
     db.query<{ seconds: number | null }>(`SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM first_response_at - created_at))::float8 AS seconds
-      FROM chat_conversations WHERE first_response_at IS NOT NULL AND created_at > now() - interval '30 days'`),
+      FROM chat_conversations WHERE ${requestVisible({ contactId: 'contact_id' })} AND first_response_at IS NOT NULL AND created_at > now() - interval '30 days'`),
   ]);
   const seconds = median.rows[0]?.seconds;
   return { items: items.rows.map(toSummary), enabled: settings.enabled, medianFirstResponseSeconds: seconds == null ? null : Math.round(seconds) };
@@ -112,7 +113,7 @@ async function listChats(user: User, query: URLSearchParams): Promise<ChatList> 
 const missingChat = () => new AppError(404, 'That chat was not found.');
 
 async function readChat(id: string, client: Sql = db): Promise<ChatDetail> {
-  const { rows: [row] } = await client.query<ConversationRow>(`${summarySelect} WHERE c.id = $1`, [id]);
+  const { rows: [row] } = await client.query<ConversationRow>(`${summarySelect} WHERE c.id = $1 AND ${requestVisible({ contactId: 'c.contact_id' })}`, [id]);
   if (!row) throw missingChat();
   const { rows } = await client.query<{ id: string; author: ChatMessage['author']; author_name: string | null; body: string; created_at: Date }>(
     `SELECT * FROM (SELECT m.id::text, m.author, u.name AS author_name, m.body, m.created_at FROM chat_messages m
@@ -130,8 +131,9 @@ const patchInput = z.object({ status: z.enum(chatStatuses).optional(), assigneeI
 
 async function reply(user: User, id: string, body: string) {
   return transaction(async client => {
-    const { rows: [current] } = await client.query<{ status: ChatStatus }>('SELECT status FROM chat_conversations WHERE id = $1 FOR UPDATE', [id]);
+    const { rows: [current] } = await client.query<{ status: ChatStatus; contact_id: string | null }>(`SELECT status, contact_id FROM chat_conversations WHERE id = $1 AND ${requestVisible({ contactId: 'contact_id' })} FOR UPDATE`, [id]);
     if (!current) throw missingChat();
+    await lockEditScope(client, user, { contactId: Number(current.contact_id) });
     if (current.status === 'closed') throw new AppError(409, 'Reopen this chat before replying.');
     await client.query("INSERT INTO chat_messages (conversation_id, author, author_id, body) VALUES ($1, 'agent', $2, $3)", [id, user.id, body]);
     // The first person to reply takes an unassigned chat.
@@ -143,9 +145,10 @@ async function reply(user: User, id: string, body: string) {
 
 async function updateChat(user: User, id: string, input: z.infer<typeof patchInput>) {
   return transaction(async client => {
-    const { rows: [current] } = await client.query<{ assignee_id: string | null; visitor_name: string | null; visitor_email: string | null }>(
-      'SELECT assignee_id, visitor_name, visitor_email FROM chat_conversations WHERE id = $1 FOR UPDATE', [id]);
+    const { rows: [current] } = await client.query<{ assignee_id: string | null; contact_id: string | null }>(
+      `SELECT assignee_id, contact_id FROM chat_conversations WHERE id = $1 AND ${requestVisible({ contactId: 'contact_id' })} FOR UPDATE`, [id]);
     if (!current) throw missingChat();
+    await lockEditScope(client, user, { contactId: Number(current.contact_id) });
     if (input.assigneeId) {
       const { rowCount } = await client.query(`SELECT 1 FROM users u WHERE u.id = $1 AND ${activeTeam} FOR SHARE`, [input.assigneeId]);
       if (!rowCount) throw new AppError(400, 'Choose an active teammate with marketing or admin access.');
@@ -158,7 +161,7 @@ async function updateChat(user: User, id: string, input: z.infer<typeof patchInp
       await client.query('UPDATE chat_conversations SET assignee_id = $2 WHERE id = $1', [id, input.assigneeId]);
       if (input.assigneeId && input.assigneeId !== user.id && input.assigneeId !== current.assignee_id) {
         await notify({ userIds: [input.assigneeId], kind: 'chat.assigned', title: 'Live chat assigned to you',
-          body: `${user.name} assigned you the chat with ${current.visitor_name || current.visitor_email || 'a website visitor'}.`,
+          body: `${user.name} assigned a website conversation to you.`,
           href: `/sales/inbox?chat=${id}`, dedupeKey: `chat.assigned:${id}:${input.assigneeId}:${Date.now()}` }, client);
       }
     }

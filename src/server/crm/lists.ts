@@ -1,11 +1,13 @@
 // CRM › Contacts and CRM › Companies lists. Engine fields (name, stage, tags, score, consent) come from the audience
 // engine through engine.ts; ownership, open deals and last activity come from OVELIO's tables. Filters on OVELIO data
 // pick candidate ids first; filters that can only be checked per record scan at most 500 engine records and say so.
+import { messageVisible } from './message-access';
+import { activityColumns } from './record-access';
 import { z } from 'zod';
 import type { User } from '@/contracts';
 import type { CrmCompany, CrmCompanyPage, CrmContact, CrmContactPage, CrmContactSort } from '@/contracts/crm';
 import { db } from '../db';
-import { route } from '../routes/shared';
+import { requestVisible, route } from './record-route';
 import type { Entry } from '../routes/shared';
 import { companyPeopleCounts, engineCompanies, engineContactsById, listEngineContacts } from './engine';
 import type { EngineContact } from './engine';
@@ -40,14 +42,14 @@ async function candidateIds(filters: ContactListFilters): Promise<number[] | nul
   const sets: Set<number>[] = [];
   const ids = async (sql: string, values: unknown[]) => new Set((await db.query<{ id: string }>(sql, values)).rows.map(row => Number(row.id)));
   if (filters.ownerId && filters.ownerId !== 'none') {
-    sets.push(await ids(`SELECT record_id AS id FROM record_owners WHERE object = 'contact' AND owner_id = $1`, [filters.ownerId]));
+    sets.push(await ids(`SELECT record_id AS id FROM record_owners WHERE object = 'contact' AND owner_id = $1 AND ${requestVisible({ contactId: 'record_id' })}`, [filters.ownerId]));
   }
   if (filters.hasOpenDeal === 'yes') {
-    sets.push(await ids(`SELECT contact_id AS id FROM deals WHERE status = 'open' AND archived_at IS NULL AND contact_id IS NOT NULL
-      UNION SELECT dc.contact_id FROM deal_contacts dc JOIN deals d ON d.id = dc.deal_id WHERE d.status = 'open' AND d.archived_at IS NULL`, []));
+    sets.push(await ids(`SELECT contact_id AS id FROM deals WHERE ${requestVisible({ dealId: 'deals.id' })} AND status = 'open' AND archived_at IS NULL AND contact_id IS NOT NULL
+      UNION SELECT dc.contact_id FROM deal_contacts dc JOIN deals d ON d.id = dc.deal_id WHERE ${requestVisible({ dealId: 'd.id' })} AND d.status = 'open' AND d.archived_at IS NULL`, []));
   }
   if (filters.activityAfter || filters.activityBefore) {
-    sets.push(await ids(`SELECT contact_id AS id FROM activities WHERE contact_id IS NOT NULL AND mailbox_id IS NULL GROUP BY contact_id
+    sets.push(await ids(`SELECT contact_id AS id FROM activities a WHERE ${requestVisible(activityColumns)} AND contact_id IS NOT NULL AND mailbox_id IS NULL GROUP BY contact_id
       HAVING ($1::date IS NULL OR max(occurred_at) >= $1::date) AND ($2::date IS NULL OR max(occurred_at) < $2::date)`,
     [filters.activityAfter ?? null, filters.activityBefore ?? null]));
   }
@@ -65,11 +67,12 @@ export async function enrichContacts(contacts: EngineContact[]): Promise<CrmCont
       `SELECT x.contact_id, count(DISTINCT d.id) AS open, sum(d.amount) AS value FROM (
          SELECT id AS deal_id, contact_id FROM deals WHERE contact_id = ANY($1::bigint[])
          UNION SELECT deal_id, contact_id FROM deal_contacts WHERE contact_id = ANY($1::bigint[])
-       ) x JOIN deals d ON d.id = x.deal_id WHERE d.status = 'open' AND d.archived_at IS NULL GROUP BY x.contact_id`, [ids]),
+       ) x JOIN deals d ON d.id = x.deal_id WHERE ${requestVisible({ dealId: 'd.id' })} AND d.status = 'open' AND d.archived_at IS NULL GROUP BY x.contact_id`, [ids]),
     db.query<{ contact_id: string; at: Date }>(
       `SELECT contact_id, max(at) AS at FROM (
-         SELECT contact_id, occurred_at AS at FROM activities WHERE contact_id = ANY($1::bigint[]) AND mailbox_id IS NULL
+         SELECT contact_id, occurred_at AS at FROM activities a WHERE ${requestVisible(activityColumns)} AND contact_id = ANY($1::bigint[]) AND mailbox_id IS NULL
          UNION ALL SELECT contact_id, created_at FROM messages WHERE contact_id = ANY($1::bigint[]) AND mailbox_id IS NULL
+           AND ${messageVisible()}
        ) x GROUP BY contact_id`, [ids]),
   ]);
   const dealMap = new Map(deals.rows.map(row => [Number(row.contact_id), row]));
@@ -154,10 +157,10 @@ export async function listCrmCompanies(query: URLSearchParams, user: User): Prom
     db.query<{ company_id: string; open: string; open_value: string | null; won: string | null; currency: string | null }>(
       `SELECT company_id, count(*) FILTER (WHERE status = 'open') AS open, sum(amount) FILTER (WHERE status = 'open') AS open_value,
          sum(amount) FILTER (WHERE status = 'won') AS won, min(currency) AS currency
-       FROM deals WHERE company_id = ANY($1::bigint[]) AND archived_at IS NULL GROUP BY company_id`, [ids]),
+       FROM deals WHERE ${requestVisible({ dealId: 'deals.id' })} AND company_id = ANY($1::bigint[]) AND archived_at IS NULL GROUP BY company_id`, [ids]),
     db.query<{ company_id: string; at: Date }>(
       `SELECT coalesce(a.company_id, d.company_id) AS company_id, max(a.occurred_at) AS at FROM activities a LEFT JOIN deals d ON d.id = a.deal_id
-       WHERE a.mailbox_id IS NULL AND (a.company_id = ANY($1::bigint[]) OR d.company_id = ANY($1::bigint[])) GROUP BY 1`, [ids]),
+       WHERE ${requestVisible(activityColumns)} AND a.mailbox_id IS NULL AND (a.company_id = ANY($1::bigint[]) OR d.company_id = ANY($1::bigint[])) GROUP BY 1`, [ids]),
   ]);
   const sumMap = new Map(sums.rows.map(row => [Number(row.company_id), row]));
   const activityMap = new Map(activity.rows.map(row => [Number(row.company_id), new Date(row.at).toISOString()]));

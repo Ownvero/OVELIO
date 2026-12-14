@@ -1,3 +1,5 @@
+import { hiddenRecordIds, visibleRecordIds } from './record-access';
+import { recordViewer } from './record-route';
 // Contact and company reads the CRM screens need beyond src/server/directory.ts: paged listing with sorting and
 // filters, company people and a single company. Production asks the audience service (Mautic plus OVELIO's
 // suppression truth, the same functions the engine console routes use); the developer preview reads the preview
@@ -40,12 +42,24 @@ const sortValue = (contact: Contact, key: ContactSortKey): string | number => {
   }
 };
 
+async function previewPeople() {
+  const actor = recordViewer();
+  const contacts = devPreviewContacts();
+  if (!actor) return contacts;
+  const [hidden, companies] = await Promise.all([hiddenRecordIds(actor, 'contact'), hiddenRecordIds(actor, 'company')]);
+  return contacts.filter(contact => !hidden.has(contact.id)).map(contact => {
+    const links = contact.linkedCompanies ?? [];
+    if (!links.some(company => companies.has(company.id))) return contact;
+    return { ...contact, company: '', linkedCompanies: links.filter(company => !companies.has(company.id)) };
+  });
+}
+
 export async function listEngineContacts(query: ContactListQuery): Promise<{ items: EngineContact[]; total: number; page: number; limit: number }> {
   if (isDevPreviewMode()) {
     const q = query.search?.trim().toLowerCase() ?? '';
     const tag = query.tag?.trim().toLowerCase();
     const stage = query.stage?.trim().toLowerCase();
-    const filtered = devPreviewContacts().filter(contact => {
+    const filtered = (await previewPeople()).filter(contact => {
       if (q && !`${contact.email} ${contact.firstName} ${contact.lastName} ${contact.company} ${contact.tags.join(' ')}`.toLowerCase().includes(q)) return false;
       if (tag && !contact.tags.some(item => item.toLowerCase() === tag)) return false;
       if (stage && (contact.stageName ?? '').toLowerCase() !== stage) return false;
@@ -67,7 +81,7 @@ export async function listEngineContacts(query: ContactListQuery): Promise<{ ite
   const page = await contactDirectory({
     search: search || undefined, page: query.page, limit: query.limit, tag: query.tag, segmentId: query.segmentId,
     orderBy: query.orderBy, orderByDir: query.orderByDir,
-  });
+  }, recordViewer());
   return { ...page, items: page.items.map(item => toEngineContact(item)) };
 }
 
@@ -75,8 +89,10 @@ export async function listEngineContacts(query: ContactListQuery): Promise<{ ite
 export async function engineContactsById(ids: number[]): Promise<EngineContact[]> {
   if (isDevPreviewMode()) {
     const wanted = new Set(ids);
-    return devPreviewContacts().filter(contact => wanted.has(contact.id)).map(toEngineContact);
+    return (await previewPeople()).filter(contact => wanted.has(contact.id)).map(toEngineContact);
   }
+  const actor = recordViewer();
+  if (actor) ids = await visibleRecordIds(actor, 'contact', ids);
   const found = await getContacts(ids);
   return ids.flatMap(id => {
     const contact = found.get(id);
@@ -84,15 +100,19 @@ export async function engineContactsById(ids: number[]): Promise<EngineContact[]
   });
 }
 
-export async function engineCompanies(search?: string): Promise<Company[]> {
+export async function engineCompanies(search?: string, checkForDuplicates = false): Promise<Company[]> {
   const q = search?.trim().toLowerCase();
+  // Prospect collision checks must include restricted companies to avoid creating
+  // duplicates. Linking is separately locked and checked in prospects.ts.
+  const actor = recordViewer();
+  const hidden = actor && !checkForDuplicates ? await hiddenRecordIds(actor, 'company') : new Set<number>();
   if (isDevPreviewMode()) {
-    return devPreviewCompanies()
+    return devPreviewCompanies().filter(company => !hidden.has(company.id))
       .filter(company => !q || `${company.name} ${company.website} ${company.industry} ${company.city}`.toLowerCase().includes(q))
       .slice().sort((a, b) => a.name.localeCompare(b.name));
   }
   const { mautic } = await import('../mautic');
-  return mautic.companies({ search: q || undefined });
+  return (await mautic.companies({ search: q || undefined })).filter(company => !hidden.has(company.id));
 }
 
 export async function engineCompany(id: number): Promise<Company> {
@@ -105,12 +125,12 @@ export async function engineCompany(id: number): Promise<Company> {
 export async function companyPeople(company: { id: number; name: string }, limit = 100): Promise<{ items: DirectoryContact[]; total: number }> {
   if (isDevPreviewMode()) {
     const name = company.name.trim().toLowerCase();
-    const people = devPreviewContacts().filter(contact => (contact.linkedCompanies ?? []).some(item => item.id === company.id)
+    const people = (await previewPeople()).filter(contact => (contact.linkedCompanies ?? []).some(item => item.id === company.id)
       || (name && contact.company.trim().toLowerCase() === name));
     return { items: people.slice(0, limit).map(contact => toDirectoryContact(contact)), total: people.length };
   }
   const { contactDirectory } = await import('../audience');
-  const page = await contactDirectory({ search: `company_id:${company.id}`, page: 1, limit: Math.min(limit, 100) });
+  const page = await contactDirectory({ search: `company_id:${company.id}`, page: 1, limit: Math.min(limit, 100) }, recordViewer());
   return { items: page.items.map(item => toDirectoryContact(item)), total: page.total };
 }
 

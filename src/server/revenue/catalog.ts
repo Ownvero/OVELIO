@@ -1,5 +1,6 @@
 // Catalogue (products, services, price lists, tax rates) and deal line items. A deal with line items takes its value
 // from their net total (one-time lines plus one period of each recurring line), so the board and forecast stay true.
+import { editRecords } from '../crm/record-access';
 import { z } from 'zod';
 import type { Line, Product, TaxRate } from '@/contracts/revenue';
 import { billingCycles, priceLine, totals } from '@/contracts/revenue';
@@ -8,7 +9,7 @@ import { db, transaction } from '../db';
 import type { Sql } from '../db';
 import { audit, emitEvent } from '../events';
 import { json, readBody } from '../http';
-import { route } from '../routes/shared';
+import { requestVisible, route } from '../crm/record-route';
 import type { Entry } from '../routes/shared';
 import { currency, lineSchema, money, productSelect, toProduct, toTaxRate, uuid } from './shared';
 import type { ProductRow } from './shared';
@@ -90,7 +91,7 @@ type LineRow = { id: string; product_id: string | null; name: string; descriptio
 
 export async function dealLines(dealId: string, client: Sql = db): Promise<Line[]> {
   const rows = await client.query<LineRow>(
-    'SELECT id, product_id, name, description, quantity, unit_price, discount_percent, tax_rate, billing FROM deal_line_items WHERE deal_id = $1 ORDER BY position, created_at', [dealId]);
+    `SELECT id, product_id, name, description, quantity, unit_price, discount_percent, tax_rate, billing FROM deal_line_items WHERE deal_id = $1 AND ${requestVisible({ dealId: 'deal_id' })} ORDER BY position, created_at`, [dealId]);
   return rows.rows.map(row => priceLine({
     id: row.id, productId: row.product_id, name: row.name, description: row.description, quantity: Number(row.quantity), unitPrice: Number(row.unit_price),
     discountPercent: Number(row.discount_percent), taxRate: Number(row.tax_rate), billing: row.billing,
@@ -160,13 +161,14 @@ export const catalogEndpoints: Entry[] = [
   }, 'admin'),
   route('GET', /^revenue\/deals\/([0-9a-f-]{36})\/lines$/, async ({ params }) => {
     const id = uuid.parse(params[0]);
-    const deal = (await db.query<{ currency: string; amount: string }>('SELECT currency, amount FROM deals WHERE id = $1', [id])).rows[0];
+    const deal = (await db.query<{ currency: string; amount: string }>(`SELECT currency, amount FROM deals WHERE id = $1 AND ${requestVisible({ dealId: 'deals.id' })}`, [id])).rows[0];
     if (!deal) throw new AppError(404, 'That deal was not found.');
     const lines = await dealLines(id);
     return { lines, totals: totals(lines), currency: deal.currency, dealValue: Number(deal.amount) };
   }, 'marketer'),
   route('POST', /^revenue\/deals\/([0-9a-f-]{36})\/lines$/, async ({ request, params, user }) => {
     const input = await readBody(request, z.object({ lines: z.array(lineSchema).max(100) }));
-    return saveDealLines(uuid.parse(params[0]), input.lines, user.id);
+    const dealId = uuid.parse(params[0]);
+    return editRecords(user, { dealId }, () => saveDealLines(dealId, input.lines, user.id));
   }, 'marketer'),
 ];

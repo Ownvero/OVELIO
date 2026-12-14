@@ -1,6 +1,8 @@
 // Revenue states, subscriptions and renewals. Each state is reported per currency and never converted:
 // pipeline (open deals, with a labelled weighted estimate), contracted (accepted proposals), invoiced, collected,
 // refunded, outstanding and monthly recurring revenue.
+import { requestVisible } from '../crm/record-route';
+import { documentVisible } from './access';
 import type { RevenueOverview, RevenueStates } from '@/contracts/revenue';
 import { intervalMonths, round2 } from '@/contracts/revenue';
 import { db, transaction } from '../db';
@@ -18,15 +20,15 @@ export async function revenueOverview(range: { from: string; to: string }): Prom
   const [pipeline, contracted, invoiced, collected, refunded, outstanding, recurring, payments] = await Promise.all([
     db.query<{ currency: string; amount: string; weighted: string }>(
       `SELECT d.currency, sum(d.amount) AS amount, sum(d.amount * coalesce(d.probability, s.probability) / 100.0) AS weighted
-       FROM deals d JOIN pipeline_stages s ON s.id = d.stage_id WHERE d.status = 'open' AND d.archived_at IS NULL GROUP BY d.currency`),
-    db.query<{ currency: string; amount: string }>(`SELECT currency, sum(total) AS amount FROM rev_quotes WHERE status = 'accepted' AND accepted_at >= $1::date AND accepted_at < $2::date + 1 GROUP BY currency`, period),
-    db.query<{ currency: string; amount: string }>(`SELECT currency, sum(total) AS amount FROM rev_invoices WHERE status <> 'void' AND issued_at >= $1::date AND issued_at < $2::date + 1 GROUP BY currency`, period),
-    db.query<{ currency: string; amount: string }>(`SELECT currency, sum(amount) AS amount FROM rev_payments WHERE received_at >= $1::date AND received_at < $2::date + 1 GROUP BY currency`, period),
+       FROM deals d JOIN pipeline_stages s ON s.id = d.stage_id WHERE ${requestVisible({ dealId: 'd.id' })} AND d.status = 'open' AND d.archived_at IS NULL GROUP BY d.currency`),
+    db.query<{ currency: string; amount: string }>(`SELECT currency, sum(total) AS amount FROM rev_quotes q WHERE ${documentVisible('quote', 'q')} AND status = 'accepted' AND accepted_at >= $1::date AND accepted_at < $2::date + 1 GROUP BY currency`, period),
+    db.query<{ currency: string; amount: string }>(`SELECT currency, sum(total) AS amount FROM rev_invoices i WHERE ${documentVisible('invoice', 'i')} AND status <> 'void' AND issued_at >= $1::date AND issued_at < $2::date + 1 GROUP BY currency`, period),
+    db.query<{ currency: string; amount: string }>(`SELECT currency, sum(amount) AS amount FROM rev_payments p WHERE EXISTS (SELECT 1 FROM rev_invoices i WHERE i.id=p.invoice_id AND ${documentVisible('invoice', 'i')}) AND received_at >= $1::date AND received_at < $2::date + 1 GROUP BY currency`, period),
     db.query<{ currency: string; amount: string }>(
-      `SELECT p.currency, sum(r.amount) AS amount FROM rev_refunds r JOIN rev_payments p ON p.id = r.payment_id WHERE r.refunded_at >= $1::date AND r.refunded_at < $2::date + 1 GROUP BY p.currency`, period),
-    db.query<{ currency: string; amount: string }>(`SELECT currency, sum(total - amount_paid) AS amount FROM rev_invoices WHERE status = 'open' GROUP BY currency`),
-    db.query<{ currency: string; amount: string; count: string }>(`SELECT currency, sum(monthly_value) AS amount, count(*) AS count FROM rev_subscriptions WHERE status = 'active' GROUP BY currency`),
-    db.query<PaymentRow>(`${paymentSelect} ORDER BY p.received_at DESC LIMIT 10`),
+      `SELECT p.currency, sum(r.amount) AS amount FROM rev_refunds r JOIN rev_payments p ON p.id = r.payment_id JOIN rev_invoices i ON i.id=p.invoice_id WHERE ${documentVisible('invoice', 'i')} AND r.refunded_at >= $1::date AND r.refunded_at < $2::date + 1 GROUP BY p.currency`, period),
+    db.query<{ currency: string; amount: string }>(`SELECT currency, sum(total - amount_paid) AS amount FROM rev_invoices i WHERE ${documentVisible('invoice', 'i')} AND status = 'open' GROUP BY currency`),
+    db.query<{ currency: string; amount: string; count: string }>(`SELECT currency, sum(monthly_value) AS amount, count(*) AS count FROM rev_subscriptions s WHERE ${documentVisible('subscription', 's')} AND status = 'active' GROUP BY currency`),
+    db.query<PaymentRow>(`${paymentSelect} WHERE ${documentVisible('invoice', 'i')} ORDER BY p.received_at DESC LIMIT 10`),
   ]);
   const states = new Map<string, RevenueStates>();
   const state = (currency: string) => {
@@ -84,8 +86,8 @@ const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&l
 /** Accounting export (one row per invoice line), in the column layout Xero and QuickBooks invoice imports accept. */
 export async function accountingRows(range: { from: string; to: string }) {
   const rows = await db.query<{ number: string; contact_name: string; contact_email: string; company_name: string; issued_at: Date; due_date: string | null; currency: string; lines: unknown; status: string; amount_paid: string }>(
-    `SELECT number, contact_name, contact_email, company_name, issued_at, due_date::text, currency, lines, status, amount_paid FROM rev_invoices
-     WHERE status <> 'void' AND issued_at >= $1::date AND issued_at < $2::date + 1 ORDER BY issued_at`, [range.from, range.to]);
+    `SELECT number, contact_name, contact_email, company_name, issued_at, due_date::text, currency, lines, status, amount_paid FROM rev_invoices i
+     WHERE ${documentVisible('invoice', 'i')} AND status <> 'void' AND issued_at >= $1::date AND issued_at < $2::date + 1 ORDER BY issued_at`, [range.from, range.to]);
   return rows.rows.flatMap(row => readLines(row.lines).map(line => [
     row.company_name || row.contact_name, row.contact_email, row.number, new Date(row.issued_at).toISOString().slice(0, 10), row.due_date ?? '',
     line.name, line.quantity, line.unitPrice, line.discountPercent, line.taxRate, line.net, line.tax, line.total, row.currency, row.status, row.amount_paid,

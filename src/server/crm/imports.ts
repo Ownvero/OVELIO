@@ -13,7 +13,8 @@ import { upsertContact } from '../directory';
 import { checkOperator, ownsContact } from './record-access';
 import { confirmChange, reserveChange } from '../contact-import-changes';
 import { json, readBody } from '../http';
-import { page, route } from '../routes/shared';
+import { page } from '../routes/shared';
+import { route } from './record-route';
 import type { Entry } from '../routes/shared';
 import { uuid } from './shared';
 

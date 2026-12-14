@@ -3,6 +3,9 @@
 // payments and invoices: Stripe lines by payment intent, bank lines by an invoice number in the reference or by a
 // single recorded payment of the same amount, and bank credits to the Stripe payout they received. Whatever stays
 // unmatched waits in a queue; every manual match, unmatch and ignore is written to the audit log.
+import { requestVisible } from '../crm/record-route';
+import { recordViewer } from '../record-viewer';
+import { documentVisible, lockDocument } from './access';
 import { createHash } from 'node:crypto';
 import Papa from 'papaparse';
 import type { ImportResult, MatchCandidates, Reconciliation, StatementImport, StatementLine, StatementSource, StatementStatus } from '@/contracts/revenue';
@@ -31,6 +34,15 @@ type LineRow = {
 };
 const lineSelect = `SELECT l.*, l.available_on::text AS available_on, i.number AS invoice_number, u.name AS matched_by_name FROM rev_statement_lines l
   LEFT JOIN rev_invoices i ON i.id = l.invoice_id LEFT JOIN users u ON u.id = l.matched_by`;
+
+// Unmatched bank references can contain personal data before any CRM link
+// exists. Restrict the raw statement to its importer and administrators too.
+function statementVisible(alias: string) {
+  return `(EXISTS (SELECT 1 FROM rev_statement_imports batch WHERE batch.id=${alias}.import_id
+      AND ${requestVisible({ ownerId: 'batch.created_by' })})
+    AND (${alias}.invoice_id IS NULL OR EXISTS (SELECT 1 FROM rev_invoices inv WHERE inv.id=${alias}.invoice_id
+      AND ${documentVisible('invoice', 'inv')})))`;
+}
 
 function toLine(row: LineRow, suggestion: StatementLine['suggestion'] = null): StatementLine {
   return {
@@ -228,7 +240,7 @@ async function paymentFree(client: Sql, paymentId: string) {
 /** Matches new lines automatically. Returns how many were matched or recognised as fees. */
 export async function autoMatch(client: Sql, lineIds: string[]): Promise<number> {
   if (!lineIds.length) return 0;
-  const lines = (await client.query<LineRow>(`${lineSelect} WHERE l.id = ANY($1::uuid[]) AND l.status = 'unmatched' ORDER BY l.occurred_at`, [lineIds])).rows;
+  const lines = (await client.query<LineRow>(`${lineSelect} WHERE ${statementVisible('l')} AND l.id = ANY($1::uuid[]) AND l.status = 'unmatched' ORDER BY l.occurred_at`, [lineIds])).rows;
   let matched = 0;
   for (const line of lines) {
     const amount = Number(line.amount);
@@ -244,7 +256,8 @@ export async function autoMatch(client: Sql, lineIds: string[]): Promise<number>
       }
       if (!line.provider_ref) continue;
       const payment = (await client.query<{ id: string; invoice_id: string }>(
-        `SELECT id, invoice_id FROM rev_payments WHERE provider = 'stripe' AND provider_ref = $1`, [line.provider_ref])).rows[0];
+        `SELECT p.id, p.invoice_id FROM rev_payments p JOIN rev_invoices i ON i.id=p.invoice_id
+          WHERE ${documentVisible('invoice', 'i')} AND p.provider = 'stripe' AND provider_ref = $1`, [line.provider_ref])).rows[0];
       if (payment && (amount < 0 || await paymentFree(client, payment.id))) {
         await setMatched(client, line.id, { paymentId: payment.id, invoiceId: payment.invoice_id, method: 'provider_id', note: amount < 0 ? 'Refund of a recorded Stripe payment.' : '' });
         matched += 1;
@@ -258,7 +271,7 @@ export async function autoMatch(client: Sql, lineIds: string[]): Promise<number>
     for (const number of invoiceNumbers(text)) {
       const payment = (await client.query<{ id: string; invoice_id: string }>(
         `SELECT p.id, p.invoice_id FROM rev_payments p JOIN rev_invoices i ON i.id = p.invoice_id
-         WHERE upper(i.number) = $1 AND p.currency = $2 AND p.amount = $3
+         WHERE ${documentVisible('invoice', 'i')} AND upper(i.number) = $1 AND p.currency = $2 AND p.amount = $3
            AND NOT EXISTS (SELECT 1 FROM rev_statement_lines s WHERE s.payment_id = p.id AND s.status = 'matched' AND s.amount > 0)
          ORDER BY abs(extract(epoch FROM p.received_at - $4::timestamptz)) LIMIT 1`, [number, line.currency, amount, line.occurred_at])).rows[0];
       if (payment) {
@@ -270,8 +283,8 @@ export async function autoMatch(client: Sql, lineIds: string[]): Promise<number>
     if ((await client.query(`SELECT 1 FROM rev_statement_lines WHERE id = $1 AND status = 'matched'`, [line.id])).rows[0]) continue;
     // Exactly one unmatched recorded payment (not Stripe: those arrive as payouts) of this amount within a week.
     const sameAmount = await client.query<{ id: string; invoice_id: string }>(
-      `SELECT p.id, p.invoice_id FROM rev_payments p
-       WHERE p.provider = 'manual' AND p.currency = $1 AND p.amount = $2 AND abs(extract(epoch FROM p.received_at - $3::timestamptz)) <= 7 * 86400
+      `SELECT p.id, p.invoice_id FROM rev_payments p JOIN rev_invoices i ON i.id=p.invoice_id
+       WHERE ${documentVisible('invoice', 'i')} AND p.provider = 'manual' AND p.currency = $1 AND p.amount = $2 AND abs(extract(epoch FROM p.received_at - $3::timestamptz)) <= 7 * 86400
          AND NOT EXISTS (SELECT 1 FROM rev_statement_lines s WHERE s.payment_id = p.id AND s.status = 'matched' AND s.amount > 0)
        LIMIT 2`, [line.currency, amount, line.occurred_at]);
     if (sameAmount.rows.length === 1) {
@@ -288,7 +301,7 @@ async function matchPayout(client: Sql, line: LineRow): Promise<boolean> {
   const at = isBank ? new Date(line.occurred_at).toISOString().slice(0, 10) : line.available_on ?? new Date(line.occurred_at).toISOString().slice(0, 10);
   const otherDay = isBank ? 'coalesce(available_on, occurred_at::date)' : 'occurred_at::date';
   const other = (await client.query<{ id: string }>(
-    `SELECT id FROM rev_statement_lines WHERE status = 'unmatched' AND currency = $1 AND amount = $2 AND id <> $3
+    `SELECT id FROM rev_statement_lines l WHERE ${statementVisible('l')} AND status = 'unmatched' AND currency = $1 AND amount = $2 AND id <> $3
        AND ${isBank ? `source = 'stripe' AND kind = 'payout'` : `source = 'bank_csv'`} AND abs(${otherDay} - $4::date) <= 3
      ORDER BY abs(${otherDay} - $4::date) LIMIT 2`,
     [line.currency, -Number(line.amount), line.id, at])).rows;
@@ -299,7 +312,7 @@ async function matchPayout(client: Sql, line: LineRow): Promise<boolean> {
 }
 
 async function loadLine(client: Sql, id: string): Promise<LineRow> {
-  const row = (await client.query<LineRow>(`${lineSelect} WHERE l.id = $1 FOR UPDATE OF l`, [id])).rows[0];
+  const row = (await client.query<LineRow>(`${lineSelect} WHERE ${statementVisible('l')} AND l.id = $1 FOR UPDATE OF l`, [id])).rows[0];
   if (!row) throw new AppError(404, 'That statement line was not found.');
   return row;
 }
@@ -317,7 +330,7 @@ export async function matchLine(id: string, input: { paymentId?: string; invoice
     let summary = '';
     if (input.paymentId) {
       const payment = (await client.query<{ id: string; invoice_id: string; currency: string; number: string }>(
-        `SELECT p.id, p.invoice_id, p.currency, i.number FROM rev_payments p JOIN rev_invoices i ON i.id = p.invoice_id WHERE p.id = $1`, [input.paymentId])).rows[0];
+        `SELECT p.id, p.invoice_id, p.currency, i.number FROM rev_payments p JOIN rev_invoices i ON i.id = p.invoice_id WHERE p.id = $1 AND ${documentVisible('invoice', 'i')}`, [input.paymentId])).rows[0];
       if (!payment) throw new AppError(404, 'That payment was not found.');
       if (payment.currency !== line.currency) throw new AppError(400, `The payment is in ${payment.currency}; this line is in ${line.currency}.`);
       if (amount > 0 && !await paymentFree(client, payment.id)) throw new AppError(409, 'That payment is already matched to another statement line.');
@@ -325,7 +338,7 @@ export async function matchLine(id: string, input: { paymentId?: string; invoice
       invoiceId = payment.invoice_id;
       summary = `to the payment on ${payment.number}`;
     } else if (input.invoiceId) {
-      const invoice = (await client.query<{ id: string; number: string; currency: string; status: string }>('SELECT id, number, currency, status FROM rev_invoices WHERE id = $1', [input.invoiceId])).rows[0];
+      const invoice = (await client.query<{ id: string; number: string; currency: string; status: string }>(`SELECT id, number, currency, status FROM rev_invoices i WHERE id = $1 AND ${documentVisible('invoice', 'i')}`, [input.invoiceId])).rows[0];
       if (!invoice) throw new AppError(404, 'That invoice was not found.');
       if (invoice.currency !== line.currency) throw new AppError(400, `${invoice.number} is in ${invoice.currency}; this line is in ${line.currency}.`);
       invoiceId = invoice.id;
@@ -342,6 +355,8 @@ export async function matchLine(id: string, input: { paymentId?: string; invoice
     } else {
       throw new AppError(400, 'Choose the payment or invoice this line belongs to.');
     }
+    const viewer = recordViewer();
+    if (viewer && invoiceId) await lockDocument(client, viewer, 'invoice', invoiceId);
     await setMatched(client, line.id, { paymentId, invoiceId, method: 'manual', actorId: actor.id, note: `Matched by ${actor.name}.` });
     await audit(actor.id, 'match', 'statement_line', line.id, `${lineLabel(line)} matched ${summary}`, client);
     return toLine(await loadLine(client, id));
@@ -375,16 +390,16 @@ export async function ignoreLine(id: string, reason: string, actor: Actor) {
 /* ── Queue and candidates ──────────────────────────────────────────────── */
 
 export async function listReconciliation(filter: { status?: StatementStatus; source?: StatementSource }): Promise<Reconciliation> {
-  const where: string[] = [];
+  const where: string[] = [statementVisible('l')];
   const values: unknown[] = [];
   if (filter.status) { values.push(filter.status); where.push(`l.status = $${values.length}`); }
   if (filter.source) { values.push(filter.source); where.push(`l.source = $${values.length}`); }
   const [rows, counts, totals, imports, open] = await Promise.all([
     db.query<LineRow>(`${lineSelect} ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY l.occurred_at DESC, l.created_at DESC LIMIT 300`, values),
-    db.query<{ status: StatementStatus; n: string }>('SELECT status, count(*) AS n FROM rev_statement_lines GROUP BY status'),
-    db.query<{ currency: string; amount: string }>(`SELECT currency, sum(amount) AS amount FROM rev_statement_lines WHERE status = 'unmatched' GROUP BY currency ORDER BY currency`),
-    db.query<ImportRow>('SELECT * FROM rev_statement_imports ORDER BY created_at DESC LIMIT 5'),
-    db.query<{ id: string; number: string; currency: string; balance: string }>(`SELECT id, number, currency, total - amount_paid AS balance FROM rev_invoices WHERE status = 'open' AND total - amount_paid > 0 LIMIT 1000`),
+    db.query<{ status: StatementStatus; n: string }>(`SELECT status, count(*) AS n FROM rev_statement_lines l WHERE ${statementVisible('l')} GROUP BY status`),
+    db.query<{ currency: string; amount: string }>(`SELECT currency, sum(amount) AS amount FROM rev_statement_lines l WHERE ${statementVisible('l')} AND status = 'unmatched' GROUP BY currency ORDER BY currency`),
+    db.query<ImportRow>(`SELECT * FROM rev_statement_imports WHERE ${requestVisible({ ownerId: 'created_by' })} ORDER BY created_at DESC LIMIT 5`),
+    db.query<{ id: string; number: string; currency: string; balance: string }>(`SELECT id, number, currency, total - amount_paid AS balance FROM rev_invoices i WHERE ${documentVisible('invoice', 'i')} AND status = 'open' AND total - amount_paid > 0 LIMIT 1000`),
   ]);
   const byNumber = new Map(open.rows.map(row => [row.number.toUpperCase(), row]));
   const suggest = (row: LineRow): StatementLine['suggestion'] => {
@@ -408,12 +423,12 @@ export async function listReconciliation(filter: { status?: StatementStatus; sou
 
 /** Open invoices and unmatched recorded payments in the line's currency, closest amount first. */
 export async function matchCandidates(id: string): Promise<MatchCandidates> {
-  const line = (await db.query<LineRow>(`${lineSelect} WHERE l.id = $1`, [id])).rows[0];
+  const line = (await db.query<LineRow>(`${lineSelect} WHERE ${statementVisible('l')} AND l.id = $1`, [id])).rows[0];
   if (!line) throw new AppError(404, 'That statement line was not found.');
   const amount = Number(line.amount);
   const [invoices, payments] = await Promise.all([
-    db.query<InvoiceRow>(`${invoiceSelect} WHERE i.status = 'open' AND i.currency = $1 ORDER BY abs((i.total - i.amount_paid) - $2), i.issued_at DESC LIMIT 20`, [line.currency, amount]),
-    db.query<PaymentRow>(`${paymentSelect} WHERE p.currency = $1 AND NOT EXISTS (SELECT 1 FROM rev_statement_lines s WHERE s.payment_id = p.id AND s.status = 'matched' AND s.amount > 0)
+    db.query<InvoiceRow>(`${invoiceSelect} WHERE ${documentVisible('invoice', 'i')} AND i.status = 'open' AND i.currency = $1 ORDER BY abs((i.total - i.amount_paid) - $2), i.issued_at DESC LIMIT 20`, [line.currency, amount]),
+    db.query<PaymentRow>(`${paymentSelect} WHERE ${documentVisible('invoice', 'i')} AND p.currency = $1 AND NOT EXISTS (SELECT 1 FROM rev_statement_lines s WHERE s.payment_id = p.id AND s.status = 'matched' AND s.amount > 0)
       ORDER BY abs(p.amount - $2), abs(extract(epoch FROM p.received_at - $3::timestamptz)) LIMIT 20`, [line.currency, Math.abs(amount), line.occurred_at]),
   ]);
   const named = new Set(invoiceNumbers(`${line.reference} ${line.description}`));

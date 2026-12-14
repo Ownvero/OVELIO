@@ -10,9 +10,10 @@ import { audit } from '../events';
 import { readBody } from '../http';
 import { sendEmail, type MessageStatus } from '../mailer';
 import { company } from '../reporting';
-import { canStillEdit, lockEditableRecords } from './record-access';
+import { assertCanRead, canStillEdit, lockEditableRecords } from './record-access';
 import type { User } from '@/contracts';
-import { numberId, route, type Entry } from '../routes/shared';
+import { numberId, type Entry } from '../routes/shared';
+import { route } from './record-route';
 
 function reviewUrl(value: string) {
   if (!value) return '';
@@ -70,6 +71,7 @@ async function reviews(contactId: number): Promise<ContactReviews> {
 
 async function sendRequest(contactId: number, requestKey: string, actor: User) {
   const actorId = actor.id;
+  await assertCanRead(actor, { contactId });
   const state = await reviews(contactId);
   if (requestKey !== state.requestKey) {
     const previous = await db.query('SELECT 1 FROM crm_review_requests WHERE contact_id = $1 AND request_key = $2', [contactId, requestKey]);
@@ -110,7 +112,11 @@ export const reviewEndpoints: Entry[] = [
     const body = await readBody(request, z.strictObject({ url: z.string().trim().max(1000) }));
     return saveDestination(body.url, user.id);
   }, 'admin'),
-  route('GET', /^crm\/contacts\/(\d+)\/reviews$/, async ({ params }) => reviews(numberId.parse(params[0])), 'marketer'),
+  route('GET', /^crm\/contacts\/(\d+)\/reviews$/, async ({ params, user }) => {
+    const contactId = numberId.parse(params[0]);
+    await assertCanRead(user, { contactId });
+    return reviews(contactId);
+  }, 'marketer'),
   route('POST', /^crm\/contacts\/(\d+)\/reviews$/, async ({ request, params, user }) => {
     const body = await readBody(request, z.strictObject({ requestKey: z.string().regex(/^[a-f0-9]{64}$/) }));
     return sendRequest(numberId.parse(params[0]), body.requestKey, user);

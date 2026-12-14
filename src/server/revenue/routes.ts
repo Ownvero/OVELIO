@@ -1,4 +1,6 @@
 // Console endpoints for revenue under /api/console/revenue/ (products and line items are in catalog.ts).
+import { assertCanRead, editRecords, lockEditScope } from '../crm/record-access';
+import { documentVisible, editDocument, lockDocument } from './access';
 import { z } from 'zod';
 import type { User } from '@/contracts';
 import { csvResponse } from '../crm/shared';
@@ -6,7 +8,7 @@ import { AppError } from '../config';
 import { db, transaction } from '../db';
 import { audit, emitEvent } from '../events';
 import { json, readBody } from '../http';
-import { route } from '../routes/shared';
+import { route } from '../crm/record-route';
 import type { Entry } from '../routes/shared';
 import { estimateEndpoints } from './estimates';
 import { catalogEndpoints } from './catalog';
@@ -35,7 +37,7 @@ function range(query: URLSearchParams) {
 }
 
 async function listInvoices(query: URLSearchParams) {
-  const where: string[] = [];
+  const where: string[] = [documentVisible('invoice', 'i')];
   const values: unknown[] = [];
   const add = (sql: string, value: unknown) => { values.push(value); where.push(sql.replaceAll('?', '$' + values.length)); };
   const status = query.get('status');
@@ -62,28 +64,39 @@ export const revenueEndpoints: Entry[] = [
   }), 'marketer'),
   route('POST', /^revenue\/quotes$/, async ({ request, user }) => {
     const input = await readBody(request, z.object({ dealId: uuid }));
-    return json(await createQuoteFromDeal(input.dealId, user.id), 201);
+    return json(await editRecords(user, input, () => createQuoteFromDeal(input.dealId, user.id)), 201);
   }, 'marketer'),
   route('GET', /^revenue\/quotes\/([0-9a-f-]{36})$/, async ({ params }) => loadQuote(id(params[0])), 'marketer'),
-  route('PATCH', /^revenue\/quotes\/([0-9a-f-]{36})$/, async ({ request, params, user }) => updateQuote(id(params[0]), await readBody(request, quotePatch), user.id), 'marketer'),
+  route('PATCH', /^revenue\/quotes\/([0-9a-f-]{36})$/, async ({ request, params, user }) => {
+    const patch = await readBody(request, quotePatch);
+    const quoteId = id(params[0]);
+    return editDocument(user, 'quote', quoteId, () => updateQuote(quoteId, patch, user.id), patch.contactId);
+  }, 'marketer'),
   route('POST', /^revenue\/quotes\/([0-9a-f-]{36})\/send$/, async ({ request, params, user }) => {
     const input = await readBody(request, z.object({ email: z.boolean().default(true), message: z.string().trim().max(2000).optional() }));
     return sendQuote(id(params[0]), input, actor(user));
   }, 'marketer'),
-  route('POST', /^revenue\/quotes\/([0-9a-f-]{36})\/revise$/, async ({ params, user }) => json(await reviseQuote(id(params[0]), user.id), 201), 'marketer'),
+  route('POST', /^revenue\/quotes\/([0-9a-f-]{36})\/revise$/, async ({ params, user }) => {
+    const quoteId = id(params[0]);
+    return json(await editDocument(user, 'quote', quoteId, () => reviseQuote(quoteId, user.id)), 201);
+  }, 'marketer'),
   route('POST', /^revenue\/quotes\/([0-9a-f-]{36})\/void$/, async ({ params, user }) => {
     const quoteId = id(params[0]);
-    const done = await db.query(`UPDATE rev_quotes SET status = 'void', updated_at = now() WHERE id = $1 AND status IN ('draft', 'sent') RETURNING id`, [quoteId]);
-    if (!done.rows[0]) throw new AppError(409, 'Only draft or sent proposals can be withdrawn.');
-    await audit(user.id, 'void', 'quote', quoteId, '');
-    return loadQuote(quoteId);
+    return editDocument(user, 'quote', quoteId, async () => {
+      const done = await db.query(`UPDATE rev_quotes SET status = 'void', updated_at = now() WHERE id = $1 AND status IN ('draft', 'sent') RETURNING id`, [quoteId]);
+      if (!done.rows[0]) throw new AppError(409, 'Only draft or sent proposals can be withdrawn.');
+      await audit(user.id, 'void', 'quote', quoteId, '');
+      return loadQuote(quoteId);
+    });
   }, 'marketer'),
   route('DELETE', /^revenue\/quotes\/([0-9a-f-]{36})$/, async ({ params, user }) => {
     const quoteId = id(params[0]);
-    const done = await db.query(`DELETE FROM rev_quotes WHERE id = $1 AND status = 'draft' AND NOT EXISTS (SELECT 1 FROM rev_estimates e WHERE e.quote_id=$1) RETURNING number`, [quoteId]);
-    if (!done.rows[0]) throw new AppError(409, 'Withdraw a sent or estimate-backed proposal to preserve its history.');
-    await audit(user.id, 'delete', 'quote', quoteId, String((done.rows[0] as { number: string }).number));
-    return new Response(null, { status: 204 });
+    return editDocument(user, 'quote', quoteId, async () => {
+      const done = await db.query(`DELETE FROM rev_quotes WHERE id = $1 AND status = 'draft' AND NOT EXISTS (SELECT 1 FROM rev_estimates e WHERE e.quote_id=$1) RETURNING number`, [quoteId]);
+      if (!done.rows[0]) throw new AppError(409, 'Withdraw a sent or estimate-backed proposal to preserve its history.');
+      await audit(user.id, 'delete', 'quote', quoteId, String((done.rows[0] as { number: string }).number));
+      return new Response(null, { status: 204 });
+    });
   }, 'marketer'),
   /* Invoices */
   route('GET', /^revenue\/invoices$/, async ({ query }) => {
@@ -99,6 +112,8 @@ export const revenueEndpoints: Entry[] = [
       lines: z.array(lineSchema).max(100).optional(),
     }));
     return json(await transaction(async client => {
+      if (input.quoteId) await lockDocument(client, user, 'quote', input.quoteId);
+      await lockEditScope(client, user, { dealId: input.dealId });
       let party = { contactId: null as number | null, contactName: '', contactEmail: '', companyName: '', currency: input.currency ?? 'GBP', dealId: input.dealId ?? null };
       let lines = (input.lines ?? []).map(line => priceLine(line));
       if (input.quoteId) {
@@ -142,19 +157,21 @@ export const revenueEndpoints: Entry[] = [
   /* Subscriptions */
   route('GET', /^revenue\/subscriptions$/, async ({ query }) => {
     const status = query.get('status') === 'cancelled' ? 'cancelled' : query.get('status') === 'all' ? null : 'active';
-    const rows = await db.query<SubscriptionRow>(`SELECT * FROM rev_subscriptions ${status ? 'WHERE status = $1' : ''} ORDER BY next_invoice_at LIMIT 300`, status ? [status] : []);
+    const rows = await db.query<SubscriptionRow>(`SELECT * FROM rev_subscriptions s WHERE ${documentVisible('subscription', 's')} ${status ? 'AND status = $1' : ''} ORDER BY next_invoice_at LIMIT 300`, status ? [status] : []);
     return { items: rows.rows.map(toSubscription) };
   }, 'marketer'),
   route('POST', /^revenue\/subscriptions\/([0-9a-f-]{36})\/cancel$/, async ({ request, params, user }) => {
     const input = await readBody(request, z.object({ reason: z.string().trim().max(300).default('') }));
-    const row = (await db.query<SubscriptionRow>(
-      `UPDATE rev_subscriptions SET status = 'cancelled', cancelled_at = now(), cancel_reason = $2 WHERE id = $1 AND status = 'active' RETURNING *`, [id(params[0]), input.reason])).rows[0];
-    if (!row) throw new AppError(409, 'That subscription is not active.');
-    await emitEvent({
-      type: 'subscription.cancelled', contactId: row.contact_id ? Number(row.contact_id) : null, dealId: row.deal_id, entityType: 'subscription', entityId: row.id,
-      currency: row.currency, actorId: user.id, source: 'revenue', properties: { name: row.name, reason: input.reason }, idempotencyKey: 'subscription.cancelled:' + row.id,
+    return editDocument(user, 'subscription', id(params[0]), async () => {
+      const row = (await db.query<SubscriptionRow>(
+        `UPDATE rev_subscriptions SET status = 'cancelled', cancelled_at = now(), cancel_reason = $2 WHERE id = $1 AND status = 'active' RETURNING *`, [id(params[0]), input.reason])).rows[0];
+      if (!row) throw new AppError(409, 'That subscription is not active.');
+      await emitEvent({
+        type: 'subscription.cancelled', contactId: row.contact_id ? Number(row.contact_id) : null, dealId: row.deal_id, entityType: 'subscription', entityId: row.id,
+        currency: row.currency, actorId: user.id, source: 'revenue', properties: { name: row.name, reason: input.reason }, idempotencyKey: 'subscription.cancelled:' + row.id,
+      });
+      return toSubscription(row);
     });
-    return toSubscription(row);
   }, 'marketer'),
   /* Reconciliation (REV-10..12) */
   route('GET', /^revenue\/reconciliation$/, async ({ query }) => listReconciliation({
@@ -193,8 +210,9 @@ export const revenueEndpoints: Entry[] = [
   }, 'marketer'),
   /* Overview and settings */
   route('GET', /^revenue\/overview$/, async ({ query }) => revenueOverview(range(query)), 'analyst'),
-  route('GET', /^revenue\/deals\/([0-9a-f-]{36})\/summary$/, async ({ params }) => {
+  route('GET', /^revenue\/deals\/([0-9a-f-]{36})\/summary$/, async ({ params, user }) => {
     const dealId = id(params[0]);
+    await assertCanRead(user, { dealId });
     const [quotes, invoices] = await Promise.all([listQuotes({ dealId }), listInvoices(new URLSearchParams({ dealId }))]);
     return { quotes, invoices: invoices.items };
   }, 'marketer'),
