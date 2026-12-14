@@ -62,3 +62,18 @@ test('H04-32 CAP eventRequest envelopes fit the existing analytics and signed le
   assert.ok(verifyHookRequest(raw,h,secret));
   assert.ok(!verifyHookRequest(raw+' ',h,secret));
 });
+
+test('H04-32 PACTORA throttles the client before reading receipt bytes', async () => {
+  const { POST } = await import('../../src/app/api/public/v1/pactora/route');
+  const { hashIp } = await import('../../src/server/sites/public');
+  const ip = '192.0.2.48';
+  const request = new Request('https://example.test/api/public/v1/pactora', {
+    method: 'POST', headers: { 'x-ovelio-client-ip': ip }, body: 'unread',
+  });
+  // Cover both sides of a minute boundary without depending on the host clock.
+  await db.query(`INSERT INTO rate_limits (bucket,window_start,count)
+    SELECT $1,date_bin(interval '60 seconds',now(),'2000-01-01'::timestamptz)+n*interval '1 minute',120
+    FROM generate_series(0,1) AS n`, ['public:pactora-ip:' + hashIp(ip)]);
+  assert.equal((await POST(request)).status, 429);
+  assert.equal(request.bodyUsed, false);
+});

@@ -460,6 +460,9 @@ test('B11 deterministic, equal-sized sample arms leave a disjoint, identity-boun
 test('B11 queued timed tests release only the approved winner to still eligible identities once, including after a lost response', async () => {
   const { devPreviewContacts } = await import('../../src/server/dev-preview');
   const { runPlatformJob } = await import('../../src/server/platform/jobs');
+  // Earlier scenarios use nine of the ten allowed launches in the same minute.
+  // Start this independent eight-call scenario with a fresh synthetic sender bucket.
+  await db.query('DELETE FROM rate_limits WHERE bucket=$1', ['send:' + user.id]);
   const contacts = devPreviewContacts();
   const fixtures: typeof contacts = Array.from({ length: 80 }, (_, i) => ({
     ...contacts[0], id: 810000 + i, email: 'synthetic' + i + '@example.test', consent: 'opted_in' as const, suppressed: false, mailingListIds: [1],
@@ -503,7 +506,9 @@ test('B11 queued timed tests release only the approved winner to still eligible 
     const args = { version: patch.data.version, idempotencyKey: 'b11-launch' };
     const result = await call<{ campaignId: number }>('POST', path + '/launch', args);
     assert.equal(result.status, 200, JSON.stringify(result.data));
-    assert.equal((await call<{ duplicate: boolean }>('POST', path + '/launch', args)).data.duplicate, true);
+    const replay = await call<{ duplicate: boolean }>('POST', path + '/launch', args);
+    assert.equal(replay.status, 200, JSON.stringify(replay.data));
+    assert.equal(replay.data.duplicate, true);
     const campaign = campaigns.get(result.data.campaignId)!;
     assert.equal(campaign.archive, false, 'only the winner can become public');
     assert.equal(campaign.listIds.length, 1);
@@ -576,7 +581,8 @@ test('B11 queued timed tests release only the approved winner to still eligible 
     const fourth = await launch();
     await db.query("UPDATE users SET role='analyst' WHERE id=$1", [user.id]);
     await fourth.tick();
-    assert.match((await fourth.report()).reason, /no longer has sending access/);
+    assert.match((await fourth.report()).reason, /Approver access revoked/);
+    assert.equal((await call<Draft>('GET', fourth.path)).data.status, 'cancelled');
     assert.equal(starts.length, 6);
   } finally {
     await db.query("UPDATE users SET role='admin' WHERE id=$1", [user.id]);
