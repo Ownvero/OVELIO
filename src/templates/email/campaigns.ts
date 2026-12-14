@@ -12,7 +12,7 @@ export const campaignTemplates: EmailTemplate[] = [
   {
     key: 'event-webinar', name: 'Webinar invitation', category: 'Event', marketing: true,
     description: 'Date and time panel, two speakers and a registration button.',
-    subject: 'You are invited: live webinar on Thursday', preheader: '45 minutes, two experts, your questions answered live.',
+    subject: 'You are invited to our live webinar', preheader: 'Meet the speakers and explore the programme.',
     mjml: email(header('Live webinar')
       + section(column(kicker('Free live webinar') + heading('Turning first-time visitors into loyal customers', 28, { padding: '6px 32px 8px' })
         + text('Hi {{contact.first_name | there}}, join us for a practical 45-minute session with real examples and live Q&amp;A.')))
@@ -38,7 +38,7 @@ export const campaignTemplates: EmailTemplate[] = [
   {
     key: 'event-reminder', name: 'Event reminder', category: 'Event', marketing: true,
     description: 'A ticket-style card that reminds attendees the event starts tomorrow.',
-    subject: 'Reminder: we start tomorrow at 16:00', preheader: 'Your link, the agenda and how to prepare.',
+    subject: 'Reminder for your upcoming event', preheader: 'Your link, the agenda and how to prepare.',
     mjml: email(header('', { center: true })
       + section(column(heading('See you tomorrow, {{contact.first_name | there}}!', 28, { align: 'center', padding: '8px 32px 8px' })
         + text('Here is everything you need for a smooth start.', { align: 'center', padding: '0 48px 20px' })))
@@ -65,10 +65,10 @@ export const campaignTemplates: EmailTemplate[] = [
   {
     key: 'b2b-report', name: 'Report download', category: 'B2B marketing', marketing: true,
     description: 'Report cover beside key takeaways, with a download button.',
-    subject: 'New report: the 2026 benchmark', preheader: 'Benchmarks from 1,200 teams, free to download.',
+    subject: 'Explore our benchmark report', preheader: 'Explore the findings and download the report.',
     mjml: email(header('Research')
-      + section(column(image(svg(220, 290, `<rect width='220' height='290' rx='8' fill='#[[brand.primary_hex]]'/><rect x='24' y='30' width='120' height='12' rx='6' fill='#[[brand.accent_hex]]'/><text x='24' y='100' font-family='Helvetica, Arial' font-size='30' font-weight='700' fill='#ffffff'>2026</text><text x='24' y='132' font-family='Helvetica, Arial' font-size='18' fill='#ffffff'>Benchmark</text><text x='24' y='154' font-family='Helvetica, Arial' font-size='18' fill='#ffffff'>report</text><g fill='#[[brand.accent_hex]]'><rect x='24' y='220' width='24' height='40'/><rect x='58' y='200' width='24' height='60'/><rect x='92' y='180' width='24' height='80'/><rect x='126' y='160' width='24' height='100'/></g>`), 'Report cover', { width: 200, padding: '28px 0 16px 32px', align: 'left' }), { width: '42%' })
-        + column(kicker('Free download') + heading('The 2026 benchmark report', 24, { padding: '6px 32px 8px' })
+      + section(column(image(svg(220, 290, `<rect width='220' height='290' rx='8' fill='#[[brand.primary_hex]]'/><rect x='24' y='30' width='120' height='12' rx='6' fill='#[[brand.accent_hex]]'/><text x='24' y='100' font-family='Helvetica, Arial' font-size='30' font-weight='700' fill='#ffffff'>New</text><text x='24' y='132' font-family='Helvetica, Arial' font-size='18' fill='#ffffff'>Benchmark</text><text x='24' y='154' font-family='Helvetica, Arial' font-size='18' fill='#ffffff'>report</text><g fill='#[[brand.accent_hex]]'><rect x='24' y='220' width='24' height='40'/><rect x='58' y='200' width='24' height='60'/><rect x='92' y='180' width='24' height='80'/><rect x='126' y='160' width='24' height='100'/></g>`), 'Report cover', { width: 200, padding: '28px 0 16px 32px', align: 'left' }), { width: '42%' })
+        + column(kicker('Free download') + heading('The benchmark report', 24, { padding: '6px 32px 8px' })
           + text('Inside, {{contact.first_name | you}} will find:<br>• Open and click rates by industry<br>• What top performers automate<br>• A one-page planning checklist', { size: 14, lineHeight: '1.8' })
           + button('Download the report'), { width: '58%' }))
       + section(column(divider() + text('No form to fill in — the link takes you straight to the PDF.', { size: 13, color: '[[brand.muted]]', padding: '0 32px 20px' })))
@@ -89,7 +89,7 @@ export const campaignTemplates: EmailTemplate[] = [
   {
     key: 'launch-hero', name: 'Product launch', category: 'Product launch', marketing: true,
     description: 'Big reveal with a product illustration and three feature columns.',
-    subject: 'Introducing something new from [[brand.name]]', preheader: 'Meet the fastest way to get your work done.',
+    subject: 'Introducing something new from [[brand.name]]', preheader: 'See how it works.',
     mjml: email(header('New')
       + section(column(kicker('Introducing', '[[brand.accent]]') + heading('Meet the new [[brand.name]] app', 34, { align: 'center', color: '#ffffff', padding: '6px 32px 8px' })
         + text('Everything you love, now faster, simpler and in your pocket.', { size: 17, align: 'center', color: '#e5e7eb', padding: '0 48px 20px' })
@@ -102,7 +102,7 @@ export const campaignTemplates: EmailTemplate[] = [
   {
     key: 'launch-feature', name: 'Feature spotlight', category: 'Product launch', marketing: true,
     description: 'Before-and-after comparison and three steps to try the new feature.',
-    subject: 'New: do in one click what used to take ten', preheader: 'A feature you asked for, live today.',
+    subject: 'Explore our latest feature', preheader: 'Find out what changed and how to use it.',
     mjml: email(header('Feature spotlight')
       + section(column(heading('One click instead of ten', 28, { padding: '28px 32px 8px' })
         + text('Hi {{contact.first_name | there}}, you told us this task took too long. Here is what changed.')))
@@ -115,7 +115,7 @@ export const campaignTemplates: EmailTemplate[] = [
   {
     key: 'launch-changelog', name: 'Release notes', category: 'Product launch', marketing: true,
     description: 'Version badge with New, Improved and Fixed sections.',
-    subject: 'Release notes: version 4.2', preheader: 'New dashboards, faster search and 14 fixes.',
+    subject: 'Release notes from [[brand.name]]', preheader: 'Review the latest updates and fixes.',
     mjml: email(header('Release notes')
       + section(column(text('<span style="background:[[brand.primary]];color:#ffffff;border-radius:999px;padding:4px 12px;font-weight:700;font-size:12px">VERSION 4.2</span>', { padding: '28px 32px 4px' })
         + heading('What is new this month', 28, { padding: '10px 32px 8px' })))
@@ -127,7 +127,7 @@ export const campaignTemplates: EmailTemplate[] = [
   {
     key: 'tx-receipt', name: 'Order receipt', category: 'Transactional', marketing: false,
     description: 'Order summary with line items, totals and billing details.',
-    subject: 'Your receipt for order #10234', preheader: 'Thanks for your order. Here is your receipt.',
+    subject: 'Your order receipt', preheader: 'Thanks for your order. Here is your receipt.',
     mjml: email(header('Receipt')
       + section(column(heading('Thanks for your order, {{contact.first_name | there}}', 24, { padding: '24px 32px 4px' })
         + text('Order <strong><span data-ov-placeholder="required" data-ov-hint="Order number from your shop" data-ov-sample="#10234">#10234</span></strong> · placed on <span data-ov-placeholder="required" data-ov-hint="Order date from your shop" data-ov-sample="12 March">12 March</span>')))
@@ -140,20 +140,20 @@ export const campaignTemplates: EmailTemplate[] = [
   {
     key: 'tx-password', name: 'Password reset', category: 'Transactional', marketing: false,
     description: 'A short security email with one button and an expiry note.',
-    subject: 'Reset your password', preheader: 'This link expires in 60 minutes.',
+    subject: 'Reset your password', preheader: 'Use the secure reset link inside.',
     mjml: email(header('', { center: true })
       + section(column(image(badge('🔒', false, 64), 'Padlock icon', { width: 64, padding: '8px 0' })
         + heading('Reset your password', 26, { align: 'center', padding: '12px 32px 8px' })
         + text('Hi {{contact.first_name | there}}, we received a request to reset the password for {{contact.email}}. Click the button below to choose a new one.', { align: 'center', padding: '0 48px 4px' })
         + button('Choose a new password', '[[brand.website]]', { align: 'center' })
-        + text('This link expires in 60 minutes and can be used once. If you did not ask for a reset, you can ignore this email — your password stays the same.', { size: 13, align: 'center', color: '[[brand.muted]]', padding: '4px 48px 28px' })))
+        + text('Use the reset link below. If you did not ask for a reset, you can ignore this email — your password stays the same.', { size: 13, align: 'center', color: '[[brand.muted]]', padding: '4px 48px 28px' })))
       + footer({ transactional: true })),
   },
   {
     key: 'tx-shipping', name: 'Shipping confirmation', category: 'Transactional', marketing: false,
     description: 'Delivery progress tracker, address and a tracking button.',
-    subject: 'Your order is on its way', preheader: 'Track your parcel — estimated delivery Friday.',
-    mjml: email(header('Order #10234')
+    subject: 'Your order is on its way', preheader: 'Track your parcel and check delivery updates.',
+    mjml: email(header('Your order')
       + section(column(heading('Good news — your order has shipped', 24, { padding: '24px 32px 8px' })
         + text('Hi {{contact.first_name | there}}, your parcel left our warehouse today. Estimated delivery: <strong><span data-ov-placeholder="required" data-ov-hint="Estimated delivery date" data-ov-sample="Friday 14 March">Friday 14 March</span></strong>.')
         + image(progress(2), 'Delivery progress: ordered, packed and shipped', { padding: '16px 32px' })))

@@ -1,3 +1,4 @@
+import { pageDestinations } from '../destinations';
 // OVELIO 3.0 reusable page sections (workstream E). Each entry is one structurally distinct layout (different grid,
 // reading order, media or interaction), written with the kit's `ovp-` classes so it inherits any page's theme. The
 // landing-page catalogue composes templates from these sections, and the page builder lists them in its Insert panel
@@ -61,7 +62,7 @@ const formCard = (c: SectionCtx) => `<div class="ovp-form-card" id="contact"><h2
 
 export const sectionDefs: SectionDef[] = [
   /* ── Hero (11) ── */
-  { id: 'hero-split-art', name: 'Hero: text and illustration', category: 'Hero', hero: true, render: c => `<section class="ovp-hero" id="top">${nav(c)}<div class="ovp-wrap ovp-hero-grid"><div>${lead(c)}<div class="ovp-actions">${btn(c.copy.cta)}${btn('Learn more', '#services', true)}</div></div><div class="ovp-media">${art.blob(c.t.accent, c.t.accentSoft)}</div></div></section>` },
+  { id: 'hero-split-art', name: 'Hero: text and illustration', category: 'Hero', hero: true, render: c => `<section class="ovp-hero" id="top">${nav(c)}<div class="ovp-wrap ovp-hero-grid"><div>${lead(c)}<div class="ovp-actions">${btn(c.copy.cta)}${btn('Explore services', '#services', true)}</div></div><div class="ovp-media">${art.blob(c.t.accent, c.t.accentSoft)}</div></div></section>` },
   { id: 'hero-split-photo-left', name: 'Hero: photo first', category: 'Hero', hero: true, render: c => `<section class="ovp-hero" id="top">${nav(c)}<div class="ovp-wrap ovp-hero-grid ovp-x-rev"><div class="ovp-media">${photo(`${c.pack.label} illustration`, c, 1)}</div><div>${lead(c)}<div class="ovp-actions">${btn(c.copy.cta)}</div></div></div></section>` },
   { id: 'hero-centered', name: 'Hero: centred statement', category: 'Hero', hero: true, render: c => `<section class="ovp-hero" id="top">${nav(c)}<div class="ovp-wrap"><div class="ovp-hero-center">${lead(c)}<div class="ovp-actions">${btn(c.copy.cta)}${btn('How it works', '#process', true)}</div></div></div></section>` },
   { id: 'hero-centered-media', name: 'Hero: centred with wide image', category: 'Hero', hero: true, render: c => `<section class="ovp-hero" id="top">${nav(c)}<div class="ovp-wrap"><div class="ovp-hero-center">${lead(c)}<div class="ovp-actions">${btn(c.copy.cta)}</div></div><div class="ovp-x-wide-media">${photo(`${c.pack.label} banner`, c, 0, [16, 7])}</div></div></section>` },
@@ -82,7 +83,7 @@ export const sectionDefs: SectionDef[] = [
 
   /* ── Features (8) ── */
   { id: 'features-grid-3', name: 'Features: three cards', category: 'Features', render: c => sec('features', head(`Why choose our ${c.pack.offering}`, `What our ${c.pack.audience} can expect.`) + `<div class="ovp-grid-3">${c.pack.services.slice(0, 3).map((item, i) => `<div class="ovp-card">${icon(icons[i])}<h3 class="ovp-h3">${esc(item.title)}</h3><p class="ovp-text">${esc(item.body)}</p></div>`).join('')}</div>`) },
-  { id: 'features-grid-2', name: 'Features: two large cards', category: 'Features', render: c => sec('features', head('Two ways we help') + `<div class="ovp-grid-2">${c.pack.services.slice(0, 2).map((item, i) => `<div class="ovp-card ovp-x-card-lg">${photo(item.title, c, i)}<h3 class="ovp-h3">${esc(item.title)}</h3><p class="ovp-text">${esc(item.body)}</p>${btn('Learn more', '#contact', true)}</div>`).join('')}</div>`) },
+  { id: 'features-grid-2', name: 'Features: two large cards', category: 'Features', render: c => sec('features', head('Two ways we help') + `<div class="ovp-grid-2">${c.pack.services.slice(0, 2).map((item, i) => `<div class="ovp-card ovp-x-card-lg">${photo(item.title, c, i)}<h3 class="ovp-h3">${esc(item.title)}</h3><p class="ovp-text">${esc(item.body)}</p>${btn(`Ask about ${item.title}`, '#contact', true)}</div>`).join('')}</div>`) },
   { id: 'features-icons-4', name: 'Features: four icons', category: 'Features', render: c => sec('features', head('At a glance') + `<div class="ovp-grid-4">${c.pack.services.map((item, i) => `<div class="ovp-x-center">${icon(icons[i + 2])}<h3 class="ovp-h3">${esc(item.title)}</h3><p class="ovp-small">${esc(item.body)}</p></div>`).join('')}</div>`, 'ovp-alt') },
   { id: 'features-list', name: 'Features: icon list', category: 'Features', render: c => sec('features', `<div class="ovp-row"><div>${head('What is included').replace('ovp-head', 'ovp-x-head-left')}</div><ul class="ovp-x-icon-list">${c.pack.services.map((item, i) => `<li>${icon(icons[i])}<div><h3 class="ovp-h3">${esc(item.title)}</h3><p class="ovp-text">${esc(item.body)}</p></div></li>`).join('')}</ul></div>`) },
   { id: 'features-numbered', name: 'Features: numbered points', category: 'Features', render: c => sec('features', head('Four reasons to talk to us') + `<div class="ovp-grid-2 ovp-x-numbered">${c.pack.services.map((item, i) => `<div><span class="ovp-x-num">${String(i + 1).padStart(2, '0')}</span><h3 class="ovp-h3">${esc(item.title)}</h3><p class="ovp-text">${esc(item.body)}</p></div>`).join('')}</div>`) },
@@ -207,7 +208,7 @@ export const sectionDefs: SectionDef[] = [
   /* ── Contact (3 more) ── */
   { id: 'contact-columns', name: 'Contact: three columns', category: 'Contact', render: () => sec('contact', head('Get in touch') + `<div class="ovp-grid-3">${[['mail', 'Email', 'Your contact email'], ['clock', 'Call', 'Your phone number'], ['globe', 'Visit', 'Your business address']].map(([ic, title, hint]) => `<div class="ovp-card ovp-x-center">${icon(ic)}<h3 class="ovp-h3">${title}</h3><p class="ovp-text">${ph(title === 'Visit' ? 'Address' : title === 'Call' ? 'Phone' : 'Email', hint)}</p></div>`).join('')}</div>`, 'ovp-alt') },
   { id: 'contact-hours', name: 'Contact: address and hours', category: 'Contact', render: () => sec('contact', `<div class="ovp-row"><div><h2 class="ovp-h2">Find us</h2><p class="ovp-text">${ph('Address', 'Your business address')}</p></div><table class="ovp-x-hours"><tbody>${['Weekdays', 'Weekends'].map(day => `<tr><th scope="row">${day}</th><td>${ph('Hours', 'Your real opening hours')}</td></tr>`).join('')}</tbody></table></div>`) },
-  { id: 'contact-map', name: 'Contact: map and details', category: 'Service area', render: c => sec('contact', `<div class="ovp-row"><div class="ovp-media">${photo('Map of our area', c, 1, [4, 3])}</div><div><h2 class="ovp-h2">Where we work</h2><p class="ovp-text">${ph('Towns, postcodes or regions you cover', 'Your real service area')}</p>${btn(c.copy.cta)}</div></div>`, 'ovp-alt') },
+  { id: 'contact-map', name: 'Contact: map and details', category: 'Service area', render: c => sec('contact', `<div class="ovp-row"><div class="ovp-media">${photo('Map of our area', c, 1, [4, 3])}</div><div><h2 class="ovp-h2">Where we work</h2><p class="ovp-text">${ph('Towns, postcodes or regions you cover', 'Your real service area')}</p>${btn(c.copy.cta, '#')}</div></div>`, 'ovp-alt') },
 
   /* ── Comparison (2) ── */
   { id: 'compare-table', name: 'Comparison: with us or without', category: 'Comparison', render: c => sec('compare', head('Why work with a specialist') + `<div class="ovp-x-table-wrap"><table class="ovp-x-table"><thead><tr><th scope="col"></th><th scope="col">Doing it alone</th><th scope="col">With our ${esc(c.pack.offering)}</th></tr></thead><tbody>${c.pack.services.map(item => `<tr><th scope="row">${esc(item.title)}</th><td>On your own</td><td>✓ ${esc(item.body)}</td></tr>`).join('')}</tbody></table></div>`) },
@@ -225,9 +226,9 @@ export const sectionDefs: SectionDef[] = [
   { id: 'jobs-apply', name: 'Jobs: application form', category: 'Recruitment', form: true, render: () => sec('apply', `<div class="ovp-row"><div><h2 class="ovp-h2">Apply</h2><p class="ovp-text">Tell us about yourself. We reply to every application.</p><ol class="ovp-x-timeline"><li><h3 class="ovp-h3">Apply online</h3></li><li><h3 class="ovp-h3">Short call</h3></li><li><h3 class="ovp-h3">Meet the team</h3></li></ol></div><div class="ovp-form-card">${formSlot()}</div></div>`, 'ovp-alt') },
 
   /* ── Thank you (3) ── */
-  { id: 'thanks-centered', name: 'Thank you: confirmation', category: 'Thank you', hero: true, render: c => `<section class="ovp-hero" id="top">${nav(c, false)}<div class="ovp-wrap"><div class="ovp-hero-center">${icon('check')}<h1 class="ovp-h1">Thank you</h1><p class="ovp-lead">We have your details and will be in touch soon.</p>${btn('Back to the home page', '#top', true)}</div></div></section>` },
+  { id: 'thanks-centered', name: 'Thank you: confirmation', category: 'Thank you', hero: true, render: c => `<section class="ovp-hero" id="top">${nav(c, false)}<div class="ovp-wrap"><div class="ovp-hero-center">${icon('check')}<h1 class="ovp-h1">Thank you</h1><p class="ovp-lead">We have received your details.</p>${btn('Back to the home page', '#top', true)}</div></div></section>` },
   { id: 'thanks-next', name: 'Thank you: next steps', category: 'Thank you', render: c => sec('next', head('What happens next') + `<ol class="ovp-x-steps-line">${c.pack.steps.map(step => `<li><span class="ovp-x-dot" aria-hidden="true"></span><h3 class="ovp-h3">${esc(step.title)}</h3><p class="ovp-small">${esc(step.body)}</p></li>`).join('')}</ol>`) },
-  { id: 'thanks-download', name: 'Thank you: download ready', category: 'Thank you', render: c => sec('download', `<div class="ovp-card ovp-x-cta-split"><div>${icon('book')}<h2 class="ovp-h3">${esc(c.pack.magnet.name)}</h2><p class="ovp-text">Your download is ready. We have also emailed you a copy.</p></div>${btn('Download now', '#download')}</div>`, 'ovp-alt') },
+  { id: 'thanks-download', name: 'Thank you: download ready', category: 'Thank you', render: c => sec('download', `<div class="ovp-card ovp-x-cta-split"><div>${icon('book')}<h2 class="ovp-h3">${esc(c.pack.magnet.name)}</h2><p class="ovp-text">Use the link below to get your copy.</p></div>${btn('Download now', '#')}</div>`, 'ovp-alt') },
 
   /* ── Industry content (16) ── */
   { id: 'menu-columns', name: 'Menu: two columns', category: 'Menu', render: c => sec('menu', head('Menu') + `<div class="ovp-grid-2">${['Starters', 'Mains'].map(group => `<div><h3 class="ovp-h3">${group}</h3><ul class="ovp-x-menu">${c.pack.products.slice(0, 3).map(item => `<li><span>${esc(item.title)}</span><span class="ovp-x-dots" aria-hidden="true"></span><span>${ph('£00', 'Set your real price')}</span></li>`).join('')}</ul></div>`).join('')}</div>`) },
@@ -281,11 +282,11 @@ const catalogueCopy: PageCopy = {
 /** Every section rendered with neutral copy and the default theme. `css` is the full kit, so a section previews on its own. */
 export const pageSections: PageSection[] = sectionDefs.map((def, n) => {
   const ctx: SectionCtx = { pack: industryPacks[0], t: catalogueTheme, copy: catalogueCopy, n };
-  return { id: def.id, name: def.name, category: def.category, hero: Boolean(def.hero), hasForm: Boolean(def.form), html: def.render(ctx), css: kitCss(catalogueTheme) };
+  return { id: def.id, name: def.name, category: def.category, hero: Boolean(def.hero), hasForm: Boolean(def.form), html: pageDestinations(def.render(ctx), true), css: kitCss(catalogueTheme) };
 });
 
 export function renderSection(id: string, ctx: SectionCtx): string {
   const def = sectionDefs.find(item => item.id === id);
   if (!def) throw new Error(`Unknown page section ${id}.`);
-  return def.render(ctx);
+  return pageDestinations(def.render(ctx), true);
 }

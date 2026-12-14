@@ -14,7 +14,8 @@ import type {
 } from '@/contracts/studio';
 import { utcToZoned, zonedToUtc } from '@/components/studio/zoned-time';
 import { findTemplate } from '@/templates/email';
-import { findPlaceholders } from '@/templates/placeholders';
+import { linkProblems, sampleCopy } from './content-safety';
+import { findPagePlaceholders } from '@/templates/placeholders';
 import { AppError } from '../config';
 import { db, transaction } from '../db';
 import type { Sql } from '../db';
@@ -394,20 +395,7 @@ export async function renderDraft(id: string, contactId: number | null, second =
   };
 }
 
-const placeholderHost = /^(?:https?:\/\/)?(?:[a-z0-9-]+\.)*(?:example\.(?:com|org|net)|[a-z0-9-]+\.example)(?:[/:?#]|$)/i;
-
-/** Static link check: empty, "#", script and placeholder links fail; plain http warns. Reachability is a separate, explicit check. */
-export function linkProblems(html: string) {
-  const broken: string[] = [];
-  const insecure: string[] = [];
-  for (const match of html.matchAll(/<a\b[^>]*?\shref\s*=\s*"([^"]*)"/gi)) {
-    const href = match[1].replace(/&amp;/g, '&').trim();
-    if (href.includes('{{') || /^(mailto:|tel:)/i.test(href)) continue;
-    if (!href || href === '#' || /^javascript:/i.test(href) || placeholderHost.test(href)) broken.push(href || '(empty)');
-    else if (/^http:\/\//i.test(href)) insecure.push(href);
-  }
-  return { broken: [...new Set(broken)], insecure: [...new Set(insecure)] };
-}
+export { linkProblems } from './content-safety';
 
 export function imagesWithoutAlt(html: string) {
   let count = 0;
@@ -419,7 +407,6 @@ export function imagesWithoutAlt(html: string) {
   return count;
 }
 
-const sampleCopy = /lorem ipsum|your headline here|write something your readers|describe this image|left column text|right column text|a short supporting line/i;
 const bareTag = /\{\{\s*contact\.[a-z_]+\s*\}\}/i;
 
 /** Who may receive a test: active members of this workspace. */
@@ -466,7 +453,7 @@ async function checkContent(draft: NewsletterDraft, company: Awaited<ReturnType<
     ? { id: 'preheader', group: 'Content', label: 'Preview text', status: 'pass', detail: `“${draft.preheader}”`, step: 'audience' }
     : { id: 'preheader', group: 'Content', label: 'Preview text', status: 'warn', detail: 'No preview text: inboxes will show the first words of the email instead.', step: 'audience' });
   if (html) {
-    const placeholders = findPlaceholders(html);
+    const placeholders = findPagePlaceholders(html);
     const required = placeholders.filter(item => item.kind === 'required');
     const optional = placeholders.filter(item => item.kind === 'optional');
     add(required.length
@@ -474,13 +461,13 @@ async function checkContent(draft: NewsletterDraft, company: Awaited<ReturnType<
       : optional.length
         ? { id: 'placeholders', group: 'Content', label: 'Template placeholders', status: 'warn', detail: `${optional.length} optional placeholder(s) remain. Keep them only if the content is true for your business.`, step: 'design' }
         : { id: 'placeholders', group: 'Content', label: 'Template placeholders', status: 'pass', detail: 'No template placeholders remain.', step: 'design' });
-    const sample = sampleCopy.exec(html.replace(/<[^>]+>/g, ' '));
+    const sample = sampleCopy.exec(draft.subject + ' ' + draft.preheader + ' ' + html.replace(/<[^>]+>/g, ' '));
     add(sample
       ? { id: 'sample', group: 'Content', label: 'Sample content', status: 'fail', detail: `The email still contains starter text (“${sample[0]}”). Replace it before sending.`, step: 'design' }
       : { id: 'sample', group: 'Content', label: 'Sample content', status: 'pass', detail: 'No starter text found.', step: 'design' });
-    const links = linkProblems(html);
+    const links = linkProblems(html, company.website ?? '');
     add(links.broken.length
-      ? { id: 'links', group: 'Content', label: 'Links', status: 'fail', detail: `${links.broken.length} link(s) go nowhere or to a placeholder address: ${links.broken.slice(0, 3).join(', ')}.`, step: 'design' }
+      ? { id: 'links', group: 'Content', label: 'Links', status: 'fail', detail: `${links.broken.length} link(s) need a valid, action-specific destination: ${links.broken.slice(0, 3).join(', ')}.`, step: 'design' }
       : links.insecure.length
         ? { id: 'links', group: 'Content', label: 'Links', status: 'warn', detail: `${links.insecure.length} link(s) use http instead of https.`, step: 'design' }
         : { id: 'links', group: 'Content', label: 'Links', status: 'pass', detail: 'Every link has a real destination. Use “Check links” to test that they load.', step: 'design' });

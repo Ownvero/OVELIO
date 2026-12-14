@@ -1,6 +1,7 @@
 // Console endpoints for lane 4 under /api/console/journeys/ (docs/rebuild/TRACKER.md §3).
 import { z } from 'zod';
 import { enrolmentStatuses, flowHandles, flowNodeTypes, flowStatuses, flowTemplates, flowTriggerTypes } from '@/contracts/journeys';
+import { assertCanRead } from '../crm/record-access';
 import { db } from '../db';
 import { json } from '../http';
 import { searchContacts } from '../directory';
@@ -54,8 +55,9 @@ const flowInput = z.object({
 const flowId = (context: Context) => context.params[0];
 
 export const journeyEndpoints: Entry[] = [
-  route('GET', pattern('flows'), async ({ query }) => ({
+  route('GET', pattern('flows'), async ({ query, user }) => ({
     items: await listFlows({
+      viewerId: user.id,
       status: z.enum(flowStatuses).optional().parse(query.get('status') || undefined),
       campaignId: z.uuid().optional().parse(query.get('campaignId') || undefined),
       q: query.get('q') ?? undefined,
@@ -65,8 +67,8 @@ export const journeyEndpoints: Entry[] = [
     const input = await body(request, flowInput.extend({ templateKey: z.string().max(60).optional() }));
     return json(await createFlow(input, user.id), 201);
   }, 'marketer'),
-  route('GET', pattern('flows/:id'), async context => getFlow(flowId(context))),
-  route('GET', pattern('flows/:id/experiments'), async context => flowExperiments(flowId(context))),
+  route('GET', pattern('flows/:id'), async context => getFlow(flowId(context), context.user.id)),
+  route('GET', pattern('flows/:id/experiments'), async context => flowExperiments(flowId(context), context.user.id)),
   route('PATCH', pattern('flows/:id'), async context => updateFlow(flowId(context), await body(context.request, flowInput), context.user.id), 'marketer'),
   route('DELETE', pattern('flows/:id'), async context => {
     await deleteFlow(flowId(context), context.user.id);
@@ -85,34 +87,37 @@ export const journeyEndpoints: Entry[] = [
   }, 'marketer'),
   route('POST', pattern('flows/:id/test'), async context => {
     const input = await body(context.request, z.object({ contactId: z.number().int().positive().nullable(), version: z.enum(['draft', 'published']).default('draft') }));
-    const flow = await getFlow(flowId(context));
+    await assertCanRead(context.user, { contactId: input.contactId });
+    const flow = await getFlow(flowId(context), context.user.id);
     if (input.version === 'published' && flow.publishedVersion) {
       const published = await getVersion(flow.id, flow.publishedVersion);
-      return dryRun(published.graph, published.triggers, input.contactId);
+      return dryRun(published.graph, published.triggers, input.contactId, context.user.id);
     }
-    return dryRun(flow.graph, flow.triggers, input.contactId);
+    return dryRun(flow.graph, flow.triggers, input.contactId, context.user.id);
   }, 'marketer'),
   route('POST', pattern('flows/:id/enrol'), async context => {
     const input = await body(context.request, z.object({ contactIds: z.array(z.number().int().positive()).min(1).max(200) }));
+    await assertCanRead(context.user, { contacts: input.contactIds });
     return enrolContacts(flowId(context), input.contactIds, context.user.id);
   }, 'marketer'),
-  route('GET', pattern('enrolments'), async ({ query }) => ({
+  route('GET', pattern('enrolments'), async ({ query, user }) => ({
     items: await listEnrolments({
+      viewerId: user.id,
       flowId: z.uuid().optional().parse(query.get('flowId') || undefined),
       status: z.enum(enrolmentStatuses).optional().parse(query.get('status') || undefined),
       contactId: query.get('contactId') ? z.coerce.number().int().positive().parse(query.get('contactId')) : undefined,
       limit: query.get('limit') ? Number(query.get('limit')) : undefined,
     }),
   })),
-  route('GET', pattern('enrolments/:id'), async context => getEnrolment(context.params[0])),
+  route('GET', pattern('enrolments/:id'), async context => getEnrolment(context.params[0], context.user.id)),
   route('POST', pattern('enrolments/:id/retry'), async context => {
     await replayEnrolment(context.params[0], { id: context.user.id, name: context.user.name });
-    return getEnrolment(context.params[0]);
+    return getEnrolment(context.params[0], context.user.id);
   }, 'marketer'),
   route('POST', pattern('enrolments/:id/replay'), async ({ request, params, user }) => {
     const input = await body(request, replayVersion);
     await replayEnrolment(params[0], { id: user.id, name: user.name }, { version: input.version });
-    return getEnrolment(params[0]);
+    return getEnrolment(params[0], user.id);
   }, 'marketer'),
   route('POST', pattern('flows/:id/replay-failed'), async ({ request, params, user }) => {
     const input = await body(request, replayVersion);
@@ -127,12 +132,14 @@ export const journeyEndpoints: Entry[] = [
     return saveAutomationSettings(input, user.id);
   }, 'admin'),
   route('POST', pattern('enrolments/:id/exit'), async context => {
-    await exitEnrolment(context.params[0], context.user.name);
-    return getEnrolment(context.params[0]);
+    await exitEnrolment(context.params[0], context.user.name, context.user.id);
+    return getEnrolment(context.params[0], context.user.id);
   }, 'marketer'),
-  route('GET', pattern('contacts'), async ({ query }) => ({
-    items: (await searchContacts(query.get('q') ?? '', 20)).map(contact => ({ id: contact.id, name: contact.name, email: contact.email, tags: contact.tags, points: contact.points })),
-  }), 'marketer'),
+  route('GET', pattern('contacts'), async ({ query, user }) => {
+    const contacts = await searchContacts(query.get('q') ?? '', 20, user);
+    return { items: contacts
+      .map(contact => ({ id: contact.id, name: contact.name, email: contact.email, tags: contact.tags, points: contact.points })) };
+  }, 'marketer'),
   route('GET', pattern('templates'), async () => ({ items: flowTemplates })),
   // Fallbacks for the canvas pickers, read from the shared tables (migration 008) when the owning lane's list is unavailable.
   route('GET', pattern('lookups/designs'), async () => {

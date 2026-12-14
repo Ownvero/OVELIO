@@ -71,7 +71,7 @@ test('O3E-12 applying a kit creates exactly the planned drafts, connected, and n
   const form = (await db.query<{ status: string; settings: Record<string, unknown> }>('SELECT status, settings FROM forms WHERE id = $1', [id('form')])).rows[0];
   assert.equal(form.status, 'draft');
   assert.equal((form.settings.consent as { enabled: boolean }).enabled, true);
-  assert.ok((form.settings.tags as string[]).includes(kit.tag));
+  assert.ok(!(form.settings.tags as string[]).includes(kit.tag));
   assert.equal(form.settings.thankYouPageId, id('thank-you'));
   const pageHtml = (await db.query<{ source: string }>('SELECT d.source FROM landing_pages p JOIN designs d ON d.id = p.design_id WHERE p.id = $1', [id('page')])).rows[0].source;
   assert.match(pageHtml, new RegExp(`data-ovelio-form="${id('form')}"`), 'the page is bound to the kit form');
@@ -80,6 +80,7 @@ test('O3E-12 applying a kit creates exactly the planned drafts, connected, and n
   assert.notEqual(flow.status, 'published');
   assert.equal(flow.campaign_id, result.campaignId);
   assert.equal(flow.triggers[0].filters.formId, id('form'));
+  assert.deepEqual(flow.graph.nodes.find(node => node.type === 'add_tag')?.config.tags, [kit.tag, `kit-${result.campaignId}`]);
   assert.deepEqual(flow.graph.nodes.filter(node => node.type === 'send_email').map(node => node.config.designId), [id('email-1'), id('email-2')]);
   assert.ok(flow.graph.nodes.some(node => node.type === 'create_task'), 'the CRM follow-up task');
   const assets = (await db.query<{ asset_type: string; meta: { url?: string } | null }>('SELECT asset_type, meta FROM campaign_assets WHERE campaign_id = $1', [result.campaignId])).rows;
@@ -130,4 +131,126 @@ test('O3E-15 analysts can read kits and plans but cannot apply them', async () =
   const read = campaignEndpoints.find(entry => entry.method === 'GET' && entry.path.test('journeys/campaign-kits/starter/retail-retention'));
   assert.equal(read?.role, 'analyst');
   assert.equal(kits.listStarterKits().length, 50);
+});
+
+test('D12-31 all 50 kit plans separate prospecting, event schedules, announcements and consented follow-up', async () => {
+  const { kitMessage } = await import('../../src/templates/kit-messages');
+  let messages = 0;
+  for (const kit of starterKits) {
+    const first = kitMessage(kit, 0);
+    const trigger = kits.kitTriggers(kit, { id: 'form-id', name: 'Signup' }, 'campaign-one', 'booking-page')[0];
+    assert.equal(trigger.filters.kitKey, kit.key);
+    if (kit.type === 'event') {
+      assert.match(first.subject, /registration/);
+      assert.doesNotMatch(first.mjml, /invited|Save my place/);
+      assert.deepEqual(kit.emails.map(item => Boolean(item.manual)), [false, true, true]);
+    }
+    if (kit.type === 'product-launch') {
+      assert.match(first.subject, /waitlist/);
+      assert.ok(kit.emails[1].manual);
+    }
+    if (kit.type === 'bookings') {
+      assert.equal(trigger.type, 'appointment.completed');
+      assert.equal(trigger.filters.pageId, 'booking-page');
+      assert.doesNotMatch(kitMessage(kit, 1).mjml, /miss you|while since|come back|win.back/i);
+    }
+    if (trigger.type === 'contact.tagged') assert.notEqual(trigger.filters.tag, kits.kitTriggers(kit, undefined, 'campaign-two')[0].filters.tag);
+    kit.emails.forEach((_, index) => {
+      const msg = kitMessage(kit, index);
+      assert.match(msg.mjml, /\{\{unsubscribe_url\}\}/);
+      assert.match(msg.mjml, /\{\{workspace.address\}\}/);
+      messages++;
+    });
+  }
+  assert.equal(messages, 113);
+});
+
+test('D12-31 an event workflow requires publication review and enrols only with accepted consent from this form', async () => {
+  const flows = await import('../../src/server/journeys/flows');
+  const engine = await import('../../src/server/journeys/engine');
+  const { updateForm } = await import('../../src/server/sites/forms');
+  const { submitForm } = await import('../../src/server/sites/public');
+  const { saveDesign } = await import('../../src/server/studio/designs');
+  const { listEvents } = await import('../../src/server/events');
+  const { upsertContact } = await import('../../src/server/directory');
+  const installed = await kits.applyStarterKit('retail-event', { campaignName: 'D12-31 event', idempotencyKey: 'd12-31-event' }, MAYA);
+  const id = (step: string) => installed.created.find(item => item.step === step)!.id;
+  const flowId = id('workflow');
+  assert.deepEqual((await flows.getFlow(flowId)).graph.nodes.filter(n => n.type === 'send_email').map(n => n.config.designId), [id('email-1')]);
+  await assert.rejects(flows.publishFlow(flowId, MAYA.id), /opt-in/);
+  await updateForm(id('form'), { status: 'published' }, MAYA);
+  await assert.rejects(flows.publishFlow(flowId, MAYA.id), /Review and save/);
+  await saveDesign(id('email-1'), { version: 1, source: '<mjml><mj-body><mj-section><mj-column><mj-text>Thanks for registering. {{workspace.address}} <a href="{{unsubscribe_url}}">Unsubscribe</a></mj-text></mj-column></mj-section></mj-body></mjml>' }, MAYA.id);
+  await flows.publishFlow(flowId, MAYA.id);
+  const email = 'kit-consent@example.test';
+  const { contact } = await upsertContact({ email, source: 'test', consent: 'opted_in', evidence: 'General test fixture' });
+  const contactId = contact.id;
+  assert.equal((await engine.enrol({ flowId, contactId, triggerType: 'manual' })).id, null);
+  const meta = { ip: '203.0.113.9', cookieVisitorId: null, referer: null };
+  for (const consent of [false, true]) {
+    const outcome = await submitForm(id('form'), { email, first_name: 'Kit', _consent: consent ? 'yes' : '' }, meta);
+    assert.equal(outcome.status, 200, JSON.stringify(outcome.result));
+    const event = (await listEvents({ contactId, types: ['form.submitted'], limit: 1 }))[0];
+    assert.equal(event.properties.consent, consent);
+    const request = { flowId, contactId, triggerType: 'form.submitted', event };
+    if (!consent) {
+      const forged = { ...event, properties: { ...event.properties, consent: true } };
+      assert.equal((await engine.enrol({ ...request, event: forged })).id, null);
+    }
+    assert.equal(Boolean((await engine.enrol(request)).id), consent);
+  }
+});
+
+test('D12-31 booking kits pin the published type and require a completed, elapsed appointment for this contact', async () => {
+  const { publishFlow } = await import('../../src/server/journeys/flows');
+  const { enrol } = await import('../../src/server/journeys/engine');
+  const { upsertContact } = await import('../../src/server/directory');
+  const { emitEvent } = await import('../../src/server/events');
+  const typeId = (await db.query<{ id: string }>("INSERT INTO calendar_booking_types (owner_id,slug,name,duration_minutes) VALUES ($1,'held-test','Held test',30) RETURNING id", [MAYA.id])).rows[0].id;
+  const installed = await kits.applyStarterKit('property-bookings', { campaignName: 'Held appointment', idempotencyKey: 'd12-31-booking' }, MAYA);
+  const id = (step: string) => installed.created.find(item => item.step === step)!.id;
+  const flowId = id('workflow');
+  await assert.rejects(publishFlow(flowId, MAYA.id), /booking page/);
+  const html = `<a data-ovelio-booking="${typeId}">Book</a>`;
+  await db.query("UPDATE landing_pages SET status='published',published_html=$2 WHERE id=$1", [id('page'), html]);
+  await reviewKitEmails(installed);
+  assert.equal((await publishFlow(flowId, MAYA.id)).triggers[0].filters.bookingTypeId, typeId);
+  const { contact } = await upsertContact({ email: 'held@example.test', source: 'test', consent: 'opted_in', evidence: 'Synthetic consent' });
+  const appointment = (await db.query<{ id: string }>(`INSERT INTO calendar_appointments
+    (booking_type_id, request_id, contact_id, title, host_id, guest_name, guest_email, time_zone, starts_at, ends_at, blocked_until, origin)
+    VALUES ($1,gen_random_uuid(),$2,'Visit',$3,'Guest',$4,'UTC',now()-interval '2 hours',now()-interval '1 hour',now(),'test') RETURNING id`,
+  [typeId, contact.id, MAYA.id, contact.email])).rows[0].id;
+  const event = await emitEvent({ type: 'appointment.completed', contactId: contact.id, entityType: 'appointment', entityId: appointment });
+  assert.ok(event);
+  const request = { flowId, contactId: contact.id, triggerType: 'appointment.completed', event };
+  assert.equal((await enrol(request)).id, null);
+  await db.query("UPDATE calendar_appointments SET status='completed' WHERE id=$1", [appointment]);
+  await db.query("UPDATE landing_pages SET published_html='' WHERE id=$1", [id('page')]);
+  assert.equal((await enrol(request)).id, null);
+  await db.query("UPDATE landing_pages SET published_html=$2 WHERE id=$1", [id('page'), html]);
+  assert.ok((await enrol(request)).id);
+});
+
+async function reviewKitEmails(result: Awaited<ReturnType<typeof kits.applyStarterKit>>) {
+  const { saveDesign } = await import('../../src/server/studio/designs');
+  for (const item of result.created.filter(asset => asset.type === 'design')) {
+    await saveDesign(item.id, { version: 1, source: '<mjml><mj-body><mj-section><mj-column><mj-text>Reviewed copy. {{workspace.address}} <a href="{{unsubscribe_url}}">Unsubscribe</a></mj-text></mj-column></mj-section></mj-body></mjml>' }, MAYA.id);
+  }
+}
+
+test('D12-31 explicit entry to a retention kit checks the unique tag as well as consent', async () => {
+  const { publishFlow } = await import('../../src/server/journeys/flows');
+  const { enrol } = await import('../../src/server/journeys/engine');
+  const { upsertContact, tagContact } = await import('../../src/server/directory');
+  const installed = await kits.applyStarterKit('retail-retention', { campaignName: 'Retain customers', idempotencyKey: 'd12-31-retain' }, MAYA);
+  await reviewKitEmails(installed);
+  const flowId = installed.created.find(item => item.step === 'workflow')!.id;
+  const tag = (await publishFlow(flowId, MAYA.id)).triggers[0].filters.tag!;
+  for (const optedIn of [false, true]) {
+    const { contact } = await upsertContact({ email: `customer-${optedIn}@example.test`, source: 'test', ...(optedIn ? { consent: 'opted_in' as const, evidence: 'Synthetic consent' } : {}) });
+    const request = { flowId, contactId: contact.id, actorId: MAYA.id, triggerType: 'manual' };
+    assert.equal((await enrol(request)).id, null);
+    await tagContact(contact.id, [tag]);
+    assert.equal(Boolean((await enrol(request)).id), optedIn);
+  }
 });

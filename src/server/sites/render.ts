@@ -239,5 +239,6 @@ export function hydratePage(html: string, forms: Map<string, FormRow>, context: 
       if (!form || form.status !== 'published') return `<div${before}data-ovelio-form="${formId}"${after}></div>`;
       return `<div${before}data-ovelio-form="${formId}"${after}>${renderFormHtml(form, { ...context, known: known.get(formId), action: `/api/public/forms/${formId}/submit` })}</div>`;
     })
-    .replace(/href="#ovelio-next-step"/g, `href="${escapeHtml(nextStepUrl ?? '#')}"`);
+    .replace(/<a\b[^>]*\shref="#ovelio-next-step"[^>]*>[\s\S]*?<\/a>/gi, tag =>
+      nextStepUrl ? tag.replace('href="#ovelio-next-step"', () => `href="${escapeHtml(nextStepUrl)}"`) : '');
 }

@@ -216,7 +216,7 @@ export function ColumnTools({ editor }: { editor: Editor }) {
 }
 
 /** Toolbar for the section holding the current selection. Alt+↑/↓ move it, Alt+D duplicates it, Alt+H hides it. */
-export function SectionToolbar({ editor, selection, onSave }: { editor: Editor | null; selection: number; onSave: () => void }) {
+export function SectionToolbar({ editor, selection, onSave, onSettings }: { onSettings: () => void; editor: Editor | null; selection: number; onSave: () => void }) {
   const [, force] = useState(0);
   const selected = editor?.getSelected();
   const section = editor ? topSection(editor, selected) : null;
@@ -224,6 +224,10 @@ export function SectionToolbar({ editor, selection, onSave }: { editor: Editor |
   const unchanged = placeholder?.kind === 'required' && placeholder.component.getAttributes()['data-ov-sample'] != null
     && findPagePlaceholders(placeholder.component.toHTML()).some(item => item.kind === 'required');
   const required = editor ? placeholderComponents(editor, 'required').length : 0;
+  const destinations = editor?.getWrapper()?.find('a[href^="/replace-link/"], [data-ovelio-countdown]').filter(item => {
+    const attrs = item.getAttributes();
+    return attrs.href || attrs['data-ovelio-countdown'] === attrs['data-ov-sample-countdown'];
+  }) ?? [];
   void selection;
 
   const act = useCallback((action: 'up' | 'down' | 'duplicate' | 'hide' | 'delete' | 'select') => {
@@ -292,6 +296,13 @@ export function SectionToolbar({ editor, selection, onSave }: { editor: Editor |
       <Button size="sm" variant="ghost" label="Save section" onClick={onSave} />
     </> : <Text type="supporting" color="secondary">Click a section on the page to move, duplicate, hide or delete it.</Text>}
     <span className="ov-sites-section-spacer" />
+    {destinations.length ? <Button size="sm" variant="secondary" label={`${destinations.length} links or dates to set`} onClick={() => {
+      const current = destinations.findIndex(item => item === selected);
+      const target = destinations[(current + 1) % destinations.length];
+      editor?.select(target);
+      target.view?.el?.scrollIntoView?.({ block: 'center' });
+      onSettings();
+    }} /> : null}
     {required ? <Button size="sm" variant="secondary" icon={<TriangleAlert size={14} />} label={`${required} placeholder${required === 1 ? '' : 's'} to replace`} onClick={nextPlaceholder} /> : null}
     {placeholder ? <div className="ov-sites-placeholder-note" role="note" data-kind={placeholder.kind}>
       <Text type="supporting">{placeholder.kind === 'required' ? 'Needs your real content: ' : 'Suggestion: '}{placeholder.hint || 'replace the sample content'}.</Text>

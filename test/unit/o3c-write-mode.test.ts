@@ -23,3 +23,11 @@ test('O3C-13 simple mode lists plain text, buttons and images; formatted text is
   assert.equal(fields[3].kind === 'button' && fields[3].href, 'https://example.test/read');
   assert.equal(fields[4].kind === 'image' && fields[4].alt, '');
 });
+
+test('G11-31 inline destinations retain formatting, adjacent URLs and unsubscribe controls', async () => {
+  const { inlineDestinations, replaceInlineDestination } = await import('../../src/components/studio/write-panel');
+  const html = '<a href="{{unsubscribe_url}}">Leave</a> <a href="https://replace.invalid/action-2"><strong>Read</strong></a>';
+  assert.deepEqual(inlineDestinations(html), [{ index: 1, value: 'https://replace.invalid/action-2' }]);
+  const changed = replaceInlineDestination(html, 1, 'https://brand.test/a?x=1&y="2"');
+  assert.equal(changed, html.replace('https://replace.invalid/action-2', 'https://brand.test/a?x=1&amp;y=&quot;2&quot;'));
+});

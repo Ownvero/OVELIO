@@ -44,7 +44,9 @@ function PlanModal({ kitKey, canApply, onClose }: { kitKey: string; canApply: bo
 
   if (result) {
     return <Modal title="Drafts created" onClose={onClose} size="wide">
-      <Banner status="success" title={`${result.created.length} drafts are ready to review`} description="Nothing has been published or sent. Fill the highlighted placeholders on each page and email, publish the form and page, then publish the workflow when you are ready." />
+      <Banner status="success" title={`${result.created.length} drafts are ready to review`} description="Nothing has been published or sent. Replace sample links and dates, verify the copy and save each automatic email. Publish any form and pages first. Check the workflow audience, consent and timing before publishing it." />
+      {plan.data?.steps.filter(step => step.manual && result.created.some(item => item.step === step.step)).map(step =>
+        <p key={step.step} className="ov-kit-detail"><strong>{step.label}</strong> · {step.detail}</p>)}
       <ul className="ov-kit-result">
         {result.created.map(item => <li key={item.step}>
           <CheckCircle2 size={16} aria-hidden="true" />

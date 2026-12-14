@@ -1,3 +1,4 @@
+import { pageDestinations } from '../destinations';
 // OVELIO landing-page templates (Lane 3). Self-contained HTML and CSS built from the kit (./kit.ts): system fonts,
 // inline SVG art, a form block where the page collects leads, and responsive breakpoints for tablet and mobile.
 import type { FormField, FormTemplate, PageTemplate, PageTemplateCategory, PageTemplateSummary } from '@/contracts/sites';
@@ -299,7 +300,7 @@ export const pageTemplates: PageTemplate[] = definitions.map(item => ({
   key: item.key, name: item.name, category: item.category, description: item.description,
   palette: [item.theme.accent, item.theme.heroInk === '#ffffff' ? item.theme.ink : item.theme.alt, item.theme.bg],
   hasForm: Boolean(item.form), form: item.form, source: 'curated' as const, seo: item.seo,
-  html: item.body(item.theme), css: kitCss(item.theme) + (item.extraCss ?? ''),
+  html: pageDestinations(item.body(item.theme)), css: kitCss(item.theme) + (item.extraCss ?? ''),
 }));
 
 function withoutSignature(page: (typeof cataloguePages)[number]): PageTemplate {

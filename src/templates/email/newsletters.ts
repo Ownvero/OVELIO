@@ -5,7 +5,7 @@ import { badge, button, column, divider, email, footer, header, heading, heroArt
 const article = (n: number, title: string, summary: string) => section(
   column(image(thumb(n, 240, 170), `Illustration for ${title}`, { radius: '8px' }), { width: '38%', padding: '12px 0 12px 32px' })
   + column(heading(title, 18, { padding: '12px 32px 2px 20px' }) + text(summary, { size: 14, padding: '2px 32px 4px 20px' })
-    + text(`<a href="[[brand.website]]" style="font-weight:600;text-decoration:none">Read more →</a>`, { size: 14, padding: '2px 32px 12px 20px' }), { width: '62%' }),
+    + text(`<a href="[[brand.website]]" style="font-weight:600;text-decoration:none">Read ${title} →</a>`, { size: 14, padding: '2px 32px 12px 20px' }), { width: '62%' }),
 );
 
 const stat = (value: string, label: string) => column(heading(value, 26, { align: 'center', color: '[[brand.primary]]', padding: '16px 8px 0' })
@@ -99,7 +99,7 @@ export const newsletterTemplates: EmailTemplate[] = [
   {
     key: 'promo-sale', name: 'Seasonal sale', category: 'Promotion', marketing: true,
     description: 'Bold offer banner, coupon code box and a two-by-two product grid.',
-    subject: '25% off everything this weekend', preheader: 'Use code SEASON25 at checkout. Ends Sunday.',
+    subject: 'A weekend offer from [[brand.name]]', preheader: 'Check the offer details and terms.',
     mjml: email(header('Seasonal sale')
       + section(column(heading('<span data-ov-placeholder="required" data-ov-hint="Your real offer and its terms" data-ov-sample="25% off everything">25% off everything</span>', 40, { align: 'center', color: '#ffffff', padding: '36px 32px 4px' })
         + text('This weekend only, {{contact.first_name | friend}}.', { size: 17, align: 'center', color: '#ffffff', padding: '0 32px 12px' })
@@ -112,7 +112,7 @@ export const newsletterTemplates: EmailTemplate[] = [
   {
     key: 'promo-flash', name: 'Flash sale (48 hours)', category: 'Promotion', marketing: true,
     description: 'Dark, urgent layout with a time-left panel and a single strong action.',
-    subject: '48 hours only: flash sale', preheader: 'Our biggest discount of the year ends in two days.',
+    subject: 'Flash sale from [[brand.name]]', preheader: 'See the offer and closing date.',
     mjml: email(section(column(spacer(24) + '[[brand.logo_block_center]]'
       + text('FLASH SALE', { size: 14, align: 'center', color: '[[brand.accent]]', weight: 700, padding: '24px 32px 0' })
       + heading('<span data-ov-placeholder="required" data-ov-hint="Your real offer and its terms" data-ov-sample="48 hours. 40% off.">48 hours. 40% off.</span>', 40, { align: 'center', color: '#ffffff', padding: '4px 32px 8px' })
@@ -153,7 +153,7 @@ export const newsletterTemplates: EmailTemplate[] = [
   {
     key: 'welcome-tips', name: 'Getting started tips — day 3', category: 'Welcome series', marketing: true,
     description: 'Four practical tips in a two-column grid with icons.',
-    subject: '4 tips our happiest customers swear by', preheader: 'Small habits that save hours.',
+    subject: 'Four ideas for getting started', preheader: 'Simple habits to try this week.',
     mjml: email(header('Getting started')
       + section(column(heading('Four tips to work smarter', 28, { padding: '24px 32px 4px' })
         + text('Hi {{contact.first_name | there}}, you have had a few days to look around. These tips come from the customers who get the most out of [[brand.name]].')))

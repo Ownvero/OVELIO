@@ -161,7 +161,7 @@ export function socialLinks(brand: BrandKit, align = 'center') {
 
 export function logoBlock(brand: BrandKit, align: 'left' | 'center' = 'left') {
   if (brand.logoUrl) {
-    return `<mj-image src="${attr(brand.logoUrl)}" alt="${attr(brand.name)}" width="${brand.logoWidth}px" align="${align}" padding="0" href="${attr(brand.website || '#')}" />`;
+    return `<mj-image src="${attr(brand.logoUrl)}" alt="${attr(brand.name)}" width="${brand.logoWidth}px" align="${align}" padding="0"${brand.website ? ` href="${attr(brand.website)}"` : ''} />`;
   }
   return `<mj-text align="${align}" font-family="${attr(brand.headingFont)}" font-size="22px" font-weight="700" color="${brand.primary}" padding="0" letter-spacing="-0.3px">${escapeHtml(brand.name)}</mj-text>`;
 }
@@ -175,6 +175,7 @@ export function applyBrand(source: string, brand: BrandKit) {
     background_hex: brand.background.slice(1), muted_hex: brand.muted.slice(1),
     heading_font: attr(brand.headingFont), body_font: attr(brand.bodyFont),
     website: attr(brand.website || '{{workspace.website}}'),
+    footer_website: attr(brand.website || '{{workspace.website}}'),
     footer: escapeHtml(brand.footerText),
     logo_block: logoBlock(brand, 'left'),
     logo_block_center: logoBlock(brand, 'center'),

@@ -1,3 +1,4 @@
+import { emailDestinations } from '../destinations';
 // Building blocks for the OVELIO email template gallery. Templates are MJML with [[brand.*]] placeholders (filled from
 // the brand kit when a design is created, src/server/studio/brand.ts) and OVELIO merge tags (filled at send time).
 // Every element is written with explicit attributes and closing tags so the visual editor imports it exactly.
@@ -102,7 +103,7 @@ export function header(note = '', options: { background?: string; center?: boole
 export function footer(options: { background?: string; transactional?: boolean } = {}) {
   const bottom = options.transactional
     ? `{{workspace.name}} · {{workspace.address}}<br>This is a service email about your account, so it is sent even if you unsubscribed from marketing.`
-    : `[[brand.footer]]<br>{{workspace.name}} · {{workspace.address}}<br><a href="{{unsubscribe_url}}" style="color:[[brand.muted]]">Unsubscribe</a> · <a href="{{workspace.website}}" style="color:[[brand.muted]]">Visit our website</a>`;
+    : `[[brand.footer]]<br>{{workspace.name}} · {{workspace.address}}<br><a href="{{unsubscribe_url}}" style="color:[[brand.muted]]">Unsubscribe</a> · <a href="[[brand.footer_website]]" style="color:[[brand.muted]]">Visit our website</a>`;
   return section(column(
     `<mj-spacer height="20px"></mj-spacer>[[brand.social]]`
     + `<mj-text css-class="ov-footer" ${font} font-size="12px" line-height="1.6" color="[[brand.muted]]" align="center" padding="8px 40px 28px">${bottom}</mj-text>`,
@@ -110,7 +111,7 @@ export function footer(options: { background?: string; transactional?: boolean }
 }
 
 export function email(body: string, options: { background?: string; styles?: string } = {}) {
-  return `<mjml lang="en">${head(options.styles)}<mj-body width="600px" background-color="${options.background ?? '[[brand.background]]'}">${body}</mj-body></mjml>`;
+  return emailDestinations(`<mjml lang="en">${head(options.styles)}<mj-body width="600px" background-color="${options.background ?? '[[brand.background]]'}">${body}</mj-body></mjml>`);
 }
 
 /** A two-column key/value table (receipts, event details). */

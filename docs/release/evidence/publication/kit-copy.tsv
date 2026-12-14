@@ -1,0 +1,114 @@
+kit	trigger	step	delay_days	purpose	subject	preview	manual_review
+professional-services-lead-generation	form.submitted	1	0	Thank them and set expectations	We received your enquiry	Thanks for getting in touch with [[brand.name]].	none
+professional-services-lead-generation	form.submitted	2	3	Share something useful while they decide	Questions people ask before they start	Straight answers to common questions.	none
+professional-services-bookings	appointment.completed	1	0	Share next steps after attendance is confirmed	Thank you for your time	Here are the next steps after your appointment.	none
+professional-services-bookings	appointment.completed	2	2	Ask for feedback on the appointment	How did your appointment go?	We welcome your feedback on your recent appointment.	none
+professional-services-event	form.submitted	1	0	Acknowledge the registration	We received your registration	Thank you for registering for Business briefing.	none
+professional-services-event	form.submitted	2	manual	Remind them before the day	Reminder: Business briefing	Details, directions and what to bring.	Schedule separately for current registrants before the confirmed start time.
+professional-services-event	form.submitted	3	manual	Follow up afterwards	Thank you for joining Business briefing	Resources and next steps from the event.	Send separately to verified attendees after the event.
+professional-services-newsletter-growth	form.submitted	1	0	Welcome new subscribers	Welcome to our newsletter	Thank you for subscribing to [[brand.name]].	none
+professional-services-newsletter-growth	form.submitted	2	7	Their first issue	This month at [[brand.name]]	Stories and ideas for our clients.	none
+professional-services-service-promotion	form.submitted	1	0	Reply to the enquiry with next steps	We received your enquiry	Thanks for getting in touch with [[brand.name]].	none
+professional-services-service-promotion	form.submitted	2	4	A reminder with your offer	Seasonal favourites, chosen for you	A selection with an offer for subscribers.	none
+construction-lead-generation	form.submitted	1	0	Thank them and set expectations	We received your enquiry	Thanks for getting in touch with [[brand.name]].	none
+construction-lead-generation	form.submitted	2	3	Share something useful while they decide	Questions people ask before they start	Straight answers to common questions.	none
+construction-service-promotion	form.submitted	1	0	Reply to the enquiry with next steps	We received your enquiry	Thanks for getting in touch with [[brand.name]].	none
+construction-service-promotion	form.submitted	2	4	A reminder with your offer	Seasonal favourites, chosen for you	A selection with an offer for subscribers.	none
+construction-retention	contact.tagged	1	14	Check in after the first purchase	Thank you from [[brand.name]]	A few ways to get more from your time with us.	none
+construction-retention	contact.tagged	2	21	Share what is new	An update from [[brand.name]]	What is changing and what it means for you.	none
+construction-retention	contact.tagged	3	21	A thank-you offer	A thank-you offer for {{contact.first_name | you}}	See the offer and its terms inside.	none
+construction-reactivation	contact.tagged	1	0	We miss you	It has been a while, {{contact.first_name | friend}}	Here is what is new since your last visit.	none
+construction-reactivation	contact.tagged	2	7	An offer to come back	Subscribers hear about this first	An offer for subscribers, with terms inside.	none
+construction-newsletter-growth	form.submitted	1	0	Welcome new subscribers	Welcome to our newsletter	Thank you for subscribing to [[brand.name]].	none
+construction-newsletter-growth	form.submitted	2	7	Their first issue	This month at [[brand.name]]	Stories and ideas for our customers.	none
+property-lead-generation	form.submitted	1	0	Thank them and set expectations	We received your enquiry	Thanks for getting in touch with [[brand.name]].	none
+property-lead-generation	form.submitted	2	3	Share something useful while they decide	Questions people ask before they start	Straight answers to common questions.	none
+property-bookings	appointment.completed	1	0	Share next steps after attendance is confirmed	Thank you for your time	Here are the next steps after your appointment.	none
+property-bookings	appointment.completed	2	2	Ask for feedback on the appointment	How did your appointment go?	We welcome your feedback on your recent appointment.	none
+property-event	form.submitted	1	0	Acknowledge the registration	We received your registration	Thank you for registering for Open viewing day.	none
+property-event	form.submitted	2	manual	Remind them before the day	Reminder: Open viewing day	Details, directions and what to bring.	Schedule separately for current registrants before the confirmed start time.
+property-event	form.submitted	3	manual	Follow up afterwards	Thank you for joining Open viewing day	Resources and next steps from the event.	Send separately to verified attendees after the event.
+property-newsletter-growth	form.submitted	1	0	Welcome new subscribers	Welcome to our newsletter	Thank you for subscribing to [[brand.name]].	none
+property-newsletter-growth	form.submitted	2	7	Their first issue	This month at [[brand.name]]	Stories and ideas for our buyers and landlords.	none
+property-retention	contact.tagged	1	14	Check in after the first purchase	Thank you from [[brand.name]]	A few ways to get more from your time with us.	none
+property-retention	contact.tagged	2	21	Share what is new	An update from [[brand.name]]	What is changing and what it means for you.	none
+property-retention	contact.tagged	3	21	A thank-you offer	A thank-you offer for {{contact.first_name | you}}	See the offer and its terms inside.	none
+retail-lead-generation	form.submitted	1	0	Thank them and set expectations	We received your enquiry	Thanks for getting in touch with [[brand.name]].	none
+retail-lead-generation	form.submitted	2	3	Share something useful while they decide	Questions people ask before they start	Straight answers to common questions.	none
+retail-product-launch	form.submitted	1	0	Confirm their place on the list	You are on the waitlist	Thank you for joining the waitlist for The new collection.	none
+retail-product-launch	form.submitted	2	manual	Announce the launch	New: The new collection	New colours and pieces, available now.	Schedule separately when the launch date and eligible waitlist are confirmed.
+retail-event	form.submitted	1	0	Acknowledge the registration	We received your registration	Thank you for registering for Late-night shopping evening.	none
+retail-event	form.submitted	2	manual	Remind them before the day	Reminder: Late-night shopping evening	Details, directions and what to bring.	Schedule separately for current registrants before the confirmed start time.
+retail-event	form.submitted	3	manual	Follow up afterwards	Thank you for joining Late-night shopping evening	Resources and next steps from the event.	Send separately to verified attendees after the event.
+retail-retention	contact.tagged	1	14	Check in after the first purchase	Thank you from [[brand.name]]	A few ways to get more from your time with us.	none
+retail-retention	contact.tagged	2	21	Share what is new	An update from [[brand.name]]	What is changing and what it means for you.	none
+retail-retention	contact.tagged	3	21	A thank-you offer	A thank-you offer for {{contact.first_name | you}}	See the offer and its terms inside.	none
+retail-reactivation	contact.tagged	1	0	We miss you	It has been a while, {{contact.first_name | friend}}	Here is what is new since your last visit.	none
+retail-reactivation	contact.tagged	2	7	An offer to come back	Subscribers hear about this first	An offer for subscribers, with terms inside.	none
+hospitality-lead-generation	form.submitted	1	0	Thank them and set expectations	We received your enquiry	Thanks for getting in touch with [[brand.name]].	none
+hospitality-lead-generation	form.submitted	2	3	Share something useful while they decide	Questions people ask before they start	Straight answers to common questions.	none
+hospitality-bookings	appointment.completed	1	0	Share next steps after attendance is confirmed	Thank you for your time	Here are the next steps after your appointment.	none
+hospitality-bookings	appointment.completed	2	2	Ask for feedback on the appointment	How did your appointment go?	We welcome your feedback on your recent appointment.	none
+hospitality-event	form.submitted	1	0	Acknowledge the registration	We received your registration	Thank you for registering for Supper club.	none
+hospitality-event	form.submitted	2	manual	Remind them before the day	Reminder: Supper club	Details, directions and what to bring.	Schedule separately for current registrants before the confirmed start time.
+hospitality-event	form.submitted	3	manual	Follow up afterwards	Thank you for joining Supper club	Resources and next steps from the event.	Send separately to verified attendees after the event.
+hospitality-product-launch	form.submitted	1	0	Confirm their place on the list	You are on the waitlist	Thank you for joining the waitlist for The new seasonal menu.	none
+hospitality-product-launch	form.submitted	2	manual	Announce the launch	New: The new seasonal menu	New dishes built around this season’s produce.	Schedule separately when the launch date and eligible waitlist are confirmed.
+hospitality-reactivation	contact.tagged	1	0	We miss you	It has been a while, {{contact.first_name | friend}}	Here is what is new since your last visit.	none
+hospitality-reactivation	contact.tagged	2	7	An offer to come back	Subscribers hear about this first	An offer for subscribers, with terms inside.	none
+beauty-fitness-lead-generation	form.submitted	1	0	Thank them and set expectations	We received your enquiry	Thanks for getting in touch with [[brand.name]].	none
+beauty-fitness-lead-generation	form.submitted	2	3	Share something useful while they decide	Questions people ask before they start	Straight answers to common questions.	none
+beauty-fitness-bookings	appointment.completed	1	0	Share next steps after attendance is confirmed	Thank you for your time	Here are the next steps after your appointment.	none
+beauty-fitness-bookings	appointment.completed	2	2	Ask for feedback on the appointment	How did your appointment go?	We welcome your feedback on your recent appointment.	none
+beauty-fitness-product-launch	form.submitted	1	0	Confirm their place on the list	You are on the waitlist	Thank you for joining the waitlist for The new timetable.	none
+beauty-fitness-product-launch	form.submitted	2	manual	Announce the launch	New: The new timetable	More classes at the times you asked for.	Schedule separately when the launch date and eligible waitlist are confirmed.
+beauty-fitness-retention	contact.tagged	1	14	Check in after the first purchase	Thank you from [[brand.name]]	A few ways to get more from your time with us.	none
+beauty-fitness-retention	contact.tagged	2	21	Share what is new	An update from [[brand.name]]	What is changing and what it means for you.	none
+beauty-fitness-retention	contact.tagged	3	21	A thank-you offer	A thank-you offer for {{contact.first_name | you}}	See the offer and its terms inside.	none
+beauty-fitness-reactivation	contact.tagged	1	0	We miss you	It has been a while, {{contact.first_name | friend}}	Here is what is new since your last visit.	none
+beauty-fitness-reactivation	contact.tagged	2	7	An offer to come back	Subscribers hear about this first	An offer for subscribers, with terms inside.	none
+education-lead-generation	form.submitted	1	0	Thank them and set expectations	We received your enquiry	Thanks for getting in touch with [[brand.name]].	none
+education-lead-generation	form.submitted	2	3	Share something useful while they decide	Questions people ask before they start	Straight answers to common questions.	none
+education-bookings	appointment.completed	1	0	Share next steps after attendance is confirmed	Thank you for your time	Here are the next steps after your appointment.	none
+education-bookings	appointment.completed	2	2	Ask for feedback on the appointment	How did your appointment go?	We welcome your feedback on your recent appointment.	none
+education-event	form.submitted	1	0	Acknowledge the registration	We received your registration	Thank you for registering for Open evening.	none
+education-event	form.submitted	2	manual	Remind them before the day	Reminder: Open evening	Details, directions and what to bring.	Schedule separately for current registrants before the confirmed start time.
+education-event	form.submitted	3	manual	Follow up afterwards	Thank you for joining Open evening	Resources and next steps from the event.	Send separately to verified attendees after the event.
+education-newsletter-growth	form.submitted	1	0	Welcome new subscribers	Welcome to our newsletter	Thank you for subscribing to [[brand.name]].	none
+education-newsletter-growth	form.submitted	2	7	Their first issue	This month at [[brand.name]]	Stories and ideas for our learners.	none
+education-product-launch	form.submitted	1	0	Confirm their place on the list	You are on the waitlist	Thank you for joining the waitlist for New course programme.	none
+education-product-launch	form.submitted	2	manual	Announce the launch	New: New course programme	Courses designed with practitioners in the field.	Schedule separately when the launch date and eligible waitlist are confirmed.
+recruitment-lead-generation	form.submitted	1	0	Thank them and set expectations	We received your enquiry	Thanks for getting in touch with [[brand.name]].	none
+recruitment-lead-generation	form.submitted	2	3	Share something useful while they decide	Questions people ask before they start	Straight answers to common questions.	none
+recruitment-event	form.submitted	1	0	Acknowledge the registration	We received your registration	Thank you for registering for Careers evening.	none
+recruitment-event	form.submitted	2	manual	Remind them before the day	Reminder: Careers evening	Details, directions and what to bring.	Schedule separately for current registrants before the confirmed start time.
+recruitment-event	form.submitted	3	manual	Follow up afterwards	Thank you for joining Careers evening	Resources and next steps from the event.	Send separately to verified attendees after the event.
+recruitment-newsletter-growth	form.submitted	1	0	Welcome new subscribers	Welcome to our newsletter	Thank you for subscribing to [[brand.name]].	none
+recruitment-newsletter-growth	form.submitted	2	7	Their first issue	This month at [[brand.name]]	Stories and ideas for our candidates and employers.	none
+recruitment-service-promotion	form.submitted	1	0	Reply to the enquiry with next steps	We received your enquiry	Thanks for getting in touch with [[brand.name]].	none
+recruitment-service-promotion	form.submitted	2	4	A reminder with your offer	Seasonal favourites, chosen for you	A selection with an offer for subscribers.	none
+recruitment-retention	contact.tagged	1	14	Check in after the first purchase	Thank you from [[brand.name]]	A few ways to get more from your time with us.	none
+recruitment-retention	contact.tagged	2	21	Share what is new	An update from [[brand.name]]	What is changing and what it means for you.	none
+recruitment-retention	contact.tagged	3	21	A thank-you offer	A thank-you offer for {{contact.first_name | you}}	See the offer and its terms inside.	none
+media-creative-lead-generation	form.submitted	1	0	Thank them and set expectations	We received your enquiry	Thanks for getting in touch with [[brand.name]].	none
+media-creative-lead-generation	form.submitted	2	3	Share something useful while they decide	Questions people ask before they start	Straight answers to common questions.	none
+media-creative-product-launch	form.submitted	1	0	Confirm their place on the list	You are on the waitlist	Thank you for joining the waitlist for Brand sprints.	none
+media-creative-product-launch	form.submitted	2	manual	Announce the launch	New: Brand sprints	A clear, tested brand direction in a focused sprint.	Schedule separately when the launch date and eligible waitlist are confirmed.
+media-creative-newsletter-growth	form.submitted	1	0	Welcome new subscribers	Welcome to our newsletter	Thank you for subscribing to [[brand.name]].	none
+media-creative-newsletter-growth	form.submitted	2	7	Their first issue	This month at [[brand.name]]	Stories and ideas for our clients.	none
+media-creative-service-promotion	form.submitted	1	0	Reply to the enquiry with next steps	We received your enquiry	Thanks for getting in touch with [[brand.name]].	none
+media-creative-service-promotion	form.submitted	2	4	A reminder with your offer	Seasonal favourites, chosen for you	A selection with an offer for subscribers.	none
+media-creative-reactivation	contact.tagged	1	0	We miss you	It has been a while, {{contact.first_name | friend}}	Here is what is new since your last visit.	none
+media-creative-reactivation	contact.tagged	2	7	An offer to come back	Subscribers hear about this first	An offer for subscribers, with terms inside.	none
+manufacturing-lead-generation	form.submitted	1	0	Thank them and set expectations	We received your enquiry	Thanks for getting in touch with [[brand.name]].	none
+manufacturing-lead-generation	form.submitted	2	3	Share something useful while they decide	Questions people ask before they start	Straight answers to common questions.	none
+manufacturing-event	form.submitted	1	0	Acknowledge the registration	We received your registration	Thank you for registering for Plant tour.	none
+manufacturing-event	form.submitted	2	manual	Remind them before the day	Reminder: Plant tour	Details, directions and what to bring.	Schedule separately for current registrants before the confirmed start time.
+manufacturing-event	form.submitted	3	manual	Follow up afterwards	Thank you for joining Plant tour	Resources and next steps from the event.	Send separately to verified attendees after the event.
+manufacturing-service-promotion	form.submitted	1	0	Reply to the enquiry with next steps	We received your enquiry	Thanks for getting in touch with [[brand.name]].	none
+manufacturing-service-promotion	form.submitted	2	4	A reminder with your offer	Seasonal favourites, chosen for you	A selection with an offer for subscribers.	none
+manufacturing-retention	contact.tagged	1	14	Check in after the first purchase	Thank you from [[brand.name]]	A few ways to get more from your time with us.	none
+manufacturing-retention	contact.tagged	2	21	Share what is new	An update from [[brand.name]]	What is changing and what it means for you.	none
+manufacturing-retention	contact.tagged	3	21	A thank-you offer	A thank-you offer for {{contact.first_name | you}}	See the offer and its terms inside.	none
+manufacturing-product-launch	form.submitted	1	0	Confirm their place on the list	You are on the waitlist	Thank you for joining the waitlist for Online order tracking.	none
+manufacturing-product-launch	form.submitted	2	manual	Announce the launch	New: Online order tracking	Production and delivery status in one view.	Schedule separately when the launch date and eligible waitlist are confirmed.

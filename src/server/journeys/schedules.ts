@@ -4,6 +4,7 @@
 // workflow queues the next run; a paused, archived or republished workflow's stale job does nothing.
 import type { FlowTrigger, ScheduleRun, ScheduleStatus } from '@/contracts/journeys';
 import { describeSchedule, nextScheduledRun, zonedTime } from '@/contracts/journeys';
+import { recordVisible } from '../crm/record-access';
 import { db } from '../db';
 import type { Sql } from '../db';
 import { listAllContacts } from '../directory';
@@ -56,7 +57,10 @@ export async function runSchedule(data: RunData) {
     const tag = f.audienceTag?.trim().toLowerCase();
     const stage = f.audienceStage?.trim().toLowerCase();
     const directory = await listAllContacts(SCHEDULE_AUDIENCE_LIMIT);
-    const audience = directory.filter(contact => (!tag || contact.tags.some(item => item.toLowerCase() === tag))
+    const visible = new Set((await db.query<{ id: string }>(
+      `SELECT c.id FROM unnest($1::bigint[]) c(id) WHERE ${recordVisible('$2', { contactId: 'c.id' })}`,
+      [directory.map(contact => contact.id), version.published_by])).rows.map(row => Number(row.id)));
+    const audience = directory.filter(contact => visible.has(contact.id) && (!tag || contact.tags.some(item => item.toLowerCase() === tag))
       && (!stage || (contact.stageName ?? '').toLowerCase() === stage));
     let enrolled = 0;
     const reasons = new Map<string, number>();

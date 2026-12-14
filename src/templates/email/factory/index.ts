@@ -38,9 +38,9 @@ function content(useCase: UseCase, industry: IndustryConfig): Content {
       cta: 'See the details', section: 'quote+cards', note: 'Questions? Reply to this email and a person will answer.',
     };
     case 'promotion': return {
-      subject: `20% off for {{contact.first_name | you}} this week`, preheader: 'Use code THANKYOU20 before Sunday.', kicker: 'This week only',
+      subject: `A thank-you offer for {{contact.first_name | you}}`, preheader: 'Check the details and terms of the offer.', kicker: 'Thank-you offer',
       headline: `A thank-you offer from our ${i.offering}`, intro: `A thank-you for being part of our community, {{contact.first_name | friend}}. Here are a few favourites to start with.`,
-      cta: 'Claim the offer', section: 'offer+cards', note: 'Offer ends Sunday at midnight. One use per customer.',
+      cta: 'Claim the offer', section: 'offer+cards', note: 'See the full terms for eligibility and expiry.',
     };
     case 'welcome': return {
       subject: `Welcome to [[brand.name]], {{contact.first_name | there}}`, preheader: 'Three ways to get started.', kicker: 'Welcome',
@@ -48,9 +48,9 @@ function content(useCase: UseCase, industry: IndustryConfig): Content {
       cta: 'Get started', section: 'cards', signoff: 'Warm regards,\nThe [[brand.name]] team',
     };
     case 'event': return {
-      subject: `You are invited: ${i.event.name}`, preheader: `${i.event.when} · ${i.event.format}`, kicker: i.event.format,
+      subject: `You are invited: ${i.event.name}`, preheader: `${i.event.format} · See event details inside.`, kicker: i.event.format,
       headline: i.event.name, intro: `Hi {{contact.first_name | there}}, we would love to see you there. Here is what to expect.`,
-      cta: 'Save my place', section: 'details+cards', note: 'Places are limited. Can’t make it? Register and we will send you the highlights.',
+      cta: 'Save my place', section: 'details+cards', note: 'See event details for availability and attendance information.',
     };
     case 'launch': return {
       subject: `Introducing ${i.launch.name}`, preheader: i.launch.promise, kicker: 'New',

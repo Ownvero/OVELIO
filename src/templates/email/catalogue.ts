@@ -127,7 +127,7 @@ const intros: Block[] = [
 /* ── Content blocks ── */
 const content: Block[] = [
   { id: 'articles:thumb-list', render: ctx => items(ctx, 3).map((item, n) => section(column(image(thumb(n, 240, 170), e(item.title), { radius: '8px' }), { width: '36%', padding: '12px 0 12px 32px' })
-    + column(heading(e(item.title), 18, { padding: '12px 32px 2px 20px' }) + text(e(item.body), { size: 14, padding: '2px 32px 4px 20px' }) + text('<a href="[[brand.website]]" style="font-weight:600;text-decoration:none">Read more →</a>', { size: 14, padding: '2px 32px 12px 20px' }), { width: '64%' }))).join('') },
+    + column(heading(e(item.title), 18, { padding: '12px 32px 2px 20px' }) + text(e(item.body), { size: 14, padding: '2px 32px 4px 20px' }) + text(`<a href="[[brand.website]]" style="font-weight:600;text-decoration:none">Read ${e(item.title)} →</a>`, { size: 14, padding: '2px 32px 12px 20px' }), { width: '64%' }))).join('') },
   { id: 'articles:stacked', render: ctx => items(ctx, 2).map((item, n) => section(column(image(heroArt(ctx.art + n + 2, 536, 220), e(item.title), { padding: '16px 32px 0', radius: '10px' }) + heading(e(item.title), 20, { padding: '14px 32px 2px' }) + text(e(item.body), { size: 15, padding: '2px 32px 12px' })))).join('') },
   { id: 'articles:numbered', render: ctx => section(column(items(ctx, 5).map((item, n) => text(`<span style="display:inline-block;width:30px;color:[[brand.primary]];font-weight:700">${String(n + 1).padStart(2, '0')}</span><a href="[[brand.website]]" style="color:[[brand.text]];text-decoration:none;font-weight:600">${e(item.title)}</a>`, { size: 16, padding: '10px 32px' })).join('') + divider('16px 32px 4px')), { padding: '12px 0' }) },
   { id: 'articles:grid', render: ctx => {
@@ -198,7 +198,7 @@ const closers: Block[] = [
 
 const footers: Block[] = [
   { id: 'footer:standard', render: () => footer() },
-  { id: 'footer:compact', render: () => section(column(`<mj-text css-class="ov-footer" font-family="[[brand.body_font]]" font-size="12px" line-height="1.6" color="[[brand.muted]]" align="center" padding="20px 40px 28px">{{workspace.name}} · {{workspace.address}}<br><a href="{{unsubscribe_url}}" style="color:[[brand.muted]]">Unsubscribe</a> · <a href="{{workspace.website}}" style="color:[[brand.muted]]">Website</a></mj-text>`), { background: '[[brand.background]]' }) },
+  { id: 'footer:compact', render: () => section(column(`<mj-text css-class="ov-footer" font-family="[[brand.body_font]]" font-size="12px" line-height="1.6" color="[[brand.muted]]" align="center" padding="20px 40px 28px">{{workspace.name}} · {{workspace.address}}<br><a href="{{unsubscribe_url}}" style="color:[[brand.muted]]">Unsubscribe</a> · <a href="[[brand.footer_website]]" style="color:[[brand.muted]]">Website</a></mj-text>`), { background: '[[brand.background]]' }) },
 ];
 const transactionalFooter: Block = { id: 'footer:transactional', render: () => footer({ transactional: true }) };
 

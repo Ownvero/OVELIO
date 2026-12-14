@@ -28,11 +28,11 @@ import { formCss as formPreviewCss } from '@/templates/pages/form-css';
 
 /** Builder-only canvas styles: hidden sections stay visible (dimmed) to the editor, placeholders are outlined. */
 const canvasHelpCss = `[data-ov-hidden]{opacity:.38;outline:2px dashed #b45309;outline-offset:-2px}
-[data-ov-placeholder="required"],.ov-ph-required{outline:2px dashed #dc2626;outline-offset:2px}
+a[href^="/replace-link/"],[data-ov-placeholder="required"],.ov-ph-required{outline:2px dashed #dc2626;outline-offset:2px}
 [data-ov-placeholder="optional"],.ov-ph-optional{outline:2px dashed #94a3b8;outline-offset:2px}`;
 
 type SaveState = { kind: 'saved' | 'saving' | 'dirty' | 'error' | 'conflict'; message?: string; at?: string };
-type Selected = { type: string; tagName: string; formId: string; bookingId: string; bookingLabel: string } | null;
+type Selected = { deadline: string | null; href: string; type: string; tagName: string; formId: string; bookingId: string; bookingLabel: string } | null;
 type AssetRequest = { select: (asset: string, complete: boolean) => void; close: () => void };
 
 const devices = [
@@ -290,6 +290,7 @@ export function PageBuilder({ pageId, variant }: { pageId: string; variant: stri
           if (!component) { setSelected(null); return; }
           const attrs = component.getAttributes();
           setSelected({
+            deadline: attrs['data-ovelio-countdown'] == null ? null : String(attrs['data-ovelio-countdown']), href: String(attrs.href ?? ''),
             type: String(component.get('type') ?? ''), tagName: String(component.get('tagName') ?? ''), formId: String(attrs['data-ovelio-form'] ?? ''),
             bookingId: String(attrs['data-ovelio-booking'] ?? ''), bookingLabel: String(attrs['data-ovelio-booking-label'] ?? ''),
           });
@@ -417,7 +418,7 @@ export function PageBuilder({ pageId, variant }: { pageId: string; variant: stri
         <div className="ov-sites-panel" hidden={leftTab !== 'layers'}><div ref={layersRef} /></div>
       </aside>
       <main className="ov-sites-canvas" aria-label="Page canvas">
-        {ready ? <SectionToolbar editor={editor} selection={tick} onSave={() => setSaveOpen(true)} /> : null}
+        {ready ? <SectionToolbar editor={editor} selection={tick} onSettings={() => setRightTab('settings')} onSave={() => setSaveOpen(true)} /> : null}
         {!ready ? <div className="ov-sites-loading"><Spinner /><Text color="secondary">Opening the builder…</Text></div> : null}
         <div ref={canvasRef} className="ov-sites-gjs" />
       </main>
@@ -441,7 +442,12 @@ export function PageBuilder({ pageId, variant }: { pageId: string; variant: stri
           {selected?.type === 'ovelio-booking' ? <BookingBlockPanel id={selected.bookingId} label={selected.bookingLabel}
             onType={id => updateSelectedAttrs({ 'data-ovelio-booking': id })}
             onLabel={label => updateSelectedAttrs({ 'data-ovelio-booking-label': label })} /> : null}
+          {selected && selected.deadline !== null ? <TextInput label="Countdown date and time" value={selected.deadline}
+            description="Use the confirmed date with a time zone, e.g. 2028-04-18T10:00:00+01:00. Update the visible event details too."
+            onChange={value => updateSelectedAttrs({ 'data-ovelio-countdown': value })} /> : null}
           {selected?.tagName === 'a' && selected.type !== 'ovelio-booking' ? <div className="ov-sites-hint">
+            <TextInput label="Destination" value={selected.href} description="Enter the page address, file URL or a section ID starting with #."
+              onChange={value => updateSelectedAttrs({ href: value })} />
             <Button size="sm" variant="secondary" label="Link to the next funnel step" onClick={() => updateSelectedAttrs({ href: '#ovelio-next-step' })} />
             <Text type="supporting" color="secondary">When this page is a funnel step, the link opens the next step.</Text>
           </div> : null}

@@ -181,3 +181,22 @@ test('C14-04 reactivating a disabled publisher requires explicit republication b
   await flows.publishFlow(flow.id, marketer.id);
   assert.ok((await engine.enrol(request)).id);
 });
+
+test('C14-31 reassignment hides journey history and prevents both fresh and queued actions', async () => {
+  const { enrol, contact, flow } = await setup(marketer.id);
+  const step = await enrol();
+  await db.query("INSERT INTO record_owners (object,record_id,owner_id) VALUES ('contact',$1,$2)", [contact.id, admin.id]);
+  assert.deepEqual(await flows.listEnrolments({ flowId: flow.id, viewerId: marketer.id }), []);
+  assert.equal((await flows.getFlow(flow.id, marketer.id)).counts.enrolled, 0);
+  assert.equal((await flows.getFlow(flow.id, admin.id)).counts.enrolled, 1);
+  assert.equal((await flows.listFlows({ viewerId: marketer.id })).find(row => row.id === flow.id)?.counts.enrolled, 0);
+  await assert.rejects(flows.getEnrolment(step.enrolmentId, marketer.id), { status: 404 });
+  await assert.rejects(engine.exitEnrolment(step.enrolmentId, marketer.name, marketer.id), { status: 404 });
+  await engine.runStep(step, { attempt: 1 });
+  assert.equal((await flows.getEnrolment(step.enrolmentId, admin.id)).status, 'failed');
+  await assert.rejects(engine.replayEnrolment(step.enrolmentId, marketer), { status: 404 });
+  assert.equal((await engine.replayFailed(flow.id, marketer)).replayed, 0);
+  const next = await engine.enrol({ flowId: flow.id, contactId: contact.id, triggerType: 'manual' });
+  assert.equal(next.id, null);
+  assert.match(next.reason ?? '', /access/);
+});

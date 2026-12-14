@@ -16,7 +16,7 @@ import { catalogTemplate } from './templates';
 import { siteFrame } from './navigation';
 import { hydratePage, renderDocument } from './render';
 import { boundFormIds, sanitizePageCss, sanitizePageHtml, unboundFormBlocks } from './sanitize';
-import { blockingMessage, publishChecks } from './checks';
+import { blockingMessage, hasSampleCountdown, linkIssues, publishChecks } from './checks';
 
 type DesignRow = { id: string; name: string; version: number; document: Record<string, unknown>; source: string; html: string; css: string; updated_at: Date };
 
@@ -293,6 +293,9 @@ export async function restoreVersion(designId: string, version: number, user: Us
 }
 
 function assertReadyContent(html: string) {
+  if (hasSampleCountdown(html)) throw new AppError(409, 'Publishing is blocked. Set a confirmed future date for each countdown.');
+  const problems = Object.values(linkIssues(html)).flat();
+  if (problems.length) throw new AppError(409, `Publishing is blocked. Replace or remove broken or sample links: ${problems.slice(0, 4).join(', ')}.`);
   const required = findPagePlaceholders(html).filter(hit => hit.kind === 'required');
   if (required.length) throw new AppError(409, `Publishing is blocked. ${describePlaceholders(required)}`);
 }

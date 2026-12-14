@@ -5,9 +5,9 @@ import { industryPacks } from './industries';
 
 export const kitTypes = [
   { key: 'lead-generation', label: 'Lead generation', objective: 'Capture enquiries and follow them up', channels: ['Landing pages', 'Email'] },
-  { key: 'bookings', label: 'Bookings', objective: 'Fill the diary and follow up after each appointment', channels: ['Landing pages', 'Email'] },
+  { key: 'bookings', label: 'Bookings', objective: 'Collect bookings and follow up after confirmed attendance', channels: ['Landing pages', 'Email'] },
   { key: 'product-launch', label: 'Product launch', objective: 'Build a waitlist and announce the launch', channels: ['Landing pages', 'Email'] },
-  { key: 'event', label: 'Event', objective: 'Register attendees and remind them before the day', channels: ['Landing pages', 'Email'] },
+  { key: 'event', label: 'Event', objective: 'Acknowledge registration and prepare event updates', channels: ['Landing pages', 'Email'] },
   { key: 'newsletter-growth', label: 'Newsletter growth', objective: 'Grow a consented newsletter audience and welcome new readers', channels: ['Landing pages', 'Email'] },
   { key: 'retention', label: 'Retention', objective: 'Keep existing customers coming back', channels: ['Email'] },
   { key: 'service-promotion', label: 'Service promotion', objective: 'Promote one service and route interest to the team', channels: ['Landing pages', 'Email'] },
@@ -16,7 +16,7 @@ export const kitTypes = [
 export type KitTypeKey = (typeof kitTypes)[number]['key'];
 
 /** One email the kit's workflow sends, after `delayDays` from the previous step. */
-export type KitEmail = { templateKey: string; delayDays: number; purpose: string };
+export type KitEmail = { templateKey: string; delayDays: number; purpose: string; manual?: string };
 
 export type StarterKit = {
   key: string;
@@ -33,7 +33,7 @@ export type StarterKit = {
   /** Thank-you page template shown after the form is submitted. */
   thankYou?: string;
   /** What starts the workflow when the kit has no form. */
-  trigger: { type: 'form.submitted' } | { type: 'appointment.booked' } | { type: 'contact.tagged'; tag: string };
+  trigger: { type: 'form.submitted' } | { type: 'appointment.completed' } | { type: 'contact.tagged'; tag: string };
   emails: KitEmail[];
   /** Add a CRM follow-up task for the record owner at the end of the workflow. */
   followUpTask: boolean;
@@ -64,7 +64,7 @@ function build(): StarterKit[] {
     const p = (useCase: string, n = 1) => `p-${pack.key}-${useCase}-${n}`;
     for (const type of plan[pack.key]) {
       const meta = types.get(type)!;
-      const base = { key: `${pack.key}-${type}`, type, industry: pack.key, objective: meta.objective, channels: [...meta.channels], tag: `kit-${type}` };
+      const base = { key: `${pack.key}-${type}`, type, industry: pack.key, objective: meta.objective, channels: [...meta.channels], tag: `kit-${pack.key}-${type}` };
       const thankYou = p('thank-you');
       switch (type) {
         case 'lead-generation': {
@@ -75,19 +75,19 @@ function build(): StarterKit[] {
           break;
         }
         case 'bookings':
-          kits.push({ ...base, name: `${pack.label}: online bookings`, page: p('booking'), trigger: { type: 'appointment.booked' }, followUpTask: false,
-            description: 'A booking page, a promotion email to send to your list, and a follow-up email after each booking.',
-            emails: [{ templateKey: e('announcement', 1), delayDays: 0, purpose: 'Announce online booking (send to your list)' }, { templateKey: e('retention', 1), delayDays: 2, purpose: 'Follow up after the booking' }] });
+          kits.push({ ...base, name: `${pack.label}: online bookings`, page: p('booking'), trigger: { type: 'appointment.completed' }, followUpTask: false,
+            description: 'Use a dedicated booking type for this page. All opted-in guests with a completed appointment of that type receive next steps and a feedback request.',
+            emails: [{ templateKey: e('sales-follow-up', 1), delayDays: 0, purpose: 'Share next steps after attendance is confirmed' }, { templateKey: e('retention', 2), delayDays: 2, purpose: 'Ask for feedback on the appointment' }] });
           break;
         case 'product-launch':
           kits.push({ ...base, name: `${pack.label}: ${pack.launch.name.toLowerCase()} launch`, page: p('waitlist'), thankYou, trigger: { type: 'form.submitted' }, followUpTask: false,
             description: `A waitlist page for ${pack.launch.name.toLowerCase()}, a thank-you page, a welcome email for the list and the launch announcement.`,
-            emails: [{ templateKey: e('onboarding', 1), delayDays: 0, purpose: 'Confirm their place on the list' }, { templateKey: e('launch', 1), delayDays: 14, purpose: 'Announce the launch' }] });
+            emails: [{ templateKey: e('onboarding', 1), delayDays: 0, purpose: 'Confirm their place on the list' }, { templateKey: e('launch', 1), delayDays: 0, purpose: 'Announce the launch', manual: 'Schedule separately when the launch date and eligible waitlist are confirmed.' }] });
           break;
         case 'event':
           kits.push({ ...base, name: `${pack.label}: ${pack.event.name.toLowerCase()}`, page: p('event'), thankYou, trigger: { type: 'form.submitted' }, followUpTask: false,
-            description: `A registration page for ${pack.event.name.toLowerCase()}, a thank-you page, an invitation email, a reminder and a follow-up.`,
-            emails: [{ templateKey: e('event', 1), delayDays: 0, purpose: 'Confirm the registration' }, { templateKey: e('event', 2), delayDays: 5, purpose: 'Remind them before the day' }, { templateKey: e('event', 3), delayDays: 3, purpose: 'Follow up afterwards' }] });
+            description: `A registration page for ${pack.event.name.toLowerCase()}, a thank-you page, an acknowledgement, plus separate drafts for a reminder and an attendee follow-up.`,
+            emails: [{ templateKey: e('event', 1), delayDays: 0, purpose: 'Acknowledge the registration' }, { templateKey: e('event', 2), delayDays: 0, purpose: 'Remind them before the day', manual: 'Schedule separately for current registrants before the confirmed start time.' }, { templateKey: e('event', 3), delayDays: 0, purpose: 'Follow up afterwards', manual: 'Send separately to verified attendees after the event.' }] });
           break;
         case 'newsletter-growth':
           kits.push({ ...base, name: `${pack.label}: newsletter sign-ups`, page: p('newsletter-signup'), thankYou, trigger: { type: 'form.submitted' }, followUpTask: false,
@@ -96,18 +96,18 @@ function build(): StarterKit[] {
           break;
         case 'retention':
           kits.push({ ...base, name: `${pack.label}: customer retention`, trigger: { type: 'contact.tagged', tag: 'customer' }, followUpTask: false,
-            description: 'A workflow for contacts tagged "customer": a check-in, a useful update and an offer, spaced over two months.',
-            emails: [{ templateKey: e('retention', 1), delayDays: 14, purpose: 'Check in after the first purchase' }, { templateKey: e('company-update', 1), delayDays: 21, purpose: 'Share what is new' }, { templateKey: e('offer', 1), delayDays: 21, purpose: 'A thank-you offer' }] });
+            description: 'Tag verified customers who opted in with this workflow’s unique tag, then enrol them for a check-in, an update and an offer over two months.',
+            emails: [{ templateKey: e('retention', 2), delayDays: 14, purpose: 'Check in after the first purchase' }, { templateKey: e('company-update', 1), delayDays: 21, purpose: 'Share what is new' }, { templateKey: e('offer', 1), delayDays: 21, purpose: 'A thank-you offer' }] });
           break;
         case 'service-promotion':
           kits.push({ ...base, name: `${pack.label}: promote ${pack.services[0].title.toLowerCase()}`, page: p('service-enquiry', 2), thankYou, trigger: { type: 'form.submitted' }, followUpTask: true,
-            description: `A page promoting ${pack.services[0].title.toLowerCase()}, a thank-you page, an announcement to send to your list and a follow-up task for the owner.`,
+            description: `A page promoting ${pack.services[0].title.toLowerCase()}, a thank-you page, an enquiry acknowledgement, an offer and a follow-up task for the owner.`,
             emails: [{ templateKey: e('announcement', 2), delayDays: 0, purpose: 'Reply to the enquiry with next steps' }, { templateKey: e('offer', 2), delayDays: 4, purpose: 'A reminder with your offer' }] });
           break;
         case 'reactivation':
           kits.push({ ...base, name: `${pack.label}: win back quiet customers`, trigger: { type: 'contact.tagged', tag: 'lapsed' }, followUpTask: true,
-            description: 'A workflow for contacts tagged "lapsed": a we-miss-you email, an offer a week later and a task for the owner.',
-            emails: [{ templateKey: e('retention', 2), delayDays: 0, purpose: 'We miss you' }, { templateKey: e('offer', 3), delayDays: 7, purpose: 'An offer to come back' }] });
+            description: 'Tag lapsed customers with current consent using this workflow’s unique tag, then enrol them for a check-in, an offer a week later and an owner follow-up.',
+            emails: [{ templateKey: e('retention', 1), delayDays: 0, purpose: 'We miss you' }, { templateKey: e('offer', 3), delayDays: 7, purpose: 'An offer to come back' }] });
           break;
       }
     }

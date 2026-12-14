@@ -4,6 +4,8 @@ import type {
   StepLog,
 } from '@/contracts/journeys';
 import { savedSigningSecret, blankGraph, describeNode, flowTemplates, nodeSpec, validateFlow } from '@/contracts/journeys';
+import { recordVisible } from '../crm/record-access';
+import { checkKitPublication } from '../templates/kit-guards';
 import { AppError } from '../config';
 import { webhookPolicy } from '../outbound';
 import { db, transaction } from '../db';
@@ -19,6 +21,7 @@ type SummaryRow = FlowRow & {
   enrolled: string; active: string; waiting: string; completed: string; failed: string; exited: string; last_run: Date | null;
 };
 
+const visibleEnrolment = (viewer: string) => `(${viewer}::uuid IS NULL OR ${recordVisible(viewer, { contactId: 'e.contact_id', dealId: 'e.deal_id' })})`;
 const summarySql = `
   SELECT f.*, c.name AS campaign_name, u.name AS owner_name, v.graph AS v_graph, v.triggers AS v_triggers, v.reentry AS v_reentry,
     coalesce(s.enrolled, 0) AS enrolled, coalesce(s.active, 0) AS active, coalesce(s.waiting, 0) AS waiting,
@@ -31,7 +34,7 @@ const summarySql = `
     SELECT count(*) AS enrolled, count(*) FILTER (WHERE status = 'active') AS active, count(*) FILTER (WHERE status = 'waiting') AS waiting,
       count(*) FILTER (WHERE status = 'completed') AS completed, count(*) FILTER (WHERE status = 'failed') AS failed,
       count(*) FILTER (WHERE status = 'exited') AS exited, max(updated_at) AS last_run
-    FROM journey_enrolments WHERE flow_id = f.id
+    FROM journey_enrolments e WHERE e.flow_id = f.id AND ${visibleEnrolment('$1')}
   ) s ON true`;
 
 /** The logic of a graph, without node positions, so moving cards does not count as an unpublished change. */
@@ -61,9 +64,9 @@ function toSummary(row: SummaryRow): FlowSummary {
   };
 }
 
-export async function listFlows(filter: { status?: string; campaignId?: string; q?: string } = {}): Promise<FlowSummary[]> {
+export async function listFlows(filter: { viewerId?: string; status?: string; campaignId?: string; q?: string } = {}): Promise<FlowSummary[]> {
   const where: string[] = [];
-  const values: unknown[] = [];
+  const values: unknown[] = [filter.viewerId ?? null];
   if (filter.status) { values.push(filter.status); where.push(`f.status = $${values.length}`); }
   else where.push(`f.status <> 'archived'`);
   if (filter.campaignId) { values.push(filter.campaignId); where.push(`f.campaign_id = $${values.length}`); }
@@ -72,8 +75,8 @@ export async function listFlows(filter: { status?: string; campaignId?: string; 
   return result.rows.map(toSummary);
 }
 
-async function flowRow(id: string): Promise<SummaryRow> {
-  const result = await db.query<SummaryRow>(`${summarySql} WHERE f.id = $1`, [id]);
+async function flowRow(id: string, viewerId?: string | null): Promise<SummaryRow> {
+  const result = await db.query<SummaryRow>(`${summarySql} WHERE f.id = $2`, [viewerId ?? null, id]);
   if (!result.rows[0]) throw new AppError(404, 'That workflow was not found.');
   return result.rows[0];
 }
@@ -100,15 +103,15 @@ function writableGraph(graph: FlowGraph, current?: FlowGraph): FlowGraph {
   }) };
 }
 
-export async function getFlow(id: string): Promise<FlowDetail> {
-  const row = await flowRow(id);
+export async function getFlow(id: string, viewerId?: string | null): Promise<FlowDetail> {
+  const row = await flowRow(id, viewerId);
   const versions = await db.query<{ version: number; published_at: Date; name: string | null; graph: FlowGraph; triggers: FlowTrigger[] }>(
     `SELECT v.version, v.published_at, u.name, v.graph, v.triggers FROM journey_flow_versions v LEFT JOIN users u ON u.id = v.published_by
      WHERE v.flow_id = $1 ORDER BY v.version DESC`, [id],
   );
   const stats = await db.query<{ node_id: string; status: string; n: string }>(
     `SELECT l.node_id, l.status, count(DISTINCT l.enrolment_id) AS n FROM journey_step_logs l JOIN journey_enrolments e ON e.id = l.enrolment_id
-     WHERE e.flow_id = $1 AND l.seq > 0 AND l.node_type <> 'replay' GROUP BY l.node_id, l.status`, [id],
+     WHERE e.flow_id = $1 AND ${visibleEnrolment('$2')} AND l.seq > 0 AND l.node_type <> 'replay' GROUP BY l.node_id, l.status`, [id, viewerId ?? null],
   );
   const nodeStats: Record<string, NodeStats> = {};
   for (const stat of stats.rows) {
@@ -117,7 +120,9 @@ export async function getFlow(id: string): Promise<FlowDetail> {
   }
   const summary = toSummary(row);
   const graph = row.graph?.nodes?.length ? row.graph : blankGraph();
-  const conversions = await db.query<{ goal_node: string; n: string }>('SELECT goal_node, count(*) AS n FROM journey_goal_conversions WHERE flow_id = $1 GROUP BY goal_node', [id]);
+  const conversions = await db.query<{ goal_node: string; n: string }>(`SELECT goal_node, count(*) AS n
+    FROM journey_goal_conversions g JOIN journey_enrolments e ON e.id=g.enrolment_id
+    WHERE g.flow_id = $1 AND ${visibleEnrolment('$2')} GROUP BY goal_node`, [id, viewerId ?? null]);
   const goalNames = new Map<string, string>();
   for (const node of [...(row.v_graph?.nodes ?? []), ...graph.nodes]) if (node.type === 'goal') goalNames.set(node.id, String(node.config.name || 'Goal'));
   for (const conversion of conversions.rows) if (!goalNames.has(conversion.goal_node)) goalNames.set(conversion.goal_node, 'Removed goal');
@@ -174,7 +179,7 @@ export async function createFlow(input: FlowInput & { templateKey?: string }, ac
   );
   await syncCampaignAsset(result.rows[0].id, null, input.campaignId ?? null, input.name ?? template?.name ?? 'Workflow');
   await audit(actorId, 'create', 'flow', result.rows[0].id, input.name ?? template?.name ?? '');
-  return getFlow(result.rows[0].id);
+  return getFlow(result.rows[0].id, actorId);
 }
 
 export async function updateFlow(id: string, input: FlowInput, actorId: string | null): Promise<FlowDetail> {
@@ -191,7 +196,7 @@ export async function updateFlow(id: string, input: FlowInput, actorId: string |
   );
   if (input.campaignId !== undefined && input.campaignId !== current.campaign_id) await syncCampaignAsset(id, current.campaign_id, input.campaignId, input.name ?? current.name);
   await audit(actorId, 'update', 'flow', id, input.name ?? current.name);
-  return getFlow(id);
+  return getFlow(id, actorId);
 }
 
 type Rollback = { to: number; expected: number };
@@ -212,6 +217,7 @@ async function publishSnapshot(id: string, actorId: string | null, rollback?: Ro
       const node = first.nodeId ? snapshot.graph.nodes.find(item => item.id === first.nodeId) : undefined;
       throw new AppError(422, `Fix ${errors.length} problem${errors.length === 1 ? '' : 's'} before publishing. ${node ? `${nodeSpec(node.type).label}: ` : ''}${first.message}`);
     }
+    await checkKitPublication(client, id, snapshot, !rollback);
     for (const node of snapshot.graph.nodes) {
       if (node.type !== 'webhook') continue;
       const url = new URL(String(node.config.url));
@@ -230,8 +236,8 @@ async function publishSnapshot(id: string, actorId: string | null, rollback?: Ro
     );
     await client.query(
       `UPDATE journey_flows SET status = $3, published_version = $2, published_at = now(),
-       paused_at = CASE WHEN $3 = 'paused' THEN paused_at END, updated_at = now() WHERE id = $1`,
-      [id, version, keepPaused ? 'paused' : 'published'],
+       paused_at = CASE WHEN $3 = 'paused' THEN paused_at END, triggers = COALESCE($4::jsonb, triggers), updated_at = now() WHERE id = $1`,
+      [id, version, keepPaused ? 'paused' : 'published', rollback ? null : JSON.stringify(snapshot.triggers)],
     );
     await audit(actorId, rollback ? 'rollback' : 'publish', 'flow', id,
       rollback ? `${current.name} · version ${version} from version ${rollback.to}` : `${current.name} · version ${version}`, client);
@@ -239,7 +245,7 @@ async function publishSnapshot(id: string, actorId: string | null, rollback?: Ro
   });
   if (resume) await resumeHeld(id);
   await syncSchedules(id);
-  return getFlow(id);
+  return getFlow(id, actorId);
 }
 
 export const publishFlow = (id: string, actorId: string | null) => publishSnapshot(id, actorId);
@@ -252,6 +258,7 @@ export async function setFlowStatus(id: string, action: 'pause' | 'resume' | 'ar
   if (!allowed[action].includes(current.status)) throw new AppError(409, `A ${current.status} workflow cannot be ${action === 'pause' ? 'paused' : action === 'resume' ? 'resumed' : action + 'd'}.`);
   if (action === 'pause') await db.query(`UPDATE journey_flows SET status = 'paused', paused_at = now(), updated_at = now() WHERE id = $1`, [id]);
   if (action === 'resume') {
+    if (current.published_version) await checkKitPublication(db, id, await readVersion(id, current.published_version, db));
     await db.query(`UPDATE journey_flows SET status = 'published', paused_at = NULL, updated_at = now() WHERE id = $1`, [id]);
     await resumeHeld(id);
     await syncSchedules(id);
@@ -273,7 +280,7 @@ export async function setFlowStatus(id: string, action: 'pause' | 'resume' | 'ar
   }
   if (action === 'restore') await db.query(`UPDATE journey_flows SET status = 'draft', archived_at = NULL, updated_at = now() WHERE id = $1`, [id]);
   await audit(actorId, action, 'flow', id, current.name);
-  return getFlow(id);
+  return getFlow(id, actorId);
 }
 
 export async function duplicateFlow(id: string, actorId: string | null): Promise<FlowDetail> {
@@ -331,9 +338,13 @@ async function toEnrolments(rows: EnrolmentListRow[]): Promise<Enrolment[]> {
   });
 }
 
-export async function listEnrolments(filter: { flowId?: string; status?: string; contactId?: number; limit?: number }): Promise<Enrolment[]> {
+export async function listEnrolments(filter: { viewerId?: string; flowId?: string; status?: string; contactId?: number; limit?: number }): Promise<Enrolment[]> {
   const where: string[] = [];
   const values: unknown[] = [];
+  if (filter.viewerId) {
+    values.push(filter.viewerId);
+    where.push(recordVisible('$1', { contactId: 'e.contact_id', dealId: 'e.deal_id' }));
+  }
   if (filter.flowId) { values.push(filter.flowId); where.push(`e.flow_id = $${values.length}`); }
   if (filter.status) { values.push(filter.status); where.push(`e.status = $${values.length}`); }
   if (filter.contactId) { values.push(filter.contactId); where.push(`e.contact_id = $${values.length}`); }
@@ -347,10 +358,11 @@ export async function listEnrolments(filter: { flowId?: string; status?: string;
   return toEnrolments(result.rows);
 }
 
-export async function getEnrolment(id: string): Promise<EnrolmentDetail> {
+export async function getEnrolment(id: string, viewerId?: string): Promise<EnrolmentDetail> {
   const result = await db.query<EnrolmentListRow>(
     `SELECT e.*, f.name AS flow_name, v.graph AS v_graph FROM journey_enrolments e JOIN journey_flows f ON f.id = e.flow_id
-     LEFT JOIN journey_flow_versions v ON v.flow_id = e.flow_id AND v.version = e.version WHERE e.id = $1`, [id],
+     LEFT JOIN journey_flow_versions v ON v.flow_id = e.flow_id AND v.version = e.version WHERE e.id = $1
+       AND ($2::uuid IS NULL OR ${recordVisible('$2', { contactId: 'e.contact_id', dealId: 'e.deal_id' })})`, [id, viewerId ?? null],
   );
   if (!result.rows[0]) throw new AppError(404, 'That enrolment was not found.');
   const [enrolment] = await toEnrolments(result.rows);

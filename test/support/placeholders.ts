@@ -5,17 +5,24 @@ type Author = Parameters<Pages['publishPage']>[1];
 
 const fixture = 'Acceptance fixture';
 
+// The fixture author supplies a dedicated synthetic address for each action.
+const withDestinations = (value: string) => value
+  .replace(/data-ovelio-countdown="[^"]*"/g, 'data-ovelio-countdown="2099-01-01T09:00:00Z"')
+  .replaceAll('https://replace.invalid/', 'https://acceptance.test/')
+  .replaceAll('/replace-link/', '/acceptance/');
+
 export const withoutPlaceholders = (markup: string) => {
-  const edited = /<mjml\b/i.test(markup) ? markup : markup
+  const edited = markup
     .replace(/<span\b[^>]*data-ov-placeholder="required"[^>]*>[^<]*<\/span>/gi, `<span>${fixture}</span>`)
     .replace(/\sdata-ov-(sample|hint)="[^"]*"/g, '');
-  return edited.replace(/\sdata-ov-placeholder="(?:required|optional)"/g, '')
+  return withDestinations(edited).replace(/\sdata-ov-placeholder="(?:required|optional)"/g, '')
     .replace(/\bov-ph-(?:required|optional)\b/g, '');
 };
 
 /** The same for a saved GrapesJS document, which the builder loads (and re-saves HTML from) on the next open. */
 export function documentWithoutPlaceholders<T>(document: T): T {
   const strip = (value: unknown): unknown => {
+    if (typeof value === 'string') return withDestinations(value);
     if (Array.isArray(value)) return value.map(strip).filter(item => !(typeof item === 'string' && /^ov-ph-(?:required|optional)$/.test(item)));
     if (!value || typeof value !== 'object') return value;
     const item = value as { attributes?: Record<string, unknown> };
@@ -25,6 +32,7 @@ export function documentWithoutPlaceholders<T>(document: T): T {
     if (item.attributes?.['data-ov-placeholder'] === 'required' && item.attributes['data-ov-sample']) {
       return { ...cleared, content: '', components: [{ type: 'textnode', content: fixture }] };
     }
+    if ('data-ovelio-countdown' in cleared) cleared['data-ovelio-countdown'] = '2099-01-01T09:00:00Z';
     return cleared;
   };
   return strip(document) as T;

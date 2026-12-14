@@ -18,6 +18,7 @@ import { db, transaction } from './db';
 import { devPreviewCompany, isDevPreviewMode } from './dev-preview';
 import { canEmail, findContactByEmail } from './directory';
 import { settleMessage } from './email-delivery';
+import { emailBlocker } from './studio/content-safety';
 import { resolveConditionalBlocks } from './studio/conditions';
 
 export type MessageCategory = 'marketing' | 'sales' | 'transactional' | 'test';
@@ -240,6 +241,9 @@ export async function sendEmail(input: SendInput): Promise<SendResult> {
   const subject = renderMergeTags(input.subject, values, { html: false });
   // Conditional blocks from the email studio are kept or dropped for this recipient before merge tags are filled.
   let html = renderMergeTags(resolveConditionalBlocks(input.html, contact), values);
+  // Inspect saved designs after personalisation, before tracking can wrap
+  // an invalid destination. Explicit test proofs can still preview a draft.
+  const contentProblem = input.designId && input.category !== 'test' ? emailBlocker(html, company.website ?? '') : '';
   const messageId = randomUUID();
   if (input.category === 'marketing' || input.category === 'sales') {
     html = withComplianceFooter(html, company, values.unsubscribe_url);
@@ -253,6 +257,7 @@ export async function sendEmail(input: SendInput): Promise<SendResult> {
   const providerId = `<${messageId}@${from.email.split('@').at(-1)}>`;
   const [status, reason]: [MessageStatus, string] = !permission.allowed
     ? ['blocked', `Not sent: ${permission.reason ?? 'this address may not be emailed.'}`]
+    : contentProblem ? ['blocked', contentProblem]
     : !transport ? ['not_sent', notConfiguredReason()]
     : ['unconfirmed', 'Awaiting confirmation. Check the relay before sending again.'];
   const reservation = await record(messageId, input, rendered, from, status, reason, status === 'unconfirmed' ? providerId : null, contactId);

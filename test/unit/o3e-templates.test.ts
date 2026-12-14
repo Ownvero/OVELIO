@@ -148,3 +148,33 @@ test('O3E-10 gallery filters combine industry, use case, layout, favourites and 
   assert.equal(filterTemplates(items, { ...all, query: 'zz-no-such-template' }).length, 0);
   assert.ok(!('mjml' in items[0]) && !('signature' in items[300]), 'summaries leave the source out');
 });
+
+test('G11-31 local targets resolve for all 252 pages and 152 sections and all remaining destination fields block publication', async () => {
+  const { linkIssues } = await import('../../src/server/sites/checks');
+  assert.equal(allPageTemplates.length, 252);
+  assert.equal(pageSections.length, 152);
+  for (const item of [...allPageTemplates, ...pageSections]) {
+    const html = sanitizePageHtml(item.html);
+    const { anchors, broken, quiet, unsafe, samples } = linkIssues(html);
+    assert.deepEqual([...anchors, ...broken, ...quiet, ...unsafe], [], item.name);
+    assert.equal(samples.length, (html.match(/href="\/replace-link\//g) ?? []).length, item.name);
+    assert.doesNotMatch(html, /href="#top"[^>]*>Back to the home page/);
+    assert.equal(linkIssues(html.replaceAll('/replace-link/', '/user/')).samples.length, 0);
+  }
+});
+
+test('G11-31 each email action is editable independently and legacy report claims and shared homepage drafts are held', async () => {
+  const { emailBlocker, linkProblems } = await import('../../src/server/studio/content-safety');
+  assert.equal(allTemplates.length, 313);
+  for (const item of allTemplates) {
+    assert.doesNotMatch(item.mjml, /href="\[\[brand\.website\]\]/);
+    const urls = [...item.mjml.matchAll(/href="(https:\/\/replace\.invalid\/[^"]+)"/g)].map(m => m[1]);
+    assert.equal(new Set(urls).size, urls.length, item.key);
+    assert.doesNotMatch(item.subject + item.preheader, claim, item.key);
+  }
+  assert.match(emailBlocker('<p>Benchmarks from 1,200 teams, free to download.</p>'), /claims/);
+  assert.match(emailBlocker('<a href="https://replace.invalid/action-1">Read</a>'), /destination/);
+  assert.match(emailBlocker('<a href="https://brand.test">Read</a><a href="https://brand.test/">Buy</a>'), /destination/);
+  assert.equal(linkProblems('<a href="{{workspace.website}}">Website</a>', '').broken.length, 1);
+  assert.equal(emailBlocker('<a href="https://brand.test/report">Read</a><a href="https://brand.test/store">Buy</a>'), '');
+});

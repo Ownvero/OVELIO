@@ -9,7 +9,7 @@ import { escapeHtml } from './render';
 const bookingAnchor = /<a\b([^>]*?\sdata-ovelio-booking="([^"]*)"[^>]*)>([\s\S]*?)<\/a>/g;
 const bindingAttributes = /\s+(?:data-ovelio-booking|href|target|rel)="[^"]*"/gi;
 
-function bindingIds(html: string) {
+export function bindingIds(html: string) {
   return [...new Set([...html.matchAll(bookingAnchor)].map(match => match[2]))];
 }
 

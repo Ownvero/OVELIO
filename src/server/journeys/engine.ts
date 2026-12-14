@@ -15,12 +15,14 @@ import {
   isConditionGroup, maxConditionDepth, nodeSpec, operatorLabels, stopsOnReply, tagsOf, triggerSpec, waitEventSpec, waitMilliseconds,
 } from '@/contracts/journeys';
 import { renderMergeTags } from '@/contracts/merge-tags';
+import { recordVisible } from '../crm/record-access';
 import { AppError } from '../config';
 import { db, transaction } from '../db';
 import type { Sql } from '../db';
 import { adjustPoints, canEmail, getContact, tagContact } from '../directory';
 import { audit, emitEvent, eventColumns, listEvents, toEvent } from '../events';
 import { sendSms, sendWhatsApp } from '../channels/messaging';
+import { kitBookingType } from '../templates/kit-guards';
 import { sendDesign } from '../mailer';
 import { canReadMailbox } from '../mailbox-access';
 import { cancelPlatformJob, schedulePlatformJob } from '../platform/jobs';
@@ -59,17 +61,42 @@ export type EnrolmentRow = {
   updated_at: Date; finished_at: Date | null; parent_enrolment_id: string | null; depth: number; quota_day: string | null;
 };
 
-type VersionRow = { authorised: boolean; graph: FlowGraph; triggers: FlowTrigger[]; reentry: ReentryRule };
+type VersionRow = { published_by: string; authorised: boolean; graph: FlowGraph; triggers: FlowTrigger[]; reentry: ReentryRule };
 
 export function nextOf(graph: FlowGraph, nodeId: string, handle: FlowHandle = 'next'): string | null {
   return graph.edges.find(edge => edge.source === nodeId && edge.sourceHandle === handle)?.target ?? null;
 }
 
 export async function loadVersion(flowId: string, version: number, client: Sql = db): Promise<VersionRow | null> {
-  const result = await client.query<VersionRow>(`SELECT v.graph, v.triggers, v.reentry,
-     v.authority_revoked_at IS NULL AND EXISTS (SELECT 1 FROM users u WHERE u.id = v.published_by AND u.disabled_at IS NULL AND u.role IN ('admin','marketer')) AS authorised
+  const result = await client.query<VersionRow>(`SELECT v.graph, v.triggers, v.reentry, v.published_by,
+     v.authority_revoked_at IS NULL AND EXISTS (SELECT 1 FROM users u WHERE u.id = v.published_by AND u.disabled_at IS NULL AND u.role IN ('admin','marketer'))
+     AND NOT EXISTS (SELECT 1 FROM starter_kit_runs r WHERE r.status='completed'
+       AND r.result->'created' @> jsonb_build_array(jsonb_build_object('type','flow','id',v.flow_id))
+       AND NOT v.triggers @> jsonb_build_array(jsonb_build_object('filters',jsonb_build_object('kitKey',r.kit_key)))) AS authorised
      FROM journey_flow_versions v WHERE v.flow_id = $1 AND v.version = $2`, [flowId, version]);
   return result.rows[0] ?? null;
+}
+
+// A valid version does not by itself grant access to its recipients.
+// Re-evaluate assignment for the publisher and any manual operator.
+async function authorisedFor(client: Sql, publisher: string, operator: string | null, contactId: number | null, dealId: string | null) {
+  const columns = { contactId: '$3', dealId: '$4' };
+  return Boolean((await client.query(`SELECT 1 WHERE ${recordVisible('$1', columns)} AND
+    ($2::uuid IS NULL OR (${recordVisible('$2', columns)} AND EXISTS
+     (SELECT 1 FROM users WHERE id=$2 AND role IN ('admin','marketer') AND disabled_at IS NULL)))`,
+  [publisher, operator, contactId, dealId])).rows.length);
+}
+
+async function runAuthorised(client: Sql, version: VersionRow, enrolment: EnrolmentRow) {
+  return version.authorised && authorisedFor(client, version.published_by, enrolment.enrolled_by,
+    enrolment.contact_id ? Number(enrolment.contact_id) : null, enrolment.deal_id);
+}
+
+async function kitOptIn(event: PlatformEvent, formId: string | undefined) {
+  if (!formId || event.entityId !== formId || event.source !== 'sites' || event.properties?.consent !== true) return false;
+  // Consent on a different form or a caller-supplied event flag is insufficient.
+  return Boolean((await db.query(`SELECT 1 FROM form_submissions WHERE id::text=$1 AND form_id::text=$2
+    AND contact_id=$3 AND status='accepted' AND consent_given`, [String(event.properties.submissionId ?? ''), formId, event.contactId])).rows.length);
 }
 
 async function loadEvent(id: string | null): Promise<PlatformEvent | null> {
@@ -144,7 +171,23 @@ export async function enrol(input: EnrolInput): Promise<{ id: string | null; rea
     return { id: null, reason: 'The event no longer matches the active version.' };
   }
   const contactId = input.contactId && input.contactId > 0 ? input.contactId : null;
-  if (contactId && !(await getContact(contactId))) return { id: null, reason: 'That contact was not found.' };
+  if (!await authorisedFor(db, version.published_by, input.actorId ?? null, contactId, event?.dealId ?? null)) {
+    return { id: null, reason: 'The operator or publisher cannot access this record.' };
+  }
+  const fromKit = version.triggers.some(item => item.filters?.kitKey);
+  const tag = version.triggers.find(item => item.type === 'contact.tagged' && item.filters?.kitKey)?.filters.tag;
+  const manualTag = tag && input.triggerType === 'manual' && input.actorId && !event;
+  if (fromKit && !manualTag && (!event || !contactId || event.contactId !== contactId || !await matchingTrigger(version.triggers, event))) {
+    return { id: null, reason: 'This starter kit requires its own qualifying event and consent.' };
+  }
+  const contact = contactId ? await getContact(contactId) : null;
+  if (contactId && !contact) return { id: null, reason: 'That contact was not found.' };
+  if (tag && !contact?.tags.some(current => current.toLowerCase() === tag.toLowerCase())) {
+    return { id: null, reason: 'Apply this campaign’s tag to an eligible contact first.' };
+  }
+  if (fromKit && (!contact?.email || !(await canEmail(contact.email)).allowed)) {
+    return { id: null, reason: 'This kit needs current permission to email the contact.' };
+  }
   const eventKey = event ? `event:${flow.id}:${event.id}:${contactId ?? 0}` : null;
   const entryKey = version.reentry === 'once' && contactId
     ? `once:${flow.id}:${contactId}`
@@ -160,6 +203,9 @@ export async function enrol(input: EnrolInput): Promise<{ id: string | null; rea
     }
     if (!(await loadVersion(flow.id, Number(locked.published_version), client))?.authorised) {
       return { id: null, reason: 'The publisher no longer has permission. Publish a new version.' };
+    }
+    if (!await authorisedFor(client, version.published_by, input.actorId ?? null, contactId, event?.dealId ?? null)) {
+      return { id: null, reason: 'Access to this record changed during enrolment.' };
     }
     // Recheck all runs under the same lock as quota reservation. A newer skipped
     // run must not hide an earlier active one, even for an every-time trigger.
@@ -228,7 +274,7 @@ async function triggerMatches(trigger: FlowTrigger, event: PlatformEvent): Promi
   const f = trigger.filters ?? {};
   const props = event.properties ?? {};
   switch (trigger.type) {
-    case 'form.submitted': return !f.formId || event.entityId === f.formId;
+    case 'form.submitted': return f.kitKey ? kitOptIn(event, f.formId) : !f.formId || event.entityId === f.formId;
     case 'page.converted': case 'page.viewed': return !f.pageId || event.entityId === f.pageId;
     case 'deal.created': return !f.pipelineId || props.pipelineId === f.pipelineId;
     case 'deal.stage_changed': return (!f.pipelineId || props.pipelineId === f.pipelineId) && (!f.stageId || props.toStageId === f.stageId);
@@ -237,6 +283,14 @@ async function triggerMatches(trigger: FlowTrigger, event: PlatformEvent): Promi
       if (!event.dealId) return false;
       const deal = await db.query<{ pipeline_id: string }>('SELECT pipeline_id FROM deals WHERE id = $1', [event.dealId]);
       return deal.rows[0]?.pipeline_id === f.pipelineId;
+    }
+    case 'appointment.completed': {
+      if (!f.kitKey) return true;
+      if (!event.contactId || event.entityType !== 'appointment' || !f.bookingTypeId) return false;
+      if (await kitBookingType(db, f.pageId) !== f.bookingTypeId) return false;
+      return Boolean((await db.query(`SELECT 1 FROM calendar_appointments WHERE id::text=$1
+        AND contact_id=$2 AND booking_type_id=$3 AND status='completed' AND ends_at<=now()`,
+      [event.entityId, event.contactId, f.bookingTypeId])).rows.length);
     }
     case 'contact.tagged': {
       const tags = Array.isArray(props.tags) ? props.tags.map(String) : typeof props.tag === 'string' ? [props.tag] : [];
@@ -463,7 +517,7 @@ async function emailQuota(ctx: StepContext): Promise<Outcome | null> {
   return { status: 'waiting', detail: `Held: the contact has already had ${used}. Tries again ${utcLabel(retryAt)}.`, delayUntil: retryAt, repeat: true };
 }
 
-type StepContext = { flow: FlowRow; enrolment: EnrolmentRow; contact: DirectoryContact | null; event: PlatformEvent | null; seq: number };
+type StepContext = { publisher: string; flow: FlowRow; enrolment: EnrolmentRow; contact: DirectoryContact | null; event: PlatformEvent | null; seq: number };
 
 async function ownerFor(ctx: StepContext): Promise<string | null> {
   if (ctx.enrolment.deal_id) {
@@ -524,6 +578,18 @@ async function execute(node: FlowNode, ctx: StepContext): Promise<Outcome> {
   const c = node.config ?? {};
   const { contact, flow, enrolment } = ctx;
   const source = `flow:${flow.id}`;
+  const dispatchAllowed = async (client: Sql) => {
+    const records = { contactId: 'e.contact_id', dealId: 'e.deal_id' };
+    return Boolean((await client.query(
+      `SELECT 1 FROM journey_enrolments e JOIN journey_flows f ON f.id=e.flow_id AND f.status='published'
+       JOIN journey_flow_versions v ON v.flow_id=f.id AND v.version=e.version AND v.authority_revoked_at IS NULL
+       JOIN users u ON u.id=v.published_by AND u.disabled_at IS NULL AND u.role IN ('admin','marketer')
+       WHERE e.id=$1 AND e.step_seq=$2 AND e.contact_id=$3 AND e.status IN ('active','waiting')
+         AND ${recordVisible('v.published_by', records)}
+         AND (e.enrolled_by IS NULL OR (${recordVisible('e.enrolled_by', records)}
+           AND EXISTS (SELECT 1 FROM users WHERE id=e.enrolled_by AND role IN ('admin','marketer') AND disabled_at IS NULL)))`,
+      [enrolment.id, ctx.seq, contact!.id])).rows.length);
+  };
   if (nodeSpec(node.type).needsContact && !contact) return { status: 'skipped', detail: 'Skipped: this enrolment has no contact.' };
   switch (node.type) {
     case 'start': return { status: 'ok', detail: 'Started.' };
@@ -550,12 +616,7 @@ async function execute(node: FlowNode, ctx: StepContext): Promise<Outcome> {
         result = await sendDesign(String(c.designId), {
           to: contact!.email, category: 'marketing', source, contactId: contact!.id, campaignId: flow.campaign_id,
           idempotencyKey: `flow:${enrolment.id}:${ctx.seq}`,
-          verifyAuthority: async () => Boolean((await db.query(
-            `SELECT 1 FROM journey_enrolments e JOIN journey_flows f ON f.id=e.flow_id AND f.status='published'
-             JOIN journey_flow_versions v ON v.flow_id=f.id AND v.version=e.version AND v.authority_revoked_at IS NULL
-             JOIN users u ON u.id=v.published_by AND u.disabled_at IS NULL AND u.role IN ('admin','marketer')
-             WHERE e.id=$1 AND e.step_seq=$2 AND e.contact_id=$3 AND e.status IN ('active','waiting')`,
-            [enrolment.id, ctx.seq, contact!.id])).rows.length),
+          verifyAuthority: () => dispatchAllowed(db),
         });
       } catch (error) {
         if (error instanceof AppError && error.status < 500) throw new StepError(error.message, false);
@@ -568,7 +629,7 @@ async function execute(node: FlowNode, ctx: StepContext): Promise<Outcome> {
     }
     case 'send_sms': case 'send_whatsapp': {
       // Channel consent and the provider connection are checked inside sendSms / sendWhatsApp, just before the provider call.
-      const common = { contactId: contact!.id, source, idempotencyKey: `flow:${enrolment.id}:${ctx.seq}` };
+      const common = { contactId: contact!.id, source, verifyAuthority: dispatchAllowed, idempotencyKey: `flow:${enrolment.id}:${ctx.seq}` };
       let result;
       try {
         result = node.type === 'send_sms'
@@ -581,7 +642,7 @@ async function execute(node: FlowNode, ctx: StepContext): Promise<Outcome> {
       }
       const channel = node.type === 'send_sms' ? 'Text' : 'WhatsApp message';
       if (result.status === 'sent') return { status: 'ok', detail: `${channel} sent${result.duplicate ? ' (already sent earlier)' : ''}.` };
-      if (result.status === 'failed') throw new StepError(result.reason, false);
+      if (result.status === 'failed' || result.status === 'unconfirmed') throw new StepError(result.reason, false);
       return { status: 'skipped', detail: `${result.status === 'blocked' ? 'Blocked' : 'Not sent'}: ${result.reason}` };
     }
     case 'add_tag': case 'remove_tag': {
@@ -701,7 +762,7 @@ async function recordConversion(client: Sql, flow: FlowRow, enrolment: Enrolment
 }
 
 /** Whether the goal is met now: a matching event since the contact entered, or the goal's condition. */
-async function goalMet(goal: FlowNode, ctx: { flow: FlowRow; enrolment: EnrolmentRow; contact: DirectoryContact | null; event: PlatformEvent | null }) {
+async function goalMet(goal: FlowNode, ctx: { publisher?: string; flow: FlowRow; enrolment: EnrolmentRow; contact: DirectoryContact | null; event: PlatformEvent | null }) {
   const c = goal.config ?? {};
   if (c.kind === 'condition') {
     const result = await evaluateCondition(record(c.condition), { contact: ctx.contact, event: ctx.event, dealId: ctx.enrolment.deal_id });
@@ -709,7 +770,7 @@ async function goalMet(goal: FlowNode, ctx: { flow: FlowRow; enrolment: Enrolmen
   }
   const spec = waitEventSpec(c.eventType);
   if (!spec || !ctx.contact) return { met: false, detail: 'No matching event.', eventId: null };
-  const events = await listEvents({ contactId: ctx.contact.id, types: [spec.type as PlatformEvent['type']], since: new Date(ctx.enrolment.enrolled_at), limit: 50 });
+  const events = await listEvents({ contactId: ctx.contact.id, types: [spec.type as PlatformEvent['type']], since: new Date(ctx.enrolment.enrolled_at), limit: 50 }, ctx.publisher);
   for (const event of events) {
     if (await eventMatches(spec.type, record(c.filters) as TriggerFilters, event, ctx.flow.id)) return { met: true, detail: `${spec.label} on ${utcLabel(new Date(event.occurredAt))}`, eventId: event.id };
   }
@@ -749,6 +810,7 @@ async function jumpToGoal(enrolmentId: string, goalId: string, why: string, even
     const version = flow ? await loadVersion(flow.id, enrolment.version, client) : null;
     const goal = version?.graph.nodes.find(node => node.id === goalId && node.type === 'goal');
     if (!flow || !version || !goal || !enrolment.current_node) return;
+    if (!await runAuthorised(client, version, enrolment)) return finish(client, flow, enrolment, 'failed', 'Workflow permission changed.');
     if (enrolment.current_node === goal.id || downstreamOf(version.graph, goal.id).has(enrolment.current_node)) return;
     if (!await recordConversion(client, flow, enrolment, goal, 'jump', eventId)) return;
     const current = version.graph.nodes.find(node => node.id === enrolment.current_node);
@@ -811,6 +873,7 @@ export async function resumeWait(enrolmentId: string, seq: number, handle: 'matc
     const version = flow ? await loadVersion(flow.id, enrolment.version, client) : null;
     const node = version?.graph.nodes.find(item => item.id === claimed.node_id);
     if (!flow || !version || !node) return;
+    if (!await runAuthorised(client, version, enrolment)) return finish(client, flow, enrolment, 'failed', 'Workflow permission changed.');
     const spec = waitEventSpec(node.config.eventType);
     const detail = handle === 'matched'
       ? `Happened: ${spec?.label.toLowerCase() ?? event?.type} on ${utcLabel(new Date(event?.occurredAt ?? Date.now()))}. Took the Happened path.`
@@ -890,6 +953,8 @@ async function stopForReply(filter: { eventId: string } | { enrolmentId: string 
        JOIN journey_flow_versions v ON v.flow_id = e.flow_id AND v.version = e.version
        WHERE ${delivery ? 'e.contact_id = (SELECT contact_id FROM events WHERE id = $1)' : 'e.id = $1'}
          AND e.status IN ('active', 'waiting')
+         AND v.authority_revoked_at IS NULL
+         AND ${recordVisible('v.published_by', { contactId: 'e.contact_id', dealId: 'e.deal_id' })}
          AND v.graph -> 'nodes' @> '[{"type":"start","config":{"stopOnReply":true}}]'::jsonb
          AND EXISTS (
            SELECT 1 FROM events reply WHERE reply.contact_id = e.contact_id AND reply.type = 'email.replied'
@@ -934,7 +999,7 @@ export async function runStep(data: { enrolmentId: string; seq: number }, contex
     await transaction(client => finish(client, flow, enrolment, flow.status === 'archived' ? 'exited' : 'failed', reason));
     return;
   }
-  if (!version.authorised) {
+  if (!await runAuthorised(db, version, enrolment)) {
     await transaction(client => finish(client, flow, enrolment, 'failed', 'The publisher no longer has permission. Publish a new version.'));
     return;
   }
@@ -962,7 +1027,7 @@ export async function runStep(data: { enrolmentId: string; seq: number }, contex
   if (node.type !== 'goal') {
     for (const goal of version.graph.nodes) {
       if (goal.type !== 'goal' || goal.config.kind !== 'condition' || downstreamOf(version.graph, goal.id).has(node.id)) continue;
-      const result = await goalMet(goal, { flow, enrolment, contact, event });
+      const result = await goalMet(goal, { publisher: version.published_by, flow, enrolment, contact, event });
       if (!result.met) continue;
       await jumpToGoal(enrolment.id, goal.id, result.detail.replace(/^Yes: /, ''), null);
       return;
@@ -971,7 +1036,7 @@ export async function runStep(data: { enrolmentId: string; seq: number }, contex
 
   let outcome: Outcome;
   try {
-    outcome = await execute(node, { flow, enrolment, contact, event, seq: data.seq });
+    outcome = await execute(node, { publisher: version.published_by, flow, enrolment, contact, event, seq: data.seq });
   } catch (error) {
     const message = errorText(error);
     const retry = retryable(error) && context.attempt < MAX_ATTEMPTS;
@@ -1022,7 +1087,8 @@ export async function retryEnrolment(id: string, actor: { id: string | null; nam
  */
 export async function replayEnrolment(id: string, actor: { id: string | null; name: string }, options: { version?: 'original' | 'latest'; audited?: boolean } = {}) {
   await transaction(async client => {
-    const enrolment = (await client.query<EnrolmentRow>('SELECT * FROM journey_enrolments WHERE id = $1 FOR UPDATE', [id])).rows[0];
+    const enrolment = (await client.query<EnrolmentRow>(`SELECT * FROM journey_enrolments WHERE id = $1
+      AND ($2::uuid IS NULL OR ${recordVisible('$2', { contactId: 'contact_id', dealId: 'deal_id' })}) FOR UPDATE`, [id, actor.id])).rows[0];
     if (!enrolment) throw new AppError(404, 'That enrolment was not found.');
     if (enrolment.status !== 'failed') throw new AppError(409, 'Only failed runs can be replayed.');
     const flow = (await client.query<FlowRow>('SELECT * FROM journey_flows WHERE id = $1', [enrolment.flow_id])).rows[0];
@@ -1058,7 +1124,8 @@ export async function replayEnrolment(id: string, actor: { id: string | null; na
 export async function replayFailed(flowId: string, actor: { id: string | null; name: string }, version: 'original' | 'latest' = 'original') {
   const flow = (await db.query<FlowRow>('SELECT * FROM journey_flows WHERE id = $1', [flowId])).rows[0];
   if (!flow) throw new AppError(404, 'That workflow was not found.');
-  const failed = await db.query<{ id: string }>(`SELECT id FROM journey_enrolments WHERE flow_id = $1 AND status = 'failed' ORDER BY updated_at LIMIT 500`, [flowId]);
+  const failed = await db.query<{ id: string }>(`SELECT id FROM journey_enrolments WHERE flow_id = $1 AND status = 'failed'
+    AND ($2::uuid IS NULL OR ${recordVisible('$2', { contactId: 'contact_id', dealId: 'deal_id' })}) ORDER BY updated_at LIMIT 500`, [flowId, actor.id]);
   const skipped: { id: string; reason: string }[] = [];
   let replayed = 0;
   for (const row of failed.rows) {
@@ -1075,8 +1142,9 @@ export async function replayFailed(flowId: string, actor: { id: string | null; n
 }
 
 /** Removes a contact from a flow; any scheduled step is ignored when it fires. */
-export async function exitEnrolment(id: string, actorName: string) {
-  const enrolment = (await db.query<EnrolmentRow>('SELECT * FROM journey_enrolments WHERE id = $1', [id])).rows[0];
+export async function exitEnrolment(id: string, actorName: string, viewerId?: string) {
+  const enrolment = (await db.query<EnrolmentRow>(`SELECT * FROM journey_enrolments WHERE id=$1
+    AND ($2::uuid IS NULL OR ${recordVisible('$2', { contactId: 'contact_id', dealId: 'deal_id' })})`, [id, viewerId ?? null])).rows[0];
   if (!enrolment) throw new AppError(404, 'That enrolment was not found.');
   if (enrolment.status !== 'active' && enrolment.status !== 'waiting') throw new AppError(409, 'This enrolment has already finished.');
   await db.query(`UPDATE journey_enrolments SET status = 'exited', finished_at = now(), next_run_at = NULL, held_at = NULL, updated_at = now() WHERE id = $1`, [id]);
@@ -1100,11 +1168,11 @@ export async function resumeHeld(flowId: string) {
 /* ── Dry run ───────────────────────────────────────────────────────────────────────────────────────────── */
 
 /** Walks the flow for one contact without side effects: conditions are evaluated, actions are only described. */
-export async function dryRun(graph: FlowGraph, triggers: FlowTrigger[], contactId: number | null): Promise<DryRunResult> {
+export async function dryRun(graph: FlowGraph, triggers: FlowTrigger[], contactId: number | null, viewerId?: string): Promise<DryRunResult> {
   const contact = contactId ? await getContact(contactId) : null;
   if (contactId && !contact) throw new AppError(404, 'That contact was not found.');
   const types = triggers.map(trigger => trigger.type).filter(type => type !== 'schedule') as PlatformEvent['type'][];
-  const event = contact && types.length ? (await listEvents({ contactId: contact.id, types, limit: 1 }))[0] ?? null : null;
+  const event = contact && types.length ? (await listEvents({ contactId: contact.id, types, limit: 1 }, viewerId))[0] ?? null : null;
   const steps: DryRunStep[] = [];
   const nodes = new Map(graph.nodes.map(node => [node.id, node]));
   const start = graph.nodes.find(node => node.type === 'start');
@@ -1169,7 +1237,7 @@ export async function dryRun(graph: FlowGraph, triggers: FlowTrigger[], contactI
         break;
       case 'run_flow': push(node, c.flowId ? 'would_run' : 'would_skip', c.flowId ? `Would start “${String(c.flowName || 'the workflow')}” for this contact.` : 'No workflow chosen: this step would fail.'); break;
       case 'goal': {
-        const result = await goalMet(node, { flow: { id: '' } as FlowRow, enrolment: { enrolled_at: new Date(0), deal_id: event?.dealId ?? null } as EnrolmentRow, contact, event });
+        const result = await goalMet(node, { publisher: viewerId, flow: { id: '' } as FlowRow, enrolment: { enrolled_at: new Date(0), deal_id: event?.dealId ?? null } as EnrolmentRow, contact, event });
         push(node, 'branch', result.met
           ? `Goal met now (${result.detail.replace(/^Yes: /, '')}): would record a conversion.`
           : `Not met yet: ${node.config.notMet === 'exit' ? 'would leave the workflow here' : 'would continue without a conversion'}. Contacts who meet it earlier skip straight here.`);

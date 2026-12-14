@@ -26,6 +26,7 @@ export const flowTriggerTypes = [
 export type FlowTriggerType = (typeof flowTriggerTypes)[number];
 
 export type TriggerFilters = {
+  kitKey?: string; bookingTypeId?: string;
   formId?: string; formName?: string;
   pageId?: string; pageName?: string;
   pipelineId?: string; pipelineName?: string;
@@ -103,10 +104,11 @@ export function describeTrigger(trigger: FlowTrigger): string {
   const spec = triggerSpec(trigger.type);
   const f = trigger.filters ?? {};
   switch (trigger.type) {
-    case 'form.submitted': return f.formId ? `${spec.label}: ${f.formName || 'selected form'}` : `${spec.label}: any form`;
+    case 'form.submitted': return f.formId ? `${spec.label}: ${f.formName || 'selected form'}${f.kitKey ? ' with email opt-in' : ''}` : `${spec.label}: any form`;
     case 'page.converted': case 'page.viewed': return f.pageId ? `${spec.label}: ${f.pageName || 'selected page'}` : `${spec.label}: any page`;
     case 'deal.stage_changed': return f.stageId ? `Deal moved to ${f.stageName || 'selected stage'}` : `${spec.label}${f.pipelineId ? ` in ${f.pipelineName || 'pipeline'}` : ''}`;
     case 'deal.created': case 'deal.won': case 'deal.lost': return f.pipelineId ? `${spec.label} in ${f.pipelineName || 'selected pipeline'}` : spec.label;
+    case 'appointment.completed': return f.kitKey ? 'Meeting held for the published kit page’s booking type' : spec.label;
     case 'contact.tagged': return f.tag ? `Tag added: ${f.tag}` : 'Tag added (choose a tag)';
     case 'campaign.launched': return f.campaignId ? `Campaign launched: ${f.campaignName || 'selected campaign'}` : 'Any campaign launched';
     case 'webhook.received': return f.hookId ? `Webhook received: ${f.hookName || 'selected webhook'}` : 'Any inbound webhook';

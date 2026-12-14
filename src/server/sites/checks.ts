@@ -2,6 +2,8 @@
 // `warn` is shown in the publish wizard but does not block. The same list is served to the wizard before publishing,
 // so what the user sees is exactly what the server enforces.
 import type { PublishCheck, PublishCheckResult } from '@/contracts/sites';
+import { allPageTemplates, pageSections } from '@/templates/pages';
+import { sampleDestination } from '@/templates/destinations';
 import { describePlaceholders, findPagePlaceholders } from '@/templates/placeholders';
 import { db } from '../db';
 import type { Sql } from '../db';
@@ -30,6 +32,7 @@ export function linkIssues(html: string) {
   const unsafe: string[] = [];
   const quiet: string[] = [];
   const anchors: string[] = [];
+  const samples: string[] = [];
   for (const match of html.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)) {
     const tag = match[0].slice(0, match[0].indexOf('>') + 1);
     if (attr(tag, 'data-ovelio-booking') !== null) continue;
@@ -37,10 +40,29 @@ export function linkIssues(html: string) {
     const href = (attr(tag, 'href') ?? '').trim();
     const isButton = /\bovp-btn\b/.test(attr(tag, 'class') ?? '');
     if (/^\s*(javascript|data|vbscript):/i.test(href)) unsafe.push(label);
+    else if (sampleDestination(href)) samples.push(label);
     else if (!href || href === '#') (isButton ? broken : quiet).push(label);
     else if (href.startsWith('#') && href !== '#ovelio-next-step' && !ids.has(href.slice(1))) anchors.push(`${label} → ${href}`);
   }
-  return { broken, unsafe, quiet, anchors };
+  return { broken, unsafe, quiet, anchors, samples };
+}
+
+// Older saved designs predate data-ov-sample-countdown. Match the exact
+// starter values too, including when an editor discarded the marker.
+const sampleDeadlines = new Set([...allPageTemplates, ...pageSections].flatMap(item =>
+  [...item.html.matchAll(/data-ovelio-countdown="([^"]+)"/g)].map(match => match[1])));
+
+export function hasSampleCountdown(html: string) {
+  if (!html.includes('countdown')) return false;
+  for (const [tag] of html.matchAll(/<[a-z][^>]*\sclass="[^"]*\bovp-countdown\b[^"]*"[^>]*>/gi)) {
+    if (!attr(tag, 'data-ovelio-countdown')) return true;
+  }
+  for (const [tag] of html.matchAll(/<[a-z][^>]*\sdata-ovelio-countdown="[^"]*"[^>]*>/gi)) {
+    const value = attr(tag, 'data-ovelio-countdown') ?? '';
+    if (value === attr(tag, 'data-ov-sample-countdown') || sampleDeadlines.has(value)
+      || !/(?:Z|[+-]\d\d:\d\d)$/.test(value) || !Number.isFinite(Date.parse(value)) || Date.parse(value) <= Date.now()) return true;
+  }
+  return false;
 }
 
 /** Images without a meaningful description. Decorative images may use alt="" and are reported as a warning. */
@@ -72,6 +94,7 @@ async function contentChecks(design: DesignSource, label: string, client: Sql): 
     ? { id: id('content'), group: 'Content', status: 'pass', label: `${prefix}Page has content` }
     : { id: id('content'), group: 'Content', status: 'fail', label: `${prefix}Page is empty`, message: 'Add some content to the page before publishing it.' });
 
+  if (hasSampleCountdown(html)) checks.push({ id: id('countdown'), group: 'Content', status: 'fail', label: `${prefix}Set a future countdown`, message: 'Select the countdown in Settings and enter a confirmed date and time with a time zone, or remove it.' });
   const placeholders = findPagePlaceholders(html);
   const required = placeholders.filter(hit => hit.kind === 'required');
   const optional = placeholders.filter(hit => hit.kind === 'optional');
@@ -81,10 +104,11 @@ async function contentChecks(design: DesignSource, label: string, client: Sql): 
 
   const links = linkIssues(html);
   if (links.unsafe.length) checks.push({ id: id('links-unsafe'), group: 'Links', status: 'fail', label: `${prefix}Unsafe link`, message: `${list(links.unsafe)} use a script or data address. Link to a web page, email address or phone number instead.` });
+  if (links.samples.length) checks.push({ id: id('links-samples'), group: 'Links', status: 'fail', label: `${prefix}Replace sample destinations`, message: `Select each link in the builder and enter its address or remove it. Check ${list(links.samples)}.` });
   if (links.broken.length) checks.push({ id: id('links-buttons'), group: 'Links', status: 'fail', label: `${prefix}Buttons that go nowhere`, message: `${list(links.broken)} ${links.broken.length === 1 ? 'has' : 'have'} no destination. Select ${links.broken.length === 1 ? 'it' : 'each one'} and set a link, or delete ${links.broken.length === 1 ? 'it' : 'them'}.` });
-  else if (!links.unsafe.length) checks.push({ id: id('links-buttons'), group: 'Links', status: 'pass', label: `${prefix}Every button has a destination` });
-  if (links.quiet.length) checks.push({ id: id('links-empty'), group: 'Links', status: 'warn', label: `${prefix}${links.quiet.length} link${links.quiet.length === 1 ? '' : 's'} without a destination`, message: `${list(links.quiet)} point${links.quiet.length === 1 ? 's' : ''} to “#”. Visitors who click ${links.quiet.length === 1 ? 'it' : 'them'} stay where they are.` });
-  if (links.anchors.length) checks.push({ id: id('links-anchors'), group: 'Links', status: 'warn', label: `${prefix}Links to sections that are not on the page`, message: `${list(links.anchors)}. Give the target section that id, or change the link.` });
+  else if (!links.unsafe.length && !links.anchors.length && !links.samples.length) checks.push({ id: id('links-buttons'), group: 'Links', status: 'pass', label: `${prefix}Every button has a destination` });
+  if (links.quiet.length) checks.push({ id: id('links-empty'), group: 'Links', status: 'fail', label: `${prefix}${links.quiet.length} link${links.quiet.length === 1 ? '' : 's'} without a destination`, message: `${list(links.quiet)} point${links.quiet.length === 1 ? 's' : ''} to “#”. Visitors who click ${links.quiet.length === 1 ? 'it' : 'them'} stay where they are.` });
+  if (links.anchors.length) checks.push({ id: id('links-anchors'), group: 'Links', status: 'fail', label: `${prefix}Links to sections that are not on the page`, message: `${list(links.anchors)}. Give the target section that id, or change the link.` });
 
   const images = imageIssues(html);
   if (images.emptySources) checks.push({ id: id('images-src'), group: 'Accessibility', status: 'fail', label: `${prefix}Image without a picture`, message: `${images.emptySources} image block${images.emptySources === 1 ? ' has' : 's have'} no image chosen. Choose an image or delete the block.` });

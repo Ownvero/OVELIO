@@ -1,3 +1,4 @@
+import { pageDestinations } from '../../destinations';
 // Page template factory: layout recipes × brand tokens × content schemas × industries. Deterministic: the same kits
 // always produce the same templates (keys, HTML, CSS and forms), so gallery entries and created pages are stable.
 // Every output is validated (structure, forms, accessibility, sanitising) by src/server/sites/templates.ts.
@@ -115,7 +116,7 @@ export function buildFactoryTemplates(): PageTemplate[] {
         palette: [tokens.theme.accent, tokens.theme.heroInk === '#ffffff' ? tokens.theme.ink : tokens.theme.alt, tokens.theme.bg],
         hasForm: true,
         form: { name: `${content.brand} · ${layout.name}`, fields: layout.fields(content), settings: layout.settings(content) },
-        html: layout.render(content, tokens.theme),
+        html: pageDestinations(layout.render(content, tokens.theme)),
         css: kitCss(tokens.theme),
       });
     });

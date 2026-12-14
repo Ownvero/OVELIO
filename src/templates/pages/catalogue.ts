@@ -1,3 +1,4 @@
+import { pageDestinations } from '../destinations';
 // OVELIO 3.0 landing-page catalogue (workstream E): pages composed from the reusable sections (./sections) for ten
 // industries and eleven use cases. Every page has exactly one hero (one h1), at most one form block with a form
 // definition that has an email field and a consent statement, and a section sequence at least two sections away from
@@ -92,7 +93,7 @@ export const pageUseCases: UseCase[] = [
   },
   {
     key: 'event', label: 'Event registration', category: 'Events', perIndustry: 2, forms: 'one',
-    copy: pack => ({ eyebrow: pack.event.format, headline: `${pack.event.name}: ${pack.event.topic}`, lead: `${upper(article(lower(pack.event.format)))} for ${pack.audience} on ${pack.event.topic}. Places are limited, so reserve yours now.`, cta: 'Reserve a place', formTitle: 'Reserve your place', bullets: ['Practical, not a sales pitch', 'Time for your questions', 'Free to attend'] }),
+    copy: pack => ({ eyebrow: pack.event.format, headline: `${pack.event.name}: ${pack.event.topic}`, lead: `${upper(article(lower(pack.event.format)))} for ${pack.audience} on ${pack.event.topic}. Register your interest below.`, cta: 'Reserve a place', formTitle: 'Reserve your place', bullets: ['Practical, not a sales pitch', 'Time for your questions', 'Free to attend'] }),
     form: () => ({ name: 'Event registration', fields: [field.first(), field.last(), field.email(), field.company()], settings: { submitLabel: 'Reserve my place', successMessage: 'You are booked in. We will email the details and a calendar invitation.', tags: ['event-registration'], consent: optIn('Yes, tell me about future events by email. I can unsubscribe at any time.') } }),
     recipes: [
       [['hero-countdown', 'hero-centered-media', 'hero-overlay', 'hero-split-art'], ['agenda-rows', 'agenda-timeline', 'agenda-days'], ['agenda-speakers', 'team-compact'], O(['event-venue']), O(['countdown-band', 'countdown-split']), ['form-centered', 'form-benefits', 'cta-form', 'form-compact'], O(FAQ), FOOT],
@@ -128,7 +129,7 @@ export const pageUseCases: UseCase[] = [
   },
   {
     key: 'waitlist', label: 'Waitlist', category: 'Waitlists', perIndustry: 1, forms: 'one',
-    copy: pack => ({ eyebrow: 'Coming soon', headline: `Be first to try ${lower(pack.launch.name)}`, lead: `${pack.launch.promise} Join the list and we will email you when it opens.`, cta: 'Join the waitlist', formTitle: 'Join the waitlist', bullets: ['Early access', 'One email when it opens', 'Unsubscribe at any time'] }),
+    copy: pack => ({ eyebrow: 'Coming soon', headline: `Be first to try ${lower(pack.launch.name)}`, lead: `${pack.launch.promise} Join the list and we will email you when it opens.`, cta: 'Join the waitlist', formTitle: 'Join the waitlist', bullets: ['Early access', 'Updates by email', 'Unsubscribe at any time'] }),
     form: () => ({ name: 'Waitlist', fields: [field.email()], settings: { submitLabel: 'Join the waitlist', successMessage: 'You are on the list. We will email you when it opens.', tags: ['waitlist'], consent: optIn('Yes, email me when it opens and with related news. I can unsubscribe at any time.', true) } }),
     recipes: [
       [['hero-form', 'hero-minimal', 'hero-centered', 'hero-countdown'], ['features-grid-2', 'features-icons-4', 'features-checklist', 'products-spotlight'], O(['countdown-band', 'process-line', 'story-mission']), ['form-centered', 'form-compact', 'newsletter-card', 'cta-form'], O(FAQ), ['footer-simple', 'footer-centered']],
@@ -217,7 +218,7 @@ function build(): CataloguePage[] {
         const signature = choice.filter(Boolean);
         const copy = useCase.copy(pack, variant);
         const ctx: SectionCtx = { pack, t, copy, n: industryIndex + variant };
-        const html = uniqueIds(signature.map(id => byId.get(id)!.render(ctx)).join('\n'));
+        const html = pageDestinations(uniqueIds(signature.map(id => byId.get(id)!.render(ctx)).join('\n')));
         const hasForm = signature.some(id => formSections.has(id));
         bodies.push(signature.slice(0, -1));
         const hero = signature[0].replace(/^(hero|thanks)-/, '');

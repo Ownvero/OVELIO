@@ -217,3 +217,37 @@ test('O3D-21 all page templates require editing their sample claims even if a le
   }
   assert.ok(claims > 0);
 });
+
+test('G11-31 page publication and historical restore both reject missing fragments, empty legal links and sample URLs', async () => {
+  const id = await pageWith(good);
+  await pages.publishPage(id, user);
+  for (const [url, key] of [['#missing', 'links-anchors'], ['#', 'links-empty'], ['/replace-link/privacy-1', 'links-samples'], ['https://sub.example.org/legal', 'links-samples']]) {
+    const html = good + `<a href="${url}">Privacy</a>`;
+    const draft = await pageWith(html);
+    assert.ok((await failing(draft)).includes(key));
+    await assert.rejects(pages.publishPage(draft, user), /Publishing is blocked/);
+    const row = (await db.query<{ id: string }>(
+      "INSERT INTO page_publications (page_id, html, css, label) VALUES ($1, $2, '', 'Old links') RETURNING id", [id, html])).rows[0];
+    await assert.rejects(pages.restorePublication(id, row.id, user), /Publishing is blocked/);
+  }
+});
+
+test('G11-31 a placeholder, expired or unzoned countdown blocks publication', async () => {
+  assert.ok((await failing(await pageWith(good + '<div data-ovelio-countdown="2027-03-18T09:00:00Z">Soon</div>'))).includes('countdown'));
+  assert.ok((await failing(await pageWith(good + '<div class="ovp-countdown">Soon</div>'))).includes('countdown'));
+  const timer = (value: string) => `${good}<div data-ov-sample-countdown="2099-01-01T12:00:00Z" data-ovelio-countdown="${value}">Starts soon</div>`;
+  for (const value of ['2099-01-01T12:00:00Z', '2001-01-01T00:00:00Z', '2099-01-02T12:00:00']) {
+    assert.ok((await failing(await pageWith(timer(value)))).includes('countdown'));
+  }
+  const id = await pageWith(timer('2099-02-01T12:00:00+01:00'));
+  await pages.publishPage(id, user);
+  const live = (await db.query<{ published_html: string }>('SELECT published_html FROM landing_pages WHERE id = $1', [id])).rows[0];
+  assert.doesNotMatch(live.published_html, /sample-countdown/);
+});
+
+test('G11-31 a funnel shortcut disappears when this visit has no next page', async () => {
+  const { hydratePage } = await import('../../src/server/sites/render');
+  const html = '<a href="#ovelio-next-step">Next</a><p>Ready</p>';
+  assert.equal(hydratePage(html, new Map(), {}, null), '<p>Ready</p>');
+  assert.equal(hydratePage(html, new Map(), {}, '/s/step-2'), '<a href="/s/step-2">Next</a><p>Ready</p>');
+});

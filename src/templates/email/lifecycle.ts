@@ -16,7 +16,7 @@ const productLine = (variant: number, name: string, detail: string, price: strin
 /** A small product card for "you might also like" grids. */
 const productCard = (variant: number, name: string, price: string) => column(image(thumb(variant, 170, 150), `Product photo: ${name}`, { padding: '16px 10px 6px', radius: '8px' })
   + text(`<strong>${name}</strong><br>${muted(price)}`, { size: 13, align: 'center', padding: '0 10px 4px' })
-  + text(link('View →'), { size: 13, align: 'center', padding: '0 10px 16px' }));
+  + text(link(`View ${name} →`), { size: 13, align: 'center', padding: '0 10px 16px' }));
 
 const star = (filled: boolean) => svg(28, 28, `<path d='M14 2l3.5 7.6 8.3.9-6.2 5.6 1.8 8.2L14 20l-7.4 4.3 1.8-8.2L2.2 10.5l8.3-.9z' fill='${filled ? '#[[brand.accent_hex]]' : '#e5e7eb'}'/>`);
 
@@ -73,7 +73,7 @@ export const lifecycleTemplates: EmailTemplate[] = [
     key: 'ecom-review-request', name: 'Review request after purchase', category: 'E-commerce', marketing: true,
     description: 'The purchased product, a five-star rating row that links to the review form, and a social share prompt.',
     subject: 'How are you getting on with your order?', preheader: 'Two minutes to help other shoppers choose.',
-    mjml: email(header('Order #10234')
+    mjml: email(header('Your order')
       + section(column(heading('How did we do, {{contact.first_name | there}}?', 26, { padding: '28px 32px 6px' })
         + text('Your order arrived a week ago. Honest reviews help other shoppers choose, and they help us make better products.')))
       + productLine(0, 'Everyday tote, sand', 'Delivered <span data-ov-placeholder="required" data-ov-hint="Delivery date from your shop" data-ov-sample="12 March">12 March</span> · Qty 1', '<span data-ov-placeholder="required" data-ov-hint="Set your real price" data-ov-sample="£48.00">£48.00</span>')
@@ -90,7 +90,7 @@ export const lifecycleTemplates: EmailTemplate[] = [
   {
     key: 'retention-winback', name: 'Win-back offer', category: 'Customer retention', marketing: true,
     description: 'A warm "we miss you" hero, a personal coupon with an expiry date and what changed since the last visit.',
-    subject: 'We miss you, {{contact.first_name | friend}} — here is 20% off', preheader: 'A thank-you offer for coming back, valid for 14 days.',
+    subject: 'We miss you, {{contact.first_name | friend}}', preheader: 'See our welcome-back offer and its terms.',
     mjml: email(header('', { center: true })
       + section(column(image(heroArt(2, 600, 220, 'We miss you'), 'Illustration with the words We miss you')))
       + section(column(heading('It has been a while, {{contact.first_name | friend}}', 26, { align: 'center', padding: '28px 32px 6px' })
@@ -109,7 +109,7 @@ export const lifecycleTemplates: EmailTemplate[] = [
   {
     key: 'retention-renewal', name: 'Renewal reminder', category: 'Customer retention', marketing: true,
     description: 'Renewal details table, your year in numbers and two clear paths: keep the plan or change it.',
-    subject: 'Your plan renews on 1 April', preheader: 'Nothing to do if you are happy, and it is easy to make changes.',
+    subject: 'Your upcoming renewal', preheader: 'Review your renewal details and options.',
     mjml: email(header('Your account')
       + section(column(heading('Your plan renews in 30 days', 26, { padding: '28px 32px 6px' })
         + text('Hi {{contact.first_name | there}}, here is a summary of the renewal for {{contact.company | your account}} so there are no surprises.')))

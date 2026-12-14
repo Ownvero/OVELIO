@@ -76,6 +76,7 @@ export function sanitizePageHtml(html: string, publication = false): string {
         // Do not deliver the original sample text or authoring instructions to visitors.
         delete attribs['data-ov-placeholder'];
         delete attribs['data-ov-sample'];
+        delete attribs['data-ov-sample-countdown'];
         delete attribs['data-ov-hint'];
         return { tagName, attribs };
       },

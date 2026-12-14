@@ -1,12 +1,12 @@
 // OVELIO 3.0 starter campaign kits (workstream E): the plan a kit makes and the drafts it creates. Applying a kit makes
-// a draft campaign (with its UTM slug), a thank-you page, a draft form that records consent and tags the contact, the
+// a draft campaign (with its UTM slug), a thank-you page, a draft form that records consent, the
 // landing page bound to that form, email designs, an unpublished workflow that connects them and a tracked link.
 // Every piece goes through its own lane's create function, so validation, audit and consent handling are unchanged.
 // A failure removes everything this attempt created; a retry with the same idempotency key returns the first result.
 import type { User } from '@/contracts';
 import type { FlowEdge, FlowGraph, FlowNode, FlowTrigger } from '@/contracts/journeys';
 import { nodeSpec } from '@/contracts/journeys';
-import { findTemplate } from '@/templates/email';
+import { kitMessage } from '@/templates/kit-messages';
 import { findStarterKit, kitTypes, starterKits } from '@/templates/kits';
 import type { StarterKit } from '@/templates/kits';
 import { AppError } from '../config';
@@ -23,7 +23,7 @@ import { createDesign } from '../studio/designs';
 
 export type KitStepType = 'campaign' | 'thank_you' | 'form' | 'page' | 'design' | 'flow' | 'link';
 /** `defaultName` is what the draft is called unless renamed; `{campaign}` stands for the campaign name. */
-export type KitPlanStep = { step: string; type: KitStepType; label: string; detail: string; defaultName: string; template?: string; optional: boolean };
+export type KitPlanStep = { step: string; type: KitStepType; label: string; detail: string; defaultName: string; template?: string; optional: boolean; manual?: boolean };
 export type StarterKitSummary = Pick<StarterKit, 'key' | 'name' | 'type' | 'industry' | 'description' | 'objective' | 'channels'> & { typeLabel: string; steps: number };
 export type KitPlan = { kit: StarterKitSummary; campaignName: string; steps: KitPlanStep[] };
 export type KitApplyInput = { campaignName: string; idempotencyKey: string; startsOn?: string | null; names?: Record<string, string>; skip?: string[] };
@@ -55,14 +55,16 @@ function planSteps(kit: StarterKit): KitPlanStep[] {
   const steps: KitPlanStep[] = [{ step: 'campaign', type: 'campaign', label: kit.name, detail: `Draft campaign: ${kit.objective.toLowerCase()}. Gets its own UTM slug.`, defaultName: '{campaign}', optional: false }];
   const page = kit.page ? catalogTemplate(kit.page) : null;
   if (kit.thankYou) steps.push({ step: 'thank-you', type: 'thank_you', label: 'Thank-you page', detail: 'Draft page people see after they submit the form.', defaultName: '{campaign}: thank you', template: kit.thankYou, optional: true });
-  if (page?.hasForm) steps.push({ step: 'form', type: 'form', label: page.form?.name ?? 'Form', detail: `Draft form with ${page.form?.fields.length ?? 0} fields and a consent statement; tags each contact “${kit.tag}”.`, defaultName: '{campaign}: form', optional: false });
+  if (page?.hasForm) steps.push({ step: 'form', type: 'form', label: page.form?.name ?? 'Form', detail: `Draft form with ${page.form?.fields.length ?? 0} fields and email consent. The workflow tags only eligible contacts.`, defaultName: '{campaign}: form', optional: false });
   if (page) steps.push({ step: 'page', type: 'page', label: page.name.replace(/ ·.*$/, ''), detail: 'Draft landing page. Fill its highlighted placeholders before publishing.', defaultName: '{campaign}', template: page.key, optional: false });
   kit.emails.forEach((email, index) => {
-    const template = findTemplate(email.templateKey);
-    steps.push({ step: `email-${index + 1}`, type: 'design', label: email.purpose, detail: `Email design from “${template?.name ?? email.templateKey}”${email.delayDays ? `, sent ${email.delayDays} day${email.delayDays === 1 ? '' : 's'} after the previous step` : ''}.`, defaultName: `{campaign}: ${email.purpose}`, template: email.templateKey, optional: true });
+    const template = kitMessage(kit, index);
+    steps.push({ step: `email-${index + 1}`, type: 'design', label: email.purpose, manual: Boolean(email.manual), detail: email.manual ? `Separate draft. ${email.manual}` : `Email “${template.subject}”${email.delayDays ? `, sent ${email.delayDays} day${email.delayDays === 1 ? '' : 's'} after the previous step` : ''}.`, defaultName: `{campaign}: ${email.purpose}`, template: email.templateKey, optional: true });
   });
-  const trigger = kit.trigger.type === 'form.submitted' ? 'the form is submitted' : kit.trigger.type === 'appointment.booked' ? 'an appointment is booked' : `a contact is tagged “${kit.trigger.tag}”`;
-  steps.push({ step: 'workflow', type: 'flow', label: 'Workflow', detail: `Unpublished workflow: when ${trigger}, tag the contact and send the emails${kit.followUpTask ? ', then create a follow-up task for the owner' : ''}. Consent and suppression are checked before each send.`, defaultName: '{campaign} workflow', optional: true });
+  const trigger = kit.trigger.type === 'form.submitted' ? 'this form records a new opt-in'
+    : kit.trigger.type === 'appointment.completed' ? 'an appointment of the page’s dedicated booking type ends and is marked as held'
+    : `an eligible customer receives this workflow’s unique “${kit.trigger.tag}” tag or you enrol them after tagging`;
+  steps.push({ step: 'workflow', type: 'flow', label: 'Workflow', detail: `Unpublished workflow: when ${trigger}, tag the contact and send only the automatic emails${kit.followUpTask ? ', then create a follow-up task for the owner' : ''}. Consent and suppression are checked before each send.`, defaultName: '{campaign} workflow', optional: true });
   if (page) steps.push({ step: 'link', type: 'link', label: 'Tracked link', detail: 'Landing page address with the campaign’s UTM parameters.', defaultName: 'Landing page', optional: true });
   return steps;
 }
@@ -75,8 +77,8 @@ export function kitPlan(key: string): KitPlan {
 const node = (id: string, type: FlowNode['type'], y: number, config: Record<string, unknown> = {}): FlowNode => ({ id, type, position: { x: 240, y }, config: { ...nodeSpec(type).defaults(), ...config } });
 
 /** The kit's workflow: start → tag → (wait → send email)… → follow-up task. */
-export function kitGraph(kit: StarterKit, designs: { id: string; name: string; delayDays: number }[]): FlowGraph {
-  const nodes: FlowNode[] = [node('start', 'start', 0), node('tag', 'add_tag', 120, { tags: [kit.tag] })];
+export function kitGraph(kit: StarterKit, designs: { id: string; name: string; delayDays: number }[], campaignId?: string): FlowGraph {
+  const nodes: FlowNode[] = [node('start', 'start', 0), node('tag', 'add_tag', 120, { tags: campaignId ? [kit.tag, `kit-${campaignId}`] : [kit.tag] })];
   designs.forEach((design, index) => {
     if (design.delayDays > 0) nodes.push(node(`wait-${index + 1}`, 'wait', 0, { mode: 'duration', amount: design.delayDays, unit: 'days' }));
     nodes.push(node(`email-${index + 1}`, 'send_email', 0, { designId: design.id, designName: design.name }));
@@ -87,10 +89,10 @@ export function kitGraph(kit: StarterKit, designs: { id: string; name: string; d
   return { nodes, edges };
 }
 
-export function kitTriggers(kit: StarterKit, form?: { id: string; name: string }): FlowTrigger[] {
-  if (kit.trigger.type === 'form.submitted') return form ? [{ id: 'trigger-1', type: 'form.submitted', filters: { formId: form.id, formName: form.name } }] : [];
-  if (kit.trigger.type === 'contact.tagged') return [{ id: 'trigger-1', type: 'contact.tagged', filters: { tag: kit.trigger.tag } }];
-  return [{ id: 'trigger-1', type: 'appointment.booked', filters: {} }];
+export function kitTriggers(kit: StarterKit, form?: { id: string; name: string }, campaignId = kit.key, pageId?: string | null): FlowTrigger[] {
+  if (kit.trigger.type === 'form.submitted') return form ? [{ id: 'trigger-1', type: 'form.submitted', filters: { formId: form.id, formName: form.name, kitKey: kit.key } }] : [];
+  if (kit.trigger.type === 'appointment.completed') return [{ id: 'trigger-1', type: 'appointment.completed', filters: { pageId: pageId ?? '', kitKey: kit.key } }];
+  return [{ id: 'trigger-1', type: 'contact.tagged', filters: { tag: `${kit.trigger.tag}-${campaignId}`, kitKey: kit.key } }];
 }
 
 type RunRow = { id: string; kit_key: string; status: 'running' | 'completed' | 'rolled_back'; result: KitApplyResult | Record<string, never> };
@@ -155,7 +157,16 @@ export async function applyStarterKit(key: string, input: KitApplyInput, user: U
       const settings = pageTemplate.form.settings;
       const made = await createForm({
         name: label, status: 'draft', fields: pageTemplate.form.fields,
-        settings: { ...settings, tags: [...new Set([...(settings.tags ?? []), kit.tag])], ...(thankYouId ? { afterSubmit: 'page' as const, thankYouPageId: thankYouId } : {}) },
+        settings: { ...settings,
+          consent: { enabled: true, required: settings.consent?.required ?? false, text: ({
+            event: 'Email me event details, reminders and follow-up resources. I can unsubscribe at any time.',
+            'product-launch': 'Email me about my waitlist registration and the launch. I can unsubscribe at any time.',
+            'newsletter-growth': 'Email me the newsletter and welcome message. I can unsubscribe at any time.',
+            'service-promotion': 'Email me about my enquiry and related offers. I can unsubscribe at any time.',
+            'lead-generation': 'Email me about my enquiry and related resources. I can unsubscribe at any time.',
+          } as Record<string, string>)[kit.type] ?? 'Send me email updates. I can unsubscribe at any time.' },
+          successMessage: 'Thank you. We have received your details.',
+          tags: [], ...(thankYouId ? { afterSubmit: 'page' as const, thankYouPageId: thankYouId } : {}) },
       }, user);
       form = { id: made.id, name: label };
       created.push({ step: 'form', type: 'form', id: made.id, label, href: `/sites/forms/${made.id}` });
@@ -179,14 +190,14 @@ export async function applyStarterKit(key: string, input: KitApplyInput, user: U
     for (const [index, email] of kit.emails.entries()) {
       const step = `email-${index + 1}`;
       if (!want(step)) { carriedDelay += email.delayDays; continue; }
-      const template = findTemplate(email.templateKey);
+      const template = kitMessage(kit, index);
       if (!template) throw new AppError(500, `The kit’s email template ${email.templateKey} is missing.`);
       const label = name(step);
       const design = await createDesign({
         kind: 'email', name: label, subject: applyBrand(template.subject, brand), preheader: applyBrand(template.preheader, brand),
         source: applyBrand(template.mjml, brand), templateKey: template.key, category: template.category, userId: user.id,
       });
-      designs.push({ id: design.id, name: label, delayDays: email.delayDays + carriedDelay });
+      if (!email.manual) designs.push({ id: design.id, name: label, delayDays: email.delayDays + carriedDelay });
       carriedDelay = 0;
       created.push({ step, type: 'design', id: design.id, label, href: `/studio/email/${design.id}` });
       await linkAsset('design', design.id, label);
@@ -196,7 +207,7 @@ export async function applyStarterKit(key: string, input: KitApplyInput, user: U
     if (want('workflow')) {
       const label = name('workflow');
       const flow = await createFlow({
-        name: label, description: `From the “${kit.name}” starter kit.`, campaignId: campaign.id, triggers: kitTriggers(kit, form), reentry: 'once', graph: kitGraph(kit, designs),
+        name: label, description: `From the “${kit.name}” starter kit.`, campaignId: campaign.id, triggers: kitTriggers(kit, form, campaign.id, pageId), reentry: 'once', graph: kitGraph(kit, designs, campaign.id),
       }, user.id);
       created.push({ step: 'workflow', type: 'flow', id: flow.id, label, href: `/automations/flows/${flow.id}` });
       checkpoint('workflow');
