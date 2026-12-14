@@ -24,12 +24,54 @@ local_docker() { clean DOCKER_HOST="$daemon" docker "$@"; }
 compose() { local_docker compose --env-file .env -f compose.yaml "$@"; }
 
 command -v openssl >/dev/null
+command -v python3 >/dev/null || fail 'Python 3 is required to read the release record.'
+clean sha256sum --version | grep -Fq 'GNU coreutils' || fail 'GNU coreutils sha256sum is required.'
 local_docker compose version >/dev/null
 arch=$(local_docker version --format '{{.Server.Os}}/{{.Server.Arch}}')
 case "$arch" in linux/amd64|linux/arm64) ;; *) fail 'Use a Linux AMD64 or ARM64 daemon.';; esac
 tag=ovelio-local:3.1.0-internal.1
 tags=$(local_docker image ls --format '{{.Repository}}:{{.Tag}}' "$tag")
 [ -z "$tags" ] || fail 'Tag already present. Use an isolated clean host to preserve the earlier installation.'
+
+# The authenticated source package supplies the trust anchor. Refuse other
+# tarballs before Docker can import any additional names from an archive.
+record=docs/release/evidence/v31/assembled-${arch#linux/}.json
+[ -f "$record" ] && [ ! -L "$record" ] || fail 'Missing trusted image record.'
+trusted=$(clean python3 -I -B - "$record" "$arch" "$tag" "$2" "$image" <<'PY'
+import json, os, re, sys
+
+def unique(pairs):
+    if len(dict(pairs)) != len(pairs):
+        raise ValueError("duplicate key")
+    return dict(pairs)
+
+path, platform, tag, revision, image = sys.argv[1:]
+try:
+    with open(path, encoding="utf-8") as source:
+        data = json.load(source, object_pairs_hook=unique)
+    if data["revision"] != revision:
+        sys.exit("Runtime revision differs from the release record.")
+    target = data["platform"]
+    if (target["os"], target["architecture"]) != tuple(platform.split("/")) or data["tag"] != tag:
+        sys.exit("Platform or tag differs from the release record.")
+    if type(data["size"]) is not int or data["size"] <= 0 or os.stat(image).st_size != data["size"]:
+        sys.exit("Image archive size differs from the release record.")
+    fields = [data[key] for key in ("sha256", "applicationConfig", "applicationManifest")]
+    if not all(re.fullmatch(r"sha256:[0-9a-f]{64}", value) for value in fields):
+        raise ValueError("digest")
+    print(*fields)
+except (ValueError, OSError, KeyError, TypeError):
+    sys.exit("Invalid trusted image record.")
+PY
+)
+# Load exactly the bytes checked, even if the supplied path is replaced while
+# preflight runs. A private copy needs one archive's worth of free space.
+stage=$(clean mktemp -d)
+trap 'rm -f "$stage/image.tar"; rmdir "$stage"' EXIT
+trap 'exit 1' HUP INT TERM
+clean cp --reflink=auto -- "$image" "$stage/image.tar"
+actual=$(clean sha256sum <"$stage/image.tar")
+[ "sha256:${actual%% *}" = "${trusted%% *}" ] || fail 'Image archive SHA-256 mismatch.'
 
 # No caller-supplied application settings or ports override the generated file.
 clean sh deploy/init-env.sh
@@ -66,7 +108,11 @@ for kind in volume network container; do
   esac
   check_names "$kind" "$keys" "$names"
 done
-local_docker image load --input "$image"
+local_docker image load --input "$stage/image.tar"
+# Classic and containerd-backed stores can expose different image identities.
+ids=${trusted#* }
+loaded=$(local_docker image inspect --format '{{.Id}}' "$tag")
+[ "$loaded" = "${ids%% *}" ] || [ "$loaded" = "${ids#* }" ] || fail 'Loaded image ID mismatch.'
 [ "$(local_docker image inspect --format '{{.Os}}/{{.Architecture}}' "$tag")" = "$arch" ] || fail 'Image and daemon platforms differ.'
 [ "$(local_docker image inspect --format '{{.Config.User}}' "$tag")" = node ] || fail 'Unexpected runtime user.'
 local_docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$tag" | grep -Fxq "OVELIO_COMMIT=$2" || fail 'Runtime revision mismatch.'
