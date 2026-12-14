@@ -5,10 +5,10 @@
 | Lane | Integrated changes | Verification boundary |
 |---|---|---|
 | CRM and access | 101 delegation, 110 departments, 115 estimates, 117 access retirement | Active-owner checks, revocation and billing tests cover selected paths. Universal read isolation still open. |
-| Studio | 100 audience holdback, 112 shared navigation | Local click and publication checks. Complete timed sends and cross-client rendering remain open. |
-| Delivery | 102 inbox channels, 105 client delivery, 111 Page and ad records, 113 snapshots | Local contracts and structural import. Provider grants and independently deployed capacity remain open. |
+| Studio | 100 audience holdback, 112 shared navigation | Local click and publication checks. [B11 Mailpit run](docs/release/evidence/v31/b11/METHOD.md) passed with a shortened deadline. Verify the full waiting period and cross-client rendering. |
+| Delivery | 102 inbox channels, 105 client delivery, 111 Page and ad records, 113 snapshots | Local contracts and [structural import across two databases](docs/release/CLIENT-SNAPSHOTS.md#verification). Provider grants and independently deployed capacity remain open. |
 | Commerce | 107 order items, lessons, assessments and activity | Local entitlement tests. Payment and operational review required. |
-| Platform | 109 queue classification, 116 partner receipts, native clients, recovery | PostgreSQL upgrade and restore passed for 44, 54 and 62 migration sources. Recheck the current release gates before deployment. |
+| Platform | 109 queue classification, 116 partner receipts, native clients, recovery | PostgreSQL upgrade and restore passed for 44, 54 and 62 migration sources. An [uninterrupted encrypted rehearsal](docs/release/evidence/v31/native/native-summary.md) passed on AMD64 with deployment overrides. Native rollback and clean installations remain open. |
 
 The earlier backlog remains traceable. Resolve the current blocker list against the exact code and package digests before changing status.
 

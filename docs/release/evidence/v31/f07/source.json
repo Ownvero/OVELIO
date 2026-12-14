@@ -1,0 +1,19 @@
+{
+  "phase": "source",
+  "revision": "fc7a547cbf7fdc8faf7b6b5c33fc33279d257536",
+  "srcTree": "1fad07241a62186fb356ed18b561b71e3d66248a",
+  "migrationTree": "65c013abed588790c301d3a3760641169fc42cad",
+  "node": "v24.22.3",
+  "database": "PGlite, in memory",
+  "checks": [
+    "Non-admin export denied",
+    "All seven categories exported without seeded private labels, custom aliases, default values, answers, user IDs, URLs, workflow secrets or local UUIDs",
+    "Source has no deployment receipts after export"
+  ],
+  "migrations": 75,
+  "operatorHash": "2401f2e202ca17c5d69f471bff69861ea03f36cfeb5c1770a905fdaaec293311",
+  "snapshotSha256": "5fbd33f47bc1e049b883eece6d45c5e283aeb2633e8920d85b2ed03fbb4b0f16",
+  "bytes": 1528,
+  "elapsedMs": 36334,
+  "ok": true
+}

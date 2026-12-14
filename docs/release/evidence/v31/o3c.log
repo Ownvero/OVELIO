@@ -1,0 +1,4 @@
+  ✓  1 [journeys] › test/e2e/preview/o3c-catalogue.spec.ts:5:1 › O3C-26 and O3C-27 keep only nearby email documents mounted and reuse the visible preview (19.8s)
+  ✓  2 [journeys] › test/e2e/preview/o3c-catalogue.spec.ts:5:1 › O3C-26 and O3C-27 keep only nearby email documents mounted and reuse the visible preview (7.9s)
+  ✓  3 [journeys] › test/e2e/preview/o3c-catalogue.spec.ts:5:1 › O3C-26 and O3C-27 keep only nearby email documents mounted and reuse the visible preview (5.7s)
+  3 passed (46.0s)

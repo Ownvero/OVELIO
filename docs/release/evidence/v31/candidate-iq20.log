@@ -1,0 +1,2 @@
+  ✓  1 [journeys] › test/e2e/preview/wave2.spec.ts:333:1 › IQ-20 revenue: line items → proposal → client signs on a phone → deposit invoice → payment → revenue states (37.8s)
+  1 passed (43.2s)

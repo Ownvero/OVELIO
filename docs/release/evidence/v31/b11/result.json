@@ -1,0 +1,48 @@
+{
+  "scope": "Disposable restored Compose project with synthetic recipients and local Mailpit",
+  "status": "pass",
+  "simulatedClock": "Only this draft’s pending holdback polls and one-hour decision deadline may be advanced. No click, winner or membership records are fabricated.",
+  "localRelay": true,
+  "initialOptIns": 8,
+  "temporaryPostalAddress": true,
+  "review": {
+    "blocking": 0,
+    "warnings": 2,
+    "failed": []
+  },
+  "launchDeduplicated": true,
+  "sample": {
+    "A": 2,
+    "B": 2
+  },
+  "sampleSent": 4,
+  "sampleArchived": false,
+  "subjectBodyMatch": true,
+  "polls": {
+    "sampling": 1,
+    "waiting": 1,
+    "sending": 1
+  },
+  "held": 4,
+  "observedWindowSeconds": 3598,
+  "releasedBeforeDeadline": 0,
+  "localTrackerStatus": 307,
+  "redirectFollowed": false,
+  "withdrawals": 1,
+  "lateSubscribers": 1,
+  "clicks": {
+    "A": 0,
+    "B": 1
+  },
+  "winner": "B",
+  "released": 3,
+  "mailpitMessages": 7,
+  "uniqueRecipients": 7,
+  "withdrawnExcluded": true,
+  "lateExcluded": true,
+  "allUnsubscribeLinksPresent": true,
+  "draft": "sent",
+  "postCompletionDeduplicated": true,
+  "temporaryCohortCleared": true,
+  "companyRestored": true
+}

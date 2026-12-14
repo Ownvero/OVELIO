@@ -1,0 +1,32 @@
+{
+  "phase": "destination",
+  "revision": "02c81fd514773b7afa10318d5b2a6aa5c64426bb",
+  "srcTree": "1fad07241a62186fb356ed18b561b71e3d66248a",
+  "migrationTree": "65c013abed588790c301d3a3760641169fc42cad",
+  "node": "v24.22.3",
+  "database": "PGlite, in memory",
+  "checks": [
+    "Fresh destination contains no prior receipt or source markers in its asset catalogue",
+    "Rejected non-admin import and three modified payloads carrying private data or a remote URL",
+    "A change to the destination layout invalidates the preview with no receipt or layout overwrite",
+    "Installed all seven categories, 14 manifest entries, local form binding, ordered funnel, drafts and local layout. Duplicate apply returned the same receipt",
+    "Non-admin rollback denied. Admin rollback archived 13 copies, restored layout, preserved original pipeline and funnels, invalidated replay",
+    "Selective two-asset install. Edited copy blocked rollback and replay with 409. Both copies remained. History distinguishes rolled-back and active receipts",
+    "User, deal, submission and message counts unchanged"
+  ],
+  "migrations": 75,
+  "operatorHash": "b728a9d9ec91bc7aa9a668a3aa99eb230693b2d48d9cd3f6c30659f00cf22d12",
+  "snapshotSha256": "5fbd33f47bc1e049b883eece6d45c5e283aeb2633e8920d85b2ed03fbb4b0f16",
+  "manifestCounts": {
+    "pipeline": 1,
+    "form": 1,
+    "page": 4,
+    "funnel": 1,
+    "flow": 1,
+    "email": 1,
+    "overview": 1,
+    "design": 4
+  },
+  "elapsedMs": 17082,
+  "ok": true
+}

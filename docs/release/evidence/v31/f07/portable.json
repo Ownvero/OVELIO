@@ -1,0 +1,82 @@
+{
+  "version": 2,
+  "assets": {
+    "pipeline": {
+      "currency": "GBP",
+      "stages": [
+        {
+          "probability": 10,
+          "outcome": "open",
+          "days": 21,
+          "required": []
+        },
+        {
+          "probability": 25,
+          "outcome": "open",
+          "days": 21,
+          "required": []
+        },
+        {
+          "probability": 50,
+          "outcome": "open",
+          "days": 21,
+          "required": []
+        },
+        {
+          "probability": 75,
+          "outcome": "open",
+          "days": 21,
+          "required": []
+        },
+        {
+          "probability": 100,
+          "outcome": "won",
+          "days": null,
+          "required": []
+        },
+        {
+          "probability": 0,
+          "outcome": "lost",
+          "days": null,
+          "required": []
+        }
+      ]
+    },
+    "form": [
+      {
+        "type": "email",
+        "mapsTo": "email",
+        "width": "full",
+        "step": 0,
+        "required": true,
+        "choices": 0
+      },
+      {
+        "type": "select",
+        "mapsTo": "none",
+        "width": "full",
+        "step": 0,
+        "required": false,
+        "choices": 2
+      }
+    ],
+    "page": "ebook-download",
+    "funnel": [
+      "ebook-download",
+      "live-webinar",
+      "saas-demo"
+    ],
+    "flow": "lead-nurture",
+    "email": "tx-receipt",
+    "overview": {
+      "order": [
+        "leads",
+        "website",
+        "kpis"
+      ],
+      "hidden": [
+        "tasks"
+      ]
+    }
+  }
+}
