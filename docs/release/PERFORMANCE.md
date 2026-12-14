@@ -16,6 +16,19 @@ The later [af940c2 performance job](https://github.com/Ownvero/OVELIO/actions/ru
 | [C12 lists and charts](evidence/v31/native/read-final.json) | 100 authenticated reads completed in 7.970 s at concurrency 12. All 100 links and 100 pixels had chart data. Link and pixel responses were 110 each. | List and chart p95 ranged from 1.000 to 1.030 s. Increase the active population and concurrent operators. |
 | [C28 mixed requests](evidence/v31/native/mixed-final.json) | All 20 single-row imports succeeded across five bursts of four, 30 seconds apart. Fifteen suppression jobs also completed. | Elapsed import time was 23.691 s median, 40.258 s p95 and 47.618 s maximum. The 158.380 s trial does not establish sustained throughput, restart recovery or a bounded wait. |
 
+## Native Mautic directory
+
+[Measured data](evidence/v31/native/directory.json) and [fixture record](evidence/v31/native/directory.log) cover 100,054 distinct synthetic leads in the recovered AMD64 project at b7b5a5f. The fixture added 100,000 leads to 54 earlier synthetic records. Only the application, Mautic web server and databases were running. No mail worker, external traffic, imports or background sync were active. This measures warm reads on the real directory, separately from the earlier projection and mixed-load trials.
+
+| Workload | Requests | p95 |
+|---|---:|---:|
+| First page | 20 | 1,055.6 ms |
+| Page 3,900 | 20 | 2,130.6 ms |
+| Exact email, serial | 20 | 3,496.1 ms |
+| Exact email, four at once | 20 | 7,820.3 ms |
+
+All 80 requests succeeded. The concurrent exact-search p95 exceeded twice the serial value. Check query plans and indexing against the pinned Mautic release before increasing concurrency. Do not infer support for 500 installations from these directory reads.
+
 ## Local stress during integration
 
 [PostgreSQL 17.12, source a354694](evidence/v31/perf-shared.json) used `scripts/bench.ts --scale 0.2 --iterations 10 --audience` at reduced CPU priority while Next.js builds, browser suites, scanning and Docker VFS shared four CPUs. The schema and benchmark are unchanged at b7b5a5f. The local data comprised 100,000 contact states, 100,000 messages, 10,000 suppressions, 400,000 events, 60,000 activities, 12,000 tasks and 10,000 deals. Eligibility returned 90,000. This dataset measures application projections. The historical 100,024-record Mautic measurement below is separate.

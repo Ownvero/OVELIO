@@ -1,0 +1,9 @@
+Mon Dec 14 22:30:31 UTC 2026
+Only the application, Mautic web server and databases are running. No host ports or Mautic message consumer.
+Prior count 54. Script guard adjusted for synthetic clone.
+Verified 100000 distinct synthetic directory addresses.
+First page 20 passed, p95 1055.6
+Page 3900 20 passed, p95 2130.6
+Single address 20 passed, p95 3496.1
+Four concurrent address reads 20 passed, p95 7820.3
+Mon Dec 14 22:33:02 UTC 2026

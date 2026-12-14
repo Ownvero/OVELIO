@@ -1,0 +1,90 @@
+{
+  "scope": "Synthetic local preview. HTTP client operations and rendered portfolio views.",
+  "states": [
+    "Lead",
+    "Onboarding",
+    "Active",
+    "Paused",
+    "Active",
+    "Offboarding",
+    "Archived"
+  ],
+  "refusals": [
+    "Stale profile",
+    "Open dependency",
+    "Archive with unfinished work",
+    "Paused time entry",
+    "Archived mutation"
+  ],
+  "layouts": [
+    {
+      "view": "Clients",
+      "width": 1440,
+      "overflow": 0,
+      "axe": []
+    },
+    {
+      "view": "Clients",
+      "width": 820,
+      "overflow": 0,
+      "axe": []
+    },
+    {
+      "view": "Clients",
+      "width": 390,
+      "overflow": 0,
+      "axe": []
+    },
+    {
+      "view": "Capacity",
+      "width": 1440,
+      "overflow": 0,
+      "axe": []
+    },
+    {
+      "view": "Capacity",
+      "width": 820,
+      "overflow": 0,
+      "axe": []
+    },
+    {
+      "view": "Capacity",
+      "width": 390,
+      "overflow": 0,
+      "axe": []
+    },
+    {
+      "view": "Financials",
+      "width": 1440,
+      "overflow": 0,
+      "axe": []
+    },
+    {
+      "view": "Financials",
+      "width": 820,
+      "overflow": 0,
+      "axe": []
+    },
+    {
+      "view": "Financials",
+      "width": 390,
+      "overflow": 0,
+      "axe": []
+    }
+  ],
+  "errors": [],
+  "health": {
+    "status": "ready",
+    "commit": "b7b5a5f38831e62ca6605a97824dcce048a8ba41",
+    "mode": "developer_preview",
+    "storage": "embedded"
+  },
+  "plannedOverCapacityMinutes": 30,
+  "netProfitGBP": -170,
+  "archive": {
+    "members": 0,
+    "openTasks": 0,
+    "financialHistory": true
+  },
+  "operations": "pass"
+}

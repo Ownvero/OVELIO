@@ -39,3 +39,17 @@ export DATABASE_URL="postgresql://$(id -un)@localhost/agency_bench?host=$p"
 OVELIO_ADMIN_EMAIL=owner@agency.example.test OVELIO_ADMIN_PASSWORD="$(openssl rand -hex 32)" npm run migrate
 OVELIO_AGENCY_BENCH=synthetic node --import tsx scripts/bench-agency.ts
 ```
+
+## Integrated preview check · 14 December 2026
+
+The [client lifecycle exercise](evidence/v31/agency/result.json) used the application at b7b5a5f with an isolated embedded database. A synthetic lead passed through onboarding, active work, pause, reactivation, offboarding and archive. The service rejected a stale update, premature completion, archiving open work, paused time entry and a change to the archived record. Archival removed membership and retained the financial history. Thirty-five minutes at £60 per hour, £120 of advertising and £15 of expenses with no receipts produced a £170 loss. The contractor’s estimated work exceeded capacity by 30 minutes.
+
+The script used authenticated HTTP requests for record changes and Chromium for mode selection, reload and populated views. It measured document and main-panel overflow and ran axe on nine viewports. All nine reported zero overflow and no violations. This is limited to those states and rules. Portal decisions and payments are separate tests. These screens use synthetic records.
+
+| View | Desktop | Tablet | Phone |
+|---|---|---|---|
+| Clients | [1,440](evidence/v31/agency/Clients-1440.png) | [820](evidence/v31/agency/Clients-820.png) | [390](evidence/v31/agency/Clients-390.png) |
+| Capacity | [1,440](evidence/v31/agency/Capacity-1440.png) | [820](evidence/v31/agency/Capacity-820.png) | [390](evidence/v31/agency/Capacity-390.png) |
+| Financials | [1,440](evidence/v31/agency/Financials-1440.png) | [820](evidence/v31/agency/Financials-820.png) | [390](evidence/v31/agency/Financials-390.png) |
+
+For a fresh local preview with no client records, installed development dependencies and Playwright Chromium, run the [check](evidence/v31/agency/journey.mjs) from the repository root. Supply the loopback origin and a new private output directory. For example, use `node --import tsx docs/release/evidence/v31/agency/journey.mjs http://127.0.0.1:3255 /tmp/ovelio-client-trial` if the preview runs on port 3255. The script requires the developer preview with embedded storage.

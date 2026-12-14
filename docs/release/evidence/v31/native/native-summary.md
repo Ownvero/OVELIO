@@ -47,3 +47,20 @@ The remaining 14 rows of that comparison are authority checks taken before any r
 The fresh application's health, restored database connections and engine health checks all passed by 22:26:55 UTC. The persistence test passed again on the new project at 22:27:04 UTC using the original non-bootstrap user's credentials. Its assertions covered identity, contact, campaign, workflow, website, conversion goal, tracked page view, deal, email design, published page, published automation flow and uploaded PNG response type. Including VFS container creation, the interval from beginning the fresh restore to passing this authenticated check was 357 seconds. Public delivery and background jobs remained disconnected through this verification.
 
 The restored application showed exactly one enabled Listmonk SMTP route through the policy gateway. All four prior campaigns had finished. After confirming those conditions, the separate worker, policy gateway and Mailpit container were started. The running gateway pointed at the local Mailpit listener on port 1025 with local-only transport settings. The new Mailpit inbox had zero messages at startup. All twelve running services were healthy by 22:27:36 UTC. Settings reported the audience, delivery, tracking and worker connections ready before any additional synthetic campaign check.
+
+## Mautic directory test on the restored clone
+
+After the separate local campaign trial ended, the restored synthetic clone had 54 identified contacts. All queued sample work was finished. The gateway, SMTP relay, Mailpit, worker, Listmonk and Umami were stopped first. Checks confirmed that only the application, Mautic web process and databases remained up, with no published ports or Mautic message consumer.
+
+The disposable directory used the existing [MariaDB seed](../../completion/bench-directory.sql), with the exact prior-count guard changed from 24 to 54. A separate check counted 100,000 unique synthetic email addresses under the benchmark prefix. The source volumes and encrypted snapshot were unchanged. Inside the application container, the [read script](../../completion/bench-directory.mjs) ran against the local application listener with `VISIBLE_TOTAL=100054` and `--synthetic-copy`.
+
+All 80 timed requests and four warmups passed. Each row below uses 20 samples. See [individual timings](directory.json) and [run output](directory.log).
+
+| Request | p50 in ms | p95 in ms | Maximum in ms |
+| --- | ---: | ---: | ---: |
+| First 25 contacts | 876.5 | 1,055.6 | 1,501.8 |
+| Page 3,900 | 1,594.5 | 2,130.6 | 2,228.7 |
+| Exact email | 2,605.3 | 3,496.1 | 3,651.7 |
+| Exact email, four concurrent requests | 5,755.3 | 7,820.3 | 7,921.4 |
+
+Exact search slowed under concurrency. Further tests should include simultaneous directory updates and representative customer data distributions before defining a service target. Both disposable projects had no running containers after this check. Test identity files, credentials and encrypted payloads were permission-checked and excluded from the published evidence.
