@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: verify-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: verify-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -145,6 +145,32 @@ jobs:
       - name: Verify clean install, upgrade, encrypted restore and rollback
         run: bash test/recovery/rehearse-images.sh ../previous
 
+  installer:
+    # C17. Build a local Docker archive, then exercise the actual first-install script.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - name: Install the native archive on an empty runner and verify restart
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: |
+          npm ci
+          sh distribution/test-preflight.sh
+          bash test/recovery/rehearse-installer.sh
+
   image-security:
     # C19. Rebuild the same references without starting any containers or publishing any images.
     strategy:
@@ -227,7 +253,7 @@ jobs:
   release:
     # Publishing a GitHub release is gated on every acceptance and performance step for the tagged commit.
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [acceptance, preview, deployment, performance, recovery, image-security]
+    needs: [acceptance, preview, deployment, performance, recovery, installer, image-security]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

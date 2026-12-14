@@ -2,6 +2,10 @@
 
 Use a fresh, disposable Linux host for these tests. The verification workflow uses hosted AMD64 and native ARM64 runners with no provider credentials, two loopback ports per installation and locally generated synthetic accounts. The stack delivers only to Mailpit. Never use a customer project, its keys or its backups.
 
+## Fresh installation
+
+On a clean GitHub-hosted Linux runner with no provider settings, the installer job checks out the candidate, runs `npm ci`, tests the refusal paths and runs `bash test/recovery/rehearse-installer.sh`. The script exports a native application archive through an isolated BuildKit builder. It checks the revision, file digest, platform and runtime user, then creates a matching temporary installer receipt in a disposable source tree. The regular installer must accept that archive and start the services. The job checks database and media persistence across restart and requires an empty local sink. It neither uploads the archive nor replaces the separately assembled kit receipts.
+
 ## Two active projects
 
 The AMD64 deployment job leaves the first installation running after its restart and backup. It starts a second project from a newly generated environment on a different hostname and separate loopback ports. The existing state check exercises empty storage and rejection of the first administrator password. The additional `verify-isolation.ts` check replays sessions in both directions, writes concurrent records and checks both HTTP and SQL reads. It also compares credentials, network and volume membership, PostgreSQL cluster identifiers, direct media reads and delivery counts. The first project must still work before the existing plaintext restore rehearsal continues.
