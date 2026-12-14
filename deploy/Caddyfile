@@ -153,12 +153,27 @@ http://127.0.0.1:9900 {
 		}
 	}
 
+	# Signed provider callbacks use the raw payload, signature headers and public URL.
+	# Match the application limit of 256 KiB, including requests without Content-Length.
+	@channelHooks path /api/public/channels/*
+	handle @channelHooks {
+		request_body {
+			max_size 262144
+		}
+		reverse_proxy app:3000 {
+			header_up -Authorization
+			header_up -Cookie
+			header_down -Set-Cookie
+			header_up X-Ovelio-Client-Ip {remote_host}
+		}
+	}
+
 	# SIT: published pages, hosted forms and the public form/tracking endpoints never receive the console session.
 	# Wave two: proposals (/proposal/), invoices (/pay/), email click redirects (/r/) and booking pages (/book/).
 	# /q/ and /p/ belong to the analytics engine's tracked links above, so OVELIO's public pages never use them.
 	@ovelioPublic {
 		path /sitemap.xml /robots.txt /s/* /f/* /api/public/* /proposal/* /pay/* /portal/* /r/* /book/*
-		not path /api/public/hooks/*
+		not path /api/public/hooks/* /api/public/channels/*
 	}
 	handle @ovelioPublic {
 		request_body {
@@ -171,7 +186,19 @@ http://127.0.0.1:9900 {
 		}
 	}
 
-	# AUD-10: contact CSV imports accept up to 25 MB (the app enforces the exact limit); everything else stays at 5 MB.
+	# Allow one authenticated 8 MiB media upload with up to 64 KiB multipart overhead.
+	@mediaUpload {
+		method POST
+		path /api/console/media
+	}
+	handle @mediaUpload {
+		request_body {
+			max_size 8454144
+		}
+		reverse_proxy app:3000
+	}
+
+	# AUD-10: contact CSV imports accept up to 25 MB (the app enforces the exact limit).
 	@contactImport {
 		method POST
 		path /api/console/contacts/imports /api/console/crm/imports
