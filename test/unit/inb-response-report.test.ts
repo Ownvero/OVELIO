@@ -116,3 +116,15 @@ test('INB-21 the incoming sample is capped after access checks and reports its l
   assert.deepEqual(measured(limited), { ...empty, conversations: 1, awaitingFirstReply: 1 });
   assert.equal((await report(admin)).sampleLimited, false);
 });
+
+test('C11-07 hidden participants exclude the whole conversation before the report sample', async () => {
+  const owner = await actor('report-access-owner', 'admin');
+  const reader = await actor('report-access-member');
+  const box = await mailbox(owner,'report-access');
+  await db.query('INSERT INTO crm_mailbox_members (mailbox_id,user_id) VALUES ($1,$2)', [box,reader.id]);
+  await db.query("INSERT INTO record_owners(object,record_id,owner_id) VALUES ('contact',110022,$1)",[owner.id]);
+  await messages(box, [['first','mixed','inbound',100],['hidden','mixed','outbound',90],['other','shared','inbound',80]]);
+  await db.query("UPDATE crm_mailbox_messages SET contact_id=110022 WHERE mailbox_id=$1 AND provider_message_id='hidden'",[box]);
+  assert.deepEqual(measured(await report(reader)),{...empty, conversations:1, awaitingFirstReply:1});
+  assert.deepEqual(measured(await report(owner)),{...empty, conversations:2, awaitingFirstReply:1, replied:1, averageSeconds:10, medianSeconds:10});
+});

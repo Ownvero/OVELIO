@@ -1,4 +1,4 @@
-import { visibleParticipants } from './mailbox-scope';
+import { restrictedThreads } from './mailbox-scope';
 import { z } from 'zod';
 import { inboxResponseWindows } from '@/contracts/inbox-response-report';
 import type { InboxResponseReport, InboxResponseWindow } from '@/contracts/inbox-response-report';
@@ -32,12 +32,20 @@ async function responseReport(viewerId: string, days: InboxResponseWindow): Prom
       UNION SELECT mailbox_id FROM crm_mailbox_members WHERE user_id = $1
     ), visible AS MATERIALIZED (
       SELECT candidate.id FROM candidates candidate WHERE ${canReadMailbox('candidate.id', '$1')}
+    ), restricted AS MATERIALIZED (
+      -- Check each mailbox once. A thread containing thousands of messages
+      -- must not repeat the same participant scan for each inbound event.
+      SELECT DISTINCT v.id AS mailbox_id, blocked.thread_key
+      FROM visible v CROSS JOIN LATERAL (${restrictedThreads('$1','v.id')}) blocked
     ), recent AS MATERIALIZED (
       SELECT visible.id AS mailbox_id, incoming.*
       FROM visible CROSS JOIN LATERAL (
         SELECT ${threadKey} AS thread_key, mm.occurred_at, mm.provider_message_id
         FROM crm_mailbox_messages mm
-        WHERE mm.mailbox_id = visible.id AND mm.direction = 'inbound' AND ${visibleParticipants('$1')}
+        WHERE mm.mailbox_id = visible.id AND mm.direction = 'inbound'
+          AND NOT EXISTS (
+            SELECT 1 FROM restricted r WHERE r.mailbox_id=mm.mailbox_id AND r.thread_key=${threadKey}
+          )
           AND mm.occurred_at >= $2::timestamptz AND mm.occurred_at < $3::timestamptz
         ORDER BY mm.occurred_at DESC, mm.provider_message_id DESC LIMIT $4::integer + 1
       ) incoming
