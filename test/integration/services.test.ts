@@ -463,5 +463,5 @@ test('extended audience, delivery, automation and analytics capabilities across 
   assert.ok((await api.response('/websites/' + site.id + '/export?' + rangeQ)).ok);
   assert.equal((await api.response('/websites/' + site.id, 'DELETE')).status, 204);
 
-  context.diagnostic('Verified full Mautic 7.2.2, Listmonk v6.2.0, and Umami v3.5.0 Phase 1 & Phase 2 APIs end-to-end against live services.');
+  context.diagnostic('Verified full Mautic 7.2.4, Listmonk v6.2.0, and Umami v3.5.1 Phase 1 & Phase 2 APIs end-to-end against live services.');
 });

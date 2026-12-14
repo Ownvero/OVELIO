@@ -4,19 +4,19 @@ OVELIO uses separately deployed upstream engines through their HTTP APIs. The Co
 
 | Engine | Release | License | Corresponding upstream source |
 | --- | --- | --- | --- |
-| Mautic | 7.2.2 | GPL-3.0-or-later | [Application source](https://github.com/mautic/mautic/tree/7.2.2), [official image recipes](https://github.com/mautic/docker-mautic) |
+| Mautic | 7.2.4 | GPL-3.0-or-later | [Application source](https://github.com/mautic/mautic/tree/7.2.4), [official image recipes](https://github.com/mautic/docker-mautic) |
 | Listmonk | 6.2.0 | AGPL-3.0-only | [Application source and image recipe](https://github.com/knadh/listmonk/tree/v6.2.0) |
-| Umami | 3.5.0 | MIT | [Application source](https://github.com/umami-software/umami/tree/v3.5.0), deployed from the official `umamisoftware/umami` Docker Hub image |
+| Umami | 3.5.1 | MIT | [Application source](https://github.com/umami-software/umami/tree/v3.5.1), deployed from the official `umamisoftware/umami` Docker Hub image |
 
 The [upstream license texts](deploy/licenses) accompany this repository. [Package metadata and the resolution of transitive npm dependencies](package-lock.json) identify the JavaScript dependency inventory. Run `npm sbom --omit=dev --sbom-format spdx` to capture the runtime inventory for a release. Preserve the license notices in the npm packages, base images and runtime images.
 
 | Supporting runtime | Release | Primary license and source |
 | --- | --- | --- |
-| Caddy | 2.11.2 | [Apache-2.0](https://github.com/caddyserver/caddy/tree/v2.11.2) |
-| PostgreSQL | 17.9 | [PostgreSQL License](https://www.postgresql.org/ftp/source/v17.9/) |
-| MariaDB Server | 11.8.5 | [GPL-2.0](https://github.com/MariaDB/server/tree/mariadb-11.8.5) |
+| Caddy | 2.11.9 | [Apache-2.0](https://github.com/caddyserver/caddy/tree/v2.11.9) |
+| PostgreSQL | 17.12 | [PostgreSQL License](https://www.postgresql.org/ftp/source/v17.12/) |
+| MariaDB Server | 11.8.10 | [GPL-2.0](https://github.com/MariaDB/server/tree/mariadb-11.8.10) |
 | Node.js | 22.24.0 runtime, 22.22.2 build | [Runtime notices](https://github.com/nodejs/node/blob/v22.24.0/LICENSE), [build notices](https://github.com/nodejs/node/blob/v22.22.2/LICENSE) |
-| Mailpit | 1.28.4 | [MIT](https://github.com/axllent/mailpit/tree/v1.28.4) |
+| Mailpit | 1.35.1 | [MIT](https://github.com/axllent/mailpit/tree/v1.35.1) |
 
 | Interface library | Release | License and source |
 | --- | --- | --- |

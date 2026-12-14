@@ -1,0 +1,8 @@
+service	image	license	url	sha256
+caddy	caddy:2.11.9-alpine	Apache-2.0	https://raw.githubusercontent.com/caddyserver/caddy/v2.11.9/LICENSE	cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+listmonk	listmonk/listmonk:v6.2.0	AGPL-3.0-only	https://raw.githubusercontent.com/knadh/listmonk/v6.2.0/LICENSE	76a97c878c9c7a8321bb395c2b44d3fe2f8d81314d219b20138ed0e2dddd5182
+mailpit	axllent/mailpit:v1.35.1	MIT	https://raw.githubusercontent.com/axllent/mailpit/v1.35.1/LICENSE	9dade1b3ace5dd6c36ca58eef466ae7dd9afe52bfb978deffa44645f6f0a2aa9
+mariadb	mariadb:11.8.10	GPL-2.0	https://raw.githubusercontent.com/MariaDB/server/mariadb-11.8.10/COPYING	240a15a1d0f34d3abca462cdb7e5fb89470967563f16b0e71169e51c1e74cf2b
+mautic	mautic/mautic:7.2.4-apache	GPL-3.0-or-later	https://raw.githubusercontent.com/mautic/mautic/7.2.4/LICENSE.txt	7f2d9f57ab32b85d31936b9fb6cdfd3fedbfa5cc099558a5bbd0feb65d76b5af
+postgres	postgres:17.12-alpine	PostgreSQL	https://raw.githubusercontent.com/postgres/postgres/REL_17_12/COPYRIGHT	3d6af92ff8a4c2cdf69afb1cf44edea727922f5cd0cf8b5f72b11cdecac8fdfd
+umami	umamisoftware/umami:3.5.1	MIT	https://raw.githubusercontent.com/umami-software/umami/v3.5.1/LICENSE	d59f69c3a56253a150adfc42b41acd49e9024410ad087c58a23d506623258dfe

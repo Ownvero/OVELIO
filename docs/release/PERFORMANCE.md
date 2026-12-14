@@ -84,7 +84,7 @@ The cold first page took 1,964.4 ms. Profile the Mautic search and count queries
 
 `scripts/bench.ts` seeds synthetic records (names prefixed "Bench", `example.test` addresses) into an **empty, migrated**
 PostgreSQL database and times the same server functions the console calls. It refuses to run on a database that holds
-deals. CI repeats it on every push (job `performance`, PostgreSQL 17.9) and prints the JSON in the job summary.
+deals. CI repeats it on every push (job `performance`, PostgreSQL 17.12) and prints the JSON in the job summary.
 
 ```sh
 DATABASE_URL=postgres://… OVELIO_ADMIN_EMAIL=… OVELIO_ADMIN_PASSWORD=… npm run migrate
