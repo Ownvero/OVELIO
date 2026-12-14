@@ -234,8 +234,19 @@ test('E14-02 polling preserves drafts on page errors and stops after disconnect 
   await assert.rejects(api(''));
   assert.equal(calls.length, 0);
   await db.query("UPDATE users SET role='admin' WHERE id=$1", [owner.id]);
-  await api('/disconnect', { kind: 'google' });
+  // A role restoration must not bring back the previous OAuth credential.
+  await assert.rejects(api('/disconnect', { kind: 'google' }), /No provider was configured/);
   await handler(connection, { attempt: 1 });
+  assert.equal(calls.length, 0);
+  respond = path => path.includes('oauth2') ? Response.json({ access_token: 'access' }) : Response.json({ reviews: [review] });
+  await api('/connect', config);
+  const current = (await db.query("SELECT owner_id AS owner,revision FROM inbox_connections WHERE kind='google'")).rows[0];
+  assert.notEqual(current.revision, connection.revision);
+  calls.length = 0;
+  await handler(connection, { attempt: 1 });
+  assert.equal(calls.length, 0);
+  await api('/disconnect', { kind: 'google' });
+  await handler(current, { attempt: 1 });
   assert.equal(calls.length, 0);
   const jobs = (await db.query("SELECT payload FROM jobs WHERE payload->>'handler'='channels.google_reviews'")).rows;
   assert.ok(jobs.length);
