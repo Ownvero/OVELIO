@@ -97,8 +97,9 @@ test('F02-33 portal approval binds a version to the paid order and closes on ref
   async function post<T>(part: string, body: unknown) {
     const path = 'revenue/' + part;
     const route = revenueModule.endpoints.find(r => r.method === 'POST' && r.path.test(path))!;
-    return await route.handler({ user: admin, params: route.path.exec(path)!.slice(1), query: new URLSearchParams(),
-      request: new Request('http://localhost', { method: 'POST', body: JSON.stringify(body) }) }) as T;
+    const response = await route.handler({ user: admin, params: route.path.exec(path)!.slice(1), query: new URLSearchParams(),
+      request: new Request('http://localhost', { method: 'POST', body: JSON.stringify(body) }) });
+    return (response instanceof Response ? await response.json() : response) as T;
   }
   const portal = (cookie: string, form?: Record<string,string>) => {
     const request = new Request('http://localhost/portal/access', { method: form ? 'POST' : 'GET', headers: { cookie, origin: 'http://localhost' },
