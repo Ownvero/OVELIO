@@ -1,7 +1,7 @@
 // A portal code is delivered by the operator after identity verification. Neither it nor the
 // resulting session credential belongs in an address, log, local storage or console session.
 import { z } from 'zod';
-import type { Lesson } from '@/contracts/orders';
+import { maxOrderItems, type Lesson, type OrderItem } from '@/contracts/orders';
 import { appOrigin } from '../config';
 import { transaction, type Sql } from '../db';
 import { isDevPreviewMode, requestOrigin } from '../dev-preview';
@@ -10,26 +10,26 @@ import { escapeHtml as e } from '../sites/render';
 import { addPost, discussion } from './discussion';
 import { attribute, referralOffer } from './referrals';
 import { erasurePending } from './privacy';
-import { portalDigest } from './orders';
+import { itemSummary, portalDigest } from './orders';
 import { shell } from './public';
 import { formatMoney, newToken, tokenPattern, uuid, workspace } from './shared';
 
 const path = '/portal/access';
 type Member = { id: string; name: string; email: string; contact_id: string };
 type OrderRow = {
-  id: string; number: string; product_name: string; invoice_number: string; token: string; total: string; amount_refunded: string;
-  partner: string | null; amount_paid: string; currency: string; status: string; ends_at: Date | null;
+  id: string; number: string; items: OrderItem[]; invoice_number: string; token: string; total: string; amount_refunded: string;
+  partner: string | null; amount_paid: string; currency: string; status: string;
 };
 type Enrolment = {
-  id: string; course_id: string; title: string; lessons: Lesson[]; days: number; ends_at: Date;
+  id: string; position: number; course_id: string; title: string; lessons: Lesson[]; days: number; ends_at: Date;
   certificate: string | null; issued: Date | null; passed: number[]; status: string;
 };
 
-const enrollmentSql = `SELECT o.id, c.id AS course_id, c.title, c.lessons, o.ends_at, o.status,
+const enrollmentSql = `SELECT o.order_id AS id, o.position, c.id AS course_id, c.title, c.lessons, o.ends_at, o.status,
   floor(extract(epoch FROM now() - o.started_at)/86400)::int AS days,
   cert.id AS certificate, cert.issued_at AS issued,
   ARRAY(SELECT lesson FROM rev_progress WHERE member_id = o.member_id AND course_id = o.course_id AND passed_at IS NOT NULL) AS passed
-  FROM rev_order_access o JOIN rev_courses c ON c.id = o.course_id
+  FROM rev_order_item_access o JOIN rev_courses c ON c.id = o.course_id
   LEFT JOIN rev_certificates cert ON cert.member_id = o.member_id AND cert.course_id = c.id
   WHERE o.member_id = $1 AND o.status IN ('Active','Trial')`;
 const date = (d: Date) => new Date(d).toUTCString();
@@ -68,11 +68,12 @@ function lessons(member: Member, course: Enrolment, conversation: string) {
       ${item.image ? `<img loading="lazy" src="${e(item.image)}" alt="${e(item.alt ?? '')}" style="max-width:100%;height:auto">` : ''}
       <p style="white-space:pre-wrap">${e(item.body)}</p>${passed ? '' : `<form method="post">
       <input type="hidden" name="action" value="complete"><input type="hidden" name="order" value="${course.id}">
+      <input type="hidden" name="position" value="${course.position}">
       <input type="hidden" name="lesson" value="${i}">
       ${item.question ? `<label>${e(item.question)}<input type="text" name="answer" required maxlength="120" autocomplete="off"></label>` : ''}
       <button>${item.question ? 'Check answer' : 'Complete lesson'}</button></form>`}</details>`;
   }).join('');
-  return `<section class="card" id="course-${course.id}"><h2>${e(course.title)}</h2>
+  return `<section class="card" id="course-${course.id}-${course.position}"><h2>${e(course.title)}</h2>
     <div class="meta">${course.status} until ${date(course.ends_at)}</div>
     <progress value="${course.passed.length}" max="${course.lessons.length}" aria-label="Lessons completed"></progress>
     ${course.passed.length} of ${course.lessons.length} lessons complete
@@ -84,11 +85,13 @@ function lessons(member: Member, course: Enrolment, conversation: string) {
 
 function orderSummary(row: OrderRow, offer: Awaited<ReturnType<typeof referralOffer>>) {
   return `<article><div class="meta">ORD-${row.number} · ${e(row.status)}</div>
-    <strong>${e(row.product_name)} · ${formatMoney(Number(row.total), row.currency)}</strong>
+    <strong>Total ${formatMoney(Number(row.total), row.currency)}</strong>
+    <ul>${row.items.map(item => `<li>${item.quantity} × ${e(item.product)} · ${formatMoney(item.total, row.currency)}
+      ${item.course ? ' · ' + e(item.course) : ''} · ${e(item.status)}</li>`).join('')}</ul>
     <div>Paid ${formatMoney(Number(row.amount_paid), row.currency)}${Number(row.amount_refunded) ? ' · Refunded ' + formatMoney(Number(row.amount_refunded), row.currency) : ''}</div>
     <a href="/pay/${e(row.token)}">View invoice ${e(row.invoice_number)}</a>
     ${row.partner ? `<p class="fine">Referral recorded for ${e(row.partner)}</p>` :
-      offer && ['Trial','Awaiting payment'].includes(row.status) && !Number(row.amount_paid) ? `<form method="post">
+      offer && row.items.some(item => ['Trial','Awaiting payment'].includes(item.status)) && !Number(row.amount_paid) ? `<form method="post">
         <input type="hidden" name="order" value="${row.id}"><input type="hidden" name="ref" value="${offer.id}">
         <p>Referred by ${e(offer.title)}? If you choose to credit this order, the partner can earn ${offer.percent}% when you pay within ${offer.days} days. Your price stays the same. This choice is final.</p>
         <button name="action" value="refer">Credit this referral</button></form>` : ''}</article>`;
@@ -114,18 +117,18 @@ export async function memberPage(request: Request) {
   const data = await transaction(async client => {
     const member = await lookup(client, request);
     if (!member) return;
-    const orders = await client.query<OrderRow>(`SELECT o.id, o.number, o.product_name, o.invoice_number, i.token, o.total,
-      o.amount_refunded, o.amount_paid, o.currency, o.status, o.ends_at, p.title AS partner FROM rev_order_access o
+    const orders = await client.query<OrderRow>(`SELECT o.id, o.number, basket.items, i.number AS invoice_number, i.token, o.total,
+      i.amount_refunded, i.amount_paid, o.currency, basket.status, p.title AS partner FROM rev_orders o ${itemSummary}
       LEFT JOIN rev_referrals r ON r.order_id = o.id LEFT JOIN rev_partners p ON p.id = r.partner_id
       JOIN rev_invoices i ON i.id = o.invoice_id WHERE o.member_id = $1 ORDER BY o.number DESC`, [member.id]);
-    const courses = await client.query<Enrolment>(enrollmentSql + ' ORDER BY o.number DESC', [member.id]);
+    const courses = await client.query<Enrolment>(enrollmentSql + ' ORDER BY o.number DESC, o.position', [member.id]);
     const appointments = await client.query<{ title: string; starts_at: Date; status: string }>(`SELECT title, starts_at, status FROM calendar_appointments
       WHERE contact_id = $1 AND lower(trim(guest_email)) = $2 AND starts_at >= now() ORDER BY starts_at`, [member.contact_id, member.email]);
     const agreements = await client.query<{ title: string; number: string; accepted_at: Date }>(`SELECT title, number, accepted_at FROM rev_quotes
       WHERE contact_id = $1 AND lower(trim(contact_email)) = $2 AND lower(trim(signer_email)) = $2 AND status = 'accepted'
       ORDER BY accepted_at DESC`, [member.contact_id, member.email]);
     const conversations: string[] = [];
-    for (const c of courses.rows) conversations.push(await discussion(client, member.id, c.id, c.course_id));
+    for (const c of courses.rows) conversations.push(await discussion(client, member.id, c.id, c.course_id, c.position));
     const offer = await referralOffer(client, member.id, new URL(request.url).searchParams.get('ref'));
     return { member, offer, conversations, orders: orders.rows, courses: courses.rows, appointments: appointments.rows, agreements: agreements.rows };
   });
@@ -170,10 +173,12 @@ export async function memberAction(request: Request, form: Record<string, string
     await client.query(`SELECT i.id FROM rev_invoices i JOIN rev_orders o ON o.invoice_id = i.id
       WHERE o.member_id = $1 AND o.id = $2 FOR SHARE OF i`, [member.id, orderId]);
     if (form.action === 'refer') return await attribute(client, member.id, orderId, form.ref) ? '' : 'denied';
-    const course = (await client.query<Enrolment>(enrollmentSql + ' AND o.id = $2', [member.id, orderId])).rows[0];
+    const pos = z.string().regex(/^\d{1,2}$/).transform(Number).pipe(z.number().max(maxOrderItems - 1)).safeParse(form.position ?? '0');
+    if (!pos.success) return 'denied';
+    const course = (await client.query<Enrolment>(enrollmentSql + ' AND o.order_id = $2 AND o.position = $3', [member.id, orderId, pos.data])).rows[0];
     if (!course) return 'denied';
     if (form.action === 'post') {
-      return await addPost(client, member.id, course.course_id, form) ? '#discussion-' + orderId : 'denied';
+      return await addPost(client, member.id, course.course_id, form) ? '#discussion-' + orderId + '-' + course.position : 'denied';
     }
     const input = attempt.parse(form);
     const index = input.lesson;
@@ -189,7 +194,7 @@ export async function memberAction(request: Request, form: Record<string, string
       await client.query(`INSERT INTO rev_certificates (member_id,course_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [member.id, course.course_id]);
       await audit(null, 'course.completed', 'order', course.id, course.title, client);
     }
-    return '#course-' + course.id;
+    return '#course-' + course.id + '-' + course.position;
   });
   if (result === 'login') return login('Your session has ended. Request another code to continue.');
   if (result === 'denied') return page('<p>That action is unavailable. <a href="/portal/access">Return to your account</a></p>', 403);

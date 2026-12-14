@@ -301,3 +301,84 @@ test('ORD-11 inactive administrators, erasure and stale sessions cannot authoris
   await db.query('DELETE FROM suppressions WHERE email_key = $1', [emailKey(contact.email)]);
   assert.doesNotMatch(await (await portal(cookie)).text(), /First lesson/);
 });
+
+test('ORD-12 mixed basket uses checked prices, creates one itemised invoice and fulfils individual lines once', async () => {
+  const { input } = await setup();
+  const rates = await consoleCall<{ items: {id: string; name: string}[] }>('tax-rates', { name: 'Order tax', rate: 20 });
+  const product = await consoleCall<{id: string}>('products', {
+    name: 'Field guide', unitPrice: 3.75, currency: 'GBP', taxRateId: rates.items.find(r => r.name === 'Order tax')!.id,
+  });
+  const items = [{ productId: input.productId, total: 20 }, { productId: product.id, quantity: 3, total: 13.5 }];
+  const cart = { items, contactId: buyer.id, currency: 'GBP', total: 33.5, requestId: randomUUID() };
+  const [order, retry] = await Promise.all([consoleCall<Order>('orders', cart), consoleCall<Order>('orders', cart)]);
+  assert.equal(order.invoiceId, retry.invoiceId);
+  assert.equal(order.items.length, 2);
+  assert.equal(order.items[1].quantity, 3);
+  assert.equal(order.items[1].total, 13.5);
+  await assert.rejects(consoleCall('orders', { ...cart, items: [...items].reverse() }), /different order/);
+  await assert.rejects(consoleCall('orders', { ...cart, requestId: randomUUID(), items: [{...items[0], total: 21}, {...items[1], total: 12.5}] }), /price/);
+  const { loadInvoice } = await import('../../src/server/revenue/invoices');
+  const invoice = await loadInvoice(order.invoiceId);
+  assert.equal(invoice.total, 33.5);
+  assert.equal(invoice.taxTotal, 2.25);
+  assert.deepEqual(invoice.lines.map(i => i.quantity), [1, 3]);
+  const fulfil = (position?: number) => consoleCall('orders/' + order.id, { action: 'fulfil', position });
+  await consoleCall('invoices/' + order.invoiceId + '/payments', { amount: 20 });
+  await assert.rejects(fulfil(1), /settled/);
+  await consoleCall('invoices/' + order.invoiceId + '/payments', { amount: 13.5 });
+  await assert.rejects(fulfil(), /item/);
+  await assert.rejects(fulfil(5), /item/);
+  const results = await Promise.allSettled([fulfil(1), fulfil(1)]);
+  assert.equal(results.filter(r => r.status === 'fulfilled').length, 1);
+  const current = await consoleCall<Order>('orders', cart);
+  assert.deepEqual(current.items.map(item => item.status), ['Ready to fulfil','Fulfilled']);
+  await fulfil(0);
+  assert.equal((await consoleCall<Order>('orders', cart)).status, 'Fulfilled');
+});
+
+test('ORD-13 each course follows its own trial, progress and revocation. Any refund stops remaining access', async () => {
+  const first = await setup([{ ...lesson, title: 'Basic skills' }]);
+  const second = await setup([{ ...lesson, title: 'Advanced skills' }]);
+  const items = [first, second].map(({ input }, i) => ({
+    productId: input.productId, courseId: input.courseId, total: 20, trialDays: i ? 1 : 0,
+  }));
+  const cart = { contactId: buyer.id, items, currency: 'GBP', total: 40, requestId: randomUUID() };
+  const order = await consoleCall<Order>('orders', cart);
+  const cookie = await signIn(order);
+  const before = await (await portal(cookie)).text();
+  assert.match(before, /Advanced skills/);
+  assert.doesNotMatch(before, /Basic skills/);
+  await assert.rejects(consoleCall('orders', { ...second.input, contactId: buyer.id }), /Renew after/);
+  const complete = (position: string) => portal(cookie, { action: 'complete', lesson: '0', answer: 'four', order: order.id, position });
+  assert.equal((await complete('0')).status, 403);
+  assert.equal((await complete('1')).status, 303);
+  assert.equal((await complete('2')).status, 403);
+  const paid = await consoleCall<{payments: {id: string}[]}>('invoices/' + order.invoiceId + '/payments', { amount: 40 });
+  const active = await (await portal(cookie)).text();
+  assert.match(active, /Advanced skills · Completed/);
+  assert.match(active, /Basic skills/);
+  assert.doesNotMatch(active, /Basic skills · Completed/);
+  await consoleCall('orders/' + order.id, { action: 'revoke', position: 1 });
+  const revoked = await (await portal(cookie)).text();
+  assert.doesNotMatch(revoked, /Advanced skills/);
+  assert.match(revoked, /Basic skills/);
+  await consoleCall('payments/' + paid.payments[0].id + '/refund', { amount: 1 });
+  assert.doesNotMatch(await (await portal(cookie)).text(), /Basic skills|Advanced skills/);
+  assert.equal((await complete('0')).status, 403);
+  await assert.rejects(consoleCall('orders', { ...cart, requestId: randomUUID() }), /first order/);
+});
+
+test('ORD-14 reject invalid baskets before invoice creation, including duplicate membership and mixed currencies', async () => {
+  const { input } = await setup();
+  const other = await consoleCall<{id: string}>('products', { name: 'Foreign', currency: 'USD', unitPrice: 20 });
+  const { productId, courseId, total } = input;
+  const item = { productId, courseId, total };
+  const basket = (items: unknown[]) => consoleCall('orders', { items, requestId: input.requestId, contactId: buyer.id, total: 40, currency: 'GBP' });
+  await assert.rejects(basket([]));
+  await assert.rejects(basket([item, item]));
+  await assert.rejects(basket([{...item, quantity: 2}]));
+  await assert.rejects(basket([{...item, courseId: null, quantity: -1}]));
+  await assert.rejects(basket([item, {productId: other.id, total: 20}]), /currency/i);
+  await assert.rejects(consoleCall('orders', {...input, items: [item]}));
+  assert.equal((await db.query('SELECT id FROM rev_orders WHERE request_id = $1', [input.requestId])).rows.length, 0);
+});

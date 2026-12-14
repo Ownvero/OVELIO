@@ -7,7 +7,7 @@
 For a **new local installation** with no existing project, run `sh deploy/install.sh`. Open [Setup](http://localhost:3100/setup) using the generated private administrator credentials in `.env`. Local mail is routed to Mailpit. Keep the candidate isolated. For existing data use the [upgrade and recovery procedure](docs/release/INSTALL.md).
 
 - **CRM** supports [reviewed field recovery, bulk lifecycle changes, mapped opportunity files and sourced company shortlists](docs/release/IMPORTS.md).
-- **CRM → Orders** manages [orders, customer codes, paid courses, moderation and partner reconciliation](docs/release/ORDERS.md). Verify identity before handing out a code.
+- **CRM → Orders** manages [multi-product orders, individual fulfilment, customer codes, paid courses, moderation and partner reconciliation](docs/release/ORDERS.md). Verify identity before handing out a code.
 - **Settings → Workspaces** manages separate sign-in links, expiring local invitations and pipeline transfer. Each client needs an independent installation. [Operator instructions](docs/release/OPERATIONS.md).
 - **Marketing → Deliverability** includes [held deliveries, relay pacing and signed receipt intake](docs/release/DELIVERY.md). Unknown outcomes require investigation before retrying.
 - Supported browsers can install the web app from HTTPS or localhost. It requires a connection. Browser shortcuts open My work, Contacts or Inbox and use the same authorisation checks. Native clients are outstanding.

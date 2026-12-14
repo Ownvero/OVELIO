@@ -13,9 +13,9 @@ type Post = {
   id: string; parent_id: string | null; mine: boolean; alias: string; bio: string; body: string; moderated_at: Date;
 };
 
-function form(order: string, profile?: Pick<Post, 'alias' | 'bio'>, parent?: string) {
+function form(order: string, position: number, profile?: Pick<Post, 'alias' | 'bio'>, parent?: string) {
   return `<form method="post">
-    <input type="hidden" name="order" value="${order}"><input type="hidden" name="action" value="post">
+    <input type="hidden" name="order" value="${order}"><input type="hidden" name="position" value="${position}"><input type="hidden" name="action" value="post">
     <input type="hidden" name="request" value="${randomUUID()}">
     ${parent ? `<input type="hidden" name="parent" value="${parent}">` : ''}
     <label>Display name<input type="text" name="alias" required maxlength="60" value="${e(profile?.alias || '')}"></label>
@@ -30,14 +30,14 @@ function message(row: Post) {
     <div class="fine">${e(row.bio)} · ${new Date(row.moderated_at).toUTCString()}</div><p>${e(row.body)}</p>`;
 }
 
-export async function discussion(client: Sql, member: string, order: string, course: string) {
+export async function discussion(client: Sql, member: string, order: string, course: string, position: number) {
   const posts = (await client.query<Post>(`WITH threads AS (
       SELECT id FROM rev_posts WHERE status = 'published' AND course_id = $2 AND parent_id IS NULL
       ORDER BY moderated_at DESC, id LIMIT 20
     ) SELECT p.id, p.parent_id, p.member_id = $1 AS mine, p.alias, p.bio, p.body, p.moderated_at
       FROM rev_posts p JOIN threads t ON t.id = coalesce(p.parent_id,p.id)
       WHERE p.status = 'published' AND p.course_id = $2 AND EXISTS
-        (SELECT 1 FROM rev_order_access WHERE member_id = $1 AND course_id = $2 AND status IN ('Active','Trial'))
+        (SELECT 1 FROM rev_order_item_access WHERE member_id = $1 AND course_id = $2 AND status IN ('Active','Trial'))
       ORDER BY p.parent_id NULLS FIRST, p.moderated_at DESC, p.id LIMIT 200`, [member, course])).rows;
   const profile = (await client.query<Pick<Post, 'alias' | 'bio'>>(`SELECT alias, bio FROM rev_posts
     WHERE member_id = $1 AND course_id = $2 ORDER BY created_at DESC LIMIT 1`, [member, course])).rows[0];
@@ -49,11 +49,11 @@ export async function discussion(client: Sql, member: string, order: string, cou
     if (post.mine) replies += children.filter(child => !child.mine).length;
     return `<article>${message(post)}
       ${children.map(reply => `<blockquote>${message(reply)}</blockquote>`).join('')}
-      <details><summary>Reply to ${e(post.alias)}</summary>${form(order, profile, post.id)}</details></article>`;
+      <details><summary>Reply to ${e(post.alias)}</summary>${form(order, position, profile, post.id)}</details></article>`;
   });
-  return `<details id="discussion-${order}"><summary>Course discussion${pending ? ` · ${pending} awaiting review` : ''}${replies ? ` · ${replies} replies to you` : ''}</summary>
+  return `<details id="discussion-${order}-${position}"><summary>Course discussion${pending ? ` · ${pending} awaiting review` : ''}${replies ? ` · ${replies} replies to you` : ''}</summary>
     <p class="fine">Latest 20 discussions and up to 200 contributions.</p>
-    ${threads.join('')}${form(order, profile)}</details>`;
+    ${threads.join('')}${form(order, position, profile)}</details>`;
 }
 
 const input = z.object({
@@ -92,7 +92,7 @@ export const discussionEndpoints = [
       const updated = await client.query(`UPDATE rev_posts p SET status = $2, moderated_by = $3, moderated_at = now()
         WHERE id = $1 AND (($2 = 'hidden' AND status <> 'hidden') OR ($2 = 'published' AND status = 'pending'
           AND (parent_id IS NULL OR EXISTS (SELECT 1 FROM rev_posts t WHERE t.id = p.parent_id AND t.status = 'published'))
-          AND EXISTS (SELECT 1 FROM rev_order_access a WHERE a.member_id = p.member_id AND a.course_id = p.course_id AND a.status IN ('Active','Trial'))))
+          AND EXISTS (SELECT 1 FROM rev_order_item_access a WHERE a.member_id = p.member_id AND a.course_id = p.course_id AND a.status IN ('Active','Trial'))))
         RETURNING id`, [id, decision === 'publish' ? 'published' : 'hidden', user.id]);
       if (!updated.rows.length) throw new AppError(409, 'The post, parent discussion or membership changed. Refresh and review it again.');
       if (decision === 'hide') await client.query(`UPDATE rev_posts SET status = 'hidden', moderated_by = $2, moderated_at = now()

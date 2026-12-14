@@ -6,11 +6,24 @@ export type Course = {
   id: string; productId: string; title: string; days: number; lessons: number;
 };
 
-export type Order = {
+export const maxOrderItems = 25;
+export const maxOrderQuantity = 1000;
+
+type OrderProgress = {
+  course: string | null; endsAt: string | null; passed: number; attempts: number; lessons: number;
+};
+
+export type OrderItem = OrderProgress & {
+  position: number; productId: string; product: string; courseId: string | null; trialDays: number;
+  quantity: number; total: number;
+  status: 'Revoked' | 'Void' | 'Refunded' | 'Fulfilled' | 'Ready to fulfil' | 'Active' | 'Trial' | 'Expired' | 'Awaiting payment';
+};
+
+export type Order = OrderProgress & {
   id: string; number: string; invoiceId: string; invoiceNumber: string; customer: string; email: string;
   product: string; total: number; currency: string; paid: number; refunded: number;
-  status: 'Revoked' | 'Void' | 'Refunded' | 'Fulfilled' | 'Ready to fulfil' | 'Active' | 'Trial' | 'Expired' | 'Awaiting payment';
-  course: string | null; endsAt: string | null; passed: number; attempts: number; lessons: number;
+  status: OrderItem['status'] | 'Mixed';
+  items: OrderItem[];
 };
 
 export type Orders = { items: Order[]; total: number };

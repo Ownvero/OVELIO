@@ -41,3 +41,45 @@ test('ORD-06 customers access their own lessons after payment on a phone and los
   }
   expect(guard.problems()).toEqual([]);
 });
+
+test('ORD-15 create a two-product order on a phone and fulfil only its second item', async ({ page, baseURL, guard }) => {
+  const origin = new URL(baseURL!).origin;
+  const post = async <T>(path: string, data: unknown) => json<T>(await page.request.post('/api/console/' + path, { headers: { origin }, data }));
+  const token = randomUUID().slice(0, 8);
+  const email = `cart-${token}@example.test`;
+  await post('contacts', { firstName: 'Harper', lastName: 'Learner', email });
+  const names = [`Field guide ${token}`, `Workbook ${token}`];
+  for (const name of names) await post('revenue/products', { name, unitPrice: 12.50, currency: 'GBP' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/sales/orders');
+  await page.getByRole('button', { name: 'New order' }).click();
+  const drawer = page.getByRole('dialog');
+  await drawer.getByPlaceholder('Search people by name or email').fill(email);
+  await page.getByRole('option').filter({ hasText: email }).first().click();
+  for (const [i, name] of names.entries()) {
+    if (i) await drawer.getByRole('button', { name: 'Add product' }).click();
+    const label = i ? 'One-time product 2' : 'One-time product';
+    await drawer.getByRole('combobox', { name: label }).or(drawer.getByRole('button', { name: new RegExp('^' + label) })).last().click();
+    await page.getByRole('option').filter({ hasText: name }).click();
+  }
+  await expect(drawer).toContainText('£25.00');
+  expect(await horizontalOverflow(page)).toEqual([]);
+  const created = page.waitForResponse(r => r.url().endsWith('/api/console/revenue/orders') && r.request().method() === 'POST');
+  await drawer.getByRole('button', { name: 'Create order and invoice' }).click();
+  const { invoiceId, number } = await (await created).json() as { invoiceId: string; number: string };
+  await expect(drawer).toContainText(number);
+  await post('revenue/invoices/' + invoiceId + '/payments', { amount: 25 });
+  const reopen = async () => {
+    await page.reload();
+    await page.getByRole('button', { name: new RegExp('^' + number + ' ·') }).click();
+  };
+  await reopen();
+  await drawer.getByRole('button', { name: 'Mark fulfilled' }).nth(1).click();
+  await expect(page.getByRole('alertdialog')).toContainText(names[1]);
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Mark fulfilled' }).click();
+  await expect(drawer).toHaveCount(0);
+  await reopen();
+  await expect(drawer.getByText('Fulfilled', { exact: true })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: 'Mark fulfilled' })).toHaveCount(1);
+  expect(guard.problems()).toEqual([]);
+});
