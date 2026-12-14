@@ -6,6 +6,7 @@ import { appOrigin } from '../config';
 import { transaction, type Sql } from '../db';
 import { isDevPreviewMode, requestOrigin } from '../dev-preview';
 import { audit } from '../events';
+import { approvalPanel, decide } from '../agency/portal';
 import { escapeHtml as e } from '../sites/render';
 import { addPost, discussion } from './discussion';
 import { attribute, referralOffer } from './referrals';
@@ -139,7 +140,7 @@ export async function memberPage(request: Request) {
     const conversations: string[] = [];
     for (const c of courses.rows) conversations.push(await discussion(client, member.id, c.id, c.course_id, c.position));
     const offer = await referralOffer(client, member.id, new URL(request.url).searchParams.get('ref'));
-    return { member, offer, conversations, orders: orders.rows, courses: courses.rows, appointments: appointments.rows, agreements: agreements.rows };
+    return { member, offer, approvals: await approvalPanel(client, member.id), conversations, orders: orders.rows, courses: courses.rows, appointments: appointments.rows, agreements: agreements.rows };
   });
   if (!data) return login();
   const { member, courses, orders, agreements, appointments } = data;
@@ -147,6 +148,7 @@ export async function memberPage(request: Request) {
   return page(`<section class="card noprint"><h1>${e(member.name)}</h1>${e(member.email)}
     <form method="post"><button class="secondary" name="action" value="logout">Sign out</button></form></section>
     ${retry ? '<p role="alert" class="notice err">That answer did not match. Read the lesson and try again.</p>' : ''}
+    ${data.approvals}
     ${courses.map((c, i) => lessons(member, c, data.conversations[i])).join('')}
     <section class="card"><h2>Orders and invoices</h2>${orders.map(order => orderSummary(order, data.offer)).join('')}</section>
     ${appointments.length ? `<section class="card"><h2>Upcoming appointments</h2>${appointments.map(a => `<p>${e(a.title)} · ${date(a.starts_at)} · ${e(a.status)}</p>`).join('')}</section>` : ''}
@@ -181,6 +183,7 @@ export async function memberAction(request: Request, form: Record<string, string
     // Serialize with the posting of refunds before taking the current entitlement snapshot.
     await client.query(`SELECT i.id FROM rev_invoices i JOIN rev_orders o ON o.invoice_id = i.id
       WHERE o.member_id = $1 AND o.id = $2 FOR SHARE OF i`, [member.id, orderId]);
+    if (form.action === 'review') return await decide(client, member.id, form) ? '#approvals' : 'denied';
     if (form.action === 'refer') return await attribute(client, member.id, orderId, form.ref) ? '' : 'denied';
     const pos = z.string().regex(/^\d{1,2}$/).transform(Number).pipe(z.number().max(maxOrderItems - 1)).safeParse(form.position ?? '0');
     if (!pos.success) return 'denied';
