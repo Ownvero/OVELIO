@@ -84,6 +84,7 @@ export type QuoteSummary = {
 };
 
 export type Quote = QuoteSummary & {
+  estimateNumber?: string | null;
   intro: string; terms: string; lines: Line[]; totals: Totals; depositPercent: number; publicUrl: string | null;
   declineReason: string; signerName: string; signerEmail: string; documentHash: string; firstViewedAt: string | null;
   invoices: InvoiceSummary[];
@@ -199,4 +200,15 @@ export const defaultRevenueSettings: RevenueSettings = {
   invoiceDueDays: 14,
   onboardingTasks: ['Kick-off call', 'Collect onboarding information', 'Set up the account'],
   overdueReminderDays: [1, 7, 14],
+};
+
+export type EstimateVersion = {
+  revision: number; title: string; introduction: string; lines: Line[]; total: number; validUntil: string; savedAt: string;
+};
+export type Estimate = {
+  id: string; number: string; revision: number; currency: string; quoteId: string | null;
+  status: 'Open' | 'Expired' | 'Archived' | 'Converted'; versions: EstimateVersion[];
+};
+export type EstimateBook = {
+  name: string; currency: string; client: string; lines: Line[]; validUntil: string; items: Estimate[]; open: boolean;
 };

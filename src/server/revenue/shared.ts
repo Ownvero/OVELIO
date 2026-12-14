@@ -99,13 +99,14 @@ export const toProduct = (row: ProductRow): Product => ({
 export const readLines = (raw: unknown): Line[] => (Array.isArray(raw) ? raw : []).map(line => priceLine(line as Line));
 
 export type QuoteRow = {
+  estimate_number?: string | null;
   id: string; number: string; deal_id: string | null; deal_name: string | null; contact_id: string | null; contact_name: string; contact_email: string;
   company_name: string; title: string; intro: string; terms: string; currency: string; lines: unknown; total: string; monthly_recurring: string;
   deposit_percent: string; valid_until: Date | string | null; status: Quote['status']; token: string | null; sent_at: Date | null;
   first_viewed_at: Date | null; last_viewed_at: Date | null; view_count: number; accepted_at: Date | null; declined_at: Date | null;
   decline_reason: string; signer_name: string; signer_email: string; document_hash: string; updated_at: Date;
 };
-export const quoteSelect = `SELECT q.*, d.name AS deal_name FROM rev_quotes q LEFT JOIN deals d ON d.id = q.deal_id`;
+export const quoteSelect = `SELECT q.*, d.name AS deal_name, 'EST-' || e.number AS estimate_number FROM rev_quotes q LEFT JOIN deals d ON d.id = q.deal_id LEFT JOIN rev_estimates e ON e.quote_id=q.id`;
 
 export function toQuoteSummary(row: QuoteRow, today = new Date().toISOString().slice(0, 10)): QuoteSummary {
   const validUntil = day(row.valid_until);
@@ -121,7 +122,7 @@ export function toQuoteSummary(row: QuoteRow, today = new Date().toISOString().s
 export function toQuote(row: QuoteRow, invoices: InvoiceSummary[]): Quote {
   const lines = readLines(row.lines);
   return {
-    ...toQuoteSummary(row), intro: row.intro, terms: row.terms, lines, totals: totals(lines), depositPercent: num(row.deposit_percent),
+    ...toQuoteSummary(row), estimateNumber: row.estimate_number ?? null, intro: row.intro, terms: row.terms, lines, totals: totals(lines), depositPercent: num(row.deposit_percent),
     publicUrl: row.token && row.status !== 'draft' ? `${origin()}/proposal/${row.token}` : null, declineReason: row.decline_reason,
     signerName: row.signer_name, signerEmail: row.signer_email, documentHash: row.document_hash, firstViewedAt: iso(row.first_viewed_at), invoices,
   };

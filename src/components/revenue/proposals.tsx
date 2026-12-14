@@ -112,11 +112,12 @@ export function ProposalEditor({ id }: { id: string }) {
         {data.status === 'accepted' && data.depositPercent > 0 && data.depositPercent < 100 && !data.invoices.some(invoice => invoice.kind === 'balance') ? <Button label="Invoice the balance"
           onClick={() => void action.run(async () => { await api('/revenue/invoices', 'POST', { quoteId: id, kind: 'balance' }); quote.refresh(); }, 'Balance invoice issued.')} /> : null}
         {data.status === 'draft' || data.status === 'sent' ? <DropdownMenu button={{ label: 'More', variant: 'ghost' }} items={[
-          ...(data.status === 'sent' ? [{ label: 'Withdraw proposal', onClick: () => setConfirm('void') }] : []),
-          ...(data.status === 'draft' ? [{ label: 'Delete draft', onClick: () => setConfirm('delete') }] : []),
+          ...(data.status === 'sent' || data.estimateNumber ? [{ label: 'Withdraw proposal', onClick: () => setConfirm('void') }] : []),
+          ...(data.status === 'draft' && !data.estimateNumber ? [{ label: 'Delete draft', onClick: () => setConfirm('delete') }] : []),
         ]} /> : null}
       </>} />
     <Feedback error={action.error ?? lineError} />
+    {data.estimateNumber && data.dealId && <NextLink href={`/sales/proposals/estimates/${data.dealId}`}>Source estimate · {data.estimateNumber}</NextLink>}
     {data.publicUrl ? <Panel title="Share">
       <div className="ov-stack-sm">
         <CopyLink url={data.publicUrl} />
@@ -233,6 +234,8 @@ export function DealRevenuePanel({ dealId, onChanged }: { dealId: string; onChan
     })} />}>
     <div className="ov-stack-sm">
       <Feedback error={action.error ?? lineError} />
+      {dirty ? <Text type="supporting" color="secondary">Save or discard line changes to open estimates.</Text> :
+        <NextLink href={`/sales/proposals/estimates/${dealId}`}>Estimates and price revisions</NextLink>}
       <LinesEditor lines={draft} currency={currency} onError={setLineError} onChange={next => { setLineError(undefined); setDraft(next); }} />
       {draft.length ? <TotalsBox lines={draft} currency={currency} /> : null}
       {dirty || draft.length ? <FormActions>

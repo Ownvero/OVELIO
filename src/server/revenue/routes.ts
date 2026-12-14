@@ -8,6 +8,7 @@ import { audit, emitEvent } from '../events';
 import { json, readBody } from '../http';
 import { route } from '../routes/shared';
 import type { Entry } from '../routes/shared';
+import { estimateEndpoints } from './estimates';
 import { catalogEndpoints } from './catalog';
 import { discussionEndpoints } from './discussion';
 import { partnerEndpoints } from './referrals';
@@ -51,6 +52,7 @@ const asOf = (query: URLSearchParams) => query.get('asOf') ? isoDate.parse(query
 
 export const revenueEndpoints: Entry[] = [
   ...catalogEndpoints,
+  ...estimateEndpoints,
   ...orderEndpoints,
   ...partnerEndpoints,
   ...discussionEndpoints,
@@ -78,8 +80,8 @@ export const revenueEndpoints: Entry[] = [
   }, 'marketer'),
   route('DELETE', /^revenue\/quotes\/([0-9a-f-]{36})$/, async ({ params, user }) => {
     const quoteId = id(params[0]);
-    const done = await db.query(`DELETE FROM rev_quotes WHERE id = $1 AND status = 'draft' RETURNING number`, [quoteId]);
-    if (!done.rows[0]) throw new AppError(409, 'Only drafts can be deleted; withdraw a sent proposal instead.');
+    const done = await db.query(`DELETE FROM rev_quotes WHERE id = $1 AND status = 'draft' AND NOT EXISTS (SELECT 1 FROM rev_estimates e WHERE e.quote_id=$1) RETURNING number`, [quoteId]);
+    if (!done.rows[0]) throw new AppError(409, 'Withdraw a sent or estimate-backed proposal to preserve its history.');
     await audit(user.id, 'delete', 'quote', quoteId, String((done.rows[0] as { number: string }).number));
     return new Response(null, { status: 204 });
   }, 'marketer'),
@@ -101,7 +103,7 @@ export const revenueEndpoints: Entry[] = [
       let lines = (input.lines ?? []).map(line => priceLine(line));
       if (input.quoteId) {
         const quote = (await client.query<{ id: string; status: string; number: string; title: string; total: string; deal_id: string | null; contact_id: string | null; contact_name: string; contact_email: string; company_name: string; currency: string }>(
-          'SELECT id, status, number, title, total, deal_id, contact_id, contact_name, contact_email, company_name, currency FROM rev_quotes WHERE id = $1', [input.quoteId])).rows[0];
+          'SELECT id, status, number, title, total, deal_id, contact_id, contact_name, contact_email, company_name, currency FROM rev_quotes WHERE id = $1 FOR UPDATE', [input.quoteId])).rows[0];
         if (!quote) throw new AppError(404, 'That proposal was not found.');
         party = { contactId: quote.contact_id ? Number(quote.contact_id) : null, contactName: quote.contact_name, contactEmail: quote.contact_email, companyName: quote.company_name, currency: quote.currency, dealId: quote.deal_id };
         if (input.kind === 'balance') {
