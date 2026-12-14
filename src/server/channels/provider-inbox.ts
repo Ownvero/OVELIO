@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { inboxKinds, type ProviderInbox } from '@/contracts/provider-inbox';
 import { AppError } from '../config';
 import { encryptToken } from '../crm/mailboxes';
-import { db, transaction, type Sql } from '../db';
+import { transaction, type Sql } from '../db';
 import { audit } from '../events';
 import { readBody } from '../http';
 import { route } from '../routes/shared';
