@@ -13,6 +13,7 @@ import { json, readBody } from '../http';
 import { mailboxRecordVisible } from '../mailbox-access';
 import { createDeal, defaultPipelineId, moveDeal } from '../records';
 import { route } from '../routes/shared';
+import { editRecords } from './record-access';
 import type { Entry } from '../routes/shared';
 import {
   activitySelect, assertUser, csvResponse, currency, dealSelect, isoDate, loadDeal, loadHistory, loadMessages, loadPipeline,
@@ -89,9 +90,16 @@ const sortColumns: Record<DealSortKey, string> = {
   createdAt: 'd.created_at', updatedAt: 'd.updated_at', probability: 'coalesce(d.probability, s.probability)', company: 'lower(d.company_name)',
 };
 
-export async function listDeals(filters: DealFilters, options: { sort?: DealSortKey; dir?: 'asc' | 'desc'; page?: number; limit?: number; archived?: boolean } = {}): Promise<DealPage> {
+export async function listDeals(filters: DealFilters, options: { sort?: DealSortKey; dir?: 'asc' | 'desc'; page?: number; limit?: number; archived?: boolean; exportActor?: User } = {}): Promise<DealPage> {
   const values: unknown[] = [];
   const where = dealWhere(filters, values, { archived: options.archived });
+  if (options.exportActor) {
+    const actor = '$' + values.push(options.exportActor.id);
+    where.push(`EXISTS (SELECT 1 FROM users exporter WHERE exporter.id = ${actor} AND exporter.disabled_at IS NULL AND
+      (exporter.role = 'admin' OR (exporter.role = 'marketer' AND (d.owner_id = exporter.id OR d.owner_id IS NULL)
+        AND NOT EXISTS (SELECT 1 FROM record_owners ro WHERE ro.owner_id <> exporter.id AND
+          ((ro.object = 'contact' AND ro.record_id = d.contact_id) OR (ro.object = 'company' AND ro.record_id = d.company_id))))))`);
+  }
   const page = Math.max(1, options.page ?? 1);
   const limit = Math.min(Math.max(options.limit ?? 50, 1), 10_000);
   const order = `${sortColumns[options.sort ?? 'updatedAt']} ${options.dir === 'asc' ? 'ASC' : 'DESC'} NULLS LAST, d.id`;
@@ -298,7 +306,7 @@ export const dealEndpoints: Entry[] = [
     page: Number(query.get('page') || 1), limit: Number(query.get('limit') || 50), archived: query.get('archived') === 'true',
   }), 'marketer'),
   route('GET', /^sales\/deals\/export$/, async ({ query, user }) => {
-    const deals = await listDeals(readFilters(query, user), { limit: 10_000, sort: 'createdAt' });
+    const deals = await listDeals(readFilters(query, user), { limit: 10_000, sort: 'createdAt', exportActor: user });
     return csvResponse(deals.items.map(deal => [
       deal.name, deal.pipelineName, deal.stageName, deal.status, deal.amount, deal.currency, deal.effectiveProbability, deal.weightedAmount,
       deal.ownerName, deal.contactName, deal.contactEmail, deal.companyName, deal.expectedCloseDate, deal.closedAt, deal.lostReason,
@@ -315,36 +323,48 @@ export const dealEndpoints: Entry[] = [
   }, 'marketer'),
   route('POST', /^sales\/deals$/, async ({ request, user }) => {
     const input = await readBody(request, dealInput);
-    await assertUser(input.ownerId);
-    const created = await createDeal({ ...input, ownerId: input.ownerId === undefined ? user.id : input.ownerId, source: 'manual', actorId: user.id });
-    return json(await loadDeal(created.id), 201);
+    return editRecords(user, input, async () => {
+      await assertUser(input.ownerId);
+      const created = await createDeal({ ...input, ownerId: input.ownerId === undefined ? user.id : input.ownerId, source: 'manual', actorId: user.id });
+      return json(await loadDeal(created.id), 201);
+    });
   }, 'marketer'),
   route('GET', /^sales\/deals\/([0-9a-f-]{36})$/, async ({ params, user }) => dealDetail(uuid.parse(params[0]), user.id), 'marketer'),
-  route('PATCH', /^sales\/deals\/([0-9a-f-]{36})$/, async ({ request, params, user }) => updateDeal(uuid.parse(params[0]), await readBody(request, dealPatch), user.id), 'marketer'),
+  route('PATCH', /^sales\/deals\/([0-9a-f-]{36})$/, async ({ request, params, user }) => {
+    const input = await readBody(request, dealPatch);
+    const dealId = uuid.parse(params[0]);
+    return editRecords(user, { ...input, dealId }, () => updateDeal(dealId, input, user.id));
+  }, 'marketer'),
   route('POST', /^sales\/deals\/([0-9a-f-]{36})\/move$/, async ({ request, params, user }) => {
     const input = await readBody(request, z.object({ stageId: uuid, previousId: uuid.nullable().optional(), nextId: uuid.nullable().optional(), lostReason: z.string().trim().max(300).optional() }));
-    return placeDeal(uuid.parse(params[0]), input, user.id);
+    const dealId = uuid.parse(params[0]);
+    return editRecords(user, { dealId }, () => placeDeal(dealId, input, user.id));
   }, 'marketer'),
   route('POST', /^sales\/deals\/([0-9a-f-]{36})\/close$/, async ({ request, params, user }) => {
     const input = await readBody(request, z.object({ outcome: z.enum(['won', 'lost']), lostReason: z.string().trim().max(300).optional() }));
-    return closeDeal(uuid.parse(params[0]), input.outcome, input.lostReason, user.id);
+    const dealId = uuid.parse(params[0]);
+    return editRecords(user, { dealId }, () => closeDeal(dealId, input.outcome, input.lostReason, user.id));
   }, 'marketer'),
   route('POST', /^sales\/deals\/([0-9a-f-]{36})\/reopen$/, async ({ request, params, user }) => {
     const id = uuid.parse(params[0]);
     const input = await readBody(request, z.object({ stageId: uuid.optional() }));
-    const deal = await loadDeal(id);
-    const stageId = input.stageId ?? await outcomeStage(deal.pipelineId, 'open');
-    await assertStageRequirements(id, stageId);
-    await moveDeal(id, { stageId, actorId: user.id });
-    return loadDeal(id);
+    return editRecords(user, { dealId: id }, async () => {
+      const deal = await loadDeal(id);
+      const stageId = input.stageId ?? await outcomeStage(deal.pipelineId, 'open');
+      await assertStageRequirements(id, stageId);
+      await moveDeal(id, { stageId, actorId: user.id });
+      return loadDeal(id);
+    });
   }, 'marketer'),
   route('POST', /^sales\/deals\/([0-9a-f-]{36})\/archive$/, async ({ request, params, user }) => {
     const id = uuid.parse(params[0]);
     const { archived } = await readBody(request, z.object({ archived: z.boolean() }));
-    const deal = await loadDeal(id);
-    await db.query('UPDATE deals SET archived_at = CASE WHEN $2 THEN now() END, updated_at = now() WHERE id = $1', [id, archived]);
-    await audit(user.id, archived ? 'archive' : 'restore', 'deal', id, deal.name);
-    return loadDeal(id);
+    return editRecords(user, { dealId: id }, async () => {
+      const deal = await loadDeal(id);
+      await db.query('UPDATE deals SET archived_at = CASE WHEN $2 THEN now() END, updated_at = now() WHERE id = $1', [id, archived]);
+      await audit(user.id, archived ? 'archive' : 'restore', 'deal', id, deal.name);
+      return loadDeal(id);
+    });
   }, 'marketer'),
   route('POST', /^sales\/deals\/bulk$/, async ({ request, user }) => {
     const input = await readBody(request, z.object({
@@ -354,38 +374,44 @@ export const dealEndpoints: Entry[] = [
     const failed: { id: string; error: string }[] = [];
     for (const id of input.ids) {
       try {
-        if (input.ownerId !== undefined) await updateDeal(id, { ownerId: input.ownerId }, user.id);
-        if (input.stageId) {
-          await assertStageRequirements(id, input.stageId);
-          await moveDeal(id, { stageId: input.stageId, actorId: user.id });
-        }
-        if (input.status === 'won' || input.status === 'lost') await closeDeal(id, input.status, input.lostReason, user.id);
-        if (input.status === 'open') {
-          const deal = await loadDeal(id);
-          if (deal.status !== 'open') await moveDeal(id, { stageId: await outcomeStage(deal.pipelineId, 'open'), actorId: user.id });
-        }
-        if (input.archive !== undefined) await db.query('UPDATE deals SET archived_at = CASE WHEN $2 THEN now() END, updated_at = now() WHERE id = $1', [id, input.archive]);
+        await editRecords(user, { dealId: id }, async () => {
+          if (input.ownerId !== undefined) await updateDeal(id, { ownerId: input.ownerId }, user.id);
+          if (input.stageId) {
+            await assertStageRequirements(id, input.stageId);
+            await moveDeal(id, { stageId: input.stageId, actorId: user.id });
+          }
+          if (input.status === 'won' || input.status === 'lost') await closeDeal(id, input.status, input.lostReason, user.id);
+          if (input.status === 'open') {
+            const deal = await loadDeal(id);
+            if (deal.status !== 'open') await moveDeal(id, { stageId: await outcomeStage(deal.pipelineId, 'open'), actorId: user.id });
+          }
+          if (input.archive !== undefined) await db.query('UPDATE deals SET archived_at = CASE WHEN $2 THEN now() END, updated_at = now() WHERE id = $1', [id, input.archive]);
+        });
       } catch (error) {
         failed.push({ id, error: (error as Error).message });
       }
     }
     return { updated: input.ids.length - failed.length, failed };
   }, 'marketer'),
-  route('POST', /^sales\/deals\/([0-9a-f-]{36})\/people$/, async ({ request, params }) => {
+  route('POST', /^sales\/deals\/([0-9a-f-]{36})\/people$/, async ({ request, params, user }) => {
     const id = uuid.parse(params[0]);
     const input = await readBody(request, z.object({ contactId: z.number().int().positive(), role: z.string().trim().max(60).default('') }));
-    await loadDeal(id);
-    const contact = await getContact(input.contactId);
-    if (!contact) throw new AppError(404, 'That contact was not found.');
-    await db.query(
-      `INSERT INTO deal_contacts (deal_id, contact_id, contact_name, contact_email, role) VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (deal_id, contact_id) DO UPDATE SET role = EXCLUDED.role, contact_name = EXCLUDED.contact_name, contact_email = EXCLUDED.contact_email`,
-      [id, contact.id, contact.name, contact.email, input.role],
-    );
-    return people(await loadDeal(id));
+    return editRecords(user, { dealId: id, contactId: input.contactId }, async () => {
+      await loadDeal(id);
+      const contact = await getContact(input.contactId);
+      if (!contact) throw new AppError(404, 'That contact was not found.');
+      await db.query(
+        `INSERT INTO deal_contacts (deal_id, contact_id, contact_name, contact_email, role) VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (deal_id, contact_id) DO UPDATE SET role = EXCLUDED.role, contact_name = EXCLUDED.contact_name, contact_email = EXCLUDED.contact_email`,
+        [id, contact.id, contact.name, contact.email, input.role],
+      );
+      return people(await loadDeal(id));
+    });
   }, 'marketer'),
-  route('DELETE', /^sales\/deals\/([0-9a-f-]{36})\/people\/(\d+)$/, async ({ params }) => {
-    await db.query('DELETE FROM deal_contacts WHERE deal_id = $1 AND contact_id = $2', [uuid.parse(params[0]), Number(params[1])]);
-    return new Response(null, { status: 204 });
+  route('DELETE', /^sales\/deals\/([0-9a-f-]{36})\/people\/(\d+)$/, async ({ params, user }) => {
+    return editRecords(user, { dealId: uuid.parse(params[0]) }, async () => {
+      await db.query('DELETE FROM deal_contacts WHERE deal_id = $1 AND contact_id = $2', [uuid.parse(params[0]), Number(params[1])]);
+      return new Response(null, { status: 204 });
+    });
   }, 'marketer'),
 ];

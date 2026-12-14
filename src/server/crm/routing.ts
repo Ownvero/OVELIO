@@ -8,6 +8,7 @@ import { db, transaction } from '../db';
 import { audit, emitEvent } from '../events';
 import { json, readBody } from '../http';
 import { route } from '../routes/shared';
+import { lockOwner } from './record-access';
 import type { Entry } from '../routes/shared';
 import { engineContactCountry } from './engine';
 import { uuid } from './shared';
@@ -60,8 +61,7 @@ export async function routeLead(event: PlatformEvent) {
   await transaction(async client => {
     const logged = await client.query('INSERT INTO crm_routing_log (event_id, contact_id, rule_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING event_id', [event.id, contactId, rule.id]);
     if (!logged.rows[0]) return;
-    const taken = await client.query(`SELECT 1 FROM record_owners WHERE object = 'contact' AND record_id = $1 FOR UPDATE`, [contactId]);
-    if (taken.rows[0]) return;
+    if (await lockOwner(client, 'contact', contactId)) return;
     const cursor = (await client.query<{ next_index: number }>('UPDATE crm_routing_rules SET next_index = next_index + 1 WHERE id = $1 RETURNING next_index', [rule.id])).rows[0].next_index - 1;
     const owner = rule.users[cursor % rule.users.length];
     await client.query(`INSERT INTO record_owners (object, record_id, owner_id) VALUES ('contact', $1, $2) ON CONFLICT DO NOTHING`, [contactId, owner.id]);

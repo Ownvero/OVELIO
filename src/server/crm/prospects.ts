@@ -1,6 +1,7 @@
 // F18. A directory of sourced companies, without contact data, automated enrichment
 // or outreach. A domain is an identity key, never a URL to retrieve on the server.
 import { z } from 'zod';
+import { lockOwner } from './record-access';
 import type { Prospect, ProspectEvidence, ProspectPage } from '@/contracts/prospects';
 import { AppError } from '../config';
 import { transaction, type Sql } from '../db';
@@ -134,6 +135,7 @@ async function exactCompany(prospect: Prospect) {
 
 async function link(client: Sql, owner: string, id: string, companyId: number, created: boolean) {
   if (!Number.isSafeInteger(companyId) || companyId < 1) throw new AppError(409, 'Company creation was not confirmed.');
+  await lockOwner(client, 'company', companyId);
   if (created) {
     await client.query(`INSERT INTO record_owners (object, record_id, owner_id) VALUES ('company', $1, $2)
       ON CONFLICT DO NOTHING`, [companyId, owner]);

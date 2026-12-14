@@ -7,6 +7,8 @@ import {
   importIssuesCsv, listContactViews, listImports, listSuppressions, saveContactView, startImport, manualSuppress, requestErasure, resendContactOptin, saveContact,
   removeContactDnc, sendContactEmail, setConsent, updateMailingList, updateMembership,
 } from '@/server/audience';
+import { AppError } from '@/server/config';
+import { assertCanEdit, editRecords } from '@/server/crm/record-access';
 import { rateLimit } from '@/server/auth';
 import { assertDeliveryReady } from '@/server/delivery';
 import { json, readBody } from '@/server/http';
@@ -63,8 +65,8 @@ export const audienceEndpoints: Entry[] = [
     await deleteContactView(z.uuid().parse(context.params[0]));
     return new Response(null, { status: 204 });
   }, 'marketer'),
-  route('POST', /^contacts$/, async ({ request }) => {
-    const contact = await saveContact(await readBody(request, contactFields));
+  route('POST', /^contacts$/, async ({ request, user }) => {
+    const contact = await saveContact(await readBody(request, contactFields), undefined, { actor: user });
     await recordActivity('Contact saved', '/audience');
     return json(contact, 201);
   }, 'marketer'),
@@ -94,8 +96,9 @@ export const audienceEndpoints: Entry[] = [
   route('PATCH', /^contacts\/(\d+)$/, async context => {
     const contactId = id(context);
     const input = await readBody(context.request, contactFields.partial());
+    await assertCanEdit(context.user, { contactId });
     const currentEmail = input.email ?? (await mautic.contact(contactId)).email;
-    return saveContact({ ...input, email: currentEmail }, contactId);
+    return saveContact({ ...input, email: currentEmail }, contactId, { actor: context.user });
   }, 'marketer'),
   route('DELETE', /^contacts\/(\d+)$/, async context => {
     await requestErasure(id(context));
@@ -108,30 +111,35 @@ export const audienceEndpoints: Entry[] = [
     const { action, evidence } = await readBody(context.request, z.object({
       action: z.enum(['opted_in', 'suppressed']), evidence: z.string().trim().min(1).max(500),
     }));
-    return setConsent(id(context), action, evidence);
+    return setConsent(id(context), action, evidence, context.user);
   }, 'marketer'),
   // AUD-08: per-channel do-not-contact. Email goes through OVELIO suppressions; SMS goes to Mautic.
   route('POST', /^contacts\/(\d+)\/dnc\/(email|sms)$/, async context => {
     const input = await readBody(context.request, z.object({
       reason: z.enum(dncReasons), comment: z.string().trim().min(1).max(500),
     }));
+    await assertCanEdit(context.user, { contactId: id(context) });
     return addContactDnc(id(context), z.enum(dncChannels).parse(context.params[1]), input.reason, input.comment);
   }, 'marketer'),
   route('POST', /^contacts\/(\d+)\/dnc\/(email|sms)\/remove$/, async context => {
     const input = await readBody(context.request, z.object({
       evidence: z.string().trim().min(1).max(500), confirmFixed: z.boolean().optional(),
     }));
-    return removeContactDnc(id(context), z.enum(dncChannels).parse(context.params[1]), input);
+    await assertCanEdit(context.user, { contactId: id(context) });
+    return removeContactDnc(id(context), z.enum(dncChannels).parse(context.params[1]), input, context.user);
   }, 'marketer'),
   route('POST', /^contacts\/(\d+)\/segments$/, async context => {
     const { segmentId, member } = await readBody(context.request, z.object({ segmentId: numberId, member: z.boolean() }));
+    await assertCanEdit(context.user, { contactId: id(context) });
     return updateMembership(id(context), segmentId, member);
   }, 'marketer'),
   route('POST', /^contacts\/(\d+)\/lists$/, async context => {
     const { listId, member } = await readBody(context.request, z.object({ listId: numberId, member: z.boolean() }));
+    await assertCanEdit(context.user, { contactId: id(context) });
     return updateMailingList(id(context), listId, member);
   }, 'marketer'),
   route('POST', /^contacts\/(\d+)\/resend-optin$/, async context => {
+    await assertCanEdit(context.user, { contactId: id(context) });
     await resendContactOptin(id(context));
     return { sent: true };
   }, 'marketer'),
@@ -139,7 +147,7 @@ export const audienceEndpoints: Entry[] = [
     const { delta } = await readBody(context.request, z.object({
       delta: z.number().int().min(-10000).max(10000).refine(v => v !== 0, 'Enter a non-zero point adjustment.'),
     }));
-    await mautic.adjustPoints(id(context), delta);
+    await editRecords(context.user, { contactId: id(context) }, () => mautic.adjustPoints(id(context), delta));
     await recordActivity(`Contact score adjusted (${delta > 0 ? '+' : ''}${delta})`, `/audience/${id(context)}`);
     return contactDetail(id(context));
   }, 'marketer'),
@@ -157,19 +165,30 @@ export const audienceEndpoints: Entry[] = [
       text: z.string().trim().min(1).max(2000),
       type: z.enum(['general', 'email', 'call', 'meeting']).optional(),
     }));
-    return json(await mautic.createContactNote(id(context), input), 201);
+    return json(await editRecords(context.user, { contactId: id(context) }, () => mautic.createContactNote(id(context), input)), 201);
   }, 'marketer'),
   route('DELETE', /^notes\/(\d+)$/, async context => {
-    await mautic.deleteContactNote(id(context));
+    const contactId = context.query.has('contactId') ? numberId.parse(context.query.get('contactId')) : null;
+    if (!contactId && context.user.role !== 'admin') throw new AppError(403, 'Open the contact to delete this note.');
+    await editRecords(context.user, { contactId }, async () => {
+      if (contactId && !(await mautic.contactNotes(contactId)).some(note => note.id === id(context))) {
+        throw new AppError(404, 'The note no longer belongs to this contact.');
+      }
+      await mautic.deleteContactNote(id(context));
+    });
     return new Response(null, { status: 204 });
   }, 'marketer'),
   route('POST', /^contacts\/(\d+)\/send-email$/, async context => {
     const { emailId } = await readBody(context.request, z.object({ emailId: numberId }));
+    await assertCanEdit(context.user, { contactId: id(context) });
     await rateLimit('direct-email:' + context.user.id, 20, 60);
     await assertDeliveryReady();
     return sendContactEmail(id(context), emailId);
   }, 'marketer'),
-  route('DELETE', /^contacts\/(\d+)\/bounces$/, async context => clearContactBounces(id(context)), 'marketer'),
+  route('DELETE', /^contacts\/(\d+)\/bounces$/, async context => {
+    await assertCanEdit(context.user, { contactId: id(context) });
+    return clearContactBounces(id(context));
+  }, 'marketer'),
   route('GET', /^fields\/(contact|company)$/, async context => mautic.fields(context.params[0] as CustomFieldObject), 'marketer'),
   route('POST', /^fields\/(contact|company)$/, async context => {
     const object = context.params[0] as CustomFieldObject;
@@ -300,17 +319,20 @@ export const audienceEndpoints: Entry[] = [
     name, email: email.or(z.literal('')).optional(), website: url.optional(),
     industry: z.string().trim().max(100).optional(), city: z.string().trim().max(100).optional(), country: z.string().trim().max(100).optional(),
   }))), 201), 'marketer'),
-  route('PATCH', /^companies\/(\d+)$/, async context => mautic.updateCompany(id(context), await readBody(context.request, z.object({
-    name: name.optional(), email: email.or(z.literal('')).optional(), website: url.optional(),
-    industry: z.string().trim().max(100).optional(), city: z.string().trim().max(100).optional(), country: z.string().trim().max(100).optional(),
-  }))), 'marketer'),
+  route('PATCH', /^companies\/(\d+)$/, async context => {
+    const input = await readBody(context.request, z.object({
+      name: name.optional(), email: email.or(z.literal('')).optional(), website: url.optional(),
+      industry: z.string().trim().max(100).optional(), city: z.string().trim().max(100).optional(), country: z.string().trim().max(100).optional(),
+    }));
+    return editRecords(context.user, { companyId: id(context) }, () => mautic.updateCompany(id(context), input));
+  }, 'marketer'),
   route('DELETE', /^companies\/(\d+)$/, async context => {
-    await mautic.deleteCompany(id(context));
+    await editRecords(context.user, { companyId: id(context) }, () => mautic.deleteCompany(id(context)));
     return new Response(null, { status: 204 });
   }, 'marketer'),
   route('POST', /^companies\/(\d+)\/contacts$/, async context => {
     const { contactId } = await readBody(context.request, z.object({ contactId: numberId }));
-    await mautic.addContactToCompany(id(context), contactId);
+    await editRecords(context.user, { companyId: id(context), contactId }, () => mautic.addContactToCompany(id(context), contactId));
     return { linked: true };
   }, 'marketer'),
   route('GET', /^point-actions$/, async () => mautic.pointActions(), 'marketer'),

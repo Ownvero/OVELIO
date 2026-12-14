@@ -67,7 +67,7 @@ export function nextOf(graph: FlowGraph, nodeId: string, handle: FlowHandle = 'n
 
 export async function loadVersion(flowId: string, version: number, client: Sql = db): Promise<VersionRow | null> {
   const result = await client.query<VersionRow>(`SELECT v.graph, v.triggers, v.reentry,
-     EXISTS (SELECT 1 FROM users u WHERE u.id = v.published_by AND u.disabled_at IS NULL AND u.role IN ('admin','marketer')) AS authorised
+     v.authority_revoked_at IS NULL AND EXISTS (SELECT 1 FROM users u WHERE u.id = v.published_by AND u.disabled_at IS NULL AND u.role IN ('admin','marketer')) AS authorised
      FROM journey_flow_versions v WHERE v.flow_id = $1 AND v.version = $2`, [flowId, version]);
   return result.rows[0] ?? null;
 }
@@ -157,6 +157,9 @@ export async function enrol(input: EnrolInput): Promise<{ id: string | null; rea
     const locked = (await client.query<FlowRow>('SELECT * FROM journey_flows WHERE id = $1 FOR UPDATE', [flow.id])).rows[0];
     if (!locked || locked.status !== 'published' || locked.published_version !== flow.published_version) {
       return { id: null, reason: 'The active workflow changed during enrolment.' };
+    }
+    if (!(await loadVersion(flow.id, Number(locked.published_version), client))?.authorised) {
+      return { id: null, reason: 'The publisher no longer has permission. Publish a new version.' };
     }
     // Recheck all runs under the same lock as quota reservation. A newer skipped
     // run must not hide an earlier active one, even for an every-time trigger.

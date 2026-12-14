@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Consent, ConsentEvent, Contact, ContactSortKey, ContactView, ContactViewInput, ImportMapping, ImportPreview, ImportRun, ImportStatus, ContactDetail, ContactInput, DncEntry, Subscriber, SuppressionRecord, User } from '../contracts';
 import { recordActivity } from './activity';
 import { audit } from './events';
-import { checkOperator, ownsContact } from './crm/record-access';
+import { checkOperator, lockEditableRecords, ownsContact } from './crm/record-access';
 import { devPreviewContacts, isDevPreviewMode } from './dev-preview';
 import {
   confirmChange, finishChange, pendingChange, previousOutcome, recheckChange,
@@ -169,7 +169,7 @@ class ExistingContact extends AppError {}
 
 // Imports share the lock with everything else that reads or writes consent, but each one also holds a lock for its own address,
 // so many imported rows can be written at the same time while any single address is still handled one at a time.
-export async function saveContact(input: ConsentInput, id?: number, options: { parallel?: boolean; createOnly?: boolean; plan?: PreparedChange } = {}) {
+export async function saveContact(input: ConsentInput, id?: number, options: { parallel?: boolean; createOnly?: boolean; plan?: PreparedChange; actor?: User } = {}) {
   const { consent, evidence, ...fields } = input;
   fields.email = fields.email.trim().toLowerCase();
   if (consent === 'opted_in' && !evidence?.trim()) throw new AppError(400, 'Record where and when the contact consented.');
@@ -180,7 +180,11 @@ export async function saveContact(input: ConsentInput, id?: number, options: { p
     } else {
       await client.query('SELECT pg_advisory_xact_lock(64337002)');
     }
+    if (options.actor) await lockEditableRecords(client, options.actor, 'contact', id ? [id] : []);
     const found = await mautic.findContact(fields.email);
+    // Creating by email is also an upsert. Verify the resolved owner before
+    // changing consent, blocking an old subscriber or writing to Mautic.
+    if (options.actor && !id && found) await lockEditableRecords(client, options.actor, 'contact', [found.id]);
     if (options.plan) await recheckChange(client, options.plan, found);
     if (options.parallel) await checkImportedConsent(client, fields.email, consent, found);
     if (found && options.createOnly) throw new ExistingContact(409, 'This contact already exists, so it was left as it is.');
@@ -215,9 +219,10 @@ export async function saveContact(input: ConsentInput, id?: number, options: { p
   return value;
 }
 
-export async function setConsent(id: number, action: 'opted_in' | 'suppressed', evidence: string) {
+export async function setConsent(id: number, action: 'opted_in' | 'suppressed', evidence: string, actor?: User) {
   await transaction(async client => {
     await client.query('SELECT pg_advisory_xact_lock(64337002)');
+    if (actor) await lockEditableRecords(client, actor, 'contact', [id]);
     const contact = await mautic.contact(id);
     if (!contact.email) throw new AppError(409, 'Add an email address to manage consent.');
     const state = await saveState(contact, client);
@@ -1148,7 +1153,7 @@ export async function addContactDnc(id: number, channel: 'email' | 'sms', reason
 // It does not opt the contact in: consent returns to unknown until someone records opt-in.
 // A bounce or complaint needs an explicit confirmation that the address was fixed. An erasure is never removed:
 // the row is what stops an erased person being added again, and the erase job deletes the contact it would apply to.
-export async function removeEmailDnc(id: number, input: DncRemovalInput) {
+export async function removeEmailDnc(id: number, input: DncRemovalInput, actor?: User) {
   const evidence = input.evidence.trim();
   if (!evidence) throw new AppError(400, 'Record why this address can be contacted again.');
   const contact = await mautic.contact(id);
@@ -1156,6 +1161,7 @@ export async function removeEmailDnc(id: number, input: DncRemovalInput) {
   const key = emailKey(contact.email);
   await transaction(async client => {
     await client.query('SELECT pg_advisory_xact_lock(64337002)');
+    if (actor) await lockEditableRecords(client, actor, 'contact', [id]);
     const held = (await client.query<{ reason: Reason }>('SELECT reason FROM suppressions WHERE email_key = $1 FOR UPDATE', [key])).rows[0];
     const engineEntry = contact.dnc?.find(entry => entry.channel === 'email');
     if (!held && !engineEntry && !contact.suppressed) throw new AppError(409, 'This contact has no email do-not-contact entry.');
@@ -1182,8 +1188,8 @@ export async function removeEmailDnc(id: number, input: DncRemovalInput) {
   return contactDetail(id);
 }
 
-export async function removeContactDnc(id: number, channel: 'email' | 'sms', input: DncRemovalInput) {
-  if (channel === 'email') return removeEmailDnc(id, input);
+export async function removeContactDnc(id: number, channel: 'email' | 'sms', input: DncRemovalInput, actor?: User) {
+  if (channel === 'email') return removeEmailDnc(id, input, actor);
   await mautic.removeDnc(id, channel);
   await recordActivity('Do-not-contact removed (' + channel + ')', `/audience/${id}`);
   return contactDetail(id);

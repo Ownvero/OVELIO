@@ -15,6 +15,7 @@ import { audit, emitEvent } from '../events';
 import { json, readBody } from '../http';
 import { createDeal } from '../records';
 import { route } from '../routes/shared';
+import { editRecords } from './record-access';
 import type { Entry } from '../routes/shared';
 import { engineContactsById } from './engine';
 import { assignOwner } from './people';
@@ -283,21 +284,29 @@ export const leadEndpoints: Entry[] = [
   }, 'marketer'),
   route('POST', /^crm\/leads$/, async ({ request, user }) => {
     const input = await readBody(request, z.object({ contactIds }));
-    const found = await getContacts(input.contactIds);
-    let added = 0;
-    for (const id of input.contactIds) {
-      if (!found.has(id)) continue;
-      if (await ensureLead({ contactId: id, source: 'manual' })) {
-        added++;
-        await audit(user.id, 'lead_add', 'contact', String(id));
+    return editRecords(user, { contacts: input.contactIds }, async () => {
+      const found = await getContacts(input.contactIds);
+      let added = 0;
+      for (const id of input.contactIds) {
+        if (!found.has(id)) continue;
+        if (await ensureLead({ contactId: id, source: 'manual' })) {
+          added++;
+          await audit(user.id, 'lead_add', 'contact', String(id));
+        }
       }
-    }
-    return json({ added, skipped: input.contactIds.length - added }, 201);
+      return json({ added, skipped: input.contactIds.length - added }, 201);
+    });
   }, 'marketer'),
   route('GET', /^crm\/leads\/(\d+)$/, async ({ params }) => loadLead(Number(params[0])), 'marketer'),
-  route('PATCH', /^crm\/leads\/(\d+)$/, async ({ request, params, user }) => updateLead(Number(params[0]), await readBody(request, leadPatch), user.id), 'marketer'),
+  route('PATCH', /^crm\/leads\/(\d+)$/, async ({ request, params, user }) => {
+    const patch = await readBody(request, leadPatch);
+    const contactId = Number(params[0]);
+    return editRecords(user, { contactId }, () => updateLead(contactId, patch, user.id));
+  }, 'marketer'),
   route('POST', /^crm\/leads\/(\d+)\/convert$/, async ({ request, params, user }) => {
-    const result = await convertLead(Number(params[0]), await readBody(request, convertInput), user);
+    const input = await readBody(request, convertInput);
+    const contactId = Number(params[0]);
+    const result = await editRecords(user, { contactId }, () => convertLead(contactId, input, user));
     return json(result, result.created ? 201 : 200);
   }, 'marketer'),
   route('POST', /^crm\/leads\/bulk$/, async ({ request, user }) => {
@@ -305,10 +314,12 @@ export const leadEndpoints: Entry[] = [
       contactIds, ownerId: uuid.nullable().optional(), status: z.enum(leadStatuses).optional(), disqualifyReason: z.string().trim().max(300).optional(),
     }));
     if (input.status === 'disqualified' && !input.disqualifyReason?.trim()) throw new AppError(400, 'Give a reason for disqualifying these leads.');
-    const known = (await db.query<{ contact_id: string }>(
-      'SELECT contact_id FROM lead_qualifications WHERE contact_id = ANY($1::bigint[])', [input.contactIds])).rows.map(row => Number(row.contact_id));
-    if (input.ownerId !== undefined) await assignOwner('contact', known, input.ownerId, user);
-    if (input.status) for (const id of known) await updateLead(id, { status: input.status, disqualifyReason: input.disqualifyReason }, user.id);
-    return { updated: known.length };
+    return editRecords(user, { contacts: input.contactIds }, async () => {
+      const known = (await db.query<{ contact_id: string }>(
+        'SELECT contact_id FROM lead_qualifications WHERE contact_id = ANY($1::bigint[])', [input.contactIds])).rows.map(row => Number(row.contact_id));
+      if (input.ownerId !== undefined) await assignOwner('contact', known, input.ownerId, user);
+      if (input.status) for (const id of known) await updateLead(id, { status: input.status, disqualifyReason: input.disqualifyReason }, user.id);
+      return { updated: known.length };
+    });
   }, 'marketer'),
 ];

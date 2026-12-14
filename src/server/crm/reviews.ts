@@ -10,6 +10,8 @@ import { audit } from '../events';
 import { readBody } from '../http';
 import { sendEmail, type MessageStatus } from '../mailer';
 import { company } from '../reporting';
+import { lockEditableRecords } from './record-access';
+import type { User } from '@/contracts';
 import { numberId, route, type Entry } from '../routes/shared';
 
 function reviewUrl(value: string) {
@@ -66,7 +68,8 @@ async function reviews(contactId: number): Promise<ContactReviews> {
   return { url, email, requestKey, problem, history };
 }
 
-async function sendRequest(contactId: number, requestKey: string, actorId: string) {
+async function sendRequest(contactId: number, requestKey: string, actor: User) {
+  const actorId = actor.id;
   const state = await reviews(contactId);
   if (requestKey !== state.requestKey) {
     const previous = await db.query('SELECT 1 FROM crm_review_requests WHERE contact_id = $1 AND request_key = $2', [contactId, requestKey]);
@@ -80,6 +83,7 @@ async function sendRequest(contactId: number, requestKey: string, actorId: strin
   // Claim before calling the relay. A process interruption can leave an unconfirmed attempt but the same
   // confirmation can never send twice, even if the mailer had no chance to persist the outcome.
   const claimed = await transaction(async client => {
+    await lockEditableRecords(client, actor, 'contact', [contactId]);
     const result = await client.query(
       'INSERT INTO crm_review_requests (request_key, contact_id, destination, created_by) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING RETURNING id',
       [requestKey, contactId, state.url, actorId],
@@ -109,6 +113,6 @@ export const reviewEndpoints: Entry[] = [
   route('GET', /^crm\/contacts\/(\d+)\/reviews$/, async ({ params }) => reviews(numberId.parse(params[0])), 'marketer'),
   route('POST', /^crm\/contacts\/(\d+)\/reviews$/, async ({ request, params, user }) => {
     const body = await readBody(request, z.strictObject({ requestKey: z.string().regex(/^[a-f0-9]{64}$/) }));
-    return sendRequest(numberId.parse(params[0]), body.requestKey, user.id);
+    return sendRequest(numberId.parse(params[0]), body.requestKey, user);
   }, 'marketer'),
 ];

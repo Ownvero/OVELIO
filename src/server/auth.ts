@@ -4,7 +4,8 @@ import type { Role, User } from '../contracts';
 import type { Auth0Config, Auth0Identity } from './auth0';
 import { AUTH0_PREVIEW_COOKIE, getAuth0Config, readAuth0PreviewUser } from './auth0';
 import { AppError, appOrigin, emailKey } from './config';
-import { db, transaction } from './db';
+import { db, transaction, type Sql } from './db';
+import { audit } from './events';
 import { DEV_PREVIEW_COOKIE, DEV_PREVIEW_USER, isDevPreviewMode } from './dev-preview';
 import { hashPassword, verifyPassword } from './password';
 
@@ -14,7 +15,8 @@ const lifetime = 12 * 60 * 60;
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 const rank: Record<Role, number> = { admin: 3, marketer: 2, analyst: 1 };
 const columns = 'id, email, name, role';
-type UserWithPassword = User & { password_hash: string };
+type LoginUser = User & { access_version: string };
+type UserWithPassword = LoginUser & { password_hash: string };
 
 export async function rateLimit(bucket: string, limit: number, seconds: number) {
   const result = await db.query<{ count: number }>(
@@ -27,11 +29,16 @@ export async function rateLimit(bucket: string, limit: number, seconds: number) 
   if (result.rows[0].count > limit) throw new AppError(429, 'Too many attempts. Try again after a short wait.');
 }
 
-async function createSessionForUser(user: User, secure: boolean, provider: 'local' | 'auth0') {
+async function createSessionForUser(user: LoginUser, secure: boolean, provider: 'local' | 'auth0') {
   const jar = await cookies();
   const current = jar.get(SESSION)?.value;
   const token = randomBytes(32).toString('base64url');
   await transaction(async client => {
+    const active = await client.query(
+      'SELECT 1 FROM users WHERE id = $1 AND access_version = $2 AND disabled_at IS NULL AND role = $3 FOR SHARE',
+      [user.id, user.access_version, user.role],
+    );
+    if (!active.rows.length) throw new AppError(401, 'Your account changed. Sign in again.');
     if (current) await client.query('DELETE FROM sessions WHERE token_hash = $1', [digest(current)]);
     await client.query(
       'INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, now() + make_interval(secs => $3))',
@@ -52,7 +59,7 @@ export async function signIn(email: string, password: string) {
   await rateLimit('login:global', 180, 900);
   await rateLimit('login:' + emailKey(normalized), 10, 900);
   const entry = await db.query<UserWithPassword>(
-    `SELECT ${columns}, password_hash FROM users WHERE email = $1 AND disabled_at IS NULL`,
+    `SELECT ${columns}, access_version, password_hash FROM users WHERE email = $1 AND disabled_at IS NULL`,
     [normalized],
   );
   const match = entry.rows[0];
@@ -67,8 +74,8 @@ export async function signInWithAuth0(identity: Auth0Identity, config: Auth0Conf
   const normalized = identity.email.trim().toLowerCase();
   const user = await transaction(async client => {
     await client.query('SELECT pg_advisory_xact_lock(64337001)');
-    const existing = (await client.query<User & { disabled: boolean }>(
-      `SELECT ${columns}, (disabled_at IS NOT NULL) AS disabled FROM users WHERE email = $1`,
+    const existing = (await client.query<LoginUser & { disabled: boolean }>(
+      `SELECT ${columns}, access_version, (disabled_at IS NOT NULL) AS disabled FROM users WHERE email = $1`,
       [normalized],
     )).rows[0];
     if (existing) {
@@ -81,8 +88,8 @@ export async function signInWithAuth0(identity: Auth0Identity, config: Auth0Conf
     }
     const role: Role = total === 0 ? 'admin' : config.defaultRole;
     const lockedPassword = await hashPassword(randomBytes(32).toString('base64url'));
-    const created = (await client.query<User>(
-      `INSERT INTO users (email, name, role, password_hash) VALUES ($1, $2, $3, $4) RETURNING ${columns}`,
+    const created = (await client.query<LoginUser>(
+      `INSERT INTO users (email, name, role, password_hash) VALUES ($1, $2, $3, $4) RETURNING ${columns}, access_version`,
       [normalized, identity.name.slice(0, 120), role, lockedPassword],
     )).rows[0];
     return created;
@@ -138,21 +145,31 @@ export async function team() {
   )).rows;
 }
 
-export async function addUser(input: { email: string; name: string; role: Role; password: string }) {
-  const passwordHash = await hashPassword(input.password);
-  const result = await db.query<User>(
-    `INSERT INTO users (email, name, role, password_hash) VALUES ($1, $2, $3, $4)
-     ON CONFLICT (email) DO NOTHING RETURNING ${columns}, (disabled_at IS NOT NULL) AS disabled`,
-    [input.email.trim().toLowerCase(), input.name, input.role, passwordHash],
-  );
-  if (!result.rows[0]) throw new AppError(409, 'There is already a team account with that email.');
-  return result.rows[0];
+async function checkAdministrator(client: Sql, actorId: string) {
+  const current = await client.query("SELECT 1 FROM users WHERE id = $1 AND role = 'admin' AND disabled_at IS NULL FOR SHARE", [actorId]);
+  if (!current.rows.length) throw new AppError(403, 'You need current administrator access.');
 }
 
-export async function changeUser(id: string, input: { role?: Role; disabled?: boolean; password?: string }) {
+export async function addUser(input: { email: string; name: string; role: Role; password: string }, actorId: string) {
+  const passwordHash = await hashPassword(input.password);
+  return transaction(async client => {
+    await checkAdministrator(client, actorId);
+    const result = await client.query<User>(
+      `INSERT INTO users (email, name, role, password_hash) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (email) DO NOTHING RETURNING ${columns}, (disabled_at IS NOT NULL) AS disabled`,
+      [input.email.trim().toLowerCase(), input.name, input.role, passwordHash],
+    );
+    if (!result.rows[0]) throw new AppError(409, 'There is already a team account with that email.');
+    await audit(actorId, 'create', 'user', result.rows[0].id, input.role, client);
+    return result.rows[0];
+  });
+}
+
+export async function changeUser(id: string, input: { role?: Role; disabled?: boolean; password?: string }, actorId?: string) {
   const password = input.password ? await hashPassword(input.password) : null;
   return transaction(async client => {
     await client.query('SELECT pg_advisory_xact_lock(64337001)');
+    if (actorId) await checkAdministrator(client, actorId);
     const existing = (await client.query<User & { disabled: boolean }>(
       'SELECT id, email, name, role, (disabled_at IS NOT NULL) AS disabled FROM users WHERE id = $1',
       [id],
@@ -169,10 +186,10 @@ export async function changeUser(id: string, input: { role?: Role; disabled?: bo
        WHERE id = $1 RETURNING ${columns}, (disabled_at IS NOT NULL) AS disabled`,
       [id, input.role ?? null, password, disabledOp],
     );
-    if (input.disabled || (existing.role === 'admin' && input.role && input.role !== 'admin')) {
-      await client.query('UPDATE workspace_invitations SET revoked_at=now() WHERE issued_by=$1 AND consumed_at IS NULL AND revoked_at IS NULL', [id]);
-    }
-    if (password || input.disabled === true || (input.role && input.role !== existing.role)) await client.query('DELETE FROM sessions WHERE user_id = $1', [id]);
+    // Migration 101 invalidates sessions and prior delegations on the same row update.
+    if (actorId) await audit(actorId, 'change_access', 'user', id, JSON.stringify({
+      from: existing.role, to: result.rows[0].role, disabled: result.rows[0].disabled, passwordReset: Boolean(password),
+    }), client);
     return result.rows[0];
   });
 }

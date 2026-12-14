@@ -59,14 +59,14 @@ export const settingsEndpoints: Entry[] = [
     return { count: 0 };
   }, 'admin'),
   route('POST', /^settings\/jobs\/(\d+)\/retry$/, async context => retryDeadJob(context.params[0]), 'admin'),
-  route('POST', /^settings\/team$/, async ({ request }) => {
+  route('POST', /^settings\/team$/, async ({ request, user }) => {
     const input = await readBody(request, z.object({ name, email, role: roles, password: z.string().min(14).max(128) }));
-    return json(await addUser(input), 201);
+    return json(await addUser(input, user.id), 201);
   }, 'admin'),
   route('PATCH', /^settings\/team\/([0-9a-f-]+)$/i, async context => {
     const input = await readBody(context.request, z.object({
       role: roles.optional(), password: z.string().min(14).max(128).optional(), disabled: z.boolean().optional(),
     }));
-    return changeUser(siteId.parse(context.params[0]), input);
+    return changeUser(siteId.parse(context.params[0]), input, context.user.id);
   }, 'admin'),
 ];

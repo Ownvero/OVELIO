@@ -13,6 +13,7 @@ import { canReadMailbox, mailboxRecordVisible } from '../mailbox-access';
 import { cancelPlatformJob, schedulePlatformJob } from '../platform/jobs';
 import { completeTask, createTask, logActivity } from '../records';
 import { route } from '../routes/shared';
+import { editRecords } from './record-access';
 import type { Entry } from '../routes/shared';
 import { activitySelect, assertUser, taskSelect, toActivity, toTask, uuid } from './shared';
 import type { ActivityQueryRow, TaskQueryRow } from './shared';
@@ -165,36 +166,53 @@ const activityInput = z.object({
 
 export const taskEndpoints: Entry[] = [
   route('GET', /^sales\/tasks$/, async ({ user, query }) => listTasks(user, query), 'marketer'),
-  route('POST', /^sales\/tasks$/, async ({ request, user }) => json(await saveTask(await readBody(request, taskInput), user.id), 201), 'marketer'),
-  route('GET', /^sales\/tasks\/([0-9a-f-]{36})$/, async ({ params }) => loadTask(uuid.parse(params[0])), 'marketer'),
-  route('PATCH', /^sales\/tasks\/([0-9a-f-]{36})$/, async ({ request, params, user }) => saveTask(await readBody(request, taskInput.partial()) as z.infer<typeof taskInput>, user.id, uuid.parse(params[0])), 'marketer'),
-  route('POST', /^sales\/tasks\/([0-9a-f-]{36})\/complete$/, async ({ params, user }) => {
-    const task = await completeTask(uuid.parse(params[0]), user.id);
-    await syncReminder(task);
-    return loadTask(task.id);
+  route('POST', /^sales\/tasks$/, async ({ request, user }) => {
+    const input = await readBody(request, taskInput);
+    return json(await editRecords(user, input, () => saveTask(input, user.id)), 201);
   }, 'marketer'),
-  route('POST', /^sales\/tasks\/([0-9a-f-]{36})\/reopen$/, async ({ params }) => {
-    const row = (await db.query<{ id: string; status: string; remind_at: Date | null }>(
-      `UPDATE tasks SET status = 'open', completed_at = NULL, updated_at = now() WHERE id = $1 RETURNING id, status, remind_at`, [uuid.parse(params[0])])).rows[0];
-    if (!row) throw new AppError(404, 'That task was not found.');
-    if (row.remind_at && new Date(row.remind_at).getTime() > Date.now()) await syncReminder(row);
-    return loadTask(row.id);
+  route('GET', /^sales\/tasks\/([0-9a-f-]{36})$/, async ({ params }) => loadTask(uuid.parse(params[0])), 'marketer'),
+  route('PATCH', /^sales\/tasks\/([0-9a-f-]{36})$/, async ({ request, params, user }) => {
+    const input = await readBody(request, taskInput.partial());
+    const id = uuid.parse(params[0]);
+    return editRecords(user, { ...input, tasks: [id] }, () => saveTask(input as z.infer<typeof taskInput>, user.id, id));
+  }, 'marketer'),
+  route('POST', /^sales\/tasks\/([0-9a-f-]{36})\/complete$/, async ({ params, user }) => {
+    return editRecords(user, { tasks: [uuid.parse(params[0])] }, async () => {
+      const task = await completeTask(uuid.parse(params[0]), user.id);
+      await syncReminder(task);
+      return loadTask(task.id);
+    });
+  }, 'marketer'),
+  route('POST', /^sales\/tasks\/([0-9a-f-]{36})\/reopen$/, async ({ params, user }) => {
+    return editRecords(user, { tasks: [uuid.parse(params[0])] }, async () => {
+      const row = (await db.query<{ id: string; status: string; remind_at: Date | null }>(
+        `UPDATE tasks SET status = 'open', completed_at = NULL, updated_at = now() WHERE id = $1 RETURNING id, status, remind_at`, [uuid.parse(params[0])])).rows[0];
+      if (!row) throw new AppError(404, 'That task was not found.');
+      if (row.remind_at && new Date(row.remind_at).getTime() > Date.now()) await syncReminder(row);
+      return loadTask(row.id);
+    });
   }, 'marketer'),
   route('POST', /^sales\/tasks\/bulk-complete$/, async ({ request, user }) => {
     const { ids } = await readBody(request, z.object({ ids: z.array(uuid).min(1).max(200) }));
-    for (const id of ids) await syncReminder(await completeTask(id, user.id));
-    return { completed: ids.length };
+    return editRecords(user, { tasks: ids }, async () => {
+      for (const id of ids) await syncReminder(await completeTask(id, user.id));
+      return { completed: ids.length };
+    });
   }, 'marketer'),
-  route('POST', /^sales\/tasks\/([0-9a-f-]{36})\/dismiss-reminder$/, async ({ params }) => {
-    await db.query('UPDATE tasks SET reminder_dismissed_at = now() WHERE id = $1', [uuid.parse(params[0])]);
-    return loadTask(uuid.parse(params[0]));
+  route('POST', /^sales\/tasks\/([0-9a-f-]{36})\/dismiss-reminder$/, async ({ params, user }) => {
+    return editRecords(user, { tasks: [uuid.parse(params[0])] }, async () => {
+      await db.query('UPDATE tasks SET reminder_dismissed_at = now() WHERE id = $1', [uuid.parse(params[0])]);
+      return loadTask(uuid.parse(params[0]));
+    });
   }, 'marketer'),
   route('DELETE', /^sales\/tasks\/([0-9a-f-]{36})$/, async ({ params, user }) => {
     const id = uuid.parse(params[0]);
-    await cancelPlatformJob(REMINDER_JOB, id);
-    const removed = await db.query<{ title: string }>('DELETE FROM tasks WHERE id = $1 RETURNING title', [id]);
-    if (removed.rows[0]) await audit(user.id, 'delete', 'task', id, removed.rows[0].title);
-    return new Response(null, { status: 204 });
+    return editRecords(user, { tasks: [id] }, async () => {
+      await cancelPlatformJob(REMINDER_JOB, id);
+      const removed = await db.query<{ title: string }>('DELETE FROM tasks WHERE id = $1 RETURNING title', [id]);
+      if (removed.rows[0]) await audit(user.id, 'delete', 'task', id, removed.rows[0].title);
+      return new Response(null, { status: 204 });
+    });
   }, 'marketer'),
 
   route('GET', /^crm\/activities$/, async ({ query, user }) => {
@@ -215,9 +233,11 @@ export const taskEndpoints: Entry[] = [
   }, 'marketer'),
   route('POST', /^crm\/activities$/, async ({ request, user }) => {
     const input = await readBody(request, activityInput);
-    const id = await logActivity({ ...input, authorId: user.id });
-    const row = (await db.query<ActivityQueryRow>(`${activitySelect} WHERE a.id = $1`, [id])).rows[0];
-    return json(toActivity(row), 201);
+    return editRecords(user, input, async () => {
+      const id = await logActivity({ ...input, authorId: user.id });
+      const row = (await db.query<ActivityQueryRow>(`${activitySelect} WHERE a.id = $1`, [id])).rows[0];
+      return json(toActivity(row), 201);
+    });
   }, 'marketer'),
   route('DELETE', /^crm\/activities\/([0-9a-f-]{36})$/, async ({ params, user }) => {
     const id = uuid.parse(params[0]);

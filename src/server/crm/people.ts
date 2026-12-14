@@ -5,7 +5,7 @@ import type { CompanyProfile, ContactProfile, CrmCompany, SalesEmailResult, Team
 import { AppError } from '../config';
 import { db, transaction } from '../db';
 import type { User } from '@/contracts';
-import { lockEditableRecords } from './record-access';
+import { assertCanEdit, editRecords, lockEditableRecords } from './record-access';
 import { createCompany, getCompanies, getContact, getContacts, linkContactToCompany, searchCompanies, searchContacts } from '../directory';
 import { audit, emitEvent, listEvents } from '../events';
 import { json, readBody } from '../http';
@@ -136,7 +136,8 @@ export function textToHtml(body: string) {
   return body.trim().split(/\n{2,}/).map(paragraph => `<p>${escapeHtml(paragraph).replace(/\n/g, '<br>')}</p>`).join('\n');
 }
 
-export async function sendSalesEmail(contactId: number, input: { subject: string; body: string; dealId?: string | null; via?: string }, user: { id: string; email: string; name: string }): Promise<SalesEmailResult> {
+export async function sendSalesEmail(contactId: number, input: { subject: string; body: string; dealId?: string | null; via?: string }, user: User): Promise<SalesEmailResult> {
+  await assertCanEdit(user, { contactId, dealId: input.dealId });
   const contact = await getContact(contactId);
   if (!contact) throw new AppError(404, 'That contact was not found.');
   if (!contact.email) throw new AppError(409, 'Add an email address to this contact first.');
@@ -161,10 +162,12 @@ export const peopleEndpoints: Entry[] = [
   route('GET', /^crm\/lookup\/companies$/, async ({ query }) => searchCompanies(query.get('q') ?? '', 10), 'marketer'),
   route('POST', /^crm\/lookup\/companies$/, async ({ request, user }) => {
     const input = await readBody(request, z.object({ name: z.string().trim().min(1).max(120), website: z.string().trim().max(200).optional(), contactId: z.number().int().positive().optional() }));
-    const company = await createCompany({ name: input.name, website: input.website });
-    if (input.contactId) await linkContactToCompany(input.contactId, company.id);
-    await audit(user.id, 'create', 'company', String(company.id), company.name);
-    return json(company, 201);
+    return editRecords(user, input, async () => {
+      const company = await createCompany({ name: input.name, website: input.website });
+      if (input.contactId) await linkContactToCompany(input.contactId, company.id);
+      await audit(user.id, 'create', 'company', String(company.id), company.name);
+      return json(company, 201);
+    });
   }, 'marketer'),
   route('POST', /^crm\/owners$/, async ({ request, user }) => {
     const input = await readBody(request, z.object({ object: z.enum(['contact', 'company']), ids: recordIds, ownerId: uuid.nullable() }));

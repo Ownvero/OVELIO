@@ -11,6 +11,8 @@ import { audit, emitEvent } from '../events';
 import { readBody } from '../http';
 import { route } from '../routes/shared';
 import type { Entry } from '../routes/shared';
+import type { User } from '@/contracts';
+import { assertCanEdit, editRecords } from './record-access';
 import { enrichContacts } from './lists';
 
 export type DuplicateGroup = { key: string; reason: string; contacts: CrmContact[] };
@@ -82,12 +84,16 @@ export async function moveAssociations(survivor: DirectoryContact, duplicate: Di
   });
 }
 
-export async function mergeContacts(survivorId: number, duplicateId: number, actorId: string | null) {
+async function mergeContacts(survivorId: number, duplicateId: number, actor: User) {
   if (survivorId === duplicateId) throw new AppError(400, 'Choose two different contacts to merge.');
-  const [survivor, duplicate] = await Promise.all([getContact(survivorId), getContact(duplicateId)]);
-  if (!survivor || !duplicate) throw new AppError(404, 'One of these contacts no longer exists.');
-  const merged = await mergeContactFields(survivorId, duplicateId);
-  const moved = await moveAssociations(merged, duplicate, actorId);
+  const { merged, moved } = await editRecords(actor, { contacts: [survivorId, duplicateId] }, async () => {
+    const [survivor, duplicate] = await Promise.all([getContact(survivorId), getContact(duplicateId)]);
+    if (!survivor || !duplicate) throw new AppError(404, 'One of these contacts no longer exists.');
+    const merged = await mergeContactFields(survivorId, duplicateId);
+    const moved = await moveAssociations(merged, duplicate, actor.id);
+    return { merged, moved };
+  });
+  // Keep the association commit durable even if the engine deletion fails.
   try {
     await deleteContact(duplicateId);
   } catch (error) {
@@ -100,8 +106,11 @@ export const duplicateEndpoints: Entry[] = [
   route('GET', /^crm\/duplicates$/, async () => findDuplicates(), 'marketer'),
   route('POST', /^crm\/duplicates\/merge$/, async ({ request, user }) => {
     const input = await readBody(request, z.object({ survivorId: z.number().int().positive(), duplicateIds: z.array(z.number().int().positive()).min(1).max(20) }));
+    const contacts = [input.survivorId, ...input.duplicateIds];
+    if (new Set(contacts).size !== contacts.length) throw new AppError(400, 'Choose each contact once.');
+    await assertCanEdit(user, { contacts });
     const results = [];
-    for (const duplicateId of input.duplicateIds) results.push(await mergeContacts(input.survivorId, duplicateId, user.id));
+    for (const duplicateId of input.duplicateIds) results.push(await mergeContacts(input.survivorId, duplicateId, user));
     return { survivor: results.at(-1)!.survivor, merged: input.duplicateIds.length, moved: results.map(result => result.moved) };
   }, 'marketer'),
 ];

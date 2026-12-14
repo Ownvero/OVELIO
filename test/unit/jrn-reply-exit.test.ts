@@ -170,3 +170,14 @@ test('D08 competing manual entries cannot create overlapping active runs for one
     engine.enrol({ flowId: flow.id, contactId: contact.id, triggerType: 'manual' })));
   assert.equal(entries.filter(entry => entry.id).length, 1);
 });
+
+test('C14-04 reactivating a disabled publisher requires explicit republication before new enrolment', async () => {
+  const { changeUser } = await import('../../src/server/auth');
+  const { flow, contact } = await setup(marketer.id);
+  await changeUser(marketer.id, { disabled: true });
+  await changeUser(marketer.id, { disabled: false });
+  const request = { flowId: flow.id, contactId: contact.id, triggerType: 'manual' };
+  assert.match((await engine.enrol(request)).reason ?? '', /publisher/i);
+  await flows.publishFlow(flow.id, marketer.id);
+  assert.ok((await engine.enrol(request)).id);
+});

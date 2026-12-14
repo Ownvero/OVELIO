@@ -56,6 +56,9 @@ test('O3B-15 only administrators configure a public HTTPS review destination and
 
 test('O3B-16 a review email respects consent, suppression and a missing relay, with an audited result and compliant footer', async () => {
   await configure(validUrl);
+  await assert.rejects(send(1, (await view(1)).requestKey), { status: 403 });
+  const { assignOwner } = await import('../../src/server/crm/people');
+  await assignOwner('contact', [1, 4], marketer.id, admin);
   for (const contactId of [1, 4, 5]) {
     const first = await view(contactId);
     await send(contactId, first.requestKey);

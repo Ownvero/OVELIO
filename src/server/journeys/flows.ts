@@ -219,6 +219,8 @@ async function publishSnapshot(id: string, actorId: string | null, rollback?: Ro
         try { webhookPolicy(url); } catch (error) { throw new AppError(422, (error as Error).message); }
       }
     }
+    const operator = await client.query("SELECT 1 FROM users WHERE id = $1 AND role IN ('admin','marketer') AND disabled_at IS NULL FOR SHARE", [actorId]);
+    if (!operator.rows.length) throw new AppError(403, 'You no longer have permission to publish workflows.');
     const next = await client.query<{ version: number }>('SELECT coalesce(max(version), 0) + 1 AS version FROM journey_flow_versions WHERE flow_id = $1', [id]);
     const version = Number(next.rows[0].version);
     const keepPaused = Boolean(rollback && current.status === 'paused');

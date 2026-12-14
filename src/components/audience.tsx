@@ -2680,7 +2680,7 @@ export function ContactView({ id, embedded = false }: { id: string; embedded?: b
       onClose={() => setDeleteNote(undefined)}
       onConfirm={() => void action.run(async () => {
         try {
-          await api(`/notes/${deleteNote.id}`, 'DELETE');
+          await api(`/notes/${deleteNote.id}?contactId=${id}`, 'DELETE');
           resource.refresh();
         } finally {
           setDeleteNote(undefined);
