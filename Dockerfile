@@ -2,11 +2,17 @@ FROM node:22.24.0-alpine3.25@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
+# Install from the production lock directly, just as the prebuilt archives do.
+# Pruning a development tree can retain optional build-time peer dependencies.
+FROM base AS production
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
 FROM base AS build
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-RUN mkdir -p public && npm run build && rm -rf .next/cache && npm prune --omit=dev --no-audit --no-fund
+RUN mkdir -p public && npm run build && rm -rf .next/cache
 
 # The application, worker, migration and SMTP commands invoke Node directly.
 # Keep package installation in the build stage and pin both multi-architecture indexes.
@@ -19,7 +25,7 @@ RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack 
 ARG OVELIO_COMMIT=
 ENV OVELIO_COMMIT=$OVELIO_COMMIT
 COPY --chown=node:node --from=build /app/package.json /app/package-lock.json ./
-COPY --chown=node:node --from=build /app/node_modules ./node_modules
+COPY --chown=node:node --from=production /app/node_modules ./node_modules
 COPY --chown=node:node --from=build /app/.next ./.next
 COPY --chown=node:node --from=build /app/next.config.ts ./
 COPY --chown=node:node --from=build /app/public ./public
