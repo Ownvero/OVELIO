@@ -12,7 +12,10 @@ test('OVELIO 2.0 records exist for the persistence checks', { timeout: 120000 },
   const tag = Date.now().toString(36);
 
   // The persistence login is a marketer. Keep a shared record and a distinct admin-only fixture.
-  const deal = await api.get<{ id: string }>('/sales/deals', 'POST', { name: 'Persisted deal ' + tag, amount: 1200, ownerId: null });
+  const deal = await api.get<{ id: string }>('/sales/deals', 'POST', { name: 'Persisted deal ' + tag, amount: 1200 });
+  // The previous insert defaults null owners to the actor. Unassign through the supported edit path.
+  const shared = await api.get<{ ownerId: string | null }>('/sales/deals/' + deal.id, 'PATCH', { ownerId: null });
+  assert.equal(shared.ownerId, null);
   const assigned = await api.get<{ id: string }>('/sales/deals', 'POST', {
     name: 'Assigned deal ' + tag, amount: 2300, ownerId: api.user.id,
   });
