@@ -1,0 +1,5 @@
+image	dec12_line	advisory	url	package	dec12_version	dec12_rating	dec12_fix	dec12_status	before_rating	before_row	after_rating	after_row	area	action	decision
+mautic-amd64	761	CVE-2026-139493	https://avd.aquasec.com/nvd/cve-2026-139493	linux-libc-dev	6.1.192-2	HIGH	6.1.194-1	fixed	LOW	0/3661	UNLISTED	-	HEADERS	CHECK_COMPONENT	OPEN
+mautic-amd64	898	CVE-2026-143467	https://avd.aquasec.com/nvd/cve-2026-143467	linux-libc-dev	6.1.192-2	HIGH	-	affected	UNLISTED	-	UNLISTED	-	HEADERS	CHECK_COMPONENT	OPEN
+mautic-arm64	1276	CVE-2026-139493	https://avd.aquasec.com/nvd/cve-2026-139493	linux-libc-dev	6.1.192-2	HIGH	6.1.194-1	fixed	LOW	0/3661	UNLISTED	-	HEADERS	CHECK_COMPONENT	OPEN
+mautic-arm64	1413	CVE-2026-143467	https://avd.aquasec.com/nvd/cve-2026-143467	linux-libc-dev	6.1.192-2	HIGH	-	affected	UNLISTED	-	UNLISTED	-	HEADERS	CHECK_COMPONENT	OPEN

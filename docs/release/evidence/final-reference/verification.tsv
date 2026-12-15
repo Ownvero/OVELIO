@@ -1,0 +1,29 @@
+snapshot_utc	revision	job	result_at_snapshot	link
+2026-12-15T00:00:57Z	3189b7021cca6c9181a517a8733ce84b68748dfe	acceptance	failure	https://github.com/Ownvero/OVELIO/actions/runs/49419467315/job/152115747813
+2026-12-15T00:00:57Z	3189b7021cca6c9181a517a8733ce84b68748dfe	recovery (ubuntu-24.04-arm)	success	https://github.com/Ownvero/OVELIO/actions/runs/49419467315/job/152115748215
+2026-12-15T00:00:57Z	3189b7021cca6c9181a517a8733ce84b68748dfe	deployment	failure	https://github.com/Ownvero/OVELIO/actions/runs/49419467315/job/152115748284
+2026-12-15T00:00:57Z	3189b7021cca6c9181a517a8733ce84b68748dfe	recovery (ubuntu-24.04)	success	https://github.com/Ownvero/OVELIO/actions/runs/49419467315/job/152115748369
+2026-12-15T00:00:57Z	3189b7021cca6c9181a517a8733ce84b68748dfe	preview	cancelled	https://github.com/Ownvero/OVELIO/actions/runs/49419467315/job/152115748393
+2026-12-15T00:00:57Z	3189b7021cca6c9181a517a8733ce84b68748dfe	image-security (ubuntu-24.04)	success	https://github.com/Ownvero/OVELIO/actions/runs/49419467315/job/152115748399
+2026-12-15T00:00:57Z	3189b7021cca6c9181a517a8733ce84b68748dfe	image-security (ubuntu-24.04-arm)	success	https://github.com/Ownvero/OVELIO/actions/runs/49419467315/job/152115748511
+2026-12-15T00:00:57Z	3189b7021cca6c9181a517a8733ce84b68748dfe	performance	success	https://github.com/Ownvero/OVELIO/actions/runs/49419467315/job/152115748566
+2026-12-15T00:00:57Z	3189b7021cca6c9181a517a8733ce84b68748dfe	release	cancelled	https://github.com/Ownvero/OVELIO/actions/runs/49419467315/job/152125830785
+2026-12-15T00:00:57Z	471f725fe8d2e6b04d73aa6ba6e263ee22d81b2c	performance	success	https://github.com/Ownvero/OVELIO/actions/runs/49421139212/job/152121561675
+2026-12-15T00:00:57Z	471f725fe8d2e6b04d73aa6ba6e263ee22d81b2c	recovery (ubuntu-24.04-arm)	success	https://github.com/Ownvero/OVELIO/actions/runs/49421139212/job/152121562002
+2026-12-15T00:00:57Z	471f725fe8d2e6b04d73aa6ba6e263ee22d81b2c	acceptance	failure	https://github.com/Ownvero/OVELIO/actions/runs/49421139212/job/152121562106
+2026-12-15T00:00:57Z	471f725fe8d2e6b04d73aa6ba6e263ee22d81b2c	image-security (ubuntu-24.04)	success	https://github.com/Ownvero/OVELIO/actions/runs/49421139212/job/152121562122
+2026-12-15T00:00:57Z	471f725fe8d2e6b04d73aa6ba6e263ee22d81b2c	preview	in_progress	https://github.com/Ownvero/OVELIO/actions/runs/49421139212/job/152121562324
+2026-12-15T00:00:57Z	471f725fe8d2e6b04d73aa6ba6e263ee22d81b2c	deployment	success	https://github.com/Ownvero/OVELIO/actions/runs/49421139212/job/152121562336
+2026-12-15T00:00:57Z	471f725fe8d2e6b04d73aa6ba6e263ee22d81b2c	image-security (ubuntu-24.04-arm)	success	https://github.com/Ownvero/OVELIO/actions/runs/49421139212/job/152121562480
+2026-12-15T00:00:57Z	471f725fe8d2e6b04d73aa6ba6e263ee22d81b2c	recovery (ubuntu-24.04)	success	https://github.com/Ownvero/OVELIO/actions/runs/49421139212/job/152121562492
+2026-12-15T00:00:57Z	7c153b02d2a3bb27d42a32b5a7c9ee7357c6e768	acceptance	success	https://github.com/Ownvero/OVELIO/actions/runs/49422325233/job/152125835678
+2026-12-15T00:00:57Z	7c153b02d2a3bb27d42a32b5a7c9ee7357c6e768	image-security (ubuntu-24.04-arm)	success	https://github.com/Ownvero/OVELIO/actions/runs/49422325233/job/152125835943
+2026-12-15T00:00:57Z	7c153b02d2a3bb27d42a32b5a7c9ee7357c6e768	recovery (ubuntu-24.04)	success	https://github.com/Ownvero/OVELIO/actions/runs/49422325233/job/152125836035
+2026-12-15T00:00:57Z	7c153b02d2a3bb27d42a32b5a7c9ee7357c6e768	installer (ubuntu-24.04)	failure	https://github.com/Ownvero/OVELIO/actions/runs/49422325233/job/152125836064
+2026-12-15T00:00:57Z	7c153b02d2a3bb27d42a32b5a7c9ee7357c6e768	deployment	success	https://github.com/Ownvero/OVELIO/actions/runs/49422325233/job/152125836088
+2026-12-15T00:00:57Z	7c153b02d2a3bb27d42a32b5a7c9ee7357c6e768	preview	failure	https://github.com/Ownvero/OVELIO/actions/runs/49422325233/job/152125836199
+2026-12-15T00:00:57Z	7c153b02d2a3bb27d42a32b5a7c9ee7357c6e768	recovery (ubuntu-24.04-arm)	success	https://github.com/Ownvero/OVELIO/actions/runs/49422325233/job/152125836370
+2026-12-15T00:00:57Z	7c153b02d2a3bb27d42a32b5a7c9ee7357c6e768	installer (ubuntu-24.04-arm)	failure	https://github.com/Ownvero/OVELIO/actions/runs/49422325233/job/152125836387
+2026-12-15T00:00:57Z	7c153b02d2a3bb27d42a32b5a7c9ee7357c6e768	performance	success	https://github.com/Ownvero/OVELIO/actions/runs/49422325233/job/152125836430
+2026-12-15T00:00:57Z	7c153b02d2a3bb27d42a32b5a7c9ee7357c6e768	image-security (ubuntu-24.04)	success	https://github.com/Ownvero/OVELIO/actions/runs/49422325233/job/152125836482
+2026-12-15T00:00:57Z	7c153b02d2a3bb27d42a32b5a7c9ee7357c6e768	release	skipped	https://github.com/Ownvero/OVELIO/actions/runs/49422325233/job/152134761794

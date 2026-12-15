@@ -1,0 +1,192 @@
+{
+  "arch": "amd64",
+  "baseManifest": "sha256:2d33fd647147bd0f6f650e70e7d1d433e5c25d1849fb38f187c7fc3a346faf1b",
+  "baseConfig": "sha256:5bd420eb264285c4df291e5db91fe8037743bb92ca931a66b922e0f5238d7f4e",
+  "trialScope": "Read-only inventory after the isolated Apache package update",
+  "packageLists": 236,
+  "dpkgStatusSha256": "8f3a682e019089fa2d7121807faf6e9a958b77e07a5982d386a748d8385ae19b",
+  "headerListSha256": "5a9f01db70be966905bd9a4c9edd33af8b094723dbe83f0ec440dc793733f3b3",
+  "headerPackageEntries": 985,
+  "dotH": 934,
+  "headerEntriesOutsideInclude": [
+    "/.",
+    "/usr",
+    "/usr/share",
+    "/usr/share/doc",
+    "/usr/share/doc/linux-libc-dev",
+    "/usr/share/doc/linux-libc-dev/changelog.Debian.gz",
+    "/usr/share/doc/linux-libc-dev/copyright"
+  ],
+  "zlibListSha256": "46e088a1664523c80d4927ea1fb8e85ce8129f2db17195164503075225a75aed",
+  "zlibList": [
+    "/.",
+    "/lib",
+    "/lib/x86_64-linux-gnu",
+    "/lib/x86_64-linux-gnu/libz.so.1.2.13",
+    "/usr",
+    "/usr/share",
+    "/usr/share/doc",
+    "/usr/share/doc/zlib1g",
+    "/usr/share/doc/zlib1g/changelog.Debian.gz",
+    "/usr/share/doc/zlib1g/changelog.gz",
+    "/usr/share/doc/zlib1g/copyright",
+    "/lib/x86_64-linux-gnu/libz.so.1"
+  ],
+  "minizipPackagePaths": [],
+  "minizipFileNames": [],
+  "cliModules": [
+    "[PHP Modules]",
+    "amqp",
+    "bcmath",
+    "Core",
+    "ctype",
+    "curl",
+    "date",
+    "dom",
+    "exif",
+    "fileinfo",
+    "filter",
+    "gd",
+    "hash",
+    "iconv",
+    "imap",
+    "intl",
+    "json",
+    "libxml",
+    "mbstring",
+    "mysqli",
+    "mysqlnd",
+    "openssl",
+    "pcre",
+    "PDO",
+    "pdo_mysql",
+    "pdo_sqlite",
+    "Phar",
+    "posix",
+    "random",
+    "readline",
+    "Reflection",
+    "session",
+    "SimpleXML",
+    "sockets",
+    "sodium",
+    "SPL",
+    "sqlite3",
+    "standard",
+    "tokenizer",
+    "xml",
+    "xmlreader",
+    "xmlwriter",
+    "Zend OPcache",
+    "zip",
+    "zlib",
+    "",
+    "[Zend Modules]",
+    "Zend OPcache"
+  ],
+  "linkedLibraries": {
+    "/usr/local/lib/php/extensions/no-debug-non-zts-20230831/gd.so": {
+      "sha256": "6df4d62f604cd70ee89972caae6400eb09d65fb2549e5d9c6b709e7ccb827272",
+      "needed": [
+        "libz.so.1",
+        "libpng16.so.16",
+        "libavif.so.15",
+        "libwebp.so.7",
+        "libjpeg.so.62",
+        "libXpm.so.4",
+        "libfreetype.so.6",
+        "libc.so.6"
+      ]
+    },
+    "/usr/lib/apache2/modules/libphp.so": {
+      "sha256": "ffe64715cb6dc3a07391fe3030143b2a3c0a9e699dfc367383ae696434e37d6a",
+      "needed": [
+        "libreadline.so.8",
+        "libm.so.6",
+        "libxml2.so.2",
+        "libssl.so.3",
+        "libcrypto.so.3",
+        "libsqlite3.so.0",
+        "libz.so.1",
+        "libcurl.so.4",
+        "libonig.so.5",
+        "libargon2.so.1",
+        "libc.so.6"
+      ]
+    },
+    "/usr/local/bin/php": {
+      "sha256": "a43f5161708429c8beea42680795dd6e49dce8cf3a6e9abaca782c4b8f97eca5",
+      "needed": [
+        "libreadline.so.8",
+        "libm.so.6",
+        "libxml2.so.2",
+        "libssl.so.3",
+        "libcrypto.so.3",
+        "libsqlite3.so.0",
+        "libz.so.1",
+        "libcurl.so.4",
+        "libonig.so.5",
+        "libargon2.so.1",
+        "libc.so.6"
+      ]
+    },
+    "/usr/lib/x86_64-linux-gnu/libavif.so.15": {
+      "sha256": "8f05fa7f666a6c4d5ccdae7098e4f0592e8d78823ed48e2528169ccafdf503cf",
+      "needed": [
+        "libdav1d.so.6",
+        "libgav1.so.1",
+        "librav1e.so.0",
+        "libSvtAv1Enc.so.1",
+        "libaom.so.3",
+        "libyuv.so.0",
+        "libc.so.6"
+      ]
+    },
+    "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13": {
+      "sha256": "ace5150912a174a4db94f1f8a92e201ded2cce24b50d535ef4617cb569efbb93",
+      "needed": [
+        "libc.so.6"
+      ]
+    },
+    "/usr/sbin/apache2": {
+      "sha256": "f6a3e1d79d03e5a9e8cd6b67642830b4c9be454f1c540fcf78a9b73b0b06e9d8",
+      "needed": [
+        "libpcre2-8.so.0",
+        "libaprutil-1.so.0",
+        "libapr-1.so.0",
+        "libc.so.6"
+      ]
+    }
+  },
+  "apacheModuleNames": [
+    "core_module",
+    "so_module",
+    "watchdog_module",
+    "http_module",
+    "log_config_module",
+    "logio_module",
+    "version_module",
+    "unixd_module",
+    "access_compat_module",
+    "alias_module",
+    "auth_basic_module",
+    "authn_core_module",
+    "authn_file_module",
+    "authz_core_module",
+    "authz_host_module",
+    "authz_user_module",
+    "autoindex_module",
+    "deflate_module",
+    "dir_module",
+    "env_module",
+    "filter_module",
+    "mime_module",
+    "mpm_prefork_module",
+    "negotiation_module",
+    "php_module",
+    "reqtimeout_module",
+    "rewrite_module",
+    "setenvif_module",
+    "status_module"
+  ]
+}

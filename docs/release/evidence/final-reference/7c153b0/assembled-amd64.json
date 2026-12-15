@@ -1,0 +1,88 @@
+{
+  "artifact": "ovelio-3.1.0-internal.2-linux-amd64.tar",
+  "size": 318935040,
+  "sha256": "sha256:dc22e9dba62148e3db67ffb5137b6e26a21fc6327b13f9572270d518e970d3d2",
+  "tag": "ovelio-local:3.1.0-internal.2",
+  "revision": "7c153b02d2a3bb27d42a32b5a7c9ee7357c6e768",
+  "platform": {
+    "architecture": "amd64",
+    "os": "linux"
+  },
+  "nodeIndex": "sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498",
+  "nodeManifest": "sha256:ffa7e4953a77541cb9a9fc153ef4a55087b4d2c6af82fe8395b95beff5465f91",
+  "applicationManifest": "sha256:ef7d5b2e5b615a3b7e97c1e3d4073410e61b4bcf79b93c05b9328883353c4cb2",
+  "applicationConfig": "sha256:61207d211568654654d340a679dd640300f4a4803f528e78270fc129b3153fb1",
+  "layers": [
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:916b0eb93fdee80c2fba4dbe91e5d1bec47c7d8424a3a15ad7f7526b3032a30b",
+      "size": 3870084
+    },
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:0de6aaa42d028fc0f1a3d9804fa4cd5dc822f6a3865c16d47e2553619d1f0a90",
+      "size": 56405897
+    },
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:7f77bbae202f8018b8c9ecdc8024c27f1723b1f58be51a116fbff2de6939a364",
+      "size": 1262402
+    },
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:46f952fc30ff6bc3f1db843ac6a6cea82038a07c772e22a5681deda2d8813e16",
+      "size": 442
+    },
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:13a52f9bd7678fe35c0c83757e895b0612c6c83e5b06d048dfb4940f9a108f16",
+      "size": 310
+    },
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:f0ba5513c3c76a436606153a7cbe554c47b8a9e1b232c10c1f66f6f506cc09e3",
+      "size": 46238536
+    },
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:0bf90091ec11b0384b2acaa1a241973e12ad282124400ff0008812c391f7a8bc",
+      "size": 211133593
+    }
+  ],
+  "diffIDs": [
+    "sha256:f06a042ab2cdded37f93960b6115f8f9353d0fdb3648c09731744a180e847cd7",
+    "sha256:203675d3ec1c3acfce8c0140e0bee617137c37d76d6eb82108225b5119bbbf00",
+    "sha256:1004bec7893e507dd4dbba4e7e692b20948c37d4cc458029d72b0301a46c5a6a",
+    "sha256:11c20121daf374ca5c505921ab93292da2f5c0c16b8e3c063a84bc5c4fd22ce4",
+    "sha256:e11d8e03a18ca6c5ec37cf2490bfec2c2744ff4c8869aa3d74f05b456a7c42a5",
+    "sha256:2ce2be7015a83b27710a28d20b5da68f8987be9b6851ca0eaf98a2f49b5df094",
+    "sha256:46a6f5b8ba941e644c617808981cb007e8013d308eead75e36417f044a5bf2f8"
+  ],
+  "sourceRevision": {
+    "local": "7c153b02d2a3bb27d42a32b5a7c9ee7357c6e768",
+    "tree": "37bdf65660f93c20d78b90f1faba9fd4dce93618",
+    "created": "2026-12-14T23:44:21Z"
+  },
+  "nextBuildId": "myyOSiz7ws7BF8MZNInRX",
+  "removed": [
+    "usr/local/lib/node_modules/npm",
+    "usr/local/lib/node_modules/corepack",
+    "opt/yarn-v1.22.22",
+    "usr/local/bin/npm",
+    "usr/local/bin/npx",
+    "usr/local/bin/yarn",
+    "usr/local/bin/yarnpkg",
+    "usr/local/bin/corepack"
+  ],
+  "dependencySet": "sha256:0d476fe4587b5a9c59b0e46a47a6be9c0b7e5f93d179a0c85c4995aab990dae7",
+  "productionPackages": 346,
+  "nativeBinaries": {
+    "app/node_modules/@esbuild/linux-x64/bin/esbuild": 62,
+    "app/node_modules/@img/sharp-libvips-linux-x64/lib/libvips-cpp.so.8.18.7": 62,
+    "app/node_modules/@img/sharp-libvips-linuxmusl-x64/lib/libvips-cpp.so.8.18.7": 62,
+    "app/node_modules/@img/sharp-linux-x64/lib/sharp-linux-x64-0.35.5.node": 62,
+    "app/node_modules/@img/sharp-linuxmusl-x64/lib/sharp-linuxmusl-x64-0.35.5.node": 62,
+    "app/node_modules/@next/swc-linux-x64-gnu/next-swc.linux-x64-gnu.node": 62,
+    "app/node_modules/@next/swc-linux-x64-musl/next-swc.linux-x64-musl.node": 62
+  }
+}

@@ -1,0 +1,8 @@
+7c153b02d2a3bb27d42a32b5a7c9ee7357c6e768
+Mon Dec 14 23:44:40 UTC 2026
+89676a1a0b9502dec52c660fd2a27e3514156808218b8151726cadead8b3a7a9  library.tsv
+2d2f94cf359553cfe50ed61c1c474cff051a11ff9984043efbf1f89a723cf60c  followups.tsv
+2d62f181f753dce6a2ce9ff07d69816862f75f2b4de9bc4cd98ee28a7aee93b4  kits.tsv
+6840b13cc976168aee219a5ed485b7291760cac9cdbc8e505bb7e2029d4ba675  kit-copy.tsv
+Verified catalogue, campaign and kit output matches all four inventories.
+Mon Dec 14 23:46:04 UTC 2026

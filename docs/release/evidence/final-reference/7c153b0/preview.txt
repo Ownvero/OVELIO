@@ -1,0 +1,9 @@
+7c153b02d2a3bb27d42a32b5a7c9ee7357c6e768
+https://github.com/Ownvero/OVELIO/actions/runs/49422325233/job/152125836199
+
+  1) [journeys] › test/e2e/preview/journeys.spec.ts:74:1 › UX-11 J4 a template email keeps a visual text edit after reload
+    Error: locator.click: Error: strict mode violation: getByText('What we launched') resolved to 2 elements:
+  2) [journeys] › test/e2e/preview/journeys.spec.ts:97:1 › UX-12 J6/J7 a page published from a template captures a signed-out form submission as a contact
+    Error: HTTP 409 http://localhost:3206/api/console/sites/pages/aead31b5-e71a-4161-af21-e9ee57305c49/publish: {"error":"Publishing is blocked by 2 checks: Set a future countdown. Select the countdown in Settings and enter a confirmed date and time with a time zone, or remove it. Replace sample destinations. Select each link in the builder and enter its address or remove it. Check “Privacy”, “Terms”."}
+  2 failed
+  241 passed (6.4m)

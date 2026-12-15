@@ -1,0 +1,6 @@
+Version: 0.77.0
+Vulnerability DB:
+  Version: 2
+  UpdatedAt: 2026-12-14 19:30:08.290311424 +0000 UTC
+  NextUpdate: 2026-12-15 19:30:08.290311083 +0000 UTC
+  DownloadedAt: 2026-12-14 22:58:03.032411759 +0000 UTC

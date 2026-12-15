@@ -1,0 +1,2 @@
+archive and rootfs verified amd64 sha256:ef7d5b2e5b615a3b7e97c1e3d4073410e61b4bcf79b93c05b9328883353c4cb2
+archive and rootfs verified arm64 sha256:2af799e89d0d6608d15e0ec4e66cb35d4dc2f6bfde61d5a06a6829bb66dca0f2

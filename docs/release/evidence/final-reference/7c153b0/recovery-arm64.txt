@@ -1,0 +1,25 @@
+7c153b02d2a3bb27d42a32b5a7c9ee7357c6e768
+https://github.com/Ownvero/OVELIO/actions/runs/49422325233/job/152125836370
+
+C29 PASS: media from anonymous child mounts restored to separate named volumes with matching owner.
+C17 building the two distinct native images before creating any fixture records
+C17 previous installation and pre-upgrade encrypted snapshot
+# tests 3
+# pass 3
+# fail 0
+# skipped 0
+  1 passed (4.7s)
+Healthy arm64 deployment 69f0592ed9b8bc0eab59eb3deb1688c303ca2091, 75 migration checksums, four databases, private ports and Mailpit.
+Confirmed previous data before encryption, including nested files and upload ownership.
+C17 in-place upgrade using the existing project and database volumes
+Healthy arm64 deployment 7c153b02d2a3bb27d42a32b5a7c9ee7357c6e768, 82 migration checksums, four databases, private ports and Mailpit.
+C14 preserved the administrator assignment and denied the marketer access.
+Confirmed candidate data before encryption, including nested files and upload ownership.
+C29 candidate recovery into a fresh project
+Healthy arm64 deployment 7c153b02d2a3bb27d42a32b5a7c9ee7357c6e768, 82 migration checksums, four databases, private ports and Mailpit.
+C14 preserved the administrator assignment and denied the marketer access.
+Confirmed candidate image IDs, fresh storage, matching snapshot, stale-session denial and fresh login.
+C17 rollback using the previous checkout, previous images and pre-upgrade data only
+Healthy arm64 deployment 69f0592ed9b8bc0eab59eb3deb1688c303ca2091, 75 migration checksums, four databases, private ports and Mailpit.
+Confirmed previous image IDs, fresh storage, matching snapshot, stale-session denial and fresh login.
+C17 C29 clean install, in-place upgrade, encrypted recovery and previous-image rollback passed.

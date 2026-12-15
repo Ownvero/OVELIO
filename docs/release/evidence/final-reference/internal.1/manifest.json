@@ -1,0 +1,61 @@
+{
+  "status": "NOT_READY_FOR_INTERNAL_TESTING",
+  "source": "69f0592ed9b8bc0eab59eb3deb1688c303ca2091",
+  "runtime": "b7b5a5f38831e62ca6605a97824dcce048a8ba41",
+  "architectures": {
+    "amd64": {
+      "artifact": "ovelio-3.1.0-internal.1-linux-amd64.tar",
+      "sha256": "sha256:ceb6187430caf2b20b8f2cc4c66af5823a81889966a7c86fb628b87f14a8beae",
+      "size": 328407040,
+      "tag": "ovelio-local:3.1.0-internal.1",
+      "platform": {
+        "architecture": "amd64",
+        "os": "linux"
+      },
+      "applicationConfig": "sha256:fd3e66302ea9714de32e1b5931db5aa23640510fc5be20db9bb416a2804ccbb2",
+      "applicationManifest": "sha256:c09af3355da733baa62d56b4fc4149540b28bf4d369a867bcbd3ebbd81d135bc",
+      "nextBuildId": "vIVJEObz6GDbmS5Ky7wA7"
+    },
+    "arm64": {
+      "artifact": "ovelio-3.1.0-internal.1-linux-arm64.tar",
+      "sha256": "sha256:192452b008f170ec398e2148dfb1fee7c1318e784f77f8f6f0a3164b2b143eb0",
+      "size": 321228800,
+      "tag": "ovelio-local:3.1.0-internal.1",
+      "platform": {
+        "architecture": "arm64",
+        "os": "linux",
+        "variant": "v8"
+      },
+      "applicationConfig": "sha256:3862b762e77621858e7dafed2296f186be1d806332cb84397bf3f91263a09a00",
+      "applicationManifest": "sha256:cf8028b23c57e5c8cb352d81b918bdf7b51f90bbd1e2ef2985df563e765a814d",
+      "nextBuildId": "vIVJEObz6GDbmS5Ky7wA7"
+    }
+  },
+  "imagePull": "Online, seven upstream image digests in compose.yaml",
+  "artifacts": {
+    "ovelio-3.1.0-internal.1-install-linux-amd64.tar": {
+      "sha256": "5edbd66d4391e10d9572953d3abc4805945b418cc28347c65bdc07f44205e0b7",
+      "size": 371118080
+    },
+    "ovelio-3.1.0-internal.1-install-linux-arm64.tar": {
+      "sha256": "3f3b32fc41c3f0bdbb3c296cc6cce1d0b61e395e9230ccf8894f5cf3effeb89e",
+      "size": 363939840
+    },
+    "ovelio-3.1.0-internal.1-linux-amd64.tar": {
+      "sha256": "ceb6187430caf2b20b8f2cc4c66af5823a81889966a7c86fb628b87f14a8beae",
+      "size": 328407040
+    },
+    "ovelio-3.1.0-internal.1-linux-arm64.tar": {
+      "sha256": "192452b008f170ec398e2148dfb1fee7c1318e784f77f8f6f0a3164b2b143eb0",
+      "size": 321228800
+    },
+    "ovelio-3.1.0-internal.1-reports.tar.gz": {
+      "sha256": "37856039cd25615e09e03d87710cb139e885274d4c1110b2efee96d003fb64c5",
+      "size": 16661946
+    },
+    "ovelio-3.1.0-internal.1-source.tar.gz": {
+      "sha256": "fec02c4f134e74580ceb4cb58a119006ef92d54afdf52ed18d9920a38e22ba10",
+      "size": 42696123
+    }
+  }
+}

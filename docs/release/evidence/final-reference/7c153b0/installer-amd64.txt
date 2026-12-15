@@ -1,0 +1,8 @@
+7c153b02d2a3bb27d42a32b5a7c9ee7357c6e768
+https://github.com/Ownvero/OVELIO/actions/runs/49422325233/job/152125836064
+
+Native installer rehearsal amd64 7c153b02d2a3bb27d42a32b5a7c9ee7357c6e768 sha256:b18cebc2b30d158584337f3f019ae5c86069e2e4be22af7699406f9d0914eba2 sha256:f7b2596bffa79a1844eb2138d6d44c329f90ad213eb10a654c602d5af276362b sha256:523669400921d5068cb659cd10b929ca5ceea3b36ea361b717b20670bd79b8ea
+Healthy amd64 deployment 7c153b02d2a3bb27d42a32b5a7c9ee7357c6e768, 82 migration checksums, four databases, private ports and Mailpit.
+TypeError: fetch failed
+  [cause]: SocketError: other side closed
+    code: 'UND_ERR_SOCKET',

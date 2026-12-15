@@ -1,0 +1,35 @@
+{
+  "scope": "PostgreSQL queue, worker services and journal. Synthetic engines. No HTTP server, real engines or email.",
+  "postgres": "PostgreSQL 17.12 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit",
+  "migrations": 82,
+  "intakeOnly": {
+    "rows": 100000,
+    "stageMs": 337.2,
+    "duplicateAcrossPages": true,
+    "revokedBeforeWrite": true
+  },
+  "bulk": {
+    "batches": 4,
+    "rowsPerBatch": 1000,
+    "recoveredLeases": 1
+  },
+  "elapsedMs": 46507.9,
+  "intervalMs": 750,
+  "claims": 219,
+  "confirmedRows": 4060,
+  "interactiveMs": {
+    "n": 60,
+    "p50": 519.5,
+    "p95": 648.9,
+    "max": 821.3
+  },
+  "suppressionMs": {
+    "n": 60,
+    "p50": 650.8,
+    "p95": 730.1,
+    "max": 749.9
+  },
+  "outstanding": 0,
+  "pages": 0,
+  "journal": 4060
+}

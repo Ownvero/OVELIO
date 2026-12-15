@@ -1,0 +1,28 @@
+area	potential_component_path	required_evidence
+GO_SERVICE	Go service executable and HTTP or SMTP processing.	Check linked module versions, enabled handlers and the advisory's specific preconditions.
+GO_GOSU	Database entrypoint to /usr/local/bin/gosu during account switching.	Obtain the helper's linked packages and symbols. Confirm use of the affected Go functions separately from database TLS.
+GO_AUTH	Embedded identity, certificate or token dependency.	Verify active issuer and signature paths, configured protocol and dependency call sites.
+GO_TRANSPORT	Embedded transport, RPC or cryptographic dependency.	Verify configured protocols, server or client mode and call sites in this executable.
+GO_PARSER	Embedded text, image or compression dependency.	Identify the decoder and data producer. Check whether that representation reaches this module.
+GO_TOOLS	Embedded Go module management or telemetry dependency.	Verify build-time versus runtime use, configured exporters and invocation paths.
+GIT_TOOL	Installed Git program, documentation or JavaScript wrappers.	Trace actual Git invocation, editor settings and repository provenance. Check packaged tools separately.
+SPAWN	JavaScript child process wrapper.	Check active process launchers and operating-system preconditions. Recheck Windows-specific claims against the Linux target.
+NODE_PACKAGE_MANAGER	Package manager dependency installed outside application modules.	Check if startup, upgrades or hooks invoke this manager and exercise the affected operation.
+NODE_TAR	Application node_modules archive handler.	Inspect importers and extraction paths separately from operating system tar and package manager copies.
+NODE_WEB	Server dependency, asset builder or browser editor.	Trace imports into the shipped bundle, server routes and startup tasks separately.
+PHP	Composer dependency in the web and worker installation.	Verify actual deserializers, configured formats and data accessible to web or queue processing.
+HTTPD	Apache HTTP server or a sibling binary, utility or data package.	Verify loaded modules and upstream HTTP protocol. Check common source package patches across all four packages.
+MEDIA	Codec present in a container that handles assets.	Check loaded codecs and whether the referenced media format is decoded by this process.
+SQLITE	Local database library.	Trace SQLite consumers and SQL control. The configured network database has a different execution path.
+XML	Native markup or transformation library.	Check dynamic linkage, parser mode and which imported or generated documents reach it.
+HEADERS	Kernel userspace interface headers from the distribution Linux source package.	Verify header contents and dependent build products. Assess the host kernel separately using the host inventory.
+MINIZIP	Debian zlib package receives a MiniZip source match.	Verify the named MiniZip code, library ownership and static copies for this exact image.
+LIBC	Runtime C library, utilities or development headers.	Distinguish loaded libc calls from tool and header packages. Verify the relevant ABI and libc build.
+CRYPTO	Operating system TLS or crypto package.	Check native linkage and certificate processing for each client and server. Verify architecture conditions.
+NETWORK	Native HTTP client, resolver, HTTP/2 support or transfer helper.	Identify CLI calls and native linkage. Check active protocols and service egress rules.
+ARCHIVE	Compression or archive library or command.	Verify the consumer, file type and operation. Distinguish the OS library from statically bundled codecs.
+IDENTITY	Native authentication or directory integration package.	Check loaded PAM, Kerberos and directory modules and the configured authentication methods.
+BOOT	Installed shell, core system utilities, service libraries or permission helpers.	Identify entrypoint and maintenance calls, enabled privileges, mounts and actual service usage.
+TOOLS	Package installation, interpreter, terminal or graphical support.	Check init, administrative scripts, scheduled jobs and runtime dependencies before removing tools.
+DB_CLIENT	Contact image client-side SQL utilities and libraries.	Check active bindings and utility invocations separately from the server image.
+SYNC	File synchronization helper.	Verify startup and backup use, reachable peers and options. Check whether a daemon starts.

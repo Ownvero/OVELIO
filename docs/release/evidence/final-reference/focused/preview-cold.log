@@ -1,0 +1,13 @@
+✔ C14-36 a cold authenticated request seeds the preview before consulting record ownership (8845.457387ms)
+✔ C14-32 nested identities, directory search, detail, notes and conflicting email upserts (41.077216ms)
+✔ C14-33 a reassignment and immediate re-grant invalidate the buffered response (10.569996ms)
+✔ C14-34 report aggregates, rankings and exports share a scoped transaction that resets on error (24.95025ms)
+✔ C14-35 sender loses access during preparation and an unconfirmed transport is never replayed (17.889506ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10226.663733

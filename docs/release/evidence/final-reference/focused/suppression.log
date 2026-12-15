@@ -1,0 +1,34 @@
+{"level":"error","scope":"suppression-sweep-newsletter-changed","error":"UpstreamError","status":503}
+{"level":"error","scope":"suppression-sweep-newsletter-walk","error":"UpstreamError","status":503}
+✔ X-03 Mautic-origin DNC (its unsubscribe page, bounce handling or a campaign action) ends with Mautic, Listmonk and OVELIO in agreement (38.54383ms)
+✔ X-03 Listmonk blocklist (bounce action or unsubscribe page) ends with Mautic, Listmonk and OVELIO in agreement (23.481907ms)
+✔ X-03 Listmonk list unsubscribe ends with Mautic, Listmonk and OVELIO in agreement (11.900488ms)
+✔ X-03 OVELIO manual suppress ends with Mautic, Listmonk and OVELIO in agreement (13.408366ms)
+✔ X-03 email DNC removal ends with Mautic, Listmonk and OVELIO in agreement (17.213674ms)
+✔ X-03 bounce removal without confirmation is rejected ends with Mautic, Listmonk and OVELIO in agreement (8.847472ms)
+✔ X-03 a removal is not undone by a sweep while an engine still shows the old entry (23.495288ms)
+✔ X-03 an unsubscribe that happens after a removal is taken in again (44.012388ms)
+✔ X-03 a sweep that cannot take the advisory lock does nothing, and each page is bounded (3.54782ms)
+✔ X-03 the bounce action that blocklists without a timestamp is found by the walk by id (7.235185ms)
+✔ X-03 the Mautic change feed finds a new DNC row on the next tick, with its own cursor (9.242365ms)
+✔ X-03 one engine being down does not stop the other lanes or roll back their cursors (17.60932ms)
+✔ AUD-08 an email entry is added through OVELIO with its reason and comment, and shows on the contact (35.888219ms)
+✔ AUD-08 an SMS entry goes straight to Mautic and never touches OVELIO suppressions (31.391311ms)
+✔ AUD-08 removal needs evidence, is audited, does not opt the contact in, and a bounce needs the fixed-address confirmation (9.804683ms)
+✔ AUD-08 an erasure suppression cannot be removed (3.457282ms)
+✔ AUD-08 the six DNC segment filters use Mautic's keys, boolean type and 1/0 values (1.383616ms)
+✔ AUD-08 maintenance drops abandoned draft imports older than 7 days (0.48858ms)
+✔ C14-36 a cold authenticated request seeds the preview before consulting record ownership (15065.43695ms)
+✔ C14-32 nested identities, directory search, detail, notes and conflicting email upserts (76.532166ms)
+✔ C14-33 a reassignment and immediate re-grant invalidate the buffered response (14.764705ms)
+✔ C14-34 report aggregates, rankings and exports share a scoped transaction that resets on error (37.104664ms)
+✔ C14-35 sender loses access during preparation and an unconfirmed transport is never replayed (29.634359ms)
+✔ C14-37 suppressions cannot use a stale directory entry or a private consent projection (30.488148ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17119.91773

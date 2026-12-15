@@ -1,0 +1,60 @@
+[
+  {
+    "package": "linux-libc-dev",
+    "version": "6.1.194-1",
+    "architecture": "amd64",
+    "url": "https://deb.debian.org/debian-security/pool/updates/main/l/linux/linux-libc-dev_6.1.194-1_amd64.deb",
+    "sha256": "74a9d4063a3f3a6d1851b0d7fb894b5612a5ec2f10cae48a7733ba9ab2e2dfe1",
+    "packagesIndexSha256": "69b663240c3a8e36a92d2e942c6135dd27a8137b34288cd3f1658242687df38a",
+    "headers": 934,
+    "otherEntries": [
+      "usr/share/doc/linux-libc-dev/changelog.Debian.gz",
+      "usr/share/doc/linux-libc-dev/copyright"
+    ]
+  },
+  {
+    "package": "zlib1g",
+    "version": "1:1.2.13.dfsg-1+deb12u1",
+    "architecture": "amd64",
+    "url": "https://deb.debian.org/debian-security/pool/updates/main/z/zlib/zlib1g_1.2.13.dfsg-1+deb12u1_amd64.deb",
+    "sha256": "ad9f1ea0537a32c9eaecc619563a9db596a5dee33afce8393b1083f22d301e1d",
+    "packagesIndexSha256": "69b663240c3a8e36a92d2e942c6135dd27a8137b34288cd3f1658242687df38a",
+    "headers": 0,
+    "otherEntries": [
+      "lib/x86_64-linux-gnu/libz.so.1.2.13",
+      "usr/share/doc/zlib1g/changelog.Debian.gz",
+      "usr/share/doc/zlib1g/changelog.gz",
+      "usr/share/doc/zlib1g/copyright",
+      "lib/x86_64-linux-gnu/libz.so.1"
+    ]
+  },
+  {
+    "package": "linux-libc-dev",
+    "version": "6.1.194-1",
+    "architecture": "arm64",
+    "url": "https://deb.debian.org/debian-security/pool/updates/main/l/linux/linux-libc-dev_6.1.194-1_arm64.deb",
+    "sha256": "aff01d29c44426e2e95b703c23f682f987f021d7b4803b6dea9a819803164771",
+    "packagesIndexSha256": "d4f256b6d9c1860993d1fd0ce65524ff8712264afd1f276cbe93d03dc58447cf",
+    "headers": 906,
+    "otherEntries": [
+      "usr/share/doc/linux-libc-dev/changelog.Debian.gz",
+      "usr/share/doc/linux-libc-dev/copyright"
+    ]
+  },
+  {
+    "package": "zlib1g",
+    "version": "1:1.2.13.dfsg-1+deb12u1",
+    "architecture": "arm64",
+    "url": "https://deb.debian.org/debian-security/pool/updates/main/z/zlib/zlib1g_1.2.13.dfsg-1+deb12u1_arm64.deb",
+    "sha256": "61477d8059daf1765683a73099cc17941e1970acb520fd238646dedf99eb16f6",
+    "packagesIndexSha256": "d4f256b6d9c1860993d1fd0ce65524ff8712264afd1f276cbe93d03dc58447cf",
+    "headers": 0,
+    "otherEntries": [
+      "lib/aarch64-linux-gnu/libz.so.1.2.13",
+      "usr/share/doc/zlib1g/changelog.Debian.gz",
+      "usr/share/doc/zlib1g/changelog.gz",
+      "usr/share/doc/zlib1g/copyright",
+      "lib/aarch64-linux-gnu/libz.so.1"
+    ]
+  }
+]

@@ -1,0 +1,15 @@
+{"level":"warn","scope":"calendar-sync","provider":"microsoft","status":429,"error":"The calendar provider declined the request."}
+{"level":"warn","scope":"calendar-sync","provider":"microsoft","status":503,"error":"The calendar provider declined the request."}
+{"level":"warn","scope":"calendar-sync","provider":"microsoft","error":"Microsoft Graph returned an invalid calendar continuation."}
+✔ CAL-11 Google changes start from a bounded window, continue from the sync token and feed availability (9565.629703ms)
+✔ CAL-12 Microsoft delta links page, reject foreign continuations and back off on throttling (82.603833ms)
+✔ CAL-13 deleted or moved copies and new overlapping busy events are flagged once and notified (143.224047ms)
+✔ CAL-14 revoking a connection stops its job and purges its checkpoint and cache (34.206956ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11015.993204

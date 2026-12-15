@@ -1,0 +1,4 @@
+  ✘  153 [journeys] › test/e2e/preview/journeys.spec.ts:74:1 › UX-11 J4 a template email keeps a visual text edit after reload (3.7s)
+  ✘  154 [journeys] › test/e2e/preview/journeys.spec.ts:97:1 › UX-12 J6/J7 a page published from a template captures a signed-out form submission as a contact (467ms)
+  2 failed
+  241 passed (11.4m)

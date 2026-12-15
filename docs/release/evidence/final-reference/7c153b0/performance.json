@@ -1,0 +1,114 @@
+{
+  "id": "PERF-01",
+  "measuredAt": "2026-12-14T23:47:09.172Z",
+  "postgres": "17.12",
+  "host": {
+    "cpus": 4,
+    "cpuModel": "AMD EPYC 9V74 80-Core Processor",
+    "memoryGb": 17
+  },
+  "volume": {
+    "users": 25,
+    "campaigns": 60,
+    "deals": 50000,
+    "stageMoves": 150000,
+    "events": 2000000,
+    "activities": 300000,
+    "tasks": 60000
+  },
+  "iterations": 15,
+  "seedSeconds": {
+    "users": 0,
+    "campaigns": 0,
+    "deals": 4.1,
+    "stageMoves": 4.4,
+    "events": 40.3,
+    "activities": 9.4,
+    "tasks": 1.7,
+    "analyze": 1.2
+  },
+  "readLatencyMs": {
+    "crm.dealBoard (default pipeline, open)": {
+      "p50": 140.4,
+      "p95": 158,
+      "max": 158
+    },
+    "crm.dealBoard (one owner)": {
+      "p50": 101.7,
+      "p95": 105.5,
+      "max": 105.5
+    },
+    "crm.listDeals (page 1, search)": {
+      "p50": 135,
+      "p95": 137.9,
+      "max": 137.9
+    },
+    "crm.forecast (quarter)": {
+      "p50": 240.1,
+      "p95": 259,
+      "max": 259
+    },
+    "events.timeline (one contact)": {
+      "p50": 0.6,
+      "p95": 0.6,
+      "max": 0.6
+    },
+    "insights.summary (90 days + comparison)": {
+      "p50": 79.9,
+      "p95": 93.5,
+      "max": 93.5
+    },
+    "insights.sales (90 days)": {
+      "p50": 133.2,
+      "p95": 147.7,
+      "max": 147.7
+    },
+    "insights.marketing (90 days)": {
+      "p50": 924.9,
+      "p95": 982.5,
+      "max": 982.5
+    },
+    "insights.attribution (365 days)": {
+      "p50": 497.8,
+      "p95": 535.7,
+      "max": 535.7
+    },
+    "overview.home": {
+      "p50": 52.8,
+      "p95": 59.2,
+      "max": 59.2
+    }
+  },
+  "writeThroughput": {
+    "events.emitEvent (idempotent insert)": {
+      "operations": 5000,
+      "concurrency": 8,
+      "seconds": 1.63,
+      "perSecond": 3071
+    },
+    "records.createDeal": {
+      "operations": 1000,
+      "concurrency": 8,
+      "seconds": 4.62,
+      "perSecond": 216
+    },
+    "records.moveDeal (stage history + event)": {
+      "operations": 1000,
+      "concurrency": 8,
+      "seconds": 5.9,
+      "perSecond": 169
+    },
+    "records.createTask": {
+      "operations": 1000,
+      "concurrency": 8,
+      "seconds": 0.45,
+      "perSecond": 2202
+    }
+  },
+  "resources": {
+    "databaseSize": "722 MB",
+    "eventsTableSize": "560 MB",
+    "nodeMaxRssMb": 358,
+    "nodeCpuSeconds": 12.6
+  }
+}

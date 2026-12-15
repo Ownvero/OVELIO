@@ -1,0 +1,17 @@
+image	before_critical	before_high	after_critical	after_high	retained	new	no_longer_priority	pending	after_fix_listed	after_fix_unlisted	ci_critical	ci_high
+caddy-amd64	3	97	0	10	10	0	90	0	9	1	0	10
+caddy-arm64	3	97	0	10	10	0	90	0	9	1	0	10
+listmonk-amd64	1	63	1	63	64	0	0	0	64	0	1	63
+listmonk-arm64	1	63	1	63	64	0	0	0	64	0	1	63
+mailpit-amd64	3	77	0	0	0	0	80	0	0	0	0	0
+mailpit-arm64	3	77	0	0	0	0	80	0	0	0	0	0
+mariadb-amd64	1	35	1	27	28	0	8	0	28	0	1	27
+mariadb-arm64	1	35	1	27	28	0	8	0	28	0	1	27
+mautic-amd64	15	500	10	244	254	0	261	0	20	234	6	228
+mautic-arm64	15	500	10	244	254	0	261	0	20	234	6	228
+ovelio-amd64	1	24	0	0	0	0	25	0	0	0	0	0
+ovelio-arm64	1	24	0	0	0	0	25	0	0	0	0	0
+postgres-amd64	1	72	1	25	26	0	47	0	26	0	1	25
+postgres-arm64	1	72	1	25	26	0	47	0	26	0	1	25
+umami-amd64	2	38	0	34	34	0	6	0	34	0	0	34
+umami-arm64	2	38	0	34	34	0	6	0	34	0	0	34

@@ -1,0 +1,528 @@
+source	advisory	feed	severity_source	supplier_ids	url	title
+A001	CVE-2026-111497	alpine	nvd	-	https://avd.aquasec.com/nvd/cve-2026-111497	brotli: Out-of-Bounds Write in Google Brotli Decoder
+A002	CVE-2026-140044	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-140044	busybox: BusyBox: Information disclosure via unconfigured HTTP daemon document root
+A003	CVE-2026-33630	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-33630	c-ares: c-ares: Use-after-free / double-free in query-completion handling
+A004	CVE-2026-11352	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-11352	curl: libcurl: curl/libcurl: Remote denial of service via QUIC UDP receive function vulnerability
+A005	CVE-2026-11586	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-11586	curl: curl: Denial of Service via WebSocket PING flood
+A006	CVE-2026-12064	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-12064	curl: curl: SSH host verification bypass when using schemeless URLs with SFTP/SCP
+A007	CVE-2026-5773	alpine	nvd	-	https://avd.aquasec.com/nvd/cve-2026-5773	curl: libcurl: Wrong file transfer due to incorrect SMB connection reuse
+A008	CVE-2026-6276	alpine	nvd	-	https://avd.aquasec.com/nvd/cve-2026-6276	curl: libcurl: Information disclosure due to cookie leak when reusing connections with custom Host headers
+A009	CVE-2026-8286	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-8286	curl: curl: Insecure connection establishment due to TLS configuration mismatch
+A010	CVE-2026-8458	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-8458	curl: libcurl: Unauthorized connection reuse due to a logical error
+A011	CVE-2026-8925	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-8925	curl: curl: Double-free vulnerability in SASL authentication
+A012	CVE-2026-8927	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-8927	curl: Information disclosure due to uncleared proxy authentication state
+A013	CVE-2026-92392	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-92392	curl: curl: HTTP/2 upload Use-After-Free
+A014	CVE-2026-9547	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-9547	curl: curl: Man-in-the-middle attack via SSH host key bypass
+A015	CVE-2026-107494	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-107494	openssl: OpenSSL: Denial of Service via unbounded QUIC frame queueing
+A016	CVE-2026-124709	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-124709	openssl: openssl: Denial of Service via memory leak in QUIC stream handling
+A017	CVE-2026-14456	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-14456	openssl: OpenSSL: Denial of Service via unbounded memory growth in QUIC server
+A018	CVE-2026-45447	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-45447	openssl: Heap Use-After-Free in OpenSSL PKCS7_verify()
+A019	CVE-2026-107891	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-107891	musl: musl: Arbitrary code execution via integer overflow in regcomp
+A020	CVE-2026-27135	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-27135	nghttp2: nghttp2: Denial of Service via malformed HTTP/2 frames after session termination
+A021	CVE-2026-85091	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-85091	zlib: zlib: Heap buffer overflow in gz_vacate() allows arbitrary code execution
+A022	CVE-2026-45135	ghsa	ghsa	GHSA-m675-2p33-xv9g	https://avd.aquasec.com/nvd/cve-2026-45135	caddy: github.com/caddyserver/caddy/v2: Caddy: Remote Code Execution via Unsafe Unicode Handling in FastCGI
+A023	CVE-2026-52844	ghsa	ghsa	GHSA-qrp7-cvwr-j2c6	https://avd.aquasec.com/nvd/cve-2026-52844	Caddy: Windows `file_server` path authorization bypass via encoded backslash
+A024	CVE-2026-52845	ghsa	ghsa	GHSA-f59h-q822-g45g	https://avd.aquasec.com/nvd/cve-2026-52845	github.com/caddyserver/caddy: Caddy: Remote client can inject or override identity headers via header normalization
+A025	CVE-2026-116587	ghsa	ghsa	GHSA-mgcc-cww5-fp2q	https://avd.aquasec.com/nvd/cve-2026-116587	github.com/go-jose/go-jose: go-jose: Denial of Service via crafted RSA parameters in JWKs
+A026	CVE-2026-34986	ghsa	ghsa	GHSA-78h2-9frx-2jm8	https://avd.aquasec.com/nvd/cve-2026-34986	github.com/go-jose/go-jose/v3: github.com/go-jose/go-jose/v4: Go JOSE: Denial of Service via crafted JSON Web Encryption (JWE) object
+A027	CVE-2026-116591	ghsa	ghsa	GHSA-fpmh-frq8-7rj8	https://avd.aquasec.com/nvd/cve-2026-116591	github.com/klauspost/compress/zstd: klauspost/compress: Denial of Service via crafted zstd compressed input
+A028	CVE-2026-63209	ghsa	ghsa	GHSA-259r-337f-4rfw	https://avd.aquasec.com/nvd/cve-2026-63209	github.com/klauspost/compress: klauspost/compress: Denial of Service via integer overflow in dictionary processing
+A029	CVE-2026-30836	ghsa	ghsa	GHSA-q4r8-xm5f-56gw	https://avd.aquasec.com/nvd/cve-2026-30836	github.com/smallstep/certificates: Step CA: Unauthenticated certificate issuance via SCEP Update Request
+A030	CVE-2026-29181	ghsa	ghsa	GHSA-mh2q-q3fh-2475	https://avd.aquasec.com/nvd/cve-2026-29181	github.com/open-telemetry/opentelemetry-go: OpenTelemetry-Go: Denial of Service via crafted multi-value baggage headers
+A031	CVE-2026-39883	ghsa	ghsa	GHSA-hfvc-g4fc-pqhx	https://avd.aquasec.com/nvd/cve-2026-39883	github.com/open-telemetry/opentelemetry-go: OpenTelemetry-Go: Arbitrary code execution via PATH hijacking on BSD/Solaris
+A032	CVE-2026-39828	govulndb	-	GO-2026-5014	https://avd.aquasec.com/nvd/cve-2026-39828	golang.org/x/crypto/ssh: golang.org/x/crypto/ssh: Unauthorized command execution via discarded SSH permissions
+A033	CVE-2026-39829	govulndb	-	GO-2026-5018	https://avd.aquasec.com/nvd/cve-2026-39829	golang.org/x/crypto/ssh: golang.org/x/crypto/ssh: Denial of Service via crafted public key with excessive parameters
+A034	CVE-2026-39830	govulndb	-	GO-2026-5017	https://avd.aquasec.com/nvd/cve-2026-39830	golang.org/x/crypto/ssh: golang.org/x/crypto/ssh: Denial of Service via resource leak from unsolicited SSH responses
+A035	CVE-2026-39831	govulndb	-	GO-2026-5019	https://avd.aquasec.com/nvd/cve-2026-39831	golang.org/x/crypto/ssh: golang.org/x/crypto/ssh: Security key bypass due to missing user presence check
+A036	CVE-2026-39832	govulndb	-	GHSA-f5wc-c3c7-36mc,GO-2026-5006	https://avd.aquasec.com/nvd/cve-2026-39832	golang.org/x/crypto/ssh/agent: golang.org/x/crypto/ssh/agent: Security bypass due to improper handling of key restrictions
+A037	CVE-2026-39835	govulndb	-	GO-2026-5015	https://avd.aquasec.com/nvd/cve-2026-39835	golang.org/x/crypto/ssh: golang: golang.org/x/crypto/ssh: Denial of Service via crafted SSH certificate
+A038	CVE-2026-42508	govulndb	-	GHSA-5cgq-3rg8-m6cv,GO-2026-5021	https://avd.aquasec.com/nvd/cve-2026-42508	golang.org/x/crypto/ssh/knownhosts: golang: golang.org/x/crypto/ssh/knownhosts: Revocation bypass via unchecked SignatureKey
+A039	CVE-2026-46595	govulndb	-	GHSA-x527-x647-q7gg,GO-2026-5023	https://avd.aquasec.com/nvd/cve-2026-46595	golang.org/x/crypto/ssh: golang.org/x/crypto/ssh: Authorization bypass due to skipped source-address validation
+A040	CVE-2026-46597	govulndb	-	GO-2026-5013	https://avd.aquasec.com/nvd/cve-2026-46597	golang.org/x/crypto/ssh: golang.org/x/crypto/ssh: Denial of Service via crafted AES-GCM packet decoder inputs
+A041	CVE-2026-56854	govulndb	-	GO-2026-6303	https://avd.aquasec.com/nvd/cve-2026-56854	golang.org/x/crypto/ssh: golang.org/x/crypto/ssh: Authentication bypass due to unenforced source-address restrictions
+A042	CVE-2026-25681	govulndb	-	GO-2026-5029	https://avd.aquasec.com/nvd/cve-2026-25681	golang.org/x/net/html: golang.org/x/net/html: Arbitrary code execution via Cross-Site Scripting
+A043	CVE-2026-27136	govulndb	-	GO-2026-5030	https://avd.aquasec.com/nvd/cve-2026-27136	golang.org/x/net/html: golang: golang.org/x/net/html: Cross-Site Scripting via HTML parsing bypass
+A044	CVE-2026-33814	govulndb	nvd	GO-2026-4918	https://avd.aquasec.com/nvd/cve-2026-33814	net/http/internal/http2: golang: golang.org/x/net: Go HTTP/2: Denial of Service via malformed SETTINGS_MAX_FRAME_SIZE frame
+A045	CVE-2026-39821	govulndb	-	GO-2026-5026	https://avd.aquasec.com/nvd/cve-2026-39821	golang.org/x/net/idna: golang: net/http: golang.org/x/net/idna: Privilege escalation via incorrect Punycode label processing
+A046	CVE-2026-46600	govulndb	-	GO-2026-5942	https://avd.aquasec.com/nvd/cve-2026-46600	golang.org/x/net/dns/dnsmessage: golang.org/x/net/dns/dnsmessage: Denial of Service via invalid DNS record parsing
+A047	CVE-2026-78661	govulndb	-	GO-2026-6860	https://avd.aquasec.com/nvd/cve-2026-78661	golang.org/x/net/html: golang.org/x/net/html: Denial of Service via crafted HTML input
+A048	CVE-2026-78669	govulndb	-	GO-2026-6611	https://avd.aquasec.com/nvd/cve-2026-78669	net/http: net/http/internal/http2: golang.org/x/net/http2: net/http: Denial of Service via excessive HTTP/2 SETTINGS frames
+A049	CVE-2026-56851	govulndb	-	GO-2026-6629	https://avd.aquasec.com/nvd/cve-2026-56851	golang.org/x/text: golang.org/x/text: Denial of Service via out-of-bounds slice error in Nickname profile
+A050	CVE-2026-56852	govulndb	-	GO-2026-5970	https://avd.aquasec.com/nvd/cve-2026-56852	golang.org/x/text: golang.org/x/text: Denial of Service via invalid UTF-8 input
+A051	CVE-2026-33186	ghsa	ghsa	GHSA-p77j-4mvh-x3m3	https://avd.aquasec.com/nvd/cve-2026-33186	google.golang.org/grpc/grpc-go: google.golang.org/grpc/authz: gRPC-Go: Authorization bypass due to improper HTTP/2 path validation
+A052	CVE-2026-84304	ghsa	ghsa	GHSA-vp52-pcj8-j9qc	https://avd.aquasec.com/nvd/cve-2026-84304	google.golang.org/grpc: gRPC-Go: Denial of Service via HTTP/2 DATA Frame Fragmentation
+A053	CVE-2026-84445	ghsa	ghsa	GHSA-2v4p-qf9q-27wj	https://avd.aquasec.com/nvd/cve-2026-84445	google.golang.org/grpc: gRPC-Go: Denial of Service via malformed RPC requests
+A054	GHSA-hrxh-6v49-42gf	ghsa	ghsa	-	https://github.com/advisories/GHSA-hrxh-6v49-42gf	gRPC-Go: xDS RBAC and HTTP/2 Vulnerabilities
+A055	CVE-2026-111943	govulndb	-	GO-2026-6809	https://avd.aquasec.com/nvd/cve-2026-111943	crypto/x509: golang: crypto/x509: Man-in-the-middle attacks via untrusted intermediate certificates
+A056	CVE-2026-25679	govulndb	-	GO-2026-4601	https://avd.aquasec.com/nvd/cve-2026-25679	net/url: Incorrect parsing of IPv6 host literals in net/url
+A057	CVE-2026-27137	govulndb	-	GO-2026-4599	https://avd.aquasec.com/nvd/cve-2026-27137	crypto/x509: Incorrect enforcement of email constraints in crypto/x509
+A058	CVE-2026-27145	govulndb	-	GO-2026-5037	https://avd.aquasec.com/nvd/cve-2026-27145	crypto/x509: golang: golang crypto/x509: Denial of Service via excessive processing of DNS SAN entries
+A059	CVE-2026-32280	govulndb	-	GO-2026-4947	https://avd.aquasec.com/nvd/cve-2026-32280	crypto/x509: crypto/tls: golang: Go: Denial of Service vulnerability in certificate chain building
+A060	CVE-2026-32281	govulndb	nvd	GO-2026-4946	https://avd.aquasec.com/nvd/cve-2026-32281	crypto/x509: golang: Go crypto/x509: Denial of Service via inefficient certificate chain validation
+A061	CVE-2026-32283	govulndb	nvd	GO-2026-4870	https://avd.aquasec.com/nvd/cve-2026-32283	crypto/tls: golang: Go crypto/tls: Denial of Service via multiple TLS 1.3 key update messages
+A062	CVE-2026-33810	govulndb	nvd	GO-2026-4866	https://avd.aquasec.com/nvd/cve-2026-33810	crypto/x509: golang: Go crypto/x509: Certificate validation bypass due to incorrect DNS constraint application
+A063	CVE-2026-33811	govulndb	nvd	GO-2026-4981	https://avd.aquasec.com/nvd/cve-2026-33811	net: golang: Go net package: Denial of Service via long CNAME response in LookupCNAME
+A064	CVE-2026-33818	govulndb	-	GO-2026-5972	https://avd.aquasec.com/nvd/cve-2026-33818	encoding/asn1: golang: Go encoding/asn1: Denial of Service via excessive recursion in Unmarshal
+A065	CVE-2026-39820	govulndb	nvd	GO-2026-4986	https://avd.aquasec.com/nvd/cve-2026-39820	net/mail: golang: Go net/mail: Denial of Service via crafted email inputs
+A066	CVE-2026-39822	govulndb	-	GO-2026-4970	https://avd.aquasec.com/nvd/cve-2026-39822	golang: Go os.Root: Symlink following vulnerability allows directory traversal
+A067	CVE-2026-39836	govulndb	nvd	GO-2026-4971	https://avd.aquasec.com/nvd/cve-2026-39836	net: golang: Go net package: Denial of Service via NUL byte in Dial and LookupPort on Windows
+A068	CVE-2026-42499	govulndb	-	GO-2026-4977	https://avd.aquasec.com/nvd/cve-2026-42499	net/mail: golang: net/mail: Denial of Service via pathological email address parsing
+A069	CVE-2026-42504	govulndb	-	GO-2026-5038	https://avd.aquasec.com/nvd/cve-2026-42504	mime: golang: Golang MIME: Denial of Service via maliciously-crafted MIME header
+A070	CVE-2026-56853	govulndb	-	GO-2026-6089	https://avd.aquasec.com/nvd/cve-2026-56853	net/http: golang: Go net/http: Unencrypted HTTP/2 connections vulnerable to Denial of Service
+A071	CVE-2026-56858	govulndb	-	GO-2026-6091	https://avd.aquasec.com/nvd/cve-2026-56858	html/template: golang: Go html/template: Cross-Site Scripting via pathological input
+A072	CVE-2026-56859	govulndb	-	GO-2026-6088	https://avd.aquasec.com/nvd/cve-2026-56859	encoding/xml: golang: Go: Denial of Service via XML decoding recursion depth issue
+A073	CVE-2026-56860	govulndb	-	GO-2026-6218	https://avd.aquasec.com/nvd/cve-2026-56860	net/url: golang: golang net/url: Denial of Service from quadratic complexity in path resolution
+A074	CVE-2026-56862	govulndb	-	GO-2026-6090	https://avd.aquasec.com/nvd/cve-2026-56862	crypto/tls: golang: Golang crypto/tls: Denial of Service via indefinite KeyUpdate messages
+A075	CVE-2026-78667	govulndb	-	GO-2026-6609	https://avd.aquasec.com/nvd/cve-2026-78667	net/http: golang: golang: Denial of Service via crafted HTTP Range headers
+A076	CVE-2026-97031	govulndb	-	GO-2026-6607	https://avd.aquasec.com/nvd/cve-2026-97031	crypto/tls: golang: crypto/tls: Denial of Service via multiple ECH outer extension references
+A077	CVE-2026-118260	ghsa	ghsa	GHSA-f48p-c9v4-h7xv	https://avd.aquasec.com/nvd/cve-2026-118260	github.com/labstack/echo: echo: Denial of Service via memory exhaustion in BodyDump middleware
+A078	CVE-2026-118261	ghsa	ghsa	GHSA-h7wr-284f-5qvc	https://avd.aquasec.com/nvd/cve-2026-118261	github.com/labstack/echo: Echo: Denial of Service via unbounded request decompression
+A079	CVE-2026-118264	ghsa	ghsa	GHSA-cxf3-9h37-7rr8	https://avd.aquasec.com/nvd/cve-2026-118264	github.com/labstack/echo: Echo: Rejected WebSocket upgrades can bypass Echo route-level access controls
+A080	CVE-2026-118650	ghsa	ghsa	GHSA-375p-5qhx-8wq4	https://avd.aquasec.com/nvd/cve-2026-118650	github.com/labstack/echo: Echo: Information disclosure via URL path interpretation discrepancy
+A081	CVE-2026-55677	ghsa	ghsa	GHSA-vfp3-v2gw-7wfq	https://avd.aquasec.com/nvd/cve-2026-55677	github.com/labstack/echo: Echo: Unauthorized Information Disclosure via URL Path Decoding Discrepancy
+A082	CVE-2026-46603	govulndb	-	GO-2026-6222	https://avd.aquasec.com/nvd/cve-2026-46603	golang.org/x/image/vp8l: golang.org/x/image/vp8l: Denial of Service via excessive memory allocation
+A083	CVE-2026-56864	govulndb	-	GO-2026-6180	https://avd.aquasec.com/nvd/cve-2026-56864	golang.org/x/mod/sumdb: golang.org/x/mod/sumdb: Integrity bypass via malicious GOSUMDB
+A084	CVE-2026-56865	govulndb	-	GO-2026-6179	https://avd.aquasec.com/nvd/cve-2026-56865	golang.org/x/mod/sumdb/tlog: golang.org/x/mod/sumdb/tlog: Supply chain compromise via transparency log tile verification bypass
+A085	CVE-2026-28387	alpine	nvd	-	https://avd.aquasec.com/nvd/cve-2026-28387	openssl: OpenSSL: Arbitrary code execution due to use-after-free in DANE TLSA authentication
+A086	CVE-2026-28388	alpine	nvd	-	https://avd.aquasec.com/nvd/cve-2026-28388	openssl: OpenSSL: Denial of Service due to NULL pointer dereference in delta CRL processing
+A087	CVE-2026-28389	alpine	nvd	-	https://avd.aquasec.com/nvd/cve-2026-28389	openssl: OpenSSL: Denial of Service vulnerability in CMS processing
+A088	CVE-2026-28390	alpine	nvd	-	https://avd.aquasec.com/nvd/cve-2026-28390	openssl: OpenSSL: Denial of Service due to NULL pointer dereference in CMS EnvelopedData processing
+A089	CVE-2026-31789	alpine	nvd	-	https://avd.aquasec.com/nvd/cve-2026-31789	openssl: OpenSSL: Heap buffer overflow on 32-bit systems from large X.509 certificate processing
+A090	CVE-2026-40200	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-40200	musl: musl libc: Arbitrary code execution and denial of service via stack-based memory corruption in qsort
+A091	CVE-2026-22184	alpine	nvd	-	https://avd.aquasec.com/nvd/cve-2026-22184	zlib: zlib: Arbitrary code execution via buffer overflow in untgz utility
+A092	CVE-2026-45713	ghsa	ghsa	GHSA-fpxj-m5q8-fphw	https://avd.aquasec.com/nvd/cve-2026-45713	Mailpit: Unauthenticated remote memory-exhaustion DoS via unlimited SMTP DATA and /api/v1/send body sizes
+A093	CVE-2026-67445	ghsa	ghsa	GHSA-w878-pj84-3j5v	https://avd.aquasec.com/nvd/cve-2026-67445	Mailpit: SMTP command parser buffers unbounded command lines before syntax rejection
+A094	CVE-2026-67446	ghsa	ghsa	GHSA-75mr-qw9x-3r39	https://avd.aquasec.com/nvd/cve-2026-67446	Mailpit: Thumbnail generation decodes unbounded image dimensions before scaling
+A095	CVE-2026-102941	ghsa	ghsa	GHSA-cv23-7vc5-jfh7	https://avd.aquasec.com/nvd/cve-2026-102941	github.com/gomarkdown/markdown: github.com/gomarkdown/markdown: Denial of Service via short URL parsing
+A096	CVE-2026-40890	ghsa	ghsa	GHSA-77fj-vx54-gvh7	https://avd.aquasec.com/nvd/cve-2026-40890	github.com/gomarkdown/markdown: github.com/gomarkdown/markdown: Denial of Service via malformed Markdown input
+A097	CVE-2025-68121	govulndb	nvd	GO-2026-4337	https://avd.aquasec.com/nvd/cve-2025-68121	crypto/tls: crypto/tls: Incorrect certificate validation during TLS session resumption
+A098	CVE-2025-61726	govulndb	-	GO-2026-4341	https://avd.aquasec.com/nvd/cve-2025-61726	golang: net/url: Memory exhaustion in query parameter parsing in net/url
+A099	CVE-2025-61729	govulndb	-	GO-2025-4155	https://avd.aquasec.com/nvd/cve-2025-61729	crypto/x509: golang: Denial of Service due to excessive resource consumption via crafted certificate
+A100	CVE-2026-109518	ubuntu	ubuntu	-	https://avd.aquasec.com/nvd/cve-2026-109518	apt: apt: Remote code execution via hard link reuse during package download retries
+A101	CVE-2026-136270	ubuntu	ubuntu	-	https://avd.aquasec.com/nvd/cve-2026-136270	glibc: Privilege escalation in AT_SECURE programs using OUTPUT_CHARSET environment variable
+A102	CVE-2026-45447	ubuntu	ubuntu	-	https://avd.aquasec.com/nvd/cve-2026-45447	openssl: Heap Use-After-Free in OpenSSL PKCS7_verify()
+A103	CVE-2026-84782	ubuntu	ubuntu	-	https://avd.aquasec.com/nvd/cve-2026-84782	openssl: compat-openssl: openssl: Information disclosure via DTLS handshake retransmission
+A104	CVE-2026-29518	ubuntu	ubuntu	-	https://avd.aquasec.com/nvd/cve-2026-29518	rsync: TOCTOU symlink race condition allowing local privilege escalation in daemon mode without chroot.
+A105	CVE-2026-43618	ubuntu	ubuntu	-	https://avd.aquasec.com/nvd/cve-2026-43618	rsync: rsync: Remote memory disclosure via integer overflow in compressed-token decoding
+A106	CVE-2026-133761	php-security-advisories	-	-	https://avd.aquasec.com/nvd/cve-2026-133761	symfony/serializer: symfony/serializer: Denial of Service via deeply nested CSV headers
+A107	CVE-2026-121991	debian	-	DLA-4978-1	https://avd.aquasec.com/nvd/cve-2026-121991	httpd: mod_ssl: use after free affecting ssl_callback_SSLVerify with per-directory SSLVerifyClient
+A108	CVE-2026-130807	debian	-	DLA-4978-1	https://avd.aquasec.com/nvd/cve-2026-130807	httpd: mod_ssl UAF in connection shutdown with HTTP/2
+A109	CVE-2026-137827	debian	-	DLA-4978-1	https://avd.aquasec.com/nvd/cve-2026-137827	mod_http2: httpd: mod_http2: race condition in host name lookups can lead to heap corruption and possible RCE
+A110	CVE-2026-138782	debian	-	DLA-4978-1	https://avd.aquasec.com/nvd/cve-2026-138782	mod_http2: mod_http2 method pseudo-header NULL pointer dereference
+A111	CVE-2026-141404	debian	-	DLA-4978-1	https://avd.aquasec.com/nvd/cve-2026-141404	mod_http2: mod_http2 assertion in stream setup
+A112	CVE-2026-53613	debian	-	DLA-4976-1	https://avd.aquasec.com/nvd/cve-2026-53613	util-linux: TOCTOU in the mount program via ancestor directory swap on target path
+A113	CVE-2026-12064	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-12064	curl: curl: SSH host verification bypass when using schemeless URLs with SFTP/SCP
+A114	CVE-2026-6276	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-6276	curl: libcurl: Information disclosure due to cookie leak when reusing connections with custom Host headers
+A115	CVE-2026-8286	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-8286	curl: curl: Insecure connection establishment due to TLS configuration mismatch
+A116	CVE-2026-8458	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-8458	curl: libcurl: Unauthorized connection reuse due to a logical error
+A117	CVE-2026-8927	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-8927	curl: Information disclosure due to uncleared proxy authentication state
+A118	CVE-2026-105437	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-105437	git: git: Heap corruption via integer overflow in merge size calculations
+A119	CVE-2026-111760	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-111760	git: Git: Arbitrary code execution via unsafe submodule metadata during recursive clones
+A120	CVE-2026-114466	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-114466	git: git: Arbitrary file system access via fast-import features
+A121	CVE-2026-41992	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-41992	gzip: gzip: Information disclosure via global buffer overflow in LZH decompression
+A122	CVE-2026-54369	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-54369	acl: Symlink traversal privilege escalation via libacl functions
+A123	CVE-2023-39616	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2023-39616	AOMedia v3.0.0 to v3.5.0 was discovered to contain an invalid read mem ...
+A124	CVE-2023-6879	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2023-6879	aom: heap-buffer-overflow on frame size change
+A125	CVE-2026-136270	debian	-	DLA-4975-1	https://avd.aquasec.com/nvd/cve-2026-136270	glibc: Privilege escalation in AT_SECURE programs using OUTPUT_CHARSET environment variable
+A126	CVE-2026-113351	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-113351	expat: expat: Denial of Service via improper memory tracking in XML_ParserReset
+A127	CVE-2026-115506	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-115506	expat: expat: Denial of Service via delayed entity amplification detection
+A128	CVE-2026-117610	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-117610	expat: expat: Denial of Service via NULL pointer dereference in external entity parsing
+A129	CVE-2026-118370	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-118370	expat: expat: Denial of Service via integer overflow during XML attribute parsing
+A130	CVE-2026-137992	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-137992	expat: expat: Denial of Service via duplicate XML attribute declarations
+A131	CVE-2026-107364	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-107364	krb5: Unauthenticated KDC DoS based on ASN.1 decoder read overrun
+A132	CVE-2026-112315	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-112315	krb5: MIT krb5 kadmind unauthenticated memory leak DoS in RPCSEC_GSS buffer decode failure
+A133	CVE-2026-112316	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-112316	krb5: MIT krb5 kadmind authenticated memory leak DoS in xdr_krb5_tl_data() decode failure
+A134	CVE-2026-112317	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-112317	krb5: MIT krb5 KDC unauthenticated memory leak DoS in KDB keytab key decryption error path
+A135	CVE-2026-112318	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-112318	krb5: MIT krb5 kadmind authenticated DoS exploiting dereference of null policy name pointers
+A136	CVE-2026-112319	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-112319	krb5: MIT krb5 kadmind authenticated memory exhaustion DoS via unbounded RPC XDR allocation
+A137	CVE-2026-112320	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-112320	krb5: MIT krb5 kadmind unauthenticated memory leak DoS via GSS-RPC auth flavor switching
+A138	CVE-2026-112321	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-112321	krb5: MIT krb5 kadmind unauthenticated memory leak DoS via AUTH_GSSAPI_INIT error paths
+A139	CVE-2026-112322	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-112322	krb5: MIT krb5 kadmind unauthenticated CPU DoS via AUTH_GSSAPI client states cleanup
+A140	CVE-2026-112323	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-112323	krb5: MIT krb5 kadmind unauthenticated memory exhaustion via failed AUTH_GSSAPI_INIT requests
+A141	CVE-2026-118380	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-118380	krb5: kadmind: request alteration and protected information disclosure
+A142	CVE-2026-119079	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-119079	krb5: MIT krb5 KDC unauthenticated CPU DoS via quadratic ASN.1 SEQUENCE OF decoding
+A143	CVE-2026-71199	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-71199	krb5: Alteration of authentication indicators in CAMMAC container
+A144	CVE-2026-71200	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-71200	krb5: Unauthenticated KDC NULL pointer dereference KDC DoS via crafted PKINIT pre-auth request
+A145	CVE-2023-2953	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2023-2953	openldap: null pointer dereference in ber_memalloc_x function
+A146	CVE-2026-101679	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-101679	mysql: mysql: Denial of Service via multiple protocols
+A147	CVE-2026-101775	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-101775	mysql: mysql: unauthorized data modification via replication component
+A148	CVE-2026-101796	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-101796	mysql: mysql: Complete server takeover via replication component
+A149	CVE-2025-69720	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2025-69720	ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.
+A150	CVE-2025-6020	debian	-	DLA-4941-1	https://avd.aquasec.com/nvd/cve-2025-6020	linux-pam: Linux-pam directory Traversal
+A151	CVE-2026-9538	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-9538	perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size
+A152	CVE-2026-7210	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-7210	python: Python/Expat: Denial of Service via crafted XML document
+A153	CVE-2025-7458	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2025-7458	sqlite: SQLite integer overflow
+A154	CVE-2026-11822	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-11822	sqlite: SQLite: Arbitrary code execution via crafted FTS5 full-text search data
+A155	CVE-2026-11824	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-11824	sqlite: SQLite: Arbitrary code execution and crash via heap-based buffer overflow in FTS5
+A156	CVE-2026-119373	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-119373	sqlite: sqlite: Denial of service via heap-based buffer overflow in FTS5
+A157	CVE-2026-119379	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-119379	sqlite: sqlite: Arbitrary code execution via crafted session changesets
+A158	CVE-2026-16742	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-16742	systemd: systemd-homed: Local privilege escalation via missing home-record signature verification
+A159	CVE-2026-88806	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-88806	libX11: libX11: Heap-based buffer overflow via malicious X server
+A160	CVE-2026-6653	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-6653	libxml2: mingw-libxml2: libxml2: Denial of Service via crafted XML input due to use-after-free
+A161	CVE-2026-74860	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-74860	libxml2: double-free/UAF in libxml2 Python bindings
+A162	CVE-2026-86138	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-86138	libxml2: libxml2: Arbitrary code execution via heap-based buffer overflow
+A163	CVE-2026-86140	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-86140	libxml2: libxml2: Arbitrary code execution via stack-based buffer overflow in xmlSnprintfElements
+A164	CVE-2026-86142	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-86142	libxml2: libxml2: Heap-based buffer overflow in xmlXPtrEval due to xpointer length saturation
+A165	CVE-2026-86143	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-86143	libxml2: libxml2: Data integrity issues due to integer overflow in write callbacks
+A166	CVE-2026-86144	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-86144	libxml2: libxml2: Information disclosure, SSRF, or denial of service due to improper parseFlags propagation.
+A167	CVE-2026-124851	debian	-	DLA-4946-1	https://avd.aquasec.com/nvd/cve-2026-124851	zstd: Zstandard Information Disclosure via Uninitialized Buffer
+A168	CVE-2013-7445	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2013-7445	kernel: memory exhaustion via crafted Graphics Execution Manager (GEM) objects
+A169	CVE-2019-19449	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2019-19449	kernel: mounting a crafted f2fs filesystem image can lead to slab-out-of-bounds read access in f2fs_build_segment_manager in fs/f2fs/segment.c
+A170	CVE-2019-19814	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2019-19814	kernel: out-of-bounds write in __remove_dirty_segment in fs/f2fs/segment.c
+A171	CVE-2021-3847	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2021-3847	kernel: low-privileged user privileges escalation
+A172	CVE-2021-3864	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2021-3864	kernel: descendant's dumpable setting with certain SUID binaries
+A173	CVE-2023-52624	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2023-52624	kernel: drm/amd/display: Wake DMCUB before executing GPINT commands
+A174	CVE-2023-53218	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2023-53218	kernel: rxrpc: Make it so that a waiting process can be aborted
+A175	CVE-2024-21803	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2024-21803	kernel: bluetooth: use-after-free vulnerability in af_bluetooth.c
+A176	CVE-2024-26836	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2024-26836	kernel: platform/x86: think-lmi: Fix password opcode ordering for workstations
+A177	CVE-2024-26913	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2024-26913	kernel: drm/amd/display: Fix dcn35 8k30 Underflow/Corruption Issue
+A178	CVE-2024-26914	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2024-26914	kernel: drm/amd/display: fix incorrect mpc_combine array size
+A179	CVE-2024-26944	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2024-26944	kernel: btrfs: zoned: fix use-after-free in do_zone_finish()
+A180	CVE-2024-42118	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2024-42118	kernel: drm/amd/display: Do not return negative stream id for array
+A181	CVE-2024-42162	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2024-42162	kernel: gve: Account for stopped queues when reading NIC stats
+A182	CVE-2024-46729	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2024-46729	kernel: drm/amd/display: Fix incorrect size calculation for loop
+A183	CVE-2024-47691	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2024-47691	kernel: f2fs: fix to avoid use-after-free in f2fs_stop_gc_thread()
+A184	CVE-2024-50217	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2024-50217	kernel: btrfs: fix use-after-free of block device file in __btrfs_free_extra_devids()
+A185	CVE-2024-50282	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2024-50282	kernel: drm/amdgpu: add missing size check in amdgpu_debugfs_gprwave_read()
+A186	CVE-2024-53218	debian	-	-	https://avd.aquasec.com/nvd/cve-2024-53218	kernel: f2fs: fix race in concurrent f2fs_stop_gc_thread
+A187	CVE-2024-56775	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2024-56775	kernel: drm/amd/display: Fix handling of plane refcount
+A188	CVE-2024-57900	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2024-57900	kernel: ila: serialize calls to nf_register_net_hooks()
+A189	CVE-2025-21985	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2025-21985	kernel: drm/amd/display: Fix out-of-bound accesses
+A190	CVE-2025-23133	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2025-23133	kernel: wifi: ath11k: update channel list in reg notifier instead reg worker
+A191	CVE-2025-37776	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2025-37776	kernel: ksmbd: fix use-after-free in smb_break_all_levII_oplock()
+A192	CVE-2025-37777	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2025-37777	kernel: ksmbd: fix use-after-free in __smb2_lease_break_noti()
+A193	CVE-2025-38369	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2025-38369	kernel: dmaengine: idxd: Check availability of workqueue allocated by idxd wq driver before using
+A194	CVE-2025-38585	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2025-38585	kernel: staging: media: atomisp: Fix stack buffer overflow in gmin_get_var_int()
+A195	CVE-2025-40333	debian	-	-	https://avd.aquasec.com/nvd/cve-2025-40333	kernel: f2fs: fix infinite loop in __insert_extent_tree()
+A196	CVE-2025-40354	debian	-	-	https://avd.aquasec.com/nvd/cve-2025-40354	kernel: Linux kernel: Privilege escalation in AMD display driver
+A197	CVE-2026-0004	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-0004	A transient execution vulnerability in some AMD processors may allow a ...
+A198	CVE-2026-100026	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-100026	kernel: kernel: Denial of Service via stack buffer overflow in Netfilter
+A199	CVE-2026-100051	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-100051	kernel: kernel: Denial of service via out-of-bounds read in RDS handshake processing
+A200	CVE-2026-100072	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-100072	kernel: ACPI: platform: Use acpi_bus_get_primary_device()
+A201	CVE-2026-138814	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-138814	kernel: kernel: mutual authentication bypass in NVMe via unverified controller response
+A202	CVE-2026-138816	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-138816	kernel: kernel: Memory corruption in nvme-rdma via improper remote key invalidation
+A203	CVE-2026-138854	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-138854	kernel: kernel: Denial of Service via scatterlist length overflow in IOMMU DMA
+A204	CVE-2026-138867	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-138867	kernel: kernel: Unauthorized memory access via improper page boundary validation in generic_access_phys()
+A205	CVE-2026-138914	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-138914	kernel: kernel: Memory corruption via out-of-bounds write in Meson video decoder
+A206	CVE-2026-139027	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139027	kernel: kernel: vivid: out-of-bounds write via odd frame height in vertically subsampled formats
+A207	CVE-2026-139042	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139042	kernel: kernel: vicodec: Denial of Service via out-of-bounds write on crafted frame dimensions
+A208	CVE-2026-139077	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139077	kernel: kernel: Unauthorized memory access via zero-size notifier allocation in Nouveau driver
+A209	CVE-2026-139082	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-139082	kernel: kernel: Denial of Service via race condition in Bluetooth L2CAP
+A210	CVE-2026-139093	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139093	kernel: kernel: Denial of Service via improper packet buffer handling in Open vSwitch
+A211	CVE-2026-139114	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139114	kernel: kernel: Denial of Service in RNBD server via deadlock during device open requests
+A212	CVE-2026-139115	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139115	kernel: kernel: Denial of service via double free in RNBD server
+A213	CVE-2026-139120	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-139120	kernel: kernel: arbitrary code execution via race condition in blk-mq queue initialization
+A214	CVE-2026-139126	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-139126	kernel: kernel: Denial of Service via out-of-bounds read in blk-mq polling
+A215	CVE-2026-139149	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139149	kernel: kernel: Denial of Service via improper error handling in NVMe target queue installation
+A216	CVE-2026-139155	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139155	kernel: kernel: Denial of Service via improper authentication message handling in NVMe target
+A217	CVE-2026-139159	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139159	kernel: kernel: Denial of service via double-free in NVMe target subsystem
+A218	CVE-2026-139195	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139195	kernel: kernel: libceph: Denial of Service via invalid sequence number in connection reply
+A219	CVE-2026-139218	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139218	kernel: kernel: Denial of Service via use-after-free during TIPC node release
+A220	CVE-2026-139219	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139219	kernel: kernel: Privilege escalation via network packet buffer reference count overflow
+A221	CVE-2026-139229	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139229	kernel: kernel: ksmbd: Information disclosure via unvalidated RPC pipe handle ownership
+A222	CVE-2026-139281	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139281	kernel: kernel: Firewall bypass via IPv6 fragment header offset truncation
+A223	CVE-2026-139288	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139288	kernel: kernel: Denial of Service via uninitialized pointer dereference in RXE driver
+A224	CVE-2026-139310	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-139310	bpf: Hold the socket in the sk_storage map iterator
+A225	CVE-2026-139316	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139316	kernel: kernel: Denial of Service via unvalidated IPv6 routing header in BPF
+A226	CVE-2026-139320	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139320	kernel: kernel: Out-of-bounds memory access via improper BPF jump mask verification on 32-bit systems
+A227	CVE-2026-139326	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139326	kernel: kernel: Denial of service via improper memory handling in eBPF XDP egress programs
+A228	CVE-2026-139348	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139348	kernel: kernel: Privilege escalation via use-after-free in SMC subsystem
+A229	CVE-2026-139359	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139359	kernel: kernel: privilege escalation via RDMA queue pair use-after-free
+A230	CVE-2026-139361	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139361	kernel: kernel: Privilege escalation via use-after-free in ALSA audio subsystem
+A231	CVE-2026-139375	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139375	kernel: kernel: Denial of Service via use-after-free in Bluetooth 6LoWPAN
+A232	CVE-2026-139385	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139385	kernel: kernel: Denial of Service via heap buffer overflow in IPVS sync message handling
+A233	CVE-2026-139388	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139388	kernel: kernel: Use-after-free via improper error cleanup in ALSA jack controls
+A234	CVE-2026-139401	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139401	kernel: kernel: Denial of Service via undersized NVMe target authentication payload
+A235	CVE-2026-139415	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139415	kernel: kernel: information disclosure via missing read permission checks in SoftiWARP driver
+A236	CVE-2026-139479	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139479	kernel: kernel: Use-after-free in ALSA HDA driver via audio jack table reallocation
+A237	CVE-2026-139573	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139573	kernel: kernel: Denial of Service via improper message ID validation in RDMA client
+A238	CVE-2026-139574	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139574	kernel: kernel: Denial of Service via unexpected response opcode in RDMA client
+A239	CVE-2026-139581	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139581	kernel: kernel: Denial of Service via invalid queue depth in RDMA transport client
+A240	CVE-2026-139590	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139590	kernel: kernel: Denial of service via race condition during connection teardown in IB/isert
+A241	CVE-2026-139597	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139597	kernel: kernel: Shared memory corruption via improper page pinning in VMware Paravirtual RDMA driver
+A242	CVE-2026-139643	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139643	kernel: kernel: mlx5: use-after-free via premature destruction of steering anchor resources
+A243	CVE-2026-139683	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139683	kernel: kernel: Memory corruption via crafted v0.90 RAID superblock
+A244	CVE-2026-139706	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-139706	kernel: kernel: Denial of Service via integer underflow in rsassa_pkcs1_sign
+A245	CVE-2026-139735	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139735	kernel: kernel: mpi3mr: privilege escalation via BSG passthrough buffer overflow
+A246	CVE-2026-139739	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139739	kernel: kernel: ath11k: Denial of Service via race condition during receive queue cleanup
+A247	CVE-2026-139770	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139770	kernel: kernel: Denial of Service via invalid lock modes in DLM recovery
+A248	CVE-2026-139775	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139775	kernel: kernel: microblaze: privilege escalation via improper ptrace register modification
+A249	CVE-2026-139792	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139792	kernel: kernel: ALSA: privilege escalation via O_APPEND on OSS streams
+A250	CVE-2026-139795	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-139795	kernel: kernel: mana: Denial of Service via unhandled throttled event notifications
+A251	CVE-2026-139801	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-139801	kernel: kernel: Denial of service via missing state validation in KVM nested SVM
+A252	CVE-2026-142836	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-142836	kernel: kernel: cs46xx audio driver: Memory corruption via incorrect DSP bounds check
+A253	CVE-2026-142850	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-142850	kernel: kernel: out-of-bounds memory write via integer underflow in crypto decompressor
+A254	CVE-2026-142864	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-142864	kernel: kernel: Denial of Service via improper token migration in MPTCP
+A255	CVE-2026-142881	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-142881	kernel: kernel: Out-of-bounds write via 9p sysfs caches handler
+A256	CVE-2026-142907	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-142907	kernel: kernel: Denial of Service via Bluetooth L2CAP use-after-free
+A257	CVE-2026-142910	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-142910	kernel: kernel: Use-after-free flaw via concurrent ALSA PCM buffer synchronization
+A258	CVE-2026-142913	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-142913	kernel: kernel: Denial of Service via use-after-free in ALSA PCM subsystem
+A259	CVE-2026-142964	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-142964	kernel: kernel: Use-after-free in io_edgeport USB serial driver on device disconnect
+A260	CVE-2026-142967	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-142967	kernel: kernel: Denial of Service via race condition in USB serial driver
+A261	CVE-2026-142986	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-142986	kernel: kernel: Use-after-free memory corruption via race condition in USB gadget MIDI driver
+A262	CVE-2026-143009	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143009	kernel: kernel: Out-of-bounds write via race condition in virtual console driver
+A263	CVE-2026-143020	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143020	kernel: kernel: Data corruption via unaligned Device Mapper snapshot discard requests
+A264	CVE-2026-143050	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143050	kernel: kernel: unauthorized file access via OverlayFS lower layer ID mapping mismatch
+A265	CVE-2026-143060	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143060	kernel: kernel: ksmbd: Unauthorized file access via improper access control evaluation
+A266	CVE-2026-143069	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143069	kernel: kernel: Use-after-free in mac80211 via MLO link setup rollback
+A267	CVE-2026-143070	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143070	kernel: kernel: Validation bypass in cfg80211 via integer overflow in Wi-Fi mesh frames
+A268	CVE-2026-143082	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143082	kernel: kernel: Denial of Service via improper handling of SCTP stream fragments
+A269	CVE-2026-143113	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143113	kernel: kernel: Out-of-bounds write via malformed RSA CRT key parameters in CAAM driver
+A270	CVE-2026-143135	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143135	kernel: kernel: netfilter: Denial of Service via improper duplication guard handling during NFQUEUE reinjection
+A271	CVE-2026-143136	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143136	kernel: kernel: Denial of Service via use-after-free in Generic Receive Offload
+A272	CVE-2026-143137	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143137	kernel: kernel: Denial of service or memory corruption via GRO remote checksum offload
+A273	CVE-2026-143140	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143140	kernel: kernel: hv_netvsc: Denial of Service via malformed packet metadata
+A274	CVE-2026-143147	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143147	kernel: kernel: Memory corruption via IPv4 packet fragment accounting flaw
+A275	CVE-2026-143148	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143148	kernel: kernel: Out-of-bounds memory access via crafted MPTCP Data ACK
+A276	CVE-2026-143149	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143149	kernel: kernel: Denial of Service via unvalidated packet routing state in SRv6 Netfilter processing
+A277	CVE-2026-143150	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143150	kernel: kernel: Denial of service via use-after-free in TCP Fast Open accept processing
+A278	CVE-2026-143152	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143152	kernel: kernel: Denial of Service via use-after-free in TCP segment processing
+A279	CVE-2026-143153	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143153	kernel: kernel: Denial of service via race condition in TCP SYN handling
+A280	CVE-2026-143156	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143156	kernel: kernel: Denial of Service via race condition in RDMA disconnect handling
+A281	CVE-2026-143159	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143159	kernel: kernel: Denial of Service (DoS) via improper link group cleanup during SMC handshake abort
+A282	CVE-2026-143160	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143160	kernel: kernel: Denial of service via race condition in SMC socket diagnostics
+A283	CVE-2026-143161	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143161	kernel: kernel: Use-after-free in RDS atomic operations via improper page unpinning
+A284	CVE-2026-143164	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143164	kernel: kernel: Information disclosure via improper frame validation in MACsec
+A285	CVE-2026-143165	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143165	kernel: kernel: Denial of Service via out-of-bounds read in packet metadata comparison
+A286	CVE-2026-143188	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143188	kernel: kernel: Denial of Service via continuous stream of empty TLS records
+A287	CVE-2026-143191	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143191	kernel: kernel: Denial of Service via queue length underflow during TCP connection migration
+A288	CVE-2026-143201	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143201	kernel: kernel: memory corruption via packet misparsing in Generic Receive Offload (GRO)
+A289	CVE-2026-143202	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143202	kernel: kernel: Denial of service via UDP cross-family route caching flaw
+A290	CVE-2026-143203	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143203	kernel: kernel: Denial of service or arbitrary code execution via TCP socket use-after-free
+A291	CVE-2026-143204	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143204	kernel: kernel: Denial of service via invalid TCP socket state transitions
+A292	CVE-2026-143205	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143205	kernel: kernel: Denial of Service via improper packet aggregation in GUE handling
+A293	CVE-2026-143210	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143210	kernel: kernel: Use-after-free via improper socket memory accounting on zero-copy send errors
+A294	CVE-2026-143211	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143211	kernel: kernel: Information disclosure via unencrypted memory page reuse in KVM PTP driver
+A295	CVE-2026-143217	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143217	kernel: kernel: Memory corruption in IPVLAN driver via shared packet header modification
+A296	CVE-2026-143219	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143219	kernel: kernel: Denial of Service via use-after-free in socket destination handling
+A297	CVE-2026-143234	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143234	kernel: kernel: Denial of service via use-after-free in packet buffer handling
+A298	CVE-2026-143253	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143253	kernel: kernel: memory corruption via improper IPv6 destination header processing
+A299	CVE-2026-143254	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143254	kernel: kernel: Denial of Service via socket memory leak in CALIPSO
+A300	CVE-2026-143256	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143256	kernel: kernel: Denial of service via race condition in mlx5e IPoIB driver
+A301	CVE-2026-143262	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143262	kernel: kernel: Denial of service via use-after-free in IPv6 TCP socket migration
+A302	CVE-2026-143265	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143265	kernel: kernel: netfilter: Denial of Service via out-of-bounds read in SIP parser
+A303	CVE-2026-143270	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143270	kernel: kernel: Denial of service via use-after-free during network bridge port deletion
+A304	CVE-2026-143272	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143272	kernel: kernel: Denial of Service via race condition in IPv6 multicast routing
+A305	CVE-2026-143273	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143273	kernel: kernel: Denial of Service via race condition in Realtek 8139cp network driver
+A306	CVE-2026-143276	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143276	kernel: kernel: Denial of service via use-after-free in IPv6 TCP socket handling
+A307	CVE-2026-143284	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143284	kernel: kernel: Denial of Service via unbounded connection processing in nvmet-tcp
+A308	CVE-2026-143285	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143285	kernel: kernel: Denial of Service via deadlock in NVMe-RDMA connection handling
+A309	CVE-2026-143286	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143286	kernel: kernel: Authentication bypass in NVMe target via host key update failure
+A310	CVE-2026-143292	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143292	kernel: kernel: Denial of Service via use-after-free in TCP socket cleanup
+A311	CVE-2026-143330	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143330	kernel: kernel: Denial of service via use-after-free in vhost-vDPA subsystem
+A312	CVE-2026-143332	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143332	kernel: kernel: Denial of Service via double free in vDPA netlink interface
+A313	CVE-2026-143335	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143335	kernel: kernel: memory corruption via stale DMA mapping invalidation in vDPA
+A314	CVE-2026-143336	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143336	kernel: kernel: Denial of service via race condition in vDPA simulator
+A315	CVE-2026-143345	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143345	kernel: kernel: Denial of Service in stmmac network driver via improper split frame handling
+A316	CVE-2026-143347	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143347	kernel: kernel: Denial of Service via improper TCP socket memory accounting
+A317	CVE-2026-143348	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143348	kernel: kernel: Use-after-free in IPv6 routing table handling leads to denial of service or privilege escalation
+A318	CVE-2026-143351	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143351	kernel: kernel: Memory corruption via out-of-bounds access in eBPF socket buffer helpers
+A319	CVE-2026-143356	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143356	kernel: kernel: Denial of service via improper MAC header handling in BPF
+A320	CVE-2026-143357	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143357	kernel: kernel: denial of service via improper SRH processing in BPF helpers
+A321	CVE-2026-143361	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143361	kernel: kernel: Information disclosure via eBPF network packet offset calculation error
+A322	CVE-2026-143382	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143382	kernel: kernel: Out-of-bounds write via improper IPv4 header validation in SRv6
+A323	CVE-2026-143385	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143385	kernel: kernel: Denial of service via improper handling of non-regular files in 9P file system
+A324	CVE-2026-143448	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143448	kernel: kernel: bnxt_re: Denial of service via unvalidated SRQ parameters
+A325	CVE-2026-143466	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143466	kernel: kernel: Denial of Service via IPV6_ADDRFORM socket option handling
+A326	CVE-2026-143470	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143470	kernel: kernel: Denial of Service via recursive connection expiration in IPVS
+A327	CVE-2026-143471	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143471	kernel: kernel: Denial of service in IPVS via race condition during connection deletion
+A328	CVE-2026-143483	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143483	kernel: kernel: Use-after-free via race condition in ALSA timer subsystem
+A329	CVE-2026-143489	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143489	kernel: kernel: Denial of Service via race condition in i915 driver
+A330	CVE-2026-143507	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143507	kernel: kernel: Denial of Service via unauthenticated session termination in iSCSI target
+A331	CVE-2026-143511	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143511	kernel: kernel: Out-of-bounds data access via integer overflow in NVMe target file backend
+A332	CVE-2026-143514	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143514	kernel: kernel: Denial of Service in NVMe over TCP target via improper inline data validation
+A333	CVE-2026-143522	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143522	kernel: kernel: Denial of Service via header offset overflow in packet decapsulation
+A334	CVE-2026-143526	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143526	kernel: kernel: Data corruption in XFS via race condition during extent swapping
+A335	CVE-2026-143527	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143527	kernel: kernel: Data corruption via unrevoked pNFS file layouts during XFS extent swapping
+A336	CVE-2026-143532	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143532	kernel: kernel: unauthorized port binding via SO_REUSEPORT cache validation flaw
+A337	CVE-2026-143534	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143534	kernel: kernel: Denial of service via double free in SCTP subsystem
+A338	CVE-2026-143547	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143547	kernel: kernel: Unauthorized user memory access via RISC-V context switch status leakage
+A339	CVE-2026-143551	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143551	kernel: kernel: Denial of Service via integer overflow in SRPT driver
+A340	CVE-2026-143552	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143552	kernel: kernel: Denial of Service via zero-length buffer descriptors in SRP target driver
+A341	CVE-2026-143553	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143553	kernel: kernel: srpt: Denial of Service via out-of-bounds read in indirect descriptor table handling
+A342	CVE-2026-143554	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143554	kernel: kernel: Denial of Service via use-after-free race condition in RDMA Soft-iWARP driver
+A343	CVE-2026-143558	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143558	kernel: kernel: Denial of service via page cache reference count overflow
+A344	CVE-2026-143559	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143559	kernel: kernel: memory corruption via pagecache folio reference count overflow
+A345	CVE-2026-143568	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143568	kernel: kernel: memory corruption via out-of-bounds page table entry access
+A346	CVE-2026-143575	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143575	kernel: kernel: Denial of Service via invalid sync records in IPVS
+A347	CVE-2026-143577	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143577	kernel: kernel: Denial of Service via improper FTP control port handling in IPVS
+A348	CVE-2026-143587	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143587	kernel: kernel: Denial of Service via out-of-bounds memory access in w83792d driver
+A349	CVE-2026-143606	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143606	kernel: kernel: Out-of-bounds memory write via integer overflow in virtual framebuffer driver
+A350	CVE-2026-143624	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143624	kernel: kernel: Out-of-bounds memory write via unvalidated ring size in q6asm-dai audio driver
+A351	CVE-2026-143630	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143630	kernel: kernel: Privilege escalation or system crash via TOCTOU race condition in vmwgfx driver
+A352	CVE-2026-143632	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143632	kernel: kernel: Security restriction bypass via missing command body validation in vmwgfx
+A353	CVE-2026-143633	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143633	kernel: kernel: Memory corruption via missing backup buffer size validation in vmwgfx driver
+A354	CVE-2026-143645	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143645	kernel: kernel: Data corruption via race condition in AMD GPU driver
+A355	CVE-2026-143725	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143725	kernel: kernel: Denial of service via use-after-free in fsl_easrc audio driver
+A356	CVE-2026-143743	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143743	kernel: kernel: Denial of Service via out-of-bounds write during network packet decapsulation
+A357	CVE-2026-143754	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143754	kernel: kernel: Denial of Service via race condition in Broadcom Ethernet driver
+A358	CVE-2026-143757	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-143757	kernel: kernel: Denial of Service via transmit ring wraparound mismatch in bcm4908_enet driver
+A359	CVE-2026-143763	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-143763	kernel: kernel: Denial of Service via use-after-free in Bluetooth subsystem
+A360	CVE-2026-145913	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-145913	kernel: kernel: Denial of service via repeated I/O cancellation in pNFS flexfiles layout
+A361	CVE-2026-145924	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-145924	xen/pciback: fix config space access validation
+A362	CVE-2026-145925	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-145925	xen-netback: serialise multicast filter list updates across queues
+A363	CVE-2026-31493	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-31493	kernel: RDMA/efa: Fix use of completion ctx after free
+A364	CVE-2026-31527	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-31527	kernel: driver core: platform: use generic driver_override infrastructure
+A365	CVE-2026-31568	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-31568	kernel: s390/mm: Add missing secure storage access fixups for donated memory
+A366	CVE-2026-31729	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-31729	kernel: usb: typec: ucsi: validate connector number in ucsi_notify_common()
+A367	CVE-2026-46054	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-46054	kernel: selinux: fix overlayfs mmap() and mprotect() access checks
+A368	CVE-2026-46068	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-46068	kernel: crypto: nx - fix bounce buffer leaks in nx842_crypto_{alloc,free}_ctx
+A369	CVE-2026-46130	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-46130	kernel: dm-verity-fec: fix reading parity bytes split across blocks (take 3)
+A370	CVE-2026-46219	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-46219	kernel: spi: mpc52xx: fix use-after-free on unbind
+A371	CVE-2026-46293	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-46293	kernel: clk: microchip: mpfs-ccc: fix out of bounds access during output registration
+A372	CVE-2026-53091	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-53091	kernel: net: pull headers in qdisc_pkt_len_segs_init()
+A373	CVE-2026-53115	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-53115	kernel: bus: fsl-mc: use generic driver_override infrastructure
+A374	CVE-2026-53117	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-53117	kernel: s390/cio: use generic driver_override infrastructure
+A375	CVE-2026-53118	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-53118	kernel: vdpa: use generic driver_override infrastructure
+A376	CVE-2026-53120	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-53120	kernel: PCI: use generic driver_override infrastructure
+A377	CVE-2026-53143	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-53143	kernel: drm/amdkfd: Fix buffer overflow in SDMA queue checkpoint/restore on GFX11
+A378	CVE-2026-53156	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-53156	kernel: nvmem: core: fix use-after-free bugs in error paths
+A379	CVE-2026-53179	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-53179	kernel: staging: rtl8723bs: fix buffer over-read in rtw_update_protection
+A380	CVE-2026-64001	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-64001	kernel: ALSA: pcm: oss: Fix setup list UAF on proc write error
+A381	CVE-2026-64026	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-64026	kernel: rxrpc: Fix DATA decrypt vs splice() by copying data to buffer in recvmsg
+A382	CVE-2026-68470	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-68470	kernel: wifi: mac80211: validate extension-frame layout before RX
+A383	CVE-2026-72042	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-72042	kernel: ipmi: Fix user refcount underflow in event delivery
+A384	CVE-2026-74752	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-74752	kernel: sctp: validate cookie AUTH state before use
+A385	CVE-2026-89675	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-89675	kernel: nfsd: fix UAF in async copy cancel and shutdown
+A386	CVE-2026-89708	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-89708	kernel: nfsd: RCU-protect cl_cb_session to fix use-after-free on session teardown
+A387	CVE-2026-90036	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-90036	kernel: NFSD: Prevent client use-after-free during blocked-lock reaping
+A388	CVE-2026-90227	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-90227	kernel: nvme/ioctl: check SUBMIT_IO with nvme_cmd_allowed()
+A389	CVE-2026-90315	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-90315	kernel: PCI/sysfs: Add lockdown checks to legacy I/O and memory handlers
+A390	CVE-2026-98103	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-98103	kernel: igmp: convert struct ip_sf_list to RCU
+A391	CVE-2026-98107	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-98107	kernel: Bluetooth: L2CAP: fix out-of-bounds write in l2cap_ecred_connect
+A392	CVE-2026-98111	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2026-98111	kernel: Bluetooth: btintel: validate version TLV value lengths
+A393	CVE-2026-98222	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-98222	kernel: KEYS: encrypted: fix integer overflow of datablob_len
+A394	CVE-2026-98364	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-98364	kernel: xfrm: hold net_device reference under RCU in bundle creation
+A395	CVE-2026-98466	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-98466	kernel: KVM: arm64: Transfer the hyp stack pages out of the host stage-2
+A396	CVE-2026-98715	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-98715	kernel: KVM: SVM: Preserve TLB control (i.e. pending TLB flush) on failed VMRUN
+A397	CVE-2026-98853	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-98853	kernel: net: gso: limit recursive IP-in-IP segmentation
+A398	CVE-2026-99109	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99109	kernel: smb: client: reject SetEA requests that do not fit the request buffer
+A399	CVE-2026-99272	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99272	kernel: kernel: out-of-bounds read in SMB client via crafted read response
+A400	CVE-2026-99281	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99281	kernel: kernel: Unauthorized network device access via missing permission checks on ownerless TUN/TAP devices
+A401	CVE-2026-99284	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99284	kernel: kernel: privilege escalation via missing shared fragment flag in skb_zerocopy
+A402	CVE-2026-99302	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99302	kernel: kernel: Denial of Service via truncated RDMA connection requests
+A403	CVE-2026-99304	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99304	kernel: kernel: Denial of Service via integer overflow in Ceph snap trace bounds check
+A404	CVE-2026-99310	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99310	kernel: kernel: Denial of Service via use-after-free in nfsd
+A405	CVE-2026-99312	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99312	kernel: KVM: SVM: use-after-free of nested page table pointer on AMD INIT reset
+A406	CVE-2026-99324	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99324	kernel: kernel: Information disclosure via out-of-bounds read during ksmbd compound response padding
+A407	CVE-2026-99346	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99346	kernel: kernel: Information disclosure via improper ASID allocation in KVM SVM
+A408	CVE-2026-99355	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99355	kernel: kernel: Denial of Service via oversized SUNRPC GSS proxy token
+A409	CVE-2026-99357	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99357	kernel: kernel: sunrpc: Authentication bypass via integer underflow in deferred RPC handling
+A410	CVE-2026-99362	debian	-	DLA-4942-1	https://avd.aquasec.com/nvd/cve-2026-99362	kernel: kernel: Out-of-bounds write in nfsd via crafted SEQUENCE compound requests
+A411	CVE-2026-99366	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99366	kernel: kernel: Denial of Service via concurrent session slot replays in nfsd
+A412	CVE-2026-99387	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99387	kernel: kernel: Information disclosure via out-of-bounds read in SMB client
+A413	CVE-2026-99388	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99388	kernel: kernel: out-of-bounds memory write in SMB Direct via buffer length underflow
+A414	CVE-2026-99389	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99389	kernel: kernel: ksmbd: Denial of Service via out-of-bounds write during directory name conversion
+A415	CVE-2026-99419	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99419	kernel: kernel: Unauthorized file replacement in OverlayFS via copy-up of removed files
+A416	CVE-2026-99424	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99424	kernel: kernel: Use-after-free in OverlayFS during directory copy-up
+A417	CVE-2026-99441	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99441	kernel: kernel: Denial of Service via use-after-free in NVMe target authentication
+A418	CVE-2026-99454	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99454	kernel: kernel: rtl8723bs: memory corruption via crafted protected Wi-Fi frames
+A419	CVE-2026-99460	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99460	kernel: kernel: Denial of Service via use-after-free during MPTCP request socket cloning
+A420	CVE-2026-99471	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99471	kernel: kernel: Use-after-free in KVM PowerPC Book3S HV via virtual-mode HPT hypercalls
+A421	CVE-2026-99491	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99491	kernel: kernel: Denial of service via use-after-free in Wacom HID driver
+A422	CVE-2026-99531	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99531	kernel: kernel: ksmbd: privilege escalation via session ID mismatch in encrypted SMB requests
+A423	CVE-2026-99565	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99565	kernel: kernel: ksmbd out-of-bounds read via pipelined negotiation requests
+A424	CVE-2026-99567	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99567	kernel: kernel: assoc_array: type confusion via consecutive shortcut nodes in assoc_array_insert_into_terminal_node()
+A425	CVE-2026-99568	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99568	kernel: kernel: out-of-bounds memory write in iommufd via missing bounds check in IOVA bitmap
+A426	CVE-2026-99583	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99583	kernel: kernel: Denial of Service via use-after-free in SCTP socket migration
+A427	CVE-2026-99590	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99590	kernel: kernel: Ceph: out-of-bounds write via oversized inline data
+A428	CVE-2026-99591	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99591	kernel: kernel: hypervisor memory corruption via AMD IOMMU device table out-of-bounds read
+A429	CVE-2026-99603	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99603	kernel: kernel: Denial of Service via use-after-free in MPTCP endpoint listeners
+A430	CVE-2026-99634	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99634	kernel: kernel: Use-after-free in MPTCP via TCP Fast Open on MP_JOIN subflows
+A431	CVE-2026-99659	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99659	kernel: kernel: Memory corruption via integer truncation during TLB range flushing
+A432	CVE-2026-99661	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99661	kernel: kernel: Memory corruption via integer overflow in GUP-fast
+A433	CVE-2026-99662	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99662	kernel: kernel: Out-of-bounds write in GUP-fast via zero page count
+A434	CVE-2026-99677	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99677	kernel: kernel: XFS: information disclosure via improper pNFS layout range validation
+A435	CVE-2026-99679	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99679	kernel: kernel: xfs: Denial of Service via invalid pNFS LAYOUTCOMMIT range
+A436	CVE-2026-99707	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99707	kernel: kernel: privilege escalation via missing TLB flush in khugepaged
+A437	CVE-2026-99709	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99709	kernel: kernel: Use-after-free via integer overflow in IP fragment reassembly
+A438	CVE-2026-99754	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99754	kernel: kernel: Denial of Service via unterminated iSCSI session identifier
+A439	CVE-2026-99758	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99758	kernel: kernel: sctp: Denial of Service via missing chunk padding check in sctp_init_cause()
+A440	CVE-2026-99785	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99785	kernel: kernel: Out-of-bounds write via oversized 9p virtio mount tag
+A441	CVE-2026-99805	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99805	kernel: kernel: Information disclosure and denial of service via nested VLAN tag processing
+A442	CVE-2026-99806	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99806	Bluetooth: L2CAP: Reject mode changes on connected channels
+A443	CVE-2026-99807	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99807	Bluetooth: L2CAP: Reject invalid TxWindow in configuration requests
+A444	CVE-2026-99809	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99809	kernel: kernel: Unauthorized write access via improper VFIO memory mapping permissions
+A445	CVE-2026-99812	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99812	kernel: kernel: Denial of Service via slab out-of-bounds write in NTFS3
+A446	CVE-2026-99835	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99835	kernel: kernel: Use-after-free in packet sockets via oversized transmit ring frames
+A447	CVE-2026-99858	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99858	kernel: kernel: Denial of Service via out-of-bounds write in nvmet-rdma
+A448	CVE-2026-99889	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99889	kernel: kernel: ceph: Memory corruption via malformed extended attribute name lengths
+A449	CVE-2026-99895	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99895	kernel: kernel: Denial of Service via malformed bucket entries in libceph
+A450	CVE-2026-99896	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99896	kernel: kernel: Out-of-bounds write via integer overflow in Ceph readdir reply handling
+A451	CVE-2026-99902	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99902	kernel: kernel: Denial of Service via out-of-bounds read in libceph
+A452	CVE-2026-99915	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99915	kernel: kernel: memory corruption via premature page table walk termination
+A453	CVE-2026-99935	debian	-	DLA-4974-1	https://avd.aquasec.com/nvd/cve-2026-99935	kernel: kernel: Denial of service via integer overflow in iSCSI TCP subsystem
+A454	CVE-2026-99953	debian	-	-	https://avd.aquasec.com/nvd/cve-2026-99953	kernel: kernel: Denial of service via memory exhaustion in exportfs
+A455	CVE-2023-45853	debian	nvd	-	https://avd.aquasec.com/nvd/cve-2023-45853	zlib: integer overflow and resultant heap-based buffer overflow in zipOpenNewFileInZip4_6
+A456	CVE-2026-85091	debian	-	DLA-4951-1	https://avd.aquasec.com/nvd/cve-2026-85091	zlib: zlib: Heap buffer overflow in gz_vacate() allows arbitrary code execution
+A457	CVE-2026-116688	ghsa	ghsa	GHSA-rh54-vffm-5fvp	https://avd.aquasec.com/nvd/cve-2026-116688	CKEditor: Cross-site scripting (XSS) in the engine package
+A458	CVE-2026-102829	ghsa	ghsa	GHSA-v5rq-49vh-5v5c	https://avd.aquasec.com/nvd/cve-2026-102829	simple-git: simple-git: `VISUAL` editor environment variable is omitted from unsafe editor detection
+A459	CVE-2026-102276	ghsa	ghsa	GHSA-6j4f-fj2g-mc7p	https://avd.aquasec.com/nvd/cve-2026-102276	brace-expansion: brace-expansion: Denial of Service via stack exhaustion from crafted brace patterns
+A460	CVE-2026-102278	ghsa	ghsa	GHSA-qhr7-859c-m2p7	https://avd.aquasec.com/nvd/cve-2026-102278	brace-expansion: brace-expansion: Denial of Service via uncontrolled recursion in nested brace patterns
+A461	CVE-2026-137197	ghsa	ghsa	GHSA-w3gc-668g-rf8f	https://avd.aquasec.com/nvd/cve-2026-137197	cross-spawn: Command injection on Windows when the command is not a plain program name or path
+A462	CVE-2026-137198	ghsa	ghsa	GHSA-m6qr-m48x-3xhh	https://avd.aquasec.com/nvd/cve-2026-137198	cross-spawn: Argument injection on Windows via backslashes before a double quote
+A463	CVE-2026-137199	ghsa	ghsa	GHSA-ghv9-86vm-4v8m	https://avd.aquasec.com/nvd/cve-2026-137199	cross-spawn: cross-spawn: Command injection on Windows when spawning batch files
+A464	CVE-2026-102826	ghsa	ghsa	GHSA-g4wm-2vf7-vfgr	https://avd.aquasec.com/nvd/cve-2026-102826	simple-git: simple-git allows command execution through unblocked Git configuration includes
+A465	CVE-2026-102827	ghsa	ghsa	GHSA-858h-whjf-mvg5	https://avd.aquasec.com/nvd/cve-2026-102827	simple-git: simple-git: unsafe-operations plugin bypass via git long-option abbreviation (--receive-p/--exe) -> command execution (residual of CVE-2026-28291)
+A466	CVE-2026-102828	ghsa	ghsa	GHSA-x6jw-m9v5-85vh	https://avd.aquasec.com/nvd/cve-2026-102828	simple-git: simple-git unsafe-operation guard does not block trailer command configuration
+A467	CVE-2026-93749	ghsa	ghsa	GHSA-68fv-2mgg-jv7q	https://avd.aquasec.com/nvd/cve-2026-93749	source-map-js: source-map-js: Denial of Service via malformed indexed source maps
+A468	CVE-2026-140118	ghsa	ghsa	GHSA-343g-5v7x-x325	https://avd.aquasec.com/nvd/cve-2026-140118	node-tar is a tar archive manipulation library for Node.js. Prior to 8 ...
+A469	CVE-2026-140119	ghsa	ghsa	GHSA-5qxq-cgm8-6j7r	https://avd.aquasec.com/nvd/cve-2026-140119	node-tar is a tar archive manipulation library for Node.js. Prior to 8 ...
+A470	CVE-2026-140229	ghsa	ghsa	GHSA-9239-v992-p74f	https://avd.aquasec.com/nvd/cve-2026-140229	tar: node-tar: Denial of Service via unbounded memory allocation during archive decompression
+A471	CVE-2026-140230	ghsa	ghsa	GHSA-xm6h-2993-3ch9	https://avd.aquasec.com/nvd/cve-2026-140230	tar: node-tar: Denial of Service via deeply nested symbolic link path
+A472	CVE-2026-140231	ghsa	ghsa	GHSA-9hmx-4f52-v64x	https://avd.aquasec.com/nvd/cve-2026-140231	node-tar is a tar archive manipulation library for Node.js. Prior to 8 ...
+A473	CVE-2026-140234	ghsa	ghsa	GHSA-wpwg-r92p-fjjh	https://avd.aquasec.com/nvd/cve-2026-140234	tar: node-tar: Denial of Service via improper NUL byte handling in archive names
+A474	CVE-2026-140235	ghsa	ghsa	GHSA-rgjp-p5j7-w36x	https://avd.aquasec.com/nvd/cve-2026-140235	node-tar is a tar archive manipulation library for Node.js. From 7.5.0 ...
+A475	CVE-2026-140236	ghsa	ghsa	GHSA-qv2w-fc3h-pm27	https://avd.aquasec.com/nvd/cve-2026-140236	node-tar is a tar archive manipulation library for Node.js. Prior to 8 ...
+A476	CVE-2026-140238	ghsa	ghsa	GHSA-mpg7-vg3p-wc3m	https://avd.aquasec.com/nvd/cve-2026-140238	node-tar is a tar archive manipulation library for Node.js. Prior to 8 ...
+A477	CVE-2026-140239	ghsa	ghsa	GHSA-ffhw-4r4q-5cwv	https://avd.aquasec.com/nvd/cve-2026-140239	tar: node-tar: Arbitrary file read or write via improper PAX header linkpath validation
+A478	CVE-2026-140240	ghsa	ghsa	GHSA-7c32-79xj-j3jp	https://avd.aquasec.com/nvd/cve-2026-140240	tar: node-tar: Denial of Service via crafted archive path handling
+A479	CVE-2026-140241	ghsa	ghsa	GHSA-72fp-85cc-g945	https://avd.aquasec.com/nvd/cve-2026-140241	node-tar is a tar archive manipulation library for Node.js. From 7.5.2 ...
+A480	CVE-2026-140242	ghsa	ghsa	GHSA-ph3c-p786-j4rp	https://avd.aquasec.com/nvd/cve-2026-140242	tar: node-tar: Denial of Service via non-finite PAX header size
+A481	CVE-2026-140244	ghsa	ghsa	GHSA-mhqm-9wj8-w7r4	https://avd.aquasec.com/nvd/cve-2026-140244	node-tar is a tar archive manipulation library for Node.js. Prior to 8 ...
+A482	CVE-2026-140245	ghsa	ghsa	GHSA-jmj2-9c5q-vw73	https://avd.aquasec.com/nvd/cve-2026-140245	node-tar is a tar archive manipulation library for Node.js. From 7.5.5 ...
+A483	CVE-2026-140246	ghsa	ghsa	GHSA-hqgx-p3r3-2cfg	https://avd.aquasec.com/nvd/cve-2026-140246	node-tar is a tar archive manipulation library for Node.js. Prior to 8 ...
+A484	CVE-2026-140247	ghsa	ghsa	GHSA-gvrf-jx37-rjv5	https://avd.aquasec.com/nvd/cve-2026-140247	node-tar is a tar archive manipulation library for Node.js. Prior to 8 ...
+A485	CVE-2026-140248	ghsa	ghsa	GHSA-6wwr-g865-f46r	https://avd.aquasec.com/nvd/cve-2026-140248	node-tar is a tar archive manipulation library for Node.js. From 7.5.2 ...
+A486	CVE-2026-140249	ghsa	ghsa	GHSA-4pf9-5fpx-xmr6	https://avd.aquasec.com/nvd/cve-2026-140249	node-tar is a tar archive manipulation library for Node.js. From 7.5.5 ...
+A487	CVE-2026-140250	ghsa	ghsa	GHSA-3wwj-8j6r-q339	https://avd.aquasec.com/nvd/cve-2026-140250	node-tar is a tar archive manipulation library for Node.js. From 7.5.5 ...
+A488	CVE-2026-140251	ghsa	ghsa	GHSA-98v3-7xjr-fg83	https://avd.aquasec.com/nvd/cve-2026-140251	node-tar is a tar archive manipulation library for Node.js. From 7.5.2 ...
+A489	CVE-2026-140252	ghsa	ghsa	GHSA-25mm-r35j-6hgm	https://avd.aquasec.com/nvd/cve-2026-140252	node-tar is a tar archive manipulation library for Node.js. From 7.5.2 ...
+A490	CVE-2026-109383	ghsa	ghsa	GHSA-2m5v-pch6-74hx	https://avd.aquasec.com/nvd/cve-2026-109383	undici: undici: Certificate validation bypass via dropped TLS options in Agent
+A491	CVE-2026-109869	ghsa	ghsa	GHSA-xjj6-f33q-929c	https://avd.aquasec.com/nvd/cve-2026-109869	undici: undici: Denial of Service via unhandled stream error on excessive content encodings
+A492	CVE-2026-19534	ghsa	ghsa	GHSA-rfgv-xxqx-mfg5	https://avd.aquasec.com/nvd/cve-2026-19534	undici: undici: Denial of Service via unrequested WebSocket subprotocol
+A493	CVE-2026-87018	ghsa	ghsa	GHSA-qrxm-fqhp-jwvm	https://avd.aquasec.com/nvd/cve-2026-87018	undici: undici: Denial of Service via TLS renegotiation with mismatched certificate
+A494	CVE-2026-107364	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-107364	krb5: Unauthenticated KDC DoS based on ASN.1 decoder read overrun
+A495	CVE-2026-112315	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-112315	krb5: MIT krb5 kadmind unauthenticated memory leak DoS in RPCSEC_GSS buffer decode failure
+A496	CVE-2026-112316	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-112316	krb5: MIT krb5 kadmind authenticated memory leak DoS in xdr_krb5_tl_data() decode failure
+A497	CVE-2026-112317	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-112317	krb5: MIT krb5 KDC unauthenticated memory leak DoS in KDB keytab key decryption error path
+A498	CVE-2026-112318	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-112318	krb5: MIT krb5 kadmind authenticated DoS exploiting dereference of null policy name pointers
+A499	CVE-2026-112319	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-112319	krb5: MIT krb5 kadmind authenticated memory exhaustion DoS via unbounded RPC XDR allocation
+A500	CVE-2026-112320	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-112320	krb5: MIT krb5 kadmind unauthenticated memory leak DoS via GSS-RPC auth flavor switching
+A501	CVE-2026-112321	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-112321	krb5: MIT krb5 kadmind unauthenticated memory leak DoS via AUTH_GSSAPI_INIT error paths
+A502	CVE-2026-112322	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-112322	krb5: MIT krb5 kadmind unauthenticated CPU DoS via AUTH_GSSAPI client states cleanup
+A503	CVE-2026-112323	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-112323	krb5: MIT krb5 kadmind unauthenticated memory exhaustion via failed AUTH_GSSAPI_INIT requests
+A504	CVE-2026-118380	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-118380	krb5: kadmind: request alteration and protected information disclosure
+A505	CVE-2026-119079	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-119079	krb5: MIT krb5 KDC unauthenticated CPU DoS via quadratic ASN.1 SEQUENCE OF decoding
+A506	CVE-2026-40355	alpine	nvd	-	https://avd.aquasec.com/nvd/cve-2026-40355	krb5: MIT Kerberos 5: Denial of Service via NULL pointer dereference in NegoEx mechanism
+A507	CVE-2026-40356	alpine	nvd	-	https://avd.aquasec.com/nvd/cve-2026-40356	krb5: MIT Kerberos 5 (krb5): Denial of Service via integer underflow and out-of-bounds read
+A508	CVE-2026-71199	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-71199	krb5: Alteration of authentication indicators in CAMMAC container
+A509	CVE-2026-71200	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-71200	krb5: Unauthenticated KDC NULL pointer dereference KDC DoS via crafted PKINIT pre-auth request
+A510	CVE-2026-53612	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-53612	util-linux: util-linux: TOCTOU in the mount program when applying post-mount ownership/mode changes
+A511	CVE-2026-53613	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-53613	util-linux: TOCTOU in the mount program via ancestor directory swap on target path
+A512	CVE-2026-53614	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-53614	util-linux: util-linux: SUID mount(8) allows nosuid/noexec bypass via LIBMOUNT_FORCE_MOUNT2
+A513	CVE-2026-76642	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-76642	util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks
+A514	CVE-2026-78408	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-78408	util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority
+A515	CVE-2026-78410	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-78410	util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection
+A516	CVE-2026-11979	alpine	nvd	-	https://avd.aquasec.com/nvd/cve-2026-11979	libxml2: libxml2: Arbitrary code execution in xmlcatalog utility via buffer overflow
+A517	CVE-2026-6732	alpine	nvd	-	https://avd.aquasec.com/nvd/cve-2026-6732	libxml2: libxml2: Denial of Service via crafted XSD-validated document
+A518	CVE-2026-86138	alpine	nvd	-	https://avd.aquasec.com/nvd/cve-2026-86138	libxml2: libxml2: Arbitrary code execution via heap-based buffer overflow
+A519	CVE-2026-86139	alpine	nvd	-	https://avd.aquasec.com/nvd/cve-2026-86139	libxml2: libxml2: Integer overflow in xmlURIEscapeStr may lead to arbitrary code execution
+A520	CVE-2026-86140	alpine	nvd	-	https://avd.aquasec.com/nvd/cve-2026-86140	libxml2: libxml2: Arbitrary code execution via stack-based buffer overflow in xmlSnprintfElements
+A521	CVE-2026-86142	alpine	nvd	-	https://avd.aquasec.com/nvd/cve-2026-86142	libxml2: libxml2: Heap-based buffer overflow in xmlXPtrEval due to xpointer length saturation
+A522	CVE-2026-86143	alpine	nvd	-	https://avd.aquasec.com/nvd/cve-2026-86143	libxml2: libxml2: Data integrity issues due to integer overflow in write callbacks
+A523	CVE-2026-86144	alpine	nvd	-	https://avd.aquasec.com/nvd/cve-2026-86144	libxml2: libxml2: Information disclosure, SSRF, or denial of service due to improper parseFlags propagation.
+A524	CVE-2026-125350	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-125350	chromium-browser: Use after free in XML
+A525	CVE-2026-87636	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-87636	chromium-browser: chromium-browser: Type confusion in XML
+A526	CVE-2026-9947	alpine	-	-	https://avd.aquasec.com/nvd/cve-2026-9947	chromium-browser: Use after free in XML
+A527	CVE-2026-121707	ghsa	ghsa	GHSA-7589-6fvf-x4pw	https://avd.aquasec.com/nvd/cve-2026-121707	Effect: ReDoS in Schema.TemplateLiteral compiled regex

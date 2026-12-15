@@ -1,0 +1,30 @@
+{
+  "measuredAt": "2026-12-14T23:47:19.673Z",
+  "postgres": "17.12",
+  "rows": 100000,
+  "contacts": 100,
+  "rounds": 10,
+  "imported": 1000,
+  "overlapping": 20,
+  "elapsedMs": 5467,
+  "latencyMs": {
+    "visible": {
+      "n": 20,
+      "p50": 227,
+      "p95": 387,
+      "max": 390
+    },
+    "racingEmpty": {
+      "n": 20,
+      "p50": 27,
+      "p95": 36,
+      "max": 37
+    },
+    "denied": {
+      "n": 10,
+      "p50": 28,
+      "p95": 36,
+      "max": 36
+    }
+  }
+}
