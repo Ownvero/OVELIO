@@ -40,8 +40,8 @@
             buildPhases = (100000000000000000000011,100000000000000000000012,100000000000000000000013);
             buildRules = ();
             dependencies = ();
-            name = Ownvero CRM;
-            productName = Ownvero CRM;
+            name = Ovelio;
+            productName = Ovelio;
             productReference = 100000000000000000000009;
             productType = "com.apple.product-type.application";
         };
@@ -57,8 +57,8 @@
         };
         100000000000000000000008 = {
             isa = PBXGroup;
-            children = (100000000000000000000014,100000000000000000000015);
-            path = Ownvero CRM;
+            children = (100000000000000000000014,100000000000000000000015,100000000000000000000020);
+            path = Ovelio;
             sourceTree = "<group>";
         };
         100000000000000000000009 = { isa = PBXFileReference; explicitFileType = wrapper.application; path = Ovelio.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -70,16 +70,17 @@
         };
         100000000000000000000011 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (100000000000000000000018,100000000000000000000019); runOnlyForDeploymentPostprocessing = 0; };
         100000000000000000000012 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
-        100000000000000000000013 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+        100000000000000000000013 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (100000000000000000000021); runOnlyForDeploymentPostprocessing = 0; };
         100000000000000000000014 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = API.swift; sourceTree = "<group>"; };
         100000000000000000000015 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OvelioApp.swift; sourceTree = "<group>"; };
         100000000000000000000016 = {
             isa = XCBuildConfiguration;
             buildSettings = {
+                ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
                 CODE_SIGN_STYLE = Automatic;
                 CURRENT_PROJECT_VERSION = 1;
                 GENERATE_INFOPLIST_FILE = YES;
-                INFOPLIST_KEY_CFBundleDisplayName = Ownvero CRM;
+                INFOPLIST_KEY_CFBundleDisplayName = "Ownvero CRM";
                 INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
                 INFOPLIST_KEY_UILaunchScreen_Generation = YES;
                 MARKETING_VERSION = 3.1.0;
@@ -92,10 +93,11 @@
         100000000000000000000017 = {
             isa = XCBuildConfiguration;
             buildSettings = {
+                ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
                 CODE_SIGN_STYLE = Automatic;
                 CURRENT_PROJECT_VERSION = 1;
                 GENERATE_INFOPLIST_FILE = YES;
-                INFOPLIST_KEY_CFBundleDisplayName = Ownvero CRM;
+                INFOPLIST_KEY_CFBundleDisplayName = "Ownvero CRM";
                 INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
                 INFOPLIST_KEY_UILaunchScreen_Generation = YES;
                 MARKETING_VERSION = 3.1.0;
@@ -107,6 +109,8 @@
         };
         100000000000000000000018 = { isa = PBXBuildFile; fileRef = 100000000000000000000014; };
         100000000000000000000019 = { isa = PBXBuildFile; fileRef = 100000000000000000000015; };
+        100000000000000000000020 = { isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+        100000000000000000000021 = { isa = PBXBuildFile; fileRef = 100000000000000000000020; };
     };
     rootObject = 100000000000000000000001;
 }

@@ -17,7 +17,7 @@ From the repository root run `python3 mobile/check_contract.py` for offline sour
 On a Mac with Xcode 16 or later and an iOS 17+ simulator, open `mobile/ios/Ovelio.xcodeproj` or run
 
 ```sh
-xcodebuild -project mobile/ios/Ovelio.xcodeproj -target Ownvero CRM -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project mobile/ios/Ovelio.xcodeproj -target Ovelio -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
 ```
 
 For devices, set the signing team and an approved bundle ID in Xcode. No external Swift libraries are required.

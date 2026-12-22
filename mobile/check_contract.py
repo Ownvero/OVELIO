@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 
 mobile = Path(__file__).resolve().parent
 root = mobile.parent
-ios = mobile / "ios" / "Ownvero CRM"
+ios = mobile / "ios" / "Ovelio"
 android = mobile / "android" / "app" / "src" / "main"
 kotlin = android / "java" / "com" / "ownvero" / "ovelio"
 api = (ios / "API.swift").read_text()
