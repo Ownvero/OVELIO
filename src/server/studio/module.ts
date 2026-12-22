@@ -235,7 +235,7 @@ async function audience(listIds: number[], excludedListIds: number[] = [], colle
   return {
     lists: rows, eligible: reached.size, excluded: left.size, sampled,
     reasons: { noConsent: left.size - suppressedLeft - onExcludedList, suppressed: suppressedLeft, onExcludedList }, duplicates: Math.max(0, memberships - reached.size - left.size),
-    note: sampled ? `Counted the first ${cap.toLocaleString('en-GB')} subscribers of each large list.` : 'Counted from newsletter subscribers and OVELIO consent records.',
+    note: sampled ? `Counted the first ${cap.toLocaleString('en-GB')} subscribers of each large list.` : 'Counted from newsletter subscribers and Ownvero CRM consent records.',
   };
 }
 
@@ -288,8 +288,8 @@ async function seed(sql: Sql) {
   const existing = await sql.query(`SELECT 1 FROM designs WHERE kind = 'email' LIMIT 1`);
   if (existing.rows.length) return;
   if (!(await sql.query('SELECT 1 FROM studio_brands LIMIT 1')).rows.length) {
-    await createBrand('OVELIO', null, sql, {
-      footerText: 'You are receiving this sample email because you subscribed to OVELIO product news.',
+    await createBrand('Ownvero CRM', null, sql, {
+      footerText: 'You are receiving this sample email because you subscribed to Ownvero CRM product news.',
       social: [{ network: 'linkedin', url: 'https://linkedin.example/company/ovelio' }, { network: 'instagram', url: 'https://instagram.example/ovelio' }],
     });
     await createBrand('Northbridge Studio (sample client brand)', null, sql, {
@@ -318,7 +318,7 @@ async function seed(sql: Sql) {
 export const studioModule: LaneModule = {
   name: 'studio',
   endpoints: [
-    // OVELIO 3.0 newsletter drafts (src/server/studio/newsletters.ts). Analysts read; marketers create, edit and launch.
+    // Ownvero CRM 3.0 newsletter drafts (src/server/studio/newsletters.ts). Analysts read; marketers create, edit and launch.
     route('GET', /^studio\/newsletters$/, async ({ query }) => ({
       items: await listDrafts({ status: draftStatus.parse(query.get('status') ?? undefined), q: z.string().max(120).optional().parse(query.get('q') ?? undefined) }),
     })),

@@ -1,6 +1,6 @@
 'use client';
 
-// The full-screen Email Studio: GrapesJS 0.23.9 + grapesjs-mjml (BSD-3-Clause) inside OVELIO's own chrome.
+// The full-screen Email Studio: GrapesJS 0.23.9 + grapesjs-mjml (BSD-3-Clause) inside Ownvero CRM's own chrome.
 // GrapesJS loads only in the browser (dynamic import in an effect). The server compiles the MJML on every save.
 import {
   ArrowLeft, Blocks, PenLine, Bookmark, Code2, Copy, Eye, History, ImageIcon, Inbox, Layers, MailCheck, Monitor, Redo2, RefreshCw, Save, Send,

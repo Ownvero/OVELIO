@@ -1,4 +1,4 @@
-// OVELIO landing-page kit: one set of `ovp-` classes every template, builder block and saved section uses.
+// Ownvero CRM landing-page kit: one set of `ovp-` classes every template, builder block and saved section uses.
 // Each template renders the kit CSS with its own theme as concrete values (the page builder's CSS parser drops
 // custom properties inside shorthands), so blocks dropped into a page pick up that page's look automatically.
 // Everything is self-contained: system font stacks and inline SVG art, no external fonts, images or scripts.
@@ -157,7 +157,7 @@ export function nav(brand: string, links: string[], cta?: { label: string; href:
     + `${cta ? `<a class="ovp-btn" href="${cta.href}">${esc(cta.label)}</a>` : ''}</nav></header>`;
 }
 
-/** The form block: the published page renders the bound OVELIO form inside it. */
+/** The form block: the published page renders the bound Ownvero CRM form inside it. */
 export const formSlot = (formId = '') => `<div class="ovp-form-slot" data-ovelio-form="${formId}"></div>`;
 
 /** The native booking button (SIT-17): unbound in templates; the builder binds it to a booking type before publishing. */

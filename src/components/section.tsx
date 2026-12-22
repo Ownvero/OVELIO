@@ -1,6 +1,6 @@
 'use client';
 
-// Mounts an existing engine-backed section at its OVELIO 2.0 route (src/components/nav.ts).
+// Mounts an existing engine-backed section at its Ownvero CRM 2.0 route (src/components/nav.ts).
 import { Analytics } from './analytics';
 import { Audience, ContactView } from './audience';
 import { Automations } from './automations';

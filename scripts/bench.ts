@@ -1,4 +1,4 @@
-// PERF-01: representative-volume benchmark of OVELIO's own PostgreSQL code paths.
+// PERF-01: representative-volume benchmark of Ownvero CRM's own PostgreSQL code paths.
 //
 //   DATABASE_URL=postgres://… OVELIO_ADMIN_EMAIL=… OVELIO_ADMIN_PASSWORD=… npm run migrate
 //   DATABASE_URL=postgres://… node --import tsx scripts/bench.ts [--scale 1] [--iterations 15] [--audience]

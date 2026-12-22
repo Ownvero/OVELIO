@@ -24,7 +24,7 @@ function validZone(zone: string) {
   try { new Intl.DateTimeFormat('en-GB', { timeZone: zone }); return true; } catch { return false; }
 }
 
-/** The recipient's zone: from their country when OVELIO knows it, otherwise the workspace zone. */
+/** The recipient's zone: from their country when Ownvero CRM knows it, otherwise the workspace zone. */
 export function zoneForCountry(country: string | null | undefined, env: NodeJS.ProcessEnv = process.env) {
   return zones[(country ?? '').trim().toLowerCase()] ?? workspaceZone(env);
 }

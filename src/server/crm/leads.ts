@@ -1,4 +1,4 @@
-// CRM › Leads (OVELIO 3.0, workstream B): qualification state for contacts being worked as leads. The person stays the
+// CRM › Leads (Ownvero CRM 3.0, workstream B): qualification state for contacts being worked as leads. The person stays the
 // directory contact (Mautic), the owner stays in record_owners and the lifecycle stage stays on the contact; this
 // module adds status (new / working / qualified / disqualified), source, next action and the deal a lead became.
 // Converting is idempotent: an existing conversion or open deal for the contact is linked instead of a second deal.

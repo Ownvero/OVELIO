@@ -1,6 +1,6 @@
 // Lane 1 (CRM & Sales) API contracts. Console endpoints live under /api/console/{sales,crm,mailboxes}/
 // (src/server/crm/). Contacts and companies are Mautic records (ids are numbers); deals, tasks, activities,
-// sequences and mailboxes are OVELIO records (uuid ids).
+// sequences and mailboxes are Ownvero CRM records (uuid ids).
 
 import type { Consent } from './audience';
 import type { DirectoryContact, PlatformEvent } from './platform';
@@ -334,7 +334,7 @@ export type OwnerAssignment = { object: 'contact' | 'company'; ids: number[]; ow
 export type SalesEmailInput = {
   subject: string;
   body: string;
-  /** 'gateway' sends through OVELIO's mailer; a mailbox id sends from that connected Gmail or Outlook account. */
+  /** 'gateway' sends through Ownvero CRM's mailer; a mailbox id sends from that connected Gmail or Outlook account. */
   via?: 'gateway' | string;
   dealId?: string | null;
 };
@@ -548,7 +548,7 @@ export function positionBetween(previous: number | null, next: number | null): n
   return (previous + next) / 2;
 }
 
-/* ── Lead qualification (OVELIO 3.0, workstream B) ────────────────────── */
+/* ── Lead qualification (Ownvero CRM 3.0, workstream B) ────────────────────── */
 
 export const leadStatuses = ['new', 'working', 'qualified', 'disqualified'] as const;
 export type LeadStatus = (typeof leadStatuses)[number];
@@ -596,7 +596,7 @@ export type LeadPatch = {
 
 export type LeadConversion = { deal: Deal; created: boolean };
 
-/* ── My Work (OVELIO 3.0 home) ────────────────────────────────────────── */
+/* ── My Work (Ownvero CRM 3.0 home) ────────────────────────────────────────── */
 
 export type MyWorkStage = { stageId: string; name: string; count: number; total: number; weighted: number };
 

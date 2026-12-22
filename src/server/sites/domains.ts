@@ -21,8 +21,8 @@ export function routingTargets() {
 function records(row: Pick<DomainRow, 'hostname' | 'kind' | 'verification_token'>): SiteDomain['records'] {
   const target = routingTargets();
   const list: SiteDomain['records'] = [{ type: 'TXT', name: `_ovelio-verify.${row.hostname}`, value: `ovelio-verify=${row.verification_token}`, purpose: 'Proves you own the domain' }];
-  if (row.kind === 'subdomain') list.push({ type: 'CNAME', name: row.hostname, value: target.cname, purpose: 'Sends visitors to OVELIO' });
-  else list.push({ type: 'A', name: row.hostname, value: target.ip || 'Your OVELIO server’s public IP address (set SITES_SERVER_IP to show it here)', purpose: 'Sends visitors to OVELIO' });
+  if (row.kind === 'subdomain') list.push({ type: 'CNAME', name: row.hostname, value: target.cname, purpose: 'Sends visitors to Ownvero CRM' });
+  else list.push({ type: 'A', name: row.hostname, value: target.ip || 'Your Ownvero CRM server’s public IP address (set SITES_SERVER_IP to show it here)', purpose: 'Sends visitors to Ownvero CRM' });
   return list;
 }
 
@@ -50,7 +50,7 @@ async function requireDomainRow(id: string) {
 export async function addDomain(input: { hostname: string; kind?: 'subdomain' | 'custom' }, user: User) {
   const hostname = input.hostname.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/\.$/, '');
   if (!hostnamePattern.test(hostname) || hostname.length > 253) throw new AppError(400, 'Enter a domain such as go.example.com, without https:// or a path.');
-  if (hostname === new URL(publicOrigin()).hostname) throw new AppError(400, 'That is OVELIO’s own address. Pages there are published at /s/<page>.');
+  if (hostname === new URL(publicOrigin()).hostname) throw new AppError(400, 'That is Ownvero CRM’s own address. Pages there are published at /s/<page>.');
   const kind = input.kind ?? (hostname.split('.').length > 2 ? 'subdomain' : 'custom');
   const existing = await db.query('SELECT 1 FROM site_domains WHERE hostname = $1', [hostname]);
   if (existing.rows.length) throw new AppError(409, 'That domain is already connected.');

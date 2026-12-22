@@ -1,6 +1,6 @@
-# OVELIO final rebuild handover
+# Ownvero CRM final rebuild handover
 
-**NO-GO for founder testing and release. Development stopped on 14 December 2026.** OVELIO is a read-only functional reference for the independent Go-Low-Level build. No deployment, customer data, live messages, payments, new release or further OVELIO development is authorised by this record.
+**NO-GO for founder testing and release. Development stopped on 14 December 2026.** Ownvero CRM is a read-only functional reference for the independent Go-Low-Level build. No deployment, customer data, live messages, payments, new release or further Ownvero CRM development is authorised by this record.
 
 ## Frozen source and custody
 
@@ -36,11 +36,11 @@ The inherited assessment counted 97 overlapping outcomes, including eight integr
 | Commerce and enterprise | Orders, portal access, memberships, revocation, course access, affiliates, reconciliation, reporting, activity and workspace controls. Stripe account statements and payouts are now restricted to administrators. | **Partial.** Bank CSV and synthetic payment paths do not validate production payment processors, tax, disputes or complete partner exchanges. |
 | Experience | Business, Agency and Enterprise workspaces, responsive desktop and mobile web layouts, keyboard scenarios and [native client source](mobile/README.md). | **Partial.** Physical devices, signed mobile builds, assistive technology and independent usability acceptance are untested. |
 
-**Missing workflows.** The product register identifies automated branded client reports across five channels, plus approved exchanges with AI Workforce OS, SIGNAL domain and SEO intake, Customer Service OS, Video Communication Platform and Business-Core. A reviewed upstream contract or prototype does not establish a working connector.
+**Missing workflows.** The product register identifies automated branded client reports across five channels, plus approved exchanges with Ownvero Automate, Ownvero Rank domain and SEO intake, Customer Service OS, Video Communication Platform and Business-Core. A reviewed upstream contract or prototype does not establish a working connector.
 
 ## Architecture and data boundaries
 
-- Next.js, React and TypeScript run on Node. The [Compose topology](compose.yaml) places a Caddy gateway in front of the application and connects a worker, SMTP policy service and separately versioned engines. OVELIO owns its PostgreSQL application data. Mautic uses MariaDB for contacts and automation. Listmonk and Umami each use their own PostgreSQL database for newsletters and analytics. Mailpit is the local sink.
+- Next.js, React and TypeScript run on Node. The [Compose topology](compose.yaml) places a Caddy gateway in front of the application and connects a worker, SMTP policy service and separately versioned engines. Ownvero CRM owns its PostgreSQL application data. Mautic uses MariaDB for contacts and automation. Listmonk and Umami each use their own PostgreSQL database for newsletters and analytics. Mailpit is the local sink.
 - A client is an independent installation with its own database clusters, secrets, credentials, networks, storage and accounts. Simultaneous private projects were tested. Shared-database tenant isolation, shared administrative infrastructure and cross-host disaster recovery are outside that proof.
 - The developer preview uses an embedded, single-connection PGlite database and sample services. Its fixtures can bypass normal publication and provider paths. It cannot supply production performance or authorisation evidence. Cold startup once waited for its own directory seed. The fix prepares the preview before binding a viewer.
 - Multiple engines have separate identifiers, transactions and retry behaviour. A successful local transaction cannot guarantee an upstream outcome. Provider acceptance, consent withdrawals, imported changes and the final state of queued work need explicit reconciliation. Missing per-record engine filters force refusal of some mixed-owner features.
@@ -92,7 +92,7 @@ The worker separates short and bulk work, yields between bounded turns and reche
 | Listmonk | 1 | 63 | Echo and Go-related dependencies need supplier and route-level review. |
 | Umami | 0 | 34 | Analytics service and bundled dependencies. |
 | Caddy | 0 | 10 | The edge service remains in the request path. |
-| OVELIO app and Mailpit | 0 | 0 | Zero scanner matches on these builds. This does not establish application security. |
+| Ownvero CRM app and Mailpit | 0 | 0 | Zero scanner matches on these builds. This does not establish application security. |
 | **Per architecture** | **9** | **387** | [AMD64](docs/release/evidence/final-reference/7c153b0/findings-amd64.tsv) and [ARM64](docs/release/evidence/final-reference/7c153b0/findings-arm64.tsv). |
 
 The detailed comparison identified **792 occurrences across both architectures and 245 advisory IDs**. Supplier data listed fixes for 322 occurrences and no fix for 470. A listed fix can require a different distribution, a rebuilt binary or upstream support. A package match alone does not prove runtime reachability. An apparently unreachable path does not constitute an independent exception. Keep every unresolved occurrence open. The [critical review](docs/release/evidence/v31/remediation/CRITICAL.md) includes upstream findings before the [Apache patch](docs/release/evidence/v31/remediation/APACHE.md). The derivative's counts above govern the later deployment.
@@ -123,4 +123,4 @@ These workspace paths identify the original engineering materials. The large fil
 | Devices, accessibility and founder | **Untested.** Real mail clients, physical mobile builds, assistive technologies, independent operator recovery and observed founder journeys have no complete signed acceptance. The founder checklist remains open. |
 | Owner and counsel, C18 | **Externally blocked.** Privacy, retention, third-party terms, licensing, distribution rights, source obligations and commercial approval remain undecided. See [commercial handover](docs/release/COMMERCIAL-HANDOVER.md). |
 
-**Final disposition.** Preserve this as a record of behaviour and known failures for Go-Low-Level. The independent build inherits no security clearance, customer authorisation, deployment approval or readiness claim from OVELIO.
+**Final disposition.** Preserve this as a record of behaviour and known failures for Go-Low-Level. The independent build inherits no security clearance, customer authorisation, deployment approval or readiness claim from Ownvero CRM.

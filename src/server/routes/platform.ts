@@ -64,7 +64,7 @@ export const platformEndpoints: Entry[] = [
   ...mediaEndpoints,
   ...workspaceAdminEndpoints,
   ...agencyEndpoints,
-  // OVELIO 3.0 first-run setup (O3A-): state from the workspace's real configuration; admins skip, resume or confirm steps.
+  // Ownvero CRM 3.0 first-run setup (O3A-): state from the workspace's real configuration; admins skip, resume or confirm steps.
   route('GET', /^platform\/setup$/, async ({ request, user }) => setupState(user, new URL(request.url).origin), 'admin'),
   route('POST', /^platform\/setup\/([a-z]+)$/, async ({ request, params, user }) => {
     const { choice } = await readBody(request, z.object({ choice: z.enum(['skip', 'confirm', 'resume']) }));

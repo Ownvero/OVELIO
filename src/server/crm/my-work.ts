@@ -1,4 +1,4 @@
-// Home › My work (OVELIO 3.0, workstream B): one aggregate read of what needs the signed-in user today. Everything is
+// Home › My work (Ownvero CRM 3.0, workstream B): one aggregate read of what needs the signed-in user today. Everything is
 // scoped to the viewer: deals they own, open tasks assigned to them, leads they own, and unread conversations in
 // mailboxes they may read (the same mailbox access check as the inbox). The weighted pipeline is an estimate.
 import { recordVisible } from './record-access';

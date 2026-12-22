@@ -1,4 +1,4 @@
-// OVELIO 3.0 evidence capture (F-01). Signs in to a running developer preview, visits every navigation route at
+// Ownvero CRM 3.0 evidence capture (F-01). Signs in to a running developer preview, visits every navigation route at
 // desktop (1440×900), tablet (768×1024) and mobile (390×844), saves a screenshot per route and viewport, and records
 // every visible interactive control (role, accessible name, disabled state, target) into a JSON inventory.
 //

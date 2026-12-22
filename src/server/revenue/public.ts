@@ -47,7 +47,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--muted)}
 .member input[type=password]{font:inherit;width:100%;max-width:420px;display:block;padding:8px 12px;border:1px solid var(--muted);border-radius:8px}
 @media (max-width:600px){.card{padding:20px}h1{font-size:23px}.table .hide{display:none}}
 @media print{header,form,.noprint{display:none}body{background:#fff}.card{border:0;padding:0}}
-</style></head><body><header><div><strong>${e(company.name || 'OVELIO')}</strong><span>${e(company.website || '')}</span></div></header><main>${body}</main></body></html>`, status);
+</style></head><body><header><div><strong>${e(company.name || 'Ownvero CRM')}</strong><span>${e(company.website || '')}</span></div></header><main>${body}</main></body></html>`, status);
 }
 
 function linesTable(lines: Line[], currency: string) {

@@ -1,6 +1,6 @@
 import { emailDestinations } from '../destinations';
-// Building blocks for the OVELIO email template gallery. Templates are MJML with [[brand.*]] placeholders (filled from
-// the brand kit when a design is created, src/server/studio/brand.ts) and OVELIO merge tags (filled at send time).
+// Building blocks for the Ownvero CRM email template gallery. Templates are MJML with [[brand.*]] placeholders (filled from
+// the brand kit when a design is created, src/server/studio/brand.ts) and Ownvero CRM merge tags (filled at send time).
 // Every element is written with explicit attributes and closing tags so the visual editor imports it exactly.
 // Images are generated SVG illustrations (data URIs) in brand colours: nothing is hotlinked or copyrighted.
 import type { EmailTemplateSummary } from '@/contracts/studio';

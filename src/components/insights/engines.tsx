@@ -1,7 +1,7 @@
 'use client';
 
 // Email and website panels read the existing engine-backed console endpoints: newsletters (/campaigns, the newsletter
-// engine) and websites (/websites/:id/report, the website analytics engine). OVELIO's own sends come from insights.
+// engine) and websites (/websites/:id/report, the website analytics engine). Ownvero CRM's own sends come from insights.
 import { useEffect, useState } from 'react';
 import type { Campaign, DateRange, Page, Website, WebsiteReport } from '@/contracts';
 import { message, request, useResource } from '../client';
@@ -69,7 +69,7 @@ export function EmailPerformance({ range, ovelioSent }: { range: DateRange; ovel
       {tile('Clicks', totals.clicks, rate(totals.clicks))}
       {tile('Bounces', totals.bounces, rate(totals.bounces))}
       {tile('Unsubscribes', totals.unsubscribes, rate(totals.unsubscribes))}
-      {tile('Sent by OVELIO', ovelioSent, 'Sales and automation emails')}
+      {tile('Sent by Ownvero CRM', ovelioSent, 'Sales and automation emails')}
     </div>
     {!totals.newsletters ? <small className="ov-insights-footnote">No newsletter was sent in this period.</small> : null}
   </div>;

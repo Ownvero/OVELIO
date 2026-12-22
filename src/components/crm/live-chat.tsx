@@ -165,7 +165,7 @@ function SettingsForm({ initial, onClose, onSaved }: { initial: ChatSettings; on
       onChange={greeting => setDraft(value => ({ ...value, greeting }))} isRequired />
     <TextArea label="Offline message" description="Shown when nobody on the team is available." value={draft.offlineMessage}
       onChange={offlineMessage => setDraft(value => ({ ...value, offlineMessage }))} isRequired />
-    <TextArea label="Allowed websites" description="One origin per line, such as https://www.example.com. OVELIO-hosted pages are always allowed."
+    <TextArea label="Allowed websites" description="One origin per line, such as https://www.example.com. Ownvero CRM-hosted pages are always allowed."
       value={origins} onChange={setOrigins} />
     <Text weight="semibold">Embed code</Text>
     <Text type="supporting" color="secondary">Add this before the closing body tag on each allowed website.</Text>

@@ -1,6 +1,6 @@
 # Client snapshots · configuration format 2
 
-**Settings → Workspaces → Client snapshots** moves reusable structure between independent installations. Administrators select local assets, inspect the portable JSON and download it. Give that document to the authorised destination administrator through an approved channel. OVELIO has no cross-client session, background connection or remote deployment credential for this operation.
+**Settings → Workspaces → Client snapshots** moves reusable structure between independent installations. Administrators select local assets, inspect the portable JSON and download it. Give that document to the authorised destination administrator through an approved channel. Ownvero CRM has no cross-client session, background connection or remote deployment credential for this operation.
 
 The destination administrator pastes the document and selects which categories to install. **Review configuration** shows dependencies and omitted bindings. **Install configuration** applies that selection atomically. Each owner can install a given selection once per active deployment. The deployment number identifies new copies. A changed configuration installs separate copies. Keep the earlier set until review is complete. The tool never automatically replaces a published asset.
 

@@ -1,4 +1,4 @@
-# Operating OVELIO V3
+# Operating Ownvero CRM V3
 
 Use [installation and upgrade](INSTALL.md), [imports](IMPORTS.md), [delivery](DELIVERY.md), [orders](ORDERS.md) and [disaster recovery](RECOVERY.md) together. Avoid enabling external senders, callbacks or live payments during evaluation.
 
@@ -27,17 +27,17 @@ Set `OVELIO_WEBHOOK_ORIGINS` to approved HTTPS origins for workflow POSTs. Use `
 | `worker` | Platform jobs: workflows, sequences, reminders, calendar and mailbox sync, engine sync, suppressions | stateless |
 | `migrate` | Applies checksummed migrations once at start-up, creates the first administrator | none |
 | `smtp-policy` | Consent and suppression check before relaying any email to the provider | none |
-| `ovelio-db` (PostgreSQL 17.12) | OVELIO records: CRM, sales, revenue, designs, pages, flows, events, audit, media index | `ovelio-data` |
+| `ovelio-db` (PostgreSQL 17.12) | Ownvero CRM records: CRM, sales, revenue, designs, pages, flows, events, audit, media index | `ovelio-data` |
 | `mautic` + `mautic-cron` + `mautic-worker` + `mautic-db` (Mautic 7.2.4 and MariaDB 11.8.10) | Contact/company master, segments, scoring | volumes |
 | `listmonk` + `listmonk-db` (Listmonk 6.2.0) | Newsletter delivery, bounces, archives | volumes |
 | `umami` + `umami-db` (Umami 3.5.1) | Website analytics collection | volume |
 | `mailpit` (1.35.1) | Development inbox (local profile only) | volume |
 
-The engines' admin interfaces are not exposed; OVELIO talks to them through authenticated server-side adapters.
+The engines' admin interfaces are not exposed; Ownvero CRM talks to them through authenticated server-side adapters.
 
 ## Sizing
 
-Measured OVELIO database growth: 50,000 deals, 2,000,000 events, 300,000 activities and 60,000 tasks use about 706 MB
+Measured Ownvero CRM database growth: 50,000 deals, 2,000,000 events, 300,000 activities and 60,000 tasks use about 706 MB
 (560 MB of it events). Plan roughly 300 bytes per recorded event and keep at least three times the database size free
 for backups and maintenance. [Performance evidence](PERFORMANCE.md) lists measured latency and throughput.
 
@@ -49,7 +49,7 @@ for backups and maintenance. [Performance evidence](PERFORMANCE.md) lists measur
 
 ## Operating cost model
 
-OVELIO has no per-seat or per-contact runtime fee and no licence server. An operator's recurring costs are:
+Ownvero CRM has no per-seat or per-contact runtime fee and no licence server. An operator's recurring costs are:
 
 | Cost | Driver | How to estimate |
 | --- | --- | --- |
@@ -74,8 +74,8 @@ Prices vary by provider and region, so this document does not quote them.
 
 - Mautic (GPL-3.0-or-later) and Listmonk (AGPL-3.0-only) run as separate, unmodified upstream images reached over HTTP.
   Whoever distributes those images must offer their corresponding source; Listmonk's AGPL also requires a source offer
-  to network users if you modify it. OVELIO never copies their code.
+  to network users if you modify it. Ownvero CRM never copies their code.
 - Umami (MIT): keep its copyright and permission notice.
 - Keep package notices and review the actual licence inventory, including transitive and embedded dependencies. `npm sbom --omit=dev --sbom-format spdx` produces the runtime inventory for a release.
-- The terms on which OVELIO's own code is sold (for example a perpetual licence per installation) are set by its owner.
+- The terms on which Ownvero CRM's own code is sold (for example a perpetual licence per installation) are set by its owner.
   Nothing in the runtime checks a licence, phones home or depends on vendor infrastructure.

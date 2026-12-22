@@ -1,6 +1,6 @@
 'use client';
 
-// CRM › Leads (OVELIO 3.0): qualification for contacts being worked as leads. Status tabs (new, working, qualified,
+// CRM › Leads (Ownvero CRM 3.0): qualification for contacts being worked as leads. Status tabs (new, working, qualified,
 // disqualified), owner/source/overdue filters, saved views, bulk assign and status, a drawer for the next action and
 // status, and conversion to a deal that never creates a duplicate. Qualifying also moves the contact to a matching
 // lifecycle stage through the existing stage endpoint when the workspace has one.

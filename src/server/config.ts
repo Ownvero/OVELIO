@@ -35,7 +35,7 @@ export function secretsEqual(expected: string, supplied: string) {
 
 export function assertOrigin(request: Request) {
   if (request.headers.get('origin') !== appOrigin()) {
-    throw new AppError(403, 'Open this page from the configured OVELIO address and try again.');
+    throw new AppError(403, 'Open this page from the configured Ownvero CRM address and try again.');
   }
 }
 

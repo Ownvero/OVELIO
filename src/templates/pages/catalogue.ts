@@ -1,5 +1,5 @@
 import { pageDestinations } from '../destinations';
-// OVELIO 3.0 landing-page catalogue (workstream E): pages composed from the reusable sections (./sections) for ten
+// Ownvero CRM 3.0 landing-page catalogue (workstream E): pages composed from the reusable sections (./sections) for ten
 // industries and eleven use cases. Every page has exactly one hero (one h1), at most one form block with a form
 // definition that has an email field and a consent statement, and a section sequence at least two sections away from
 // every other catalogue page. Claims render as required placeholders, so the publish check refuses them until edited.

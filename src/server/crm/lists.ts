@@ -1,5 +1,5 @@
 // CRM › Contacts and CRM › Companies lists. Engine fields (name, stage, tags, score, consent) come from the audience
-// engine through engine.ts; ownership, open deals and last activity come from OVELIO's tables. Filters on OVELIO data
+// engine through engine.ts; ownership, open deals and last activity come from Ownvero CRM's tables. Filters on Ownvero CRM data
 // pick candidate ids first; filters that can only be checked per record scan at most 500 engine records and say so.
 import { messageVisible } from './message-access';
 import { activityColumns } from './record-access';
@@ -37,7 +37,7 @@ export function readContactFilters(query: URLSearchParams, user: User): ContactL
   };
 }
 
-/** Contact ids that satisfy the OVELIO-side filters, or null when none of them is set. */
+/** Contact ids that satisfy the Ownvero CRM-side filters, or null when none of them is set. */
 async function candidateIds(filters: ContactListFilters): Promise<number[] | null> {
   const sets: Set<number>[] = [];
   const ids = async (sql: string, values: unknown[]) => new Set((await db.query<{ id: string }>(sql, values)).rows.map(row => Number(row.id)));

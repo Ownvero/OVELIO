@@ -1,9 +1,9 @@
-# OVELIO parity backlog
+# Ownvero CRM parity backlog
 
 The single scoreboard for reaching, then beating, Mautic 7.2.2, Listmonk 6.2.0 and Umami 3.5.0. Every row has an ID. Build agents work by ID, name their tests with it, and the lead session updates **Status**.
 
 - **Pri**: P0 = core parity, P1 = what power users expect, P2 = nice to have. **Eff**: S < 1 day, M = 1-3 days, L = more than 3 days.
-- **Status**: `todo`, `wip`, `review` (implemented and unit-tested, waiting for the CI integration and e2e run), `done`. **BUG** = a confirmed defect in OVELIO today. The lead session re-checked each one against the code.
+- **Status**: `todo`, `wip`, `review` (implemented and unit-tested, waiting for the CI integration and e2e run), `done`. **BUG** = a confirmed defect in Ownvero CRM today. The lead session re-checked each one against the code.
 - **Ref** points to the research report and gap-table row with the engine mechanism and file:line evidence (`R1#4` = [research/01](research/01-mautic-contacts-segments-scoring.md) row 4; R2 = [forms/automation](research/02-mautic-forms-automation.md), R3 = [delivery](research/03-listmonk-campaigns-delivery.md), R4 = [analytics](research/04-umami-tracking-analytics.md)).
 - ★ = goes beyond the engine (a differentiator).
 
@@ -26,16 +26,16 @@ The single scoreboard for reaching, then beating, Mautic 7.2.2, Listmonk 6.2.0 a
 | AUD-05 | Segment operators per field type: from 6 to 24, including regexp, between, empty and not empty, `in_all`, and relative dates (`inLast`/`inNext`). The UI shows only operators that are valid for the field type (`audience.tsx:96-112` shows all of them for every field) | P0 | M | done | Operator matrix matches Mautic's per-type table. Relative-date filters work | R1#7-8 |
 | AUD-06 | Segment rebuild and status: trigger a rebuild, show the last-built time, member count and a member preview. Mautic only materialises membership on its cron (batch 300, 1 s sleep per batch), and nothing recomputes on contact change | P0 | M | done | The segment page shows count, last built and the first 50 members. Rebuild-now works | R1#9-10 |
 | AUD-07 | Point actions: set `properties` (which email, page, form or URL), `repeatable` and `group`. Add `email.send` to the type list | P0 | M | done | All 6 action types are configurable end to end | R1#18-19 |
-| AUD-08 | Do-not-contact: add and remove per channel and reason (1 unsubscribed, 2 bounced, 3 manual). DNC as a segment filter. One source of truth with OVELIO `suppressions` (see X-06) | P0 | M | done | DNC can be removed. The segment filter works. No disagreement between DNC and suppressions | R1#25-26 |
+| AUD-08 | Do-not-contact: add and remove per channel and reason (1 unsubscribed, 2 bounced, 3 manual). DNC as a segment filter. One source of truth with Ownvero CRM `suppressions` (see X-06) | P0 | M | done | DNC can be removed. The segment filter works. No disagreement between DNC and suppressions | R1#25-26 |
 | AUD-09 | Contact timeline: complete, filterable by event type, paginated (today it is the last 25 events, unfiltered) | P0 | M | done | All Mautic timeline event types, with paging. Feeds X-02 | R1#27 |
 | AUD-10 | Import: async job with progress, column mapping including custom fields, dry run, no 500-row cap, no global serial lock | P0 | M | done | Imports 100k rows through the job queue with mapping and a dry-run report | R1#30 |
-| AUD-11 | Merge and dedupe. Mautic has no REST merge, so OVELIO must own it: a duplicates queue, merge preview, Mautic's rules (sum points, union tags and companies, newest value wins per field) | P0 | L | todo | Duplicates are listed. A merge preview shows the result. The merge is executed and audited | R1#32 |
+| AUD-11 | Merge and dedupe. Mautic has no REST merge, so Ownvero CRM must own it: a duplicates queue, merge preview, Mautic's rules (sum points, union tags and companies, newest value wins per field) | P0 | L | todo | Duplicates are listed. A merge preview shows the result. The merge is executed and audited | R1#32 |
 | AUD-12 | Custom field definitions: all 18 types and the missing flags (unique identifier, listable, index, character limit, order) | P1 | S | todo | Parity with `lead_fields` | R1#3 |
 | AUD-13 | Segment-in-segment filters, and preference-centre and global segment flags | P1 | M | todo | — | R1#12 |
 | AUD-14 | Bulk actions through batch endpoints (today they make one call per contact) and a wider action set | P1 | M | todo | Bulk tag, segment, stage, points, DNC and delete on 10k contacts | R1#14 |
 | AUD-15 | Companies: custom fields, merge, company score, company filters in segments | P1 | M | todo | — | R1#16 |
 | AUD-16 | Point groups (several scores per contact) | P1 | M | todo | — | R1#22 |
-| AUD-17 | ★ Score decay, caps and a visible score ledger (Mautic core has no decay) | P1 | M | todo | A scheduled OVELIO job applies configurable decay. The ledger shows every change with its reason | R1#24 |
+| AUD-17 | ★ Score decay, caps and a visible score ledger (Mautic core has no decay) | P1 | M | todo | A scheduled Ownvero CRM job applies configurable decay. The ledger shows every change with its reason | R1#24 |
 | AUD-18 | Export: async, filtered by segment, chosen columns, no 10,000 cap | P1 | M | todo | — | R1#31 |
 | AUD-19 | ★ Nested AND/OR/NOT filter groups (Mautic compiles to flat AND-groups joined by OR, with no nesting) | P2 | L | todo | Needs a native segment engine (see README, decision D1) | R1#5 |
 | AUD-20 | Point insights; devices, IPs and UTM on the contact; owner, frequency rules, channel preferences, locale | P2 | M | todo | — | R1#23,29,34 |
@@ -71,14 +71,14 @@ The single scoreboard for reaching, then beating, Mautic 7.2.2, Listmonk 6.2.0 a
 
 | ID | Item | Pri | Eff | Status | Done when | Ref |
 |---|---|---|---|---|---|---|
-| DEL-01 | **BUG** "Blocklist" on one bounce blocklists every bounced subscriber. Listmonk's `PUT /api/bounces/blocklist` ignores ids (`queries/bounces.sql:66-75`), and OVELIO reports `blocklisted: ids.length` (`route.ts:535-538`, `audience.tsx:1623`) | P0 | S | done | The row action blocklists only that bounce's subscriber via `PUT /api/subscribers/{id}/blocklist`, and the count is real. Any "blocklist all bounced" action is separate, clearly labelled and confirmed | R3#16 |
+| DEL-01 | **BUG** "Blocklist" on one bounce blocklists every bounced subscriber. Listmonk's `PUT /api/bounces/blocklist` ignores ids (`queries/bounces.sql:66-75`), and Ownvero CRM reports `blocklisted: ids.length` (`route.ts:535-538`, `audience.tsx:1623`) | P0 | S | done | The row action blocklists only that bounce's subscriber via `PUT /api/subscribers/{id}/blocklist`, and the count is real. Any "blocklist all bounced" action is separate, clearly labelled and confirmed | R3#16 |
 | DEL-02 | **BUG** Personalisation never renders: `mailContent` escapes every `{{` (`delivery.ts:17,51`) while the editor inserts `{{ .Subscriber.FirstName }}` (`campaigns.tsx:83,95,225,435`) | P0 | S | done | An allow-list of merge tags survives sanitising: Subscriber name and email fields, `Attribs.<key>`, Campaign name, unsubscribe, opt-in and message URLs, TrackLink. Every other `{{` stays escaped, so injection is still blocked. A test send shows the name | R3#8 |
-| DEL-03 | **BUG (inferred)** No working bounce source: bounce actions are set, but no mailbox or provider is configured and Caddy doesn't forward `/webhooks/service/*`. Add POP and provider webhooks (SES, SendGrid, Postmark, Azure, ForwardEmail, Lettermint, native) with signature checks | P0 | M | done | A provider bounce reaches Listmonk and OVELIO suppressions in the integration suite | R3#14 |
+| DEL-03 | **BUG (inferred)** No working bounce source: bounce actions are set, but no mailbox or provider is configured and Caddy doesn't forward `/webhooks/service/*`. Add POP and provider webhooks (SES, SendGrid, Postmark, Azure, ForwardEmail, Lettermint, native) with signature checks | P0 | M | done | A provider bounce reaches Listmonk and Ownvero CRM suppressions in the integration suite | R3#14 |
 | DEL-04 | **BUG** Stats gaps: `delivered` and `unsubscribes` are hard-null (`listmonk/index.ts:349,353`); dashboard totals turn null above 100 campaigns (`delivery.ts:140-146`); analytics export ignores campaign ids; bounce CSV is capped at 100 rows | P0 | S | done | Every metric is populated or labelled as provider-dependent. No silent caps | R3#10-11 |
 | DEL-05 | Throughput controls in Settings: concurrency, message rate, batch size, sliding window and maximum send errors (stuck at defaults today) | P0 | S | done | — | R3#2 |
 | DEL-06 | Individual tracking and privacy modes setting, so per-subscriber opens and clicks are recorded where consent allows | P0 | S | done | The per-subscriber activity panel fills | R3#9 |
 | DEL-07 | Unsubscribe: correct `List-Unsubscribe` one-click semantics (unsubscribe from the list or everything, not always blocklist) and a manage-preferences page | P0 | S | done | — | R3#12 |
-| DEL-08 | Target segments resolved at send time. Today Mautic's cron, then OVELIO's `segment_sync` job, then a mirrored Listmonk list: two layers of staleness | P0 | M | done | Recipients equal segment membership at the moment the campaign starts | R3#5 |
+| DEL-08 | Target segments resolved at send time. Today Mautic's cron, then Ownvero CRM's `segment_sync` job, then a mirrored Listmonk list: two layers of staleness | P0 | M | done | Recipients equal segment membership at the moment the campaign starts | R3#5 |
 | DEL-09 | Editable bounce thresholds and actions | P1 | S | todo | — | R3#15 |
 | DEL-10 | Several SMTP servers with routing by From address or domain | P1 | M | todo | — | R3#3 |
 | DEL-11 | Template types, including visual templates | P1 | M | todo | — | R3#7 |
@@ -90,7 +90,7 @@ The single scoreboard for reaching, then beating, Mautic 7.2.2, Listmonk 6.2.0 a
 | DEL-17 | Admin notifications when a campaign finishes or pauses | P1 | S | todo | — | R3#25 |
 | DEL-18 | Relay performance: pooled SMTP transport, and cached consent decisions (the gateway makes 2 upstream calls per recipient today) | P1 | S | todo | Measured throughput before and after | R3 §2 |
 | DEL-19 | Archive and RSS metadata, custom headers, Return-Path, Cc and Bcc, domain allow and block lists, postback messengers | P2 | M | todo | — | R3#4,22,24,28 |
-| DEL-21 | Per-campaign unsubscribe counts: add a `campaign_unsubscribes` table written by OVELIO's unsubscribe route (it knows the campaign) and report it in campaign metrics (follow-up from DEL-04) | P1 | S | done | The metric is a real count per campaign | R3#10 |
+| DEL-21 | Per-campaign unsubscribe counts: add a `campaign_unsubscribes` table written by Ownvero CRM's unsubscribe route (it knows the campaign) and report it in campaign metrics (follow-up from DEL-04) | P1 | S | done | The metric is a real count per campaign | R3#10 |
 | DEL-22 | Refresh a scheduled campaign's segment recipients shortly before Listmonk starts it at `send_at` (a worker job), and pause it if the refresh fails. Today the refresh runs when it is scheduled (follow-up from DEL-08) | P1 | S | done | Recipients match the segment at send time for scheduled sends too | R3#5 |
 | DEL-20 | ★ Native delivery pipeline: durable outbox with retries (Listmonk is at-most-once and can leave gaps after a crash), per-domain throttling and warm-up, exact delivered counts | P1 | L | todo | Decision D1 | R3 §4 |
 
@@ -115,16 +115,16 @@ The single scoreboard for reaching, then beating, Mautic 7.2.2, Listmonk 6.2.0 a
 | ANA-15 | Custom events and event-property explorer | P1 | M | todo | — | R4#4-5 |
 | ANA-16 | Share links, teams and API keys | P1 | M | todo | — | R4#27,32 |
 | ANA-17 | Bot, internal-traffic and domain controls. Web vitals completed | P1 | S | todo | — | R4#24,34 |
-| ANA-19 | Public share pages on a dedicated analytics subdomain. They can't share OVELIO's origin, because Umami's `/_next` and `/api` collide with OVELIO's (follow-up from ANA-03) | P1 | M | todo | Share links open from the console | R4#27 |
+| ANA-19 | Public share pages on a dedicated analytics subdomain. They can't share Ownvero CRM's origin, because Umami's `/_next` and `/api` collide with Ownvero CRM's (follow-up from ANA-03) | P1 | M | todo | Share links open from the console | R4#27 |
 | ANA-18 | Heatmaps and replay, error tracking, boards | P2 | L | todo | — | R4#29-31 |
 
-## X: cross-engine features, where OVELIO beats all three (lead lane plus owners)
+## X: cross-engine features, where Ownvero CRM beats all three (lead lane plus owners)
 
 | ID | Item | Pri | Eff | Status | Done when | Ref |
 |---|---|---|---|---|---|---|
-| X-01 | ★ Consent-gated identity stitching from email click to web session to contact. Campaign links carry a signed HMAC pseudonym. The page calls `umami.identify()` only after consent. An OVELIO `identities` table maps pseudonym to contact, and erasure (DSAR) deletes the link | P0 | L | todo | A test contact clicks, browses, and appears on their own timeline. Erasure removes the link | R4#37 |
+| X-01 | ★ Consent-gated identity stitching from email click to web session to contact. Campaign links carry a signed HMAC pseudonym. The page calls `umami.identify()` only after consent. An Ownvero CRM `identities` table maps pseudonym to contact, and erasure (DSAR) deletes the link | P0 | L | todo | A test contact clicks, browses, and appears on their own timeline. Erasure removes the link | R4#37 |
 | X-02 | ★ One contact timeline: Mautic activity, Listmonk sends, opens, clicks and bounces, and Umami visits and events | P0 | M | todo | Depends on X-01 and AUD-09 | R1 §3 |
-| X-03 | ★ One consent and suppression truth across Mautic DNC, Listmonk blocklist and OVELIO `suppressions`, reconciled by the worker | P0 | M | done | No path where engines disagree | R1#25, R3 |
+| X-03 | ★ One consent and suppression truth across Mautic DNC, Listmonk blocklist and Ownvero CRM `suppressions`, reconciled by the worker | P0 | M | done | No path where engines disagree | R1#25, R3 |
 | X-04 | ★ Behaviour segments: website events become segment membership and tags | P1 | L | todo | — | R4#38 |
 | X-05 | ★ Engagement score from opens, clicks and visits written back to the contact, with decay | P1 | M | todo | Depends on AUD-17 | R3 §3 |
 | X-06 | ★ Multi-touch attribution from campaign to revenue | P1 | L | todo | Depends on X-01 and ANA-08 | R4 §3 |

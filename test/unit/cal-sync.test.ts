@@ -255,7 +255,7 @@ test('CAL-13 deleted or moved copies and new overlapping busy events are flagged
   const notices = async () => (await db.query<{ title: string; href: string; body: string }>(
     "SELECT title, href, body FROM notifications WHERE user_id = $1 AND kind = 'calendar.conflict' ORDER BY created_at", [teammate.id])).rows;
   assert.deepEqual(await conflicts(), [{ appointment_id: overlapped, kind: 'overlap' }]);
-  assert.equal((await cache(teammate, 'google')).length, 2, 'OVELIO copies are not cached as external busy time');
+  assert.equal((await cache(teammate, 'google')).length, 2, 'Ownvero CRM copies are not cached as external busy time');
   let sent = await notices();
   assert.equal(sent.length, 1);
   assert.equal(sent[0].href, `/sales/calendar#meeting-${overlapped}`);
@@ -274,7 +274,7 @@ test('CAL-13 deleted or moved copies and new overlapping busy events are flagged
   sent = await notices();
   assert.equal(sent.length, 3, 'repeated syncs do not duplicate notifications');
   assert.deepEqual((await db.query('SELECT status, starts_at FROM calendar_appointments WHERE id = $1', [moved])).rows[0],
-    { status: 'booked', starts_at: new Date(base + 2 * hour) }, 'OVELIO keeps the native appointment unchanged');
+    { status: 'booked', starts_at: new Date(base + 2 * hour) }, 'Ownvero CRM keeps the native appointment unchanged');
 
   const listed = await consoleEndpoint<{ items: CalendarConflict[] }>(teammate, 'GET', 'calendar/conflicts');
   assert.equal(listed.items.length, 3);

@@ -1,4 +1,4 @@
-// OVELIO page-builder block library. Blocks are HTML only: they use the kit classes (src/templates/pages/kit.ts) that
+// Ownvero CRM page-builder block library. Blocks are HTML only: they use the kit classes (src/templates/pages/kit.ts) that
 // every page's stylesheet already defines, so a block dropped into a page takes on that page's theme.
 import { agenda, art, countdown, ctaBand, faq, features, footer, formSlot, heroArt, heroCenter, heroForm, logos, nav, pricing, speakers, stats, steps, testimonials } from '@/templates/pages/kit';
 

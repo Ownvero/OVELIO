@@ -10,7 +10,7 @@ import { UpstreamError } from '../upstream';
 import { date, flag, number, positiveId, published, record, requiredId, service, text, type ApiRecord } from './normalize';
 
 /*
- * AUT-02: Mautic campaign <-> OVELIO workflow graph.
+ * AUT-02: Mautic campaign <-> Ownvero CRM workflow graph.
  *
  * Engine facts this adapter relies on (Mautic 7.2.2, CampaignBundle):
  * - POST/PUT need non-empty `events` and `lists` or `forms`; PUT needs an `id` on every event and deletes every
@@ -25,7 +25,7 @@ import { date, flag, number, positiveId, published, record, requiredId, service,
  * - Any field a PUT omits keeps its saved value, because existing events are updated in place.
  */
 
-const owner = 'Managed by OVELIO';
+const owner = 'Managed by Ownvero CRM';
 const decisionTypes = { opened_previous: 'email.open', clicked_previous: 'email.click' } as const;
 const eventTypes = new Set<WorkflowEventType>(['action', 'decision', 'condition']);
 const triggerModes = new Set<WorkflowTriggerMode>(['immediate', 'interval', 'date', 'optimized']);

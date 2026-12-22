@@ -1,4 +1,4 @@
-// Base styles for OVELIO forms: published pages, hosted forms, embeds and the builder canvas share them. Page themes
+// Base styles for Ownvero CRM forms: published pages, hosted forms, embeds and the builder canvas share them. Page themes
 // override the submit colour and focus ring through the kit (.ovf-submit rules in kit.ts).
 export const formCss = `.ovf{display:grid;gap:14px;text-align:left;font:inherit;color:inherit}
 .ovf-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}

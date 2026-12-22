@@ -175,7 +175,7 @@ export async function publishChecks(pageId: string, client: Sql = db): Promise<P
     else if (domain.status !== 'verified') checks.push({ id: 'domain', group: 'Domain', status: 'warn', label: `${domain.hostname} is not verified`, message: `${domain.status_detail || 'Its DNS records have not been confirmed yet.'} The page will be reachable once the domain verifies in Sites › Domains; HTTPS is issued automatically after that.` });
     else checks.push({ id: 'domain', group: 'Domain', status: 'pass', label: `${domain.hostname} is verified`, message: 'HTTPS is issued automatically by the web server for verified domains on first visit.' });
   } else {
-    checks.push({ id: 'domain', group: 'Domain', status: 'pass', label: 'Publishes on the workspace address', message: 'Served over the same HTTPS address as OVELIO.' });
+    checks.push({ id: 'domain', group: 'Domain', status: 'pass', label: 'Publishes on the workspace address', message: 'Served over the same HTTPS address as Ownvero CRM.' });
   }
 
   checks.push(page.seo_title.trim()

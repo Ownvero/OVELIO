@@ -139,7 +139,7 @@ function decodePart(part: GmailPart, data: Buffer) {
 }
 
 export async function readMessageContent(viewerId: string, mailboxId: string, messageId: string): Promise<InboxMessageContent> {
-  // OVELIO already holds the full text for its own sends. In particular, a
+  // Ownvero CRM already holds the full text for its own sends. In particular, a
   // Graph draft ID can change when the message moves to Sent Items.
   const { rows: [local] } = await db.query<{ text_body: string }>(
     `SELECT m.text_body FROM crm_mailbox_messages mm JOIN messages m ON m.mailbox_id = mm.mailbox_id

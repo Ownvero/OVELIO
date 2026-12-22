@@ -1,4 +1,4 @@
-// OVELIO 3.0 template industries (workstream E). Shared by the email and landing-page catalogues: one content pack per
+// Ownvero CRM 3.0 template industries (workstream E). Shared by the email and landing-page catalogues: one content pack per
 // industry with generic, editable copy. Packs never contain customer names, results, statistics, prices or dates:
 // anything a reader could take as a factual claim is rendered as a required placeholder by the layouts.
 

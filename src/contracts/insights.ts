@@ -1,4 +1,4 @@
-// OVELIO 2.0 Analytics & BI (lane 5). Every number the insights API returns names where it comes from (`provenance`)
+// Ownvero CRM 2.0 Analytics & BI (lane 5). Every number the insights API returns names where it comes from (`provenance`)
 // and how it is computed (`definition`), so a screen can label measured data, snapshots, estimates and model
 // allocations, and explain each number in a tooltip.
 import type { DateRange } from './common';
@@ -288,7 +288,7 @@ export type ReportKey =
   | 'leads-by-campaign' | 'leads-by-source' | 'leads-by-form' | 'leads-by-page' | 'campaigns' | 'attribution' | 'funnels' | 'page-conversion';
 
 export const reportCatalogue: { key: ReportKey; name: string; group: 'Sales' | 'Marketing' | 'Attribution' | 'Funnels' | 'Overview'; description: string; href: string; provenance: Provenance }[] = [
-  { key: 'summary', name: 'KPI summary', group: 'Overview', description: 'Leads, deals, revenue, win rate, cycle time, OVELIO email sends and overdue tasks, with the comparison period.', href: '/analytics', provenance: 'measured' },
+  { key: 'summary', name: 'KPI summary', group: 'Overview', description: 'Leads, deals, revenue, win rate, cycle time, Ownvero CRM email sends and overdue tasks, with the comparison period.', href: '/analytics', provenance: 'measured' },
   { key: 'pipeline-stages', name: 'Pipeline by stage', group: 'Sales', description: 'Open deals, value and weighted value per stage, with deals won and lost in the period.', href: '/analytics/sales', provenance: 'snapshot' },
   { key: 'revenue-trend', name: 'Won revenue over time', group: 'Sales', description: 'Revenue from deals closed won, per day, week or month.', href: '/analytics/sales', provenance: 'measured' },
   { key: 'win-rate', name: 'Win rate breakdown', group: 'Sales', description: 'Won, lost and win rate by owner, deal source and campaign.', href: '/analytics/sales', provenance: 'measured' },

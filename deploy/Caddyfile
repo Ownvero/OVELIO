@@ -44,7 +44,7 @@ http://127.0.0.1:9900 {
 		}
 	}
 
-	# C13: all browser-readable newsletter bodies must pass OVELIO's live send check.
+	# C13: all browser-readable newsletter bodies must pass Ownvero CRM's live send check.
 	# The Listmonk web view also accepts a campaign UUID paired with a subscriber UUID.
 	@newsletterViews {
 		method GET HEAD
@@ -170,7 +170,7 @@ http://127.0.0.1:9900 {
 
 	# SIT: published pages, hosted forms and the public form/tracking endpoints never receive the console session.
 	# Wave two: proposals (/proposal/), invoices (/pay/), email click redirects (/r/) and booking pages (/book/).
-	# /q/ and /p/ belong to the analytics engine's tracked links above, so OVELIO's public pages never use them.
+	# /q/ and /p/ belong to the analytics engine's tracked links above, so Ownvero CRM's public pages never use them.
 	@ovelioPublic {
 		path /sitemap.xml /robots.txt /s/* /f/* /api/public/* /proposal/* /pay/* /portal/* /r/* /book/*
 		not path /api/public/hooks/* /api/public/channels/*

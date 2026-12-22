@@ -151,8 +151,8 @@ type MirrorMatch = {
 type Flag = { appointmentId: string; title: string; kind: CalendarConflictKind; eventId: string };
 
 function conflictBody(kind: CalendarConflictKind, label: string) {
-  if (kind === 'copy_removed') return `The busy copy in ${label} was deleted. The appointment is still booked in OVELIO. Review it with the guest.`;
-  if (kind === 'copy_moved') return `The busy copy in ${label} was moved. OVELIO kept the booked time. Review it with the guest.`;
+  if (kind === 'copy_removed') return `The busy copy in ${label} was deleted. The appointment is still booked in Ownvero CRM. Review it with the guest.`;
+  if (kind === 'copy_moved') return `The busy copy in ${label} was moved. Ownvero CRM kept the booked time. Review it with the guest.`;
   return `A new busy event in ${label} overlaps this appointment. Review it with the guest.`;
 }
 
@@ -170,8 +170,8 @@ async function flag(client: Sql, target: SyncTarget, item: Flag) {
 }
 
 /**
- * Applies one page of provider changes. OVELIO copies are compared with their appointments and never cached.
- * Differences are flagged for the host; OVELIO does not cancel, move or recreate anything here.
+ * Applies one page of provider changes. Ownvero CRM copies are compared with their appointments and never cached.
+ * Differences are flagged for the host; Ownvero CRM does not cancel, move or recreate anything here.
  */
 async function applyChanges(client: Sql, target: SyncTarget, state: State, page: Change[]) {
   const changes = [...new Map(page.map(change => [change.id, change])).values()];
@@ -273,12 +273,12 @@ function needsFullResync(error: unknown, state: State, provider: CalendarProvide
 function failureMessage(error: unknown) {
   if (error instanceof ProviderResponseError) {
     if (error.status === 401 || error.status === 403) return 'Reconnect this calendar to allow change tracking.';
-    if (error.status === 429) return 'The provider limited requests. OVELIO will retry automatically.';
-    if (error.status >= 500) return 'The provider was unavailable. OVELIO will retry automatically.';
+    if (error.status === 429) return 'The provider limited requests. Ownvero CRM will retry automatically.';
+    if (error.status >= 500) return 'The provider was unavailable. Ownvero CRM will retry automatically.';
   } else if (error instanceof TypeError || (error instanceof Error && ['AbortError', 'TimeoutError'].includes(error.name))) {
-    return 'The provider could not be reached. OVELIO will retry automatically.';
+    return 'The provider could not be reached. Ownvero CRM will retry automatically.';
   }
-  return 'Calendar changes could not be read. OVELIO will retry automatically.';
+  return 'Calendar changes could not be read. Ownvero CRM will retry automatically.';
 }
 
 async function recordFailure(target: SyncTarget, state: State, error: unknown) {

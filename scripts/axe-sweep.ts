@@ -1,4 +1,4 @@
-// OVELIO 3.0 accessibility sweep (O3F-). Runs axe-core (WCAG 2.0/2.1/2.2 A and AA rules) on every navigation route of a
+// Ownvero CRM 3.0 accessibility sweep (O3F-). Runs axe-core (WCAG 2.0/2.1/2.2 A and AA rules) on every navigation route of a
 // running developer preview and writes the violations to JSON. Automated checks find a subset of WCAG issues; manual
 // keyboard and screen-reader review is still required and is recorded separately.
 //   node --import tsx scripts/axe-sweep.ts --out docs/release/evidence/ovelio-3/after/axe.json [--base http://localhost:3206] [--viewport 1440x900]

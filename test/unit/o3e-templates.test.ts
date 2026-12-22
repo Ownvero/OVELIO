@@ -1,4 +1,4 @@
-// OVELIO 3.0 workstream E: the template library's validation suite. Every email, page and section that the gallery
+// Ownvero CRM 3.0 workstream E: the template library's validation suite. Every email, page and section that the gallery
 // lists is checked here from its real render, so a regression in one generated template fails the build.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

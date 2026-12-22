@@ -58,11 +58,11 @@ private struct WorkView: View {
                         Button("Sign in") { signIn() }
                             .disabled(address.isEmpty || email.isEmpty || password.isEmpty)
                     } footer: {
-                        Text("Check the address before signing in. Use your trusted OVELIO HTTPS server and a local account.")
+                        Text("Check the address before signing in. Use your trusted Ownvero CRM HTTPS server and a local account.")
                     }
                 }
             }
-            .navigationTitle(console == nil ? "OVELIO" : "My work")
+            .navigationTitle(console == nil ? "Ownvero CRM" : "My work")
             .disabled(busy)
             .alert("Complete task?", isPresented: Binding(get: { selection != nil }, set: { if !$0 { selection = nil } }), presenting: selection) { item in
                 Button("Complete") {

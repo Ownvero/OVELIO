@@ -1,4 +1,4 @@
-// OVELIO 3.0 first-run setup state (workstream A, O3A-). Each step's status comes from the workspace's real state:
+// Ownvero CRM 3.0 first-run setup state (workstream A, O3A-). Each step's status comes from the workspace's real state:
 // company profile, brand kit, contacts, pipeline, the user's connected mailbox, the sending configuration and DNS,
 // and a first newsletter. Provider errors are reported as found; nothing is shown as connected unless it is.
 import type { User } from '@/contracts';
@@ -25,7 +25,7 @@ const safely = async (check: () => Promise<Check>): Promise<Check> => {
 async function companyCheck(): Promise<Check> {
   const profile = isDevPreviewMode() ? devPreviewCompany() : await company();
   const missing = [
-    !profile.name.trim() || profile.name === 'OVELIO' ? 'company name' : '',
+    !profile.name.trim() || ['OVELIO', 'Ownvero CRM'].includes(profile.name) ? 'company name' : '',
     !profile.postalAddress.trim() ? 'postal address (required in the footer of marketing email)' : '',
     !profile.privacyUrl.trim() ? 'privacy policy link' : '',
   ].filter(Boolean);
@@ -97,7 +97,7 @@ const definitions: Omit<SetupStep, 'status' | 'detail' | 'essential' | 'confirma
   { key: 'brand', label: 'Brand kit', description: 'Logo, colours and fonts used by new emails and landing pages.', href: '/marketing/brand', action: 'Set up brand kit' },
   { key: 'contacts', label: 'Contacts', description: 'Import your existing customers and leads, or add them by hand.', href: '/crm?create=contact', action: 'Add contacts' },
   { key: 'pipeline', label: 'Sales pipeline', description: 'The stages your deals move through, with win probabilities for the forecast.', href: '/sales/pipelines', action: 'Review pipeline' },
-  { key: 'mailbox', label: 'Your mailbox', description: 'Connect Gmail or Outlook to send, receive and log sales email from OVELIO.', href: '/settings/mailboxes', action: 'Connect mailbox' },
+  { key: 'mailbox', label: 'Your mailbox', description: 'Connect Gmail or Outlook to send, receive and log sales email from Ownvero CRM.', href: '/settings/mailboxes', action: 'Connect mailbox' },
   { key: 'sending', label: 'Sending domain', description: 'An SMTP relay and verified domain (SPF, DKIM, DMARC) for newsletters and automated email.', href: '/settings/connections', action: 'Check connections' },
   { key: 'campaign', label: 'First newsletter', description: 'Pick a template, choose an audience and send yourself a test.', href: '/marketing/emails/new', action: 'Create newsletter' },
 ];

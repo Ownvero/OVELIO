@@ -91,7 +91,7 @@ test('CAL-10 busy appointment copies reconcile both providers and survive a lost
     const marker = isGoogle ? input.extendedProperties.private.ovelioMirror : input.transactionId;
     assert.equal(isGoogle ? input.transparency : input.showAs, isGoogle ? 'opaque' : 'busy');
     assert.equal(isGoogle ? input.visibility : input.sensitivity, 'private');
-    assert.equal(isGoogle ? input.summary : input.subject, 'OVELIO appointment');
+    assert.equal(isGoogle ? input.summary : input.subject, 'Ownvero CRM appointment');
     assert.equal(input.attendees, undefined);
     if (isGoogle) assert.equal(input.id, 'ov' + marker.replaceAll('-', ''));
     else assert.deepEqual(input.singleValueExtendedProperties, [{ id: graphProperty, value: marker }]);

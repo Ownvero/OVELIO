@@ -91,7 +91,7 @@ test('developer preview mode is strictly gated off in production and real engine
 });
 
 test('developer preview console serves interactive data across all six sections', async () => {
-  assert.equal(devPreviewCompany().name, 'OVELIO');
+  assert.equal(devPreviewCompany().name, 'Ownvero CRM');
 
   const get = (path: string) => handleDevPreviewConsole(new Request('https://ovelio.vercel.app/api/console/' + path), path.split('?')[0].split('/'));
   const post = (path: string, body: unknown) => handleDevPreviewConsole(new Request('https://ovelio.vercel.app/api/console/' + path, {

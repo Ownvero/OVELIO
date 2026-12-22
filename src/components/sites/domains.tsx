@@ -58,7 +58,7 @@ export function Domains() {
               <thead><tr><th scope="col">Type</th><th scope="col">Name</th><th scope="col">Value</th><th scope="col">Why</th></tr></thead>
               <tbody>{domain.records.map(record => <tr key={record.type}><td>{record.type}</td><td><code>{record.name}</code></td><td><code>{record.value}</code></td><td>{record.purpose}</td></tr>)}</tbody>
             </table>
-            <Text type="supporting" color="secondary">DNS changes can take from a few minutes up to 48 hours. Once verified, HTTPS certificates are issued automatically by the OVELIO server.</Text>
+            <Text type="supporting" color="secondary">DNS changes can take from a few minutes up to 48 hours. Once verified, HTTPS certificates are issued automatically by the Ownvero CRM server.</Text>
             <div className="ov-actions">
               <Button label="Verify DNS now" variant="primary" icon={<RefreshCw size={15} />} isLoading={busy === domain.id} onClick={() => void act(domain.id, async () => {
                 const result = await api<SiteDomain>(`/sites/domains/${domain.id}/verify`, 'POST', {});

@@ -1,4 +1,4 @@
-// OVELIO 3.0 control exerciser (O3F-). On a running developer preview (sample data, nothing leaves the machine), opens
+// Ownvero CRM 3.0 control exerciser (O3F-). On a running developer preview (sample data, nothing leaves the machine), opens
 // every navigation route, then clicks each visible, enabled, non-destructive button-like control in turn on a fresh
 // load and records what happened: a dialog/menu/drawer opened, the URL changed, a console API request was made, the
 // DOM changed, or nothing at all ("inert"). Links are checked by fetching their targets. Page errors and console API

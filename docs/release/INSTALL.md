@@ -1,4 +1,4 @@
-# Installing OVELIO V3.1 for private evaluation
+# Installing Ownvero CRM V3.1 for private evaluation
 
 Stable distribution is on hold. Use a disposable, private test host. Each customer installation is one Docker Compose project with its own
 PostgreSQL database, engines, worker, SMTP policy gateway, media volume and generated credentials. The running stack needs no vendor licence server. Initial installation requires network access to the image registries and Debian package archives.
@@ -8,7 +8,7 @@ PostgreSQL database, engines, worker, SMTP policy gateway, media volume and gene
 | Item | Minimum | Recommended for a production team |
 | --- | --- | --- |
 | Host | Linux x86-64 VM or server with Docker Engine with BuildKit and the Compose v2 plugin (v2.24.4+), OpenSSL | Same, dedicated to one customer |
-| CPU / memory | 2 vCPU / 6 GB RAM (the three engines, two MariaDB/PostgreSQL engine databases and OVELIO) | 4 vCPU / 8–16 GB RAM |
+| CPU / memory | 2 vCPU / 6 GB RAM (the three engines, two MariaDB/PostgreSQL engine databases and Ownvero CRM) | 4 vCPU / 8–16 GB RAM |
 | Disk | 30 GB SSD | 80 GB+ SSD, plus off-host encrypted backup storage |
 | Network | Inbound 80/443 for a public install; outbound SMTP relay (587 or 465) and HTTPS to configured providers | Static IP, DNS name, reverse DNS matching the sending domain |
 | Email | Any authenticated SMTP relay (provider credentials, verified From domain with SPF, DKIM, DMARC) | A dedicated sending subdomain |

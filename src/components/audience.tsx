@@ -1190,7 +1190,7 @@ function DncPanel({ contact, path, busy, mutate }: {
   const [fixed, setFixed] = useState(false);
   const entries = contact.dnc ?? [];
   const hasEntry = entries.some(entry => entry.channel === channel);
-  return <Panel title="Do not contact" description="One entry per channel. Email entries are kept in OVELIO and mirrored to the audience and newsletter engines; text messages go straight to the audience engine.">
+  return <Panel title="Do not contact" description="One entry per channel. Email entries are kept in Ownvero CRM and mirrored to the audience and newsletter engines; text messages go straight to the audience engine.">
     {entries.length ? <Rows>{entries.map(entry => <li key={entry.channel}>
       <span>
         <span className="ov-actions">

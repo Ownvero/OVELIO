@@ -58,7 +58,7 @@ export function assertPreviewOrigin(request: Request) {
   const origin = request.headers.get('origin');
   const expected = requestOrigin(request);
   if (!origin || origin !== expected) {
-    throw new AppError(403, 'Open this page from the configured OVELIO address and try again.');
+    throw new AppError(403, 'Open this page from the configured Ownvero CRM address and try again.');
   }
 }
 
@@ -211,7 +211,7 @@ function createInitialStore(): PreviewStore {
   return {
     nextId: 20,
     company: {
-      name: 'OVELIO',
+      name: 'Ownvero CRM',
       website: 'https://ovelio.example',
       accent: '#2457d6',
       privacyUrl: 'https://ovelio.example/privacy',
@@ -259,7 +259,7 @@ function createInitialStore(): PreviewStore {
     ],
     campaigns: [
       {
-        id: 1, name: 'Spring Product Dispatch', subject: 'What is new in OVELIO this spring',
+        id: 1, name: 'Spring Product Dispatch', subject: 'What is new in Ownvero CRM this spring',
         body: '<h1>Spring Product Dispatch</h1><p>Explore our unified audience scoring, split newsletter previews, and Core Web Vitals reporting.</p><p><a href="https://ovelio.example/launch">Read the release notes</a></p>',
         altBody: 'Spring Product Dispatch — Read the release notes at https://ovelio.example/launch',
         contentType: 'richtext', tags: ['launch', 'monthly'], listIds: [1], fromEmail: 'hello@ovelio.example',
@@ -288,7 +288,7 @@ function createInitialStore(): PreviewStore {
       },
     ],
     templates: [
-      { id: 1, name: 'OVELIO Clean Dispatch', type: 'campaign', isDefault: true, body: '<!doctype html><html><body style="font-family:sans-serif;max-width:600px;margin:24px auto;padding:0 16px;">{{ template "content" . }}<hr /><p style="font-size:12px;color:#666;"><a href="{{ UnsubscribeURL }}">Unsubscribe</a></p></body></html>' },
+      { id: 1, name: 'Ownvero CRM Clean Dispatch', type: 'campaign', isDefault: true, body: '<!doctype html><html><body style="font-family:sans-serif;max-width:600px;margin:24px auto;padding:0 16px;">{{ template "content" . }}<hr /><p style="font-size:12px;color:#666;"><a href="{{ UnsubscribeURL }}">Unsubscribe</a></p></body></html>' },
       { id: 2, name: 'Transactional Receipt', type: 'tx', subject: 'Your workspace notification', isDefault: false, body: '<!doctype html><html><body style="font-family:sans-serif;"><h2>{{ .Tx.Data.heading }}</h2><p>{{ .Tx.Data.message }}</p></body></html>' },
     ],
     media: [
@@ -314,7 +314,7 @@ function createInitialStore(): PreviewStore {
       },
     ],
     journeyEmails: [
-      { id: 1, name: 'Welcome — Day 0', subject: 'Welcome to OVELIO', body: '<p>Thanks for subscribing. Here is your starter guide.</p><p><a href="{unsubscribe_url}">Unsubscribe</a></p>', published: true, sentCount: 318, readCount: 214 },
+      { id: 1, name: 'Welcome — Day 0', subject: 'Welcome to Ownvero CRM', body: '<p>Thanks for subscribing. Here is your starter guide.</p><p><a href="{unsubscribe_url}">Unsubscribe</a></p>', published: true, sentCount: 318, readCount: 214 },
       { id: 2, name: 'Follow-up — Day 3', subject: 'Three tips to connect campaigns & analytics', body: '<p>See how teams link UTM campaigns with funnel conversion metrics.</p><p><a href="{unsubscribe_url}">Unsubscribe</a></p>', published: true, sentCount: 274, readCount: 162 },
     ],
     workflows: [
@@ -332,7 +332,7 @@ function createInitialStore(): PreviewStore {
       { id: 1, title: '2026 Marketing Benchmark Guide (PDF)', alias: '2026-benchmark-guide', description: 'Industry open rate and conversion benchmarks', storageLocation: 'remote', remotePath: 'https://ovelio.example/guides/2026-benchmark.pdf', downloadUrl: 'https://ovelio.example/asset/1:2026-benchmark-guide', downloadCount: 142, uniqueDownloadCount: 118, published: true },
     ],
     pages: [
-      { id: 1, title: 'Spring Launch Overview', alias: 'spring-launch', metaDescription: 'Explore what is new in OVELIO', customHtml: '<main><h1>Spring Launch</h1><p>Unified marketing automation and web analytics.</p></main>', hits: 648, uniqueHits: 512, published: true },
+      { id: 1, title: 'Spring Launch Overview', alias: 'spring-launch', metaDescription: 'Explore what is new in Ownvero CRM', customHtml: '<main><h1>Spring Launch</h1><p>Unified marketing automation and web analytics.</p></main>', hits: 648, uniqueHits: 512, published: true },
     ],
     dynamicContent: [
       { id: 1, name: 'Homepage Hero Personalisation', slotName: 'hero-cta', content: '<p>Welcome back — explore the Q2 Benchmark Guide.</p>', isCampaignBased: true, published: true, sentCount: 412, dateAdded: daysAgo(10) },
@@ -350,7 +350,7 @@ function createInitialStore(): PreviewStore {
     webhooks: [
       { id: 1, name: 'Data warehouse contact sync', description: 'Streams contact creation events to BI ingestion.', webhookUrl: 'https://hooks.ovelio.example/contacts', triggers: ['mautic.lead_post_save_new'], published: true },
     ],
-    websites: [{ id: SITE_ID, name: 'OVELIO Marketing Site', domain: 'ovelio.example' }],
+    websites: [{ id: SITE_ID, name: 'Ownvero CRM Marketing Site', domain: 'ovelio.example' }],
     goals: {
       [SITE_ID]: [
         { id: '33333333-3333-4333-8333-333333333331', name: 'Guide Download Signup', type: 'event', value: 'signed_up' },
@@ -461,7 +461,7 @@ function previewReport(site: Website, query: URLSearchParams): WebsiteReport {
     path: [{ label: '/', value: 3820 }, { label: '/pricing', value: 1940 }, { label: '/spring-launch', value: 1480 }, { label: '/guides', value: 910 }],
     entry: [{ label: '/', value: 2940 }, { label: '/spring-launch', value: 1120 }, { label: '/pricing', value: 760 }],
     exit: [{ label: '/pricing', value: 1620 }, { label: '/', value: 1410 }, { label: '/guides', value: 890 }],
-    title: [{ label: 'OVELIO — Marketing. Connected.', value: 3820 }, { label: 'Pricing', value: 1940 }, { label: 'Spring Launch', value: 1480 }],
+    title: [{ label: 'Ownvero CRM — Marketing. Connected.', value: 3820 }, { label: 'Pricing', value: 1940 }, { label: 'Spring Launch', value: 1480 }],
     referrer: [{ label: 'Direct', value: 2180 }, { label: 'google.com', value: 1490 }, { label: 'linkedin.com', value: 640 }, { label: 'github.com', value: 510 }],
     channel: [{ label: 'Direct', value: 2180 }, { label: 'Organic Search', value: 1490 }, { label: 'Email', value: 740 }, { label: 'Referral', value: 410 }],
     country: [{ label: 'GB', value: 2410 }, { label: 'US', value: 1320 }, { label: 'DE', value: 540 }, { label: 'CA', value: 310 }],
@@ -523,7 +523,7 @@ function previewReportData(id: number): MarketingReportData {
   return {
     report, totalResults: 2, columns: ['date_sent', 'date_read', 'subject', 'email_address'],
     rows: [
-      { date_sent: daysAgo(2).slice(0, 19).replace('T', ' '), date_read: daysAgo(2).slice(0, 19).replace('T', ' '), subject: 'Welcome to OVELIO', email_address: 'claire.bennett@northbridge.example' },
+      { date_sent: daysAgo(2).slice(0, 19).replace('T', ' '), date_read: daysAgo(2).slice(0, 19).replace('T', ' '), subject: 'Welcome to Ownvero CRM', email_address: 'claire.bennett@northbridge.example' },
       { date_sent: daysAgo(3).slice(0, 19).replace('T', ' '), date_read: '', subject: 'Three tips to connect campaigns & analytics', email_address: 'daniel.patel@harbourline.example' },
     ],
   };
@@ -1348,7 +1348,7 @@ export async function handleDevPreviewConsole(request: Request, segmentsPath: st
   }
   if (/^websites\/([0-9a-f-]+)\/sessions\/([0-9a-f-]+)\/activity$/i.test(fullPath) && method === 'GET') {
     const items: SessionActivityItem[] = [
-      { id: randomUUID(), createdAt: daysAgo(0), urlPath: '/', urlQuery: null, referrerDomain: 'google.com', eventName: null, eventType: 1, pageTitle: 'OVELIO' },
+      { id: randomUUID(), createdAt: daysAgo(0), urlPath: '/', urlQuery: null, referrerDomain: 'google.com', eventName: null, eventType: 1, pageTitle: 'Ownvero CRM' },
       { id: randomUUID(), createdAt: daysAgo(0), urlPath: '/pricing', urlQuery: null, referrerDomain: null, eventName: 'signed_up', eventType: 2, pageTitle: 'Pricing' },
     ];
     return json(items);
@@ -1562,7 +1562,7 @@ function previewRunEntries(s: PreviewStore, contactId: number): WorkflowRunEntry
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Directory accessors (OVELIO 2.0). `src/server/directory.ts` reads and writes preview contacts and companies here,
+// Directory accessors (Ownvero CRM 2.0). `src/server/directory.ts` reads and writes preview contacts and companies here,
 // so CRM, forms, sequences and flows behave in the preview exactly as they do against Mautic.
 
 export function devPreviewTeam(): User[] {
@@ -1636,7 +1636,7 @@ export function devPreviewUpsertContact(input: {
       existing.consentHistory = [...(existing.consentHistory ?? []), { id: String(s.nextId++), action: 'opted_in', evidence: input.evidence || 'Preview form', at: now }];
     }
     existing.updatedAt = now;
-    existing.activity.unshift({ label: `Updated from ${input.source ?? 'OVELIO'}`, at: now, type: 'lead.updated' });
+    existing.activity.unshift({ label: `Updated from ${input.source ?? 'Ownvero CRM'}`, at: now, type: 'lead.updated' });
     return { contact: existing, created: false };
   }
   const contact: ContactDetail = {
@@ -1646,7 +1646,7 @@ export function devPreviewUpsertContact(input: {
     consent: input.consent === 'opted_in' ? 'opted_in' : 'unknown',
     consentHistory: input.consent === 'opted_in' ? [{ id: String(s.nextId++), action: 'opted_in', evidence: input.evidence || 'Preview form', at: now }] : [],
     segments: [], mailingListIds: [], workflowIds: [], linkedCompanies: [], devices: [], notes: [],
-    activity: [{ label: `Created from ${input.source ?? 'OVELIO'}`, at: now, type: 'lead.created' }],
+    activity: [{ label: `Created from ${input.source ?? 'Ownvero CRM'}`, at: now, type: 'lead.created' }],
     newsletterActivity: { views: [], clicks: [] }, subscriberBounces: [],
   };
   s.contacts.unshift(contact);

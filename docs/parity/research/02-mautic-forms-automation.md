@@ -1,10 +1,10 @@
-# OVELIO parity spec: Mautic forms and marketing automation (campaigns)
+# Ownvero CRM parity spec: Mautic forms and marketing automation (campaigns)
 
-Scope: Mautic 7.2.2 `FormBundle` and `CampaignBundle` versus OVELIO's wrapper.
+Scope: Mautic 7.2.2 `FormBundle` and `CampaignBundle` versus Ownvero CRM's wrapper.
 
 Path shorthand:
 - `M/` = `.refs/mautic/app/bundles/`
-- `O/` = `OVELIO/`
+- `O/` = `Ownvero CRM/`
 - `Camp/` = `M/CampaignBundle/`
 - `Form/` = `M/FormBundle/`
 - `wf.ts` = `O/src/server/mautic/workflows.ts`
@@ -17,9 +17,9 @@ Evidence labels: **[E]** = established by code read, with a citation. **[I]** = 
 ---
 ## 1. Gap table
 
-| # | Capability | Mautic mechanism (one line) | OVELIO today | Pri | Eff |
+| # | Capability | Mautic mechanism (one line) | Ownvero CRM today | Pri | Eff |
 |---|---|---|---|---|---|
-| 1 | Branching campaign graph (yes/no paths, nested events) | `campaign_events` tree via `parent_id` + `decision_path` ('yes'/'no'); canvas JSON `connections[].anchors.source` (`Camp/Model/CampaignModel.php:277-305`) | **Partial.** OVELIO writes only a single linear chain and treats any other graph as read-only (`wf.ts:87-100`, `:166`). README admits the limitation (`O/README.md:111`). | P0 | L |
+| 1 | Branching campaign graph (yes/no paths, nested events) | `campaign_events` tree via `parent_id` + `decision_path` ('yes'/'no'); canvas JSON `connections[].anchors.source` (`Camp/Model/CampaignModel.php:277-305`) | **Partial.** Ownvero CRM writes only a single linear chain and treats any other graph as read-only (`wf.ts:87-100`, `:166`). README admits the limitation (`O/README.md:111`). | P0 | L |
 | 2 | Conditions (immediate yes/no evaluation) | `lead.*`/`form.field_value`/`email.validate.address` etc. evaluated at once, pass->yes children, fail->no children (`Camp/Executioner/EventExecutioner.php:359-410`) | **Missing.** Only the email open/click *decisions* are emitted; they are modelled as a "condition" (`wf.ts:6`, `:215-232`). | P0 | M |
 | 3 | Decisions with a "no action after X" (inactivity) path | Negative children are executed by `mautic:campaigns:trigger` once the wait elapses (`Camp/Executioner/InactiveExecutioner.php:184-262`) | **Missing.** Only the 'yes' anchor is created; non-openers wait forever (`wf.ts:233-235`). | P0 | M |
 | 4 | Full action catalogue (26 actions) | Subscribers call `CampaignBuilderEvent::addAction` (§2.2) | **Partial.** 5 of 26: email.send, lead.changetags, lead.changepoints, lead.changelist, stage.change (`wf.ts:143-166`, `:262-308`). | P0 | M |
@@ -54,7 +54,7 @@ Evidence labels: **[E]** = established by code read, with a citation. **[I]** = 
 **Data model [E]**
 - `forms`: `Form/Entity/Form.php:221-300`
   - Columns: name, alias, language, `cachedHtml`, `postAction` (message|redirect|return, `FormType.php:191-195`), `postActionProperty`, `template` (theme), `inKioskMode`, `renderStyle`, `submissionLimit`, `submissionLimitMessage`, `submissionCount`, `noIndex`.
-  - Also `formType` standalone|campaign (OVELIO hard-codes standalone, `idx.ts:716`).
+  - Also `formType` standalone|campaign (Ownvero CRM hard-codes standalone, `idx.ts:716`).
 - `form_fields`: `Form/Entity/Field.php:244-290`
   - Columns:
     - Identity and layout: type (indexed), label, alias, `isRequired`, `validationMessage`, `fieldWidth`, `isReadOnly`.
@@ -126,7 +126,7 @@ Entry points are public, not REST: `POST /form/submit` and `/form/submit/ajax` (
 - It attaches the IP address (skipped in kiosk mode) and sets field values.
 - It supports `stagebyname` mapping to a stage.
 
-Consequence [I]: a visitor who is tracked as contact A and submits contact B's email gets a new or merged contact, depending on conflict rules. OVELIO exposes none of these controls.
+Consequence [I]: a visitor who is tracked as contact A and submits contact B's email gets a new or merged contact, depending on conflict rules. Ownvero CRM exposes none of these controls.
 
 **Progressive profiling [E]**: `ProgressiveProfiling/DisplayManager.php`. Per-field flags `alwaysDisplay`, `showAfterXSubmissions`, `showWhenValueExists`, plus a display counter.
 - The embed code serves the contact-specific form only when the contact is tracked (`form_field_autofill` config, default false, `Form/Config/config.php:149`).
@@ -137,16 +137,16 @@ Consequence [I]: a visitor who is tracked as contact A and submits contact B's e
 
 **Other Mautic form features [E, shallow]:** results export (`/forms/results/{id}/export/{format}`), file download of uploads, "add results to segment", cleanup commands (`Form/Command/Delete*`), audit log, form reports, A/B winner (`DetermineWinnerSubscriber`).
 
-**REST endpoints OVELIO can call**
+**REST endpoints Ownvero CRM can call**
 - `/forms` CRUD (`standard_entity`, `Form/Config/config.php:50`)
 - `DELETE /forms/{id}/fields/delete`
 - `DELETE /forms/{id}/actions/delete` (`:68-75`)
 - `GET /forms/{id}/submissions`
 - `GET /forms/{id}/submissions/contact/{contactId}`
 
-The `actions` array is accepted in the form payload. OVELIO already sends `actions: []` (`idx.ts:720`), so the only gap is exposure.
+The `actions` array is accepted in the form payload. Ownvero CRM already sends `actions: []` (`idx.ts:720`), so the only gap is exposure.
 
-**OVELIO detail [E]**
+**Ownvero CRM detail [E]**
 - `buildFormFields` forces a mapped email field (`idx.ts:197-210`) and a Submit button.
 - `toForm` hides `button` fields (`idx.ts:339-345`).
 - The create path verifies the saved fields echo (`idx.ts:725-733`).
@@ -179,7 +179,7 @@ The `actions` array is accepted in the form payload. OVELIO already sends `actio
 **Graph storage [E]**
 - The UI/API posts `events[]` plus `canvasSettings.{nodes,connections}`.
 - `CampaignModel::setEvents` derives `parent` and `decisionPath` from the `connections`: `sourceId`→parent, `anchors.source` in {`yes`,`no`}→`decisionPath`; `leadsource` anchors are ignored and `lists`/`forms` sources are skipped (`CampaignModel.php:277-305`).
-- OVELIO's wrapper relies on the same rule. Its chain uses anchors `leadsource → bottom → yes` (`wf.ts:200-201`, `:307-308`).
+- Ownvero CRM's wrapper relies on the same rule. Its chain uses anchors `leadsource → bottom → yes` (`wf.ts:200-201`, `:307-308`).
 - API semantics (`CampaignApiController.php:179-253`):
   - POST/PUT need non-empty `events` and at least one of `lists` or `forms`.
   - PUT deletes any existing event not present in the payload.
@@ -311,9 +311,9 @@ Three execution paths, all in `Camp/Executioner/`:
 | `mautic:campaigns:delete-event-logs` | Purge logs | `--campaign-id` |
 
 - The trigger command uses a run-lock (`checkRunStatus`, `:225`) and signal-safe termination (`SignalCaughtException`).
-- **Schedule:** OVELIO runs a `mautic-cron` container (`O/compose.yaml:247-259`). The actual crontab entries are inside the Mautic image and are not in this repo. README says "native schedule" (`O/README.md:17`). The integration test runs `segments:update`, `campaigns:update`, `campaigns:trigger` by hand (`O/test/integration/services.test.ts:147`). Mautic's recommended cadence is typically every few minutes [I, not in code read]. A `mautic-worker` service also exists (`compose.yaml:262`), probably a messenger consumer [I].
+- **Schedule:** Ownvero CRM runs a `mautic-cron` container (`O/compose.yaml:247-259`). The actual crontab entries are inside the Mautic image and are not in this repo. README says "native schedule" (`O/README.md:17`). The integration test runs `segments:update`, `campaigns:update`, `campaigns:trigger` by hand (`O/test/integration/services.test.ts:147`). Mautic's recommended cadence is typically every few minutes [I, not in code read]. A `mautic-worker` service also exists (`compose.yaml:262`), probably a messenger consumer [I].
 
-**REST endpoints OVELIO could call [E]** (`Camp/Config/config.php:76-126`)
+**REST endpoints Ownvero CRM could call [E]** (`Camp/Config/config.php:76-126`)
 - `/campaigns` standard CRUD
 - `/campaigns/events` (get/getAll)
 - `GET /campaigns/events/contact/{contactId}`
@@ -325,17 +325,17 @@ Three execution paths, all in `Camp/Executioner/`:
 - `POST /campaigns/clone/{id}`
 - export/import actions in `CampaignApiController.php:404-429`
 
-OVELIO uses only list/new/edit/delete/contacts (`idx.ts:852-900`).
+Ownvero CRM uses only list/new/edit/delete/contacts (`idx.ts:852-900`).
 
 **Operator-facing UI in Mautic [E for routes]:** canvas editor (`/campaigns/events/...`, `/campaigns/sources/...`), per-event stats (`/campaigns/event/stats/...`), campaign graph, contacts list (`/campaigns/view/{id}/contact/{page}`), preview (`mautic_campaign_preview`), map stats, email weekday/hour metrics (`Camp/Config/config.php:16-48`).
 
 **Edge cases and limits [E]**
 - The `email.open/click/reply` decisions can only hang off `email.send` (`connectionRestrictions`); other decisions may follow any event.
 - Jump-to-event creates cycles; guarded by `redirect_event_id` and `EventRedirectionHelper`. Infinite-loop protection is not documented here [unknown].
-- `email.send` as a marketing email is sent once per contact per email ("Each marketing email is sent once per contact", `wf.ts:244`). OVELIO therefore blocks reusing an email within a workflow.
-- Event configs are stored as serialized arrays, and `canvasSettings` is a PHP-serialized array. The wrapper fully rewrites events on PUT, and Mautic deletes events not sent (`CampaignApiController.php:206-212`), so any native extras in a managed workflow are lost on edit. OVELIO avoids this by refusing to edit non-managed graphs (`wf.ts:95-100`) and by the description marker "Managed by OVELIO" (`wf.ts:5`).
+- `email.send` as a marketing email is sent once per contact per email ("Each marketing email is sent once per contact", `wf.ts:244`). Ownvero CRM therefore blocks reusing an email within a workflow.
+- Event configs are stored as serialized arrays, and `canvasSettings` is a PHP-serialized array. The wrapper fully rewrites events on PUT, and Mautic deletes events not sent (`CampaignApiController.php:206-212`), so any native extras in a managed workflow are lost on edit. Ownvero CRM avoids this by refusing to edit non-managed graphs (`wf.ts:95-100`) and by the description marker "Managed by Ownvero CRM" (`wf.ts:5`).
 
-### 2.3 OVELIO's current implementation [E]
+### 2.3 Ownvero CRM's current implementation [E]
 
 - **Contract:** `WorkflowStep` has kind email|tags|points|segment|stage plus a delay in minutes and an optional condition `opened_previous|clicked_previous` (`contracts:284-311`).
 - **Validation:** the route caps steps at 1-12 (`route:77`) while the server library allows 20 (`wf.ts:185`). This is an inconsistency, not a bug in practice.
@@ -348,16 +348,16 @@ OVELIO uses only list/new/edit/delete/contacts (`idx.ts:852-900`).
 ---
 ## 3. Better-than opportunities (grounded in observed weaknesses)
 
-1. **Visual branching canvas with explicit yes/no paths and a real "else".** Mautic's linear `yes` anchor with no `no` path strands non-openers forever in OVELIO's current output (`wf.ts:233-235`). Add a "wait up to N days for open/click, else do X" node. In Mautic this is a decision plus a delayed "no" child, which the engine already supports (`InactiveExecutioner`). Quick win, built on the existing REST payload.
+1. **Visual branching canvas with explicit yes/no paths and a real "else".** Mautic's linear `yes` anchor with no `no` path strands non-openers forever in Ownvero CRM's current output (`wf.ts:233-235`). Add a "wait up to N days for open/click, else do X" node. In Mautic this is a decision plus a delayed "no" child, which the engine already supports (`InactiveExecutioner`). Quick win, built on the existing REST payload.
 2. **Dry-run simulation and preview.** Mautic has no simulator (only per-event stats preview). Build a pure-function evaluator over the saved graph: pick a contact or a synthetic profile and show which path, which wait dates, and why a condition failed. Needs the condition semantics from §2.2.
 3. **Per-step funnel analytics on the canvas.** Mautic spreads this across several screens and an opt-in summary table (`campaign_use_summary` default 0, `Camp/Config/config.php:162`). Show contacts-in, executed, scheduled, failed, no-path and conversion counts per node, from the log indexes (`LeadEventLog.php:119-123`).
-4. **Visible failures and stuck contacts.** Mautic only auto-unpublishes at 35% of >=100 contacts (`CampaignEventSubscriber.php:28-32`) and notifies; OVELIO surfaces none. Show failed logs with reason and one-click retry or reschedule (via `PUT /campaigns/events/{id}/contact/{id}/edit`), and expose `resume-stuck` as a button.
+4. **Visible failures and stuck contacts.** Mautic only auto-unpublishes at 35% of >=100 contacts (`CampaignEventSubscriber.php:28-32`) and notifies; Ownvero CRM surfaces none. Show failed logs with reason and one-click retry or reschedule (via `PUT /campaigns/events/{id}/contact/{id}/edit`), and expose `resume-stuck` as a button.
 5. **A/B (split) nodes and goal exits.** Mautic has no native split node or goal. Emulate a split with a random-bucket condition (e.g. `lead.field_value` on a stored bucket field) and a goal as a "remove from campaign" after a `form.submit` or page-hit decision. A native rebuild can make both first-class.
 6. **Time-zone and quiet-hours scheduling as plain controls.** Mautic's restricted hour/weekday fields exist but are buried (`Event.php:320-340`). Expose "send at 9:00 contact-local, weekdays only".
-7. **Safer editing.** OVELIO's "pause before edit" is stricter than needed; a versioned draft/publish model that does not touch live runs would beat Mautic's destructive PUT (events not in the payload are deleted, `CampaignApiController.php:206-212`).
-8. **Form builder with live validation preview.** Mautic's builder has 24 field types but server-only validation for several cases. Show conditional-field and progressive-profiling previews, a consent checkbox field with stored evidence (ties into OVELIO's consent model), and submit-action pickers using the existing tag/segment/points selectors.
+7. **Safer editing.** Ownvero CRM's "pause before edit" is stricter than needed; a versioned draft/publish model that does not touch live runs would beat Mautic's destructive PUT (events not in the payload are deleted, `CampaignApiController.php:206-212`).
+8. **Form builder with live validation preview.** Mautic's builder has 24 field types but server-only validation for several cases. Show conditional-field and progressive-profiling previews, a consent checkbox field with stored evidence (ties into Ownvero CRM's consent model), and submit-action pickers using the existing tag/segment/points selectors.
 9. **Honest form errors.** Mautic returns validation errors as a map by alias; surface per-field inline messages plus a spam score (honeypot, rate limit) rather than only reCAPTCHA.
-10. **Entry-source union.** Allow list + form + "contact created" triggers in one workflow. Mautic allows both lists and forms on one campaign (`Campaign.php:193-204`), but OVELIO forbids it (`wf.ts:93-95`).
+10. **Entry-source union.** Allow list + form + "contact created" triggers in one workflow. Mautic allows both lists and forms on one campaign (`Campaign.php:193-204`), but Ownvero CRM forbids it (`wf.ts:93-95`).
 
 ---
 ## 4. Native-rebuild notes
@@ -396,13 +396,13 @@ OVELIO uses only list/new/edit/delete/contacts (`idx.ts:852-900`).
 ---
 ## 5. Unknowns and limitations
 
-- The **crontab schedule** is not in the reviewed repos. It lives in the Mautic Docker image used by `mautic-cron` (`compose.yaml:247`). I cannot state how often `campaigns:trigger` actually runs in OVELIO, which bounds minimum delay granularity.
-- I did not read the `formType` classes for most events, so **operator lists and option sets** (for example `lead.field_value`, `page.pagehit`, `email.click` URL filters, `lead.points`) are not enumerated. I read config `properties` only for the five types OVELIO writes.
+- The **crontab schedule** is not in the reviewed repos. It lives in the Mautic Docker image used by `mautic-cron` (`compose.yaml:247`). I cannot state how often `campaigns:trigger` actually runs in Ownvero CRM, which bounds minimum delay granularity.
+- I did not read the `formType` classes for most events, so **operator lists and option sets** (for example `lead.field_value`, `page.pagehit`, `email.click` URL filters, `lead.points`) are not enumerated. I read config `properties` only for the five types Ownvero CRM writes.
 - `Campaign` columns inherited from `FormEntity` (publish up/down, category, version) and `Lead` extras were not confirmed by a read.
 - The `Optimized` scheduler mode (send-time optimisation) and `triggerWindow` semantics were not read.
 - Loop protection for `jump_to_event` cycles was not verified.
-- Whether OVELIO's PATCH of form `fields` (`idx.ts:746-749`) preserves field ids and existing results columns was not tested (no execution allowed).
-- Non-default Mautic plugins (Zapier, Social, FullContact etc.) were only checked for campaign/form registration, not for runtime behaviour. SMS and push events are present in the code but need configured transports. OVELIO's compose may not enable them [I].
+- Whether Ownvero CRM's PATCH of form `fields` (`idx.ts:746-749`) preserves field ids and existing results columns was not tested (no execution allowed).
+- Non-default Mautic plugins (Zapier, Social, FullContact etc.) were only checked for campaign/form registration, not for runtime behaviour. SMS and push events are present in the code but need configured transports. Ownvero CRM's compose may not enable them [I].
 - Form-embed JS behaviour (`_script.html.twig`: validation, multi-page, AJAX) was not read beyond the generator.
 - The "dev-preview" mock layer (`O/src/server/dev-preview.ts`) was not reviewed, so the preview behaviour of forms and workflows may differ from the live engine.
 - Counts of events (26 actions, 9 decisions, 14 conditions) come from grep of `addAction/addDecision/addCondition`; any event registered by a mechanism other than those calls, or by a bundle not under `app/bundles` or `plugins`, would be missed.

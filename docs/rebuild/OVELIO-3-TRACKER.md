@@ -2,21 +2,21 @@
 
 Continue on `codex/ovelio-v3.1-completion-20261214`. Reference the [current integration record](../../BUILD_PROGRESS.md) and [release evidence](../release/V31.md). All 62 prior migration files are retained, with 13 additions through 117. Reserve fresh IDs above 117. Review the Mautic child volumes before any previous installation is recreated. Independent approvals, security disposition and engineering gates remain open.
 
-# OVELIO 3.0 tracker
+# Ownvero CRM 3.0 tracker
 
 ## Consolidated evaluation · 12 December 2026
 
 Continue from [draft PR 7](https://github.com/Ownvero/OVELIO/pull/7), branch `codex/ovelio-v3-completion-20261212`. Runtime `c0de032a07d4b2e20b16d18c93f6b7f2c2331d5b` follows audited `7558dd2`. [BUILD_PROGRESS](../../BUILD_PROGRESS.md) retains outstanding work. [Evidence](../release/evidence/completion/README.md) separates native services from preview cases. The integrated migration ledger contains 62 entries. Preserve 081, 085, 089 and 095–099. No production acceptance or root licensing approval. Consult the [current register](../release/CAPABILITIES.md) before using older figures below.
 
 
-The working record for the OVELIO 3.0 product and UX overhaul. The 2.0 tracker ([TRACKER.md](TRACKER.md)) stays the
+The working record for the Ownvero CRM 3.0 product and UX overhaul. The 2.0 tracker ([TRACKER.md](TRACKER.md)) stays the
 reference for platform contracts (§2), lane conventions and earlier decisions; everything here builds on it.
 
 ## 1. Baseline (recorded 2026-12-04)
 
 | Item | Value |
 |---|---|
-| Base | `main` at `0e6318a6498879cbf0eb2730e0ab1d1a0958f207` (V2.0 integrated, CI "Verify OVELIO" green) |
+| Base | `main` at `0e6318a6498879cbf0eb2730e0ab1d1a0958f207` (V2.0 integrated, CI "Verify Ownvero CRM" green) |
 | Feature branch | `claude/project-thread-dp26gd` |
 | Lint / typecheck | clean / clean |
 | Unit | 436 / 436 pass (`npm test`, 72 s) |
@@ -93,7 +93,7 @@ Visual review of the generated catalogue was sampled (about 10 pages and 8 email
 | Lint, typecheck, build | clean |
 | Unit (`npm test`) | 484 / 484 pass |
 | Preview browser suite | 184 passed, 1 skipped by design (run on 72ceb03); UX-10 and IQ-01 updated after the accessibility fixes and re-run green |
-| CI "Verify OVELIO" on PR 6 (60e8ecf) | acceptance (Compose integration, persistence, isolation, backup/restore) and performance green |
+| CI "Verify Ownvero CRM" on PR 6 (60e8ecf) | acceptance (Compose integration, persistence, isolation, backup/restore) and performance green |
 | Compose upgrade | 2.0 stack + its integration and browser suites → backup → 3.0 image on the same volumes; migrations 080–094 applied; `verify-state persisted` passed ([compose/](../release/evidence/ovelio-3/compose/)). 3.0 integration on upgraded data: 9/10, the tenth fixed in 166a4c7 (placeholder fill) and green in CI. Rollback restore step **not re-run** on the final image (outstanding). |
 | WCAG 2.2 AA (axe, 53 routes) | 1440: 5 Reports pages with label-in-name issues, fixed in be85d4c. 768/390: one critical `button-name` on every page, a regression from 196a26d, fixed in be85d4c. **Re-sweep on the final build outstanding.** |
 | Control exerciser | 39 of 53 routes before it was stopped for time: 225 opened a dialog/menu, 51 made an API request, 6 navigated, 12 inert, 4 not clickable, 30 skipped as destructive, 0 errors ([after/exercise-partial.log](../release/evidence/ovelio-3/after/exercise-partial.log)) |

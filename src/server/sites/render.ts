@@ -1,4 +1,4 @@
-// Server rendering for published pages, hosted forms and embeds (Lane 3): the OVELIO form markup, the complete HTML
+// Server rendering for published pages, hosted forms and embeds (Lane 3): the Ownvero CRM form markup, the complete HTML
 // document with SEO and social tags, and the small first-party tracker (page views, funnel steps, form submits).
 import type { FormField, FormSettings } from '@/contracts/sites';
 import type { Utm } from '@/contracts/platform';
@@ -69,7 +69,7 @@ function renderField(form: FormRow, field: FormField): string {
   return `<div class="ovf-field" data-field="${escapeHtml(field.key)}"${rules}>${control}${help}${error}</div>`;
 }
 
-/** The markup of an OVELIO form. Works without JavaScript (plain POST); the tracker upgrades it to an inline submit. */
+/** The markup of an Ownvero CRM form. Works without JavaScript (plain POST); the tracker upgrades it to an inline submit. */
 export function renderFormHtml(form: FormRow, context: FormContext): string {
   const settings: FormSettings = formSettings(form);
   const steps = formStepCount(settings);
@@ -117,7 +117,7 @@ export function renderFormHtml(form: FormRow, context: FormContext): string {
 
 export { formCss };
 
-/** Binds every OVELIO form under `root`: fills context fields and submits inline as JSON. Shared by pages and embeds. */
+/** Binds every Ownvero CRM form under `root`: fills context fields and submits inline as JSON. Shared by pages and embeds. */
 export const formBinderJs = `function ovelioBindForms(root,vid,utm,cross){var keys=['source','medium','campaign','term','content'];var truthy=['yes','on','true','1','checked'];
 function match(rule,vals){var raw=vals[rule.field];var list=(Array.isArray(raw)?raw:raw==null?[]:[raw]).map(function(x){return String(x).trim()}).filter(Boolean);var t=(rule.value||'').trim().toLowerCase();
 var eq=list.some(function(x){return x.toLowerCase()===t});var ck=rule.value?eq:list.some(function(x){return truthy.indexOf(x.toLowerCase())>=0||Array.isArray(raw)});

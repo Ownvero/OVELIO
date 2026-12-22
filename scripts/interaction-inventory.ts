@@ -1,4 +1,4 @@
-// OVELIO 3.0 interaction inventory (O3F-). Turns a capture (scripts/capture-ui.ts → controls.json) into a CSV with one row
+// Ownvero CRM 3.0 interaction inventory (O3F-). Turns a capture (scripts/capture-ui.ts → controls.json) into a CSV with one row
 // per route, viewport-merged control: route, control, role, expected behaviour, API/state, status, evidence, defect.
 //
 // Status is assigned from repository evidence only, never assumed:

@@ -1,6 +1,6 @@
 // Publishing sanitiser (Lane 3). The builder's HTML is reduced to a safe allow-list before it becomes a public
 // snapshot: no <script>, no on* handlers, no javascript: URLs, iframes only from YouTube and Vimeo. Form blocks keep
-// their data-ovelio-form binding; OVELIO's own tracker is added after sanitising, at render time.
+// their data-ovelio-form binding; Ownvero CRM's own tracker is added after sanitising, at render time.
 import sanitizeHtml from 'sanitize-html';
 import { uuidPattern } from './data';
 

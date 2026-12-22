@@ -10,7 +10,7 @@ type ProviderCopy = { id: string; etag: string };
 const googleEvents = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
 const graphEvents = 'https://graph.microsoft.com/v1.0/me/events';
 const graphKey = 'String {06d33fb5-f86d-4854-89bd-5e3a16139e62} Name OvelioAppointmentMirror';
-const title = 'OVELIO appointment';
+const title = 'Ownvero CRM appointment';
 const graphHeaders = { Prefer: 'IdType="ImmutableId"' };
 const googleId = (mirror: MirrorLocator) => 'ov' + mirror.id.replaceAll('-', '');
 const googleEventUrl = (id: string) => `${googleEvents}/${encodeURIComponent(id)}`;

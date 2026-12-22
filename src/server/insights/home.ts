@@ -1,4 +1,4 @@
-// The /overview home screen: today's numbers, my tasks, pipeline snapshot, recent leads, campaigns in flight, OVELIO
+// The /overview home screen: today's numbers, my tasks, pipeline snapshot, recent leads, campaigns in flight, Ownvero CRM
 // email sends and the first-use checklist, all read from the workspace's real records.
 import type { User } from '@/contracts';
 import type { HomeData, HomeTask, OnboardingStep } from '@/contracts/insights';

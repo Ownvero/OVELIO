@@ -13,7 +13,7 @@ import { audit } from '../events';
 export const providerFor: Record<MessagingChannel, MessagingProvider> = { sms: 'twilio', whatsapp: 'whatsapp' };
 const labels: Record<MessagingProvider, string> = { twilio: 'Twilio SMS', whatsapp: 'WhatsApp Business' };
 const requiredSecrets: Record<MessagingProvider, string[]> = { twilio: ['authToken'], whatsapp: ['accessToken', 'appSecret', 'verifyToken'] };
-/** The Graph API version OVELIO calls. Meta supports each version for about two years; override with WHATSAPP_GRAPH_VERSION. */
+/** The Graph API version Ownvero CRM calls. Meta supports each version for about two years; override with WHATSAPP_GRAPH_VERSION. */
 const graphVersion = () => /^v\d{2}\.\d$/.test(process.env.WHATSAPP_GRAPH_VERSION ?? '') ? process.env.WHATSAPP_GRAPH_VERSION! : 'v23.0';
 
 export type TwilioConfig = { accountSid: string; sender: string; authToken: string };
@@ -171,7 +171,7 @@ const secretLabels: Record<string, string> = { authToken: 'auth token', accessTo
 
 /* ── Provider calls ─────────────────────────────────────────────────────────────────────────────────────── */
 
-/** A provider's answer, reduced to what OVELIO stores. `refusal` marks errors that mean "may not message this person". */
+/** A provider's answer, reduced to what Ownvero CRM stores. `refusal` marks errors that mean "may not message this person". */
 export type ProviderReply =
   | { ok: true; providerMessageId: string; providerStatus: string }
   | { ok: false; reason: string; code: string | null; refusal: 'opted_out' | 'window' | null };

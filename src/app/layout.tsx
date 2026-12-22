@@ -5,7 +5,7 @@ import { Providers } from '@/components/providers';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'OVELIO', template: '%s | OVELIO' },
+  title: { default: 'Ownvero CRM', template: '%s | Ownvero CRM' },
   description: 'Marketing. Connected.',
 };
 

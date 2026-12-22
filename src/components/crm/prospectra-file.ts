@@ -40,7 +40,7 @@ function sourceReference(data: string) {
 }
 
 export function parseProspectra(csv: string): ProspectraReview {
-  const invalid = () => new Error('Choose an unmodified PROSPECTRA shortlist CSV. Outreach and project exports are unsupported.');
+  const invalid = () => new Error('Choose an unmodified Ownvero Leads shortlist CSV. Outreach and project exports are unsupported.');
   if (csv.length > 2_000_000) throw new Error('Choose a shortlist up to 2 MB.');
   const result = Papa.parse<string[]>(csv, { delimiter: ',', skipEmptyLines: 'greedy', preview: 252 });
   const [headers, ...rows] = result.data;

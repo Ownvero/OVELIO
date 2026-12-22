@@ -1,4 +1,4 @@
-// OVELIO's native flow engine (lane 4, docs/rebuild/TRACKER.md D6). Platform events enrol contacts in published
+// Ownvero CRM's native flow engine (lane 4, docs/rebuild/TRACKER.md D6). Platform events enrol contacts in published
 // flows; every step runs as a platform job ('journeys.step'), writes the step log, and schedules the next step.
 // Nothing is simulated: each action runs against the directory, records, mailer or a real HTTP endpoint, or is
 // logged as skipped/failed with the reason.

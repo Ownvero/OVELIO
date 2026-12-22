@@ -85,7 +85,7 @@ async function engineData(): Promise<{ campaigns: Campaign[]; bounces: Bounce[];
   return { campaigns: campaigns.items, bounces, suppressions: suppressions.rows.map(row => ({ reason: row.reason, at: new Date(row.created_at).toISOString() })) };
 }
 
-/** Bounce and complaint rates from sent newsletters, suppression growth and OVELIO's own send outcomes. */
+/** Bounce and complaint rates from sent newsletters, suppression growth and Ownvero CRM's own send outcomes. */
 export async function reputationChecks(): Promise<DeliverabilityCheck[]> {
   const checks: DeliverabilityCheck[] = [];
   let data: Awaited<ReturnType<typeof engineData>>;
@@ -121,7 +121,7 @@ export async function reputationChecks(): Promise<DeliverabilityCheck[]> {
   const native = await db.query<{ status: string; count: string }>(`SELECT status, count(*) AS count FROM messages
     WHERE created_at > now() - interval '30 days' AND category <> 'test' AND mailbox_id IS NULL GROUP BY status`);
   const counts = Object.fromEntries(native.rows.map(row => [row.status, Number(row.count)]));
-  checks.push({ id: 'native', group: 'Reputation', label: 'OVELIO sends (30 days)', status: 'info',
+  checks.push({ id: 'native', group: 'Reputation', label: 'Ownvero CRM sends (30 days)', status: 'info',
     value: `${counts.sent ?? 0} accepted`, detail: `${counts.blocked ?? 0} blocked by consent or suppression, ${counts.failed ?? 0} failed, ${counts.unconfirmed ?? 0} awaiting confirmation, ${counts.not_sent ?? 0} not sent. "Accepted" means the relay took the message; it does not show inbox placement.` });
   return checks;
 }
@@ -133,7 +133,7 @@ export async function reputationChecks(): Promise<DeliverabilityCheck[]> {
 function request(url: URL, method: 'HEAD' | 'GET'): Promise<{ code: number; location?: string }> {
   return new Promise((resolve, reject) => {
     const client = url.protocol === 'https:' ? https : http;
-    const req = client.request(url, { method, lookup: guardedLookup, signal: AbortSignal.timeout(4000), timeout: 4000, headers: { 'user-agent': 'OVELIO link check', accept: '*/*' }, agent: false }, response => {
+    const req = client.request(url, { method, lookup: guardedLookup, signal: AbortSignal.timeout(4000), timeout: 4000, headers: { 'user-agent': 'Ownvero CRM link check', accept: '*/*' }, agent: false }, response => {
       resolve({ code: response.statusCode ?? 0, location: response.headers.location });
       response.destroy();
     });

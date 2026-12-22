@@ -36,7 +36,7 @@ test('F18-05 company research needs permission, imports one CRM company and pres
   expect(guard.problems()).toEqual([]);
 });
 
-test('F18-07 PROSPECTRA file stays local and saving a reviewed company omits all private fields', async ({ page, guard }) => {
+test('F18-07 Ownvero Leads file stays local and saving a reviewed company omits all private fields', async ({ page, guard }) => {
   const domain = 'research-' + unique() + '.example';
   const privateMarker = 'omit-' + unique();
   const writes: string[] = [];
@@ -44,7 +44,7 @@ test('F18-07 PROSPECTRA file stays local and saving a reviewed company omits all
     if (request.method() === 'POST') writes.push(request.postData() || '');
   });
   await page.goto('/crm/prospects');
-  await page.getByRole('button', { name: 'PROSPECTRA CSV' }).click();
+  await page.getByRole('button', { name: 'Ownvero Leads CSV' }).click();
   const dialog = page.getByRole('dialog');
   const fields = ['lead_id', 'company', 'name', 'role', 'website', 'sector', 'source_url', 'record_sources_json', 'company_email'];
   const row = [privateMarker, 'Research Studio', '', '', 'https://' + domain, 'Design', '',

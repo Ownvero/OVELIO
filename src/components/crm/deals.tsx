@@ -580,7 +580,7 @@ export function DealView({ id }: { id: string }) {
         <Panel title="Log activity">
           <ActivityLogger dealId={deal.id} contactId={deal.contactId} companyId={deal.companyId} onLogged={detail.refresh} />
         </Panel>
-        <Panel title="Timeline" description="Activities, emails and changes from every part of OVELIO, newest first.">
+        <Panel title="Timeline" description="Activities, emails and changes from every part of Ownvero CRM, newest first.">
           <Timeline items={data.timeline} />
         </Panel>
       </div>

@@ -59,9 +59,9 @@ export function signalPayload(payment: Payment, landing: string) {
 function signalConfig() {
   const key = process.env.SIGNAL_WEBHOOK_SECRET;
   const target = process.env.SIGNAL_WEBHOOK_URL;
-  if (isDevPreviewMode() || !target || !key || key.length<24) throw new AppError(409,'SIGNAL is not connected.');
+  if (isDevPreviewMode() || !target || !key || key.length<24) throw new AppError(409,'Ownvero Rank is not connected.');
   const url = new URL(target);
-  if (url.protocol!=='https:' || url.search || !/^\/api\/webhooks\/ovelio\/[a-zA-Z0-9_-]+$/.test(url.pathname)) throw new AppError(409,'Check the SIGNAL project endpoint.');
+  if (url.protocol!=='https:' || url.search || !/^\/api\/webhooks\/ovelio\/[a-zA-Z0-9_-]+$/.test(url.pathname)) throw new AppError(409,'Check the Ownvero Rank project endpoint.');
   webhookPolicy(url);
   return {key,url};
 }
@@ -98,12 +98,12 @@ export async function exportPayment({payment}: {payment:string}) {
      JOIN rev_payments p ON p.id=x.payment_id AND p.refunded=0 WHERE x.payment_id=$1 AND x.sent_at IS NULL`,[payment])).rows[0];
   if (!row) return;
   const {url,key} = signalConfig();
-  if (row.target !== url.href) throw new Error('SIGNAL project binding changed.');
+  if (row.target !== url.href) throw new Error('Ownvero Rank project binding changed.');
   const at = String(Date.now());
   const body = JSON.stringify(signalPayload(row,row.landing));
   const status = await postWebhook(url,body,{'content-type':'application/json','x-signal-timestamp':at,
     'x-signal-signature':'sha256='+createHmac('sha256',key).update(at+'.'+body).digest('hex')});
-  if (![200,201].includes(status)) throw new Error('SIGNAL did not confirm the conversion.');
+  if (![200,201].includes(status)) throw new Error('Ownvero Rank did not confirm the conversion.');
   await transaction(async sql => {
     const updated = await sql.query('UPDATE signal_exports SET sent_at=now() WHERE payment_id=$1 AND sent_at IS NULL RETURNING payment_id',[payment]);
     if (updated.rows.length) await audit(row.actor_id,'accepted','signal',payment,url.host,sql);

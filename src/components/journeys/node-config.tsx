@@ -258,7 +258,7 @@ export function NodeConfig({ node, flowId, lookups, readOnly, onChange, onDelete
           description={lookupHint(lookups.designs, 'Email designs', 'Create one in Marketing › Templates.')}
           options={lookups.designs.items.map(design => ({ value: design.id, label: design.name, description: design.subject }))}
           onChange={value => set({ designId: value ?? '', designName: lookups.designs.items.find(item => item.id === value)?.name ?? '' })} />
-        <Text type="supporting" color="secondary">Sent as marketing email through OVELIO’s mailer: consent and suppression are checked first, and a blocked or undelivered message is logged with its reason instead of failing the workflow.</Text>
+        <Text type="supporting" color="secondary">Sent as marketing email through Ownvero CRM’s mailer: consent and suppression are checked first, and a blocked or undelivered message is logged with its reason instead of failing the workflow.</Text>
       </>;
       case 'send_sms': return <>
         <TextArea label="Text message" value={str(c.body)} onChange={value => set({ body: value })} />

@@ -35,7 +35,7 @@ test('CR-01 contact list filters by owner and stage, shows open deals, and bulk 
   const all = await call<ContactPage>('GET', 'crm/contacts', undefined, 'limit=50');
   const claire = all.items.find(item => item.email.startsWith('claire'))!;
   assert.equal(claire.ownerName, 'Developer Test');
-  assert.ok(claire.openDeals >= 1 && claire.openDealValue > 0, 'open deals come from OVELIO deals');
+  assert.ok(claire.openDeals >= 1 && claire.openDealValue > 0, 'open deals come from Ownvero CRM deals');
   assert.ok(claire.lastActivityAt, 'logged activities set last activity');
   const mine = await call<ContactPage>('GET', 'crm/contacts', undefined, 'ownerId=me&stage=Marketing+Qualified');
   assert.deepEqual(mine.items.map(item => item.email), [claire.email]);
@@ -127,7 +127,7 @@ test('CR-05 sequence steps wait for the recipient’s send window and the sender
   assert.ok(Date.parse(waiting.nextRunAt) > Date.now(), 'the other waits for tomorrow');
 });
 
-test('CR-02 duplicates are detected by email or name and company, and a merge moves every OVELIO record to the survivor', async () => {
+test('CR-02 duplicates are detected by email or name and company, and a merge moves every Ownvero CRM record to the survivor', async () => {
   const { upsertContact, getContact } = await import('../../src/server/directory');
   const { listEvents } = await import('../../src/server/events');
   const { contact: dup } = await upsertContact({ email: 'claire.b@northbridge-old.example', firstName: 'Claire', lastName: 'Bennett', company: 'Northbridge Studio', tags: ['legacy-import'], source: 'test' });

@@ -1,5 +1,5 @@
 import { pageDestinations } from '../destinations';
-// OVELIO 3.0 reusable page sections (workstream E). Each entry is one structurally distinct layout (different grid,
+// Ownvero CRM 3.0 reusable page sections (workstream E). Each entry is one structurally distinct layout (different grid,
 // reading order, media or interaction), written with the kit's `ovp-` classes so it inherits any page's theme. The
 // landing-page catalogue composes templates from these sections, and the page builder lists them in its Insert panel
 // through `pageSections` (id, name, category, html, css). Claims render as required placeholders; photos are local
@@ -30,7 +30,7 @@ export type SectionDef = {
   category: SectionCategory;
   /** Contains the page's h1: only one hero per page. */
   hero?: boolean;
-  /** Contains an OVELIO form block. */
+  /** Contains an Ownvero CRM form block. */
   form?: boolean;
   render: (c: SectionCtx) => string;
 };

@@ -1,6 +1,6 @@
 import { placeholder } from '../placeholders';
 import { pageDestinations } from '../destinations';
-// OVELIO landing-page templates (Lane 3). Self-contained HTML and CSS built from the kit (./kit.ts): system fonts,
+// Ownvero CRM landing-page templates (Lane 3). Self-contained HTML and CSS built from the kit (./kit.ts): system fonts,
 // inline SVG art, a form block where the page collects leads, and responsive breakpoints for tablet and mobile.
 import type { FormField, FormTemplate, PageTemplate, PageTemplateCategory, PageTemplateSummary } from '@/contracts/sites';
 import {
@@ -218,7 +218,7 @@ const definitions: Definition[] = [
   // ── Bookings, funnels and commerce (SIT-19) ──
   {
     key: 'appointment-booking', name: 'Appointment booking', category: 'Bookings',
-    description: 'Clinic or practice page whose buttons open your OVELIO booking type, with treatments, steps and FAQ.',
+    description: 'Clinic or practice page whose buttons open your Ownvero CRM booking type, with treatments, steps and FAQ.',
     theme: theme({ accent: '#0f766e', accentSoft: '#ccfbf1', alt: '#f0fdfa' }),
     seo: { title: 'Book a physiotherapy appointment online | Harbour Physio', description: 'Choose a time that suits you and book a 45-minute physiotherapy assessment online in under a minute.' },
     body: t => heroArt({ brand: 'Harbour Physio', links: ['Treatments', 'How it works', 'FAQ'], eyebrow: 'Same-week appointments', title: 'Book your physiotherapy assessment online', lead: 'Pick a time that suits you. Your physiotherapist will assess, explain and start treatment in the first session.', bullets: ['45-minute first assessment', 'Evening and Saturday slots', 'Reschedule from your confirmation email'], booking: 'Choose a time', actions: [{ label: 'See treatments', href: '#treatments', ghost: true }], art: art.calendar(t.accent, t.accentSoft) })
@@ -291,7 +291,7 @@ const definitions: Definition[] = [
 ];
 
 export const blankTemplate: PageTemplate = {
-  key: 'blank', name: 'Blank page', category: 'Lead generation', description: 'Start from an empty canvas with the OVELIO kit styles.',
+  key: 'blank', name: 'Blank page', category: 'Lead generation', description: 'Start from an empty canvas with the Ownvero CRM kit styles.',
   palette: ['#ffffff', '#2457d6'], hasForm: false,
   html: `<section class="ovp-section"><div class="ovp-wrap"><h1 class="ovp-h1">Your headline</h1><p class="ovp-lead">Drag sections from the left panel to build your page.</p></div></section>`,
   css: kitCss(theme({})),

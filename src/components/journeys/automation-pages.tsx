@@ -24,7 +24,7 @@ import { EnrolmentTable } from './flow-builder';
 import { EnrolmentDrawer, FlowDiagram } from './shared';
 
 type Row = {
-  key: string; flowId?: string; engine: 'OVELIO' | 'Mautic'; name: string; description: string; href: string; status: string; statusLabel: string; tone: Tone;
+  key: string; flowId?: string; engine: 'Ownvero CRM' | 'Mautic'; name: string; description: string; href: string; status: string; statusLabel: string; tone: Tone;
   trigger: string; counts: FlowSummary['counts'] | null; lastRunAt: string | null; campaignName: string | null; campaignId: string | null; issue?: string;
 };
 
@@ -95,7 +95,7 @@ export function WorkflowsList() {
     const flows = [...(native.data?.items ?? []), ...(archived.data?.items ?? [])].map(flow => {
       const [key, label, tone] = nativeStatus[flow.status];
       return {
-        key: 'flow:' + flow.id, flowId: flow.id, engine: 'OVELIO' as const, name: flow.name, description: flow.description, href: `/automations/flows/${flow.id}`,
+        key: 'flow:' + flow.id, flowId: flow.id, engine: 'Ownvero CRM' as const, name: flow.name, description: flow.description, href: `/automations/flows/${flow.id}`,
         status: key, statusLabel: label + (flow.hasUnpublishedChanges && flow.status !== 'archived' ? ' · draft changes' : ''), tone,
         trigger: flow.triggers.length ? flow.triggers.map(describeTrigger).join(' · ') : 'Manual enrolment',
         counts: flow.counts, lastRunAt: flow.lastRunAt, campaignName: flow.campaignName, campaignId: flow.campaignId,
@@ -120,14 +120,14 @@ export function WorkflowsList() {
   }), { live: 0, running: 0, completed: 0, failed: 0 });
 
   return <div className="ov-wide ov-journeys-page">
-    <PageHeader title="Workflows" description="Track OVELIO runs and manage workflows and Mautic journeys."
+    <PageHeader title="Workflows" description="Track Ownvero CRM runs and manage workflows and Mautic journeys."
       actions={<DropdownMenu button={{ label: 'Create workflow', variant: 'primary', icon: <Plus size={16} aria-hidden="true" /> }} items={[
         { label: 'From a template', description: 'Onboarding, nurture, follow-up and more', href: '/automations/templates' },
         { label: 'Blank workflow', description: 'Start with an empty canvas', onClick: () => blank.create({ name: 'Untitled workflow' }) },
         { label: 'Segment journey (Mautic)', description: 'Runs in the audience engine on segment membership', href: '/automations/journeys/new' },
       ]} />} />
     {blank.error ? <Banner status="error" title={blank.error} /> : null}
-    {native.data ? <section className="ov-metrics ov-journeys-totals" aria-label="OVELIO workflows, excluding archived">
+    {native.data ? <section className="ov-metrics ov-journeys-totals" aria-label="Ownvero CRM workflows, excluding archived">
       <Metric flat label="Published workflows" value={totals.live} />
       <Metric flat label="In progress" value={totals.running} />
       <Metric flat label="Completed" value={totals.completed} />
@@ -138,19 +138,19 @@ export function WorkflowsList() {
         <div className="ov-journeys-toolbar ov-journeys-search">
           <div className="ov-journeys-filter--wide ov-journeys-filter"><TextInput label="Search" value={q} hasClear startIcon="search" onChange={value => filter({ q: value })} placeholder="Name, trigger or campaign" /></div>
           <div className="ov-journeys-filter"><Selector label="Engine" value={engineFilter} onChange={value => filter({ engine: value ?? 'all' })}
-            options={[{ value: 'all', label: 'All engines' }, { value: 'OVELIO', label: 'OVELIO workflows' }, { value: 'Mautic', label: 'Mautic journeys' }]} /></div>
+            options={[{ value: 'all', label: 'All engines' }, { value: 'Ownvero CRM', label: 'Ownvero CRM workflows' }, { value: 'Mautic', label: 'Mautic journeys' }]} /></div>
           <div className="ov-journeys-filter"><Selector label="Status" value={status} onChange={value => filter({ status: value ?? 'active' })}
             options={[{ value: 'active', label: 'All but archived' }, { value: 'live', label: 'Published / active' }, { value: 'failed', label: 'Has failed runs' }, { value: 'draft', label: 'Draft' }, { value: 'paused', label: 'Paused' }, { value: 'inactive', label: 'Inactive (Mautic)' }, { value: 'archived', label: 'Archived' }]} /></div>
           {filtered ? <Button label="Clear filters" variant="ghost" size="sm" onClick={() => filter({ engine: 'all', status: 'active', q: '' })} /> : null}
         </div>
-        {engine.error && engineFilter !== 'OVELIO' ? <div className="ov-actions">
+        {engine.error && engineFilter !== 'Ownvero CRM' ? <div className="ov-actions">
           <Banner status="warning" title="Mautic journeys could not be loaded" description={engine.error} />
           <Button label="Retry Mautic" onClick={engine.refresh} />
         </div> : null}
         {!native.data && engineFilter !== 'Mautic' ? <AsyncState loading={native.loading} error={native.error} retry={native.refresh} />
           : status === 'archived' && !archived.data ? <AsyncState loading={archived.loading} error={archived.error} retry={archived.refresh} />
           : rows.length ? <ul className="ov-journeys-list" aria-label="Workflows and journeys">{rows.map(row => <WorkflowRow key={row.key} row={row} />)}</ul>
-          : engineFilter !== 'OVELIO' && !engine.data ? <AsyncState loading={engine.loading} error={undefined} />
+          : engineFilter !== 'Ownvero CRM' && !engine.data ? <AsyncState loading={engine.loading} error={undefined} />
           : filtered ? <Empty title="No workflows match these filters" description="Try a different name, engine or status." />
           : <Empty title="No workflows yet" description="Start from a template to welcome new contacts, nurture leads or follow up on deals."
             action={<NextLink href="/automations/templates">Browse templates</NextLink>} />}

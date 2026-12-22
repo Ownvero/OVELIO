@@ -98,7 +98,7 @@ test('F18-04 an uncertain write permits read-only reconciliation and never retri
   assert.equal((await searchCompanies(item.name)).length, 1);
 });
 
-test('F18-06 PROSPECTRA shortlist keeps only reviewed company facts, dated source origins and no contact data', async () => {
+test('F18-06 Ownvero Leads shortlist keeps only reviewed company facts, dated source origins and no contact data', async () => {
   const { parseProspectra } = await import('../../src/components/crm/prospectra-file');
   const { default: Papa } = await import('papaparse');
   const company = {

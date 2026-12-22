@@ -87,7 +87,7 @@ test('real audience, newsletter, suppression and welcome workflows', { timeout: 
     name: 'Editorial template ' + unique, body: '<header>Editorial header</header><main>{{ template "content" . }}</main>',
   });
   const campaignBody = {
-    name: subject, subject, body: '<h1>News from OVELIO</h1><p>Welcome to the edition.</p>', listIds: [list.id], templateId: template.id,
+    name: subject, subject, body: '<h1>News from Ownvero CRM</h1><p>Welcome to the edition.</p>', listIds: [list.id], templateId: template.id,
   };
   const campaign = await api.get<Campaign>('/campaigns', 'POST', campaignBody);
   assert.equal(campaign.status, 'draft');
@@ -95,7 +95,7 @@ test('real audience, newsletter, suppression and welcome workflows', { timeout: 
   assert.ok(preview.ok);
   const rendered = await preview.text();
   assert.match(rendered, /Editorial header/);
-  assert.match(rendered, /<main>\s*<h1>News from OVELIO<\/h1>/);
+  assert.match(rendered, /<main>\s*<h1>News from Ownvero CRM<\/h1>/);
 
   async function messages() {
     const response = await fetch(env.mailpit + '/api/v1/messages');
@@ -195,7 +195,7 @@ test('extended audience, delivery, automation and analytics capabilities across 
     email: contactEmail,
     firstName: 'Extended',
     lastName: 'Contact',
-    company: 'OVELIO Labs',
+    company: 'Ownvero CRM Labs',
     phone: '+44 20 7946 0958',
     position: 'Marketing Lead',
     city: 'London',

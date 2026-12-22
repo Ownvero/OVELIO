@@ -855,17 +855,17 @@ export const workflowNodeSpecs: WorkflowNodeSpec[] = [
   {
     type: 'sms.send_text_sms', eventType: 'action', group: 'Integrations', label: 'Send text message', description: 'Send an SMS.',
     fields: [], defaults: {}, source: 'SmsBundle/EventListener/CampaignSendSubscriber.php:36',
-    unavailable: 'The engine registers this only when an SMS transport is enabled (CampaignSendSubscriber.php:35). OVELIO does not configure one.',
+    unavailable: 'The engine registers this only when an SMS transport is enabled (CampaignSendSubscriber.php:35). Ownvero CRM does not configure one.',
   },
   {
     type: 'notification.send_notification', eventType: 'action', group: 'Integrations', label: 'Send web push', description: 'Send a browser notification.',
     fields: [], defaults: {}, source: 'NotificationBundle/EventListener/CampaignSubscriber.php:92',
-    unavailable: 'The engine registers this only when the OneSignal integration is published (CampaignSubscriber.php:67-71). OVELIO does not configure it.',
+    unavailable: 'The engine registers this only when the OneSignal integration is published (CampaignSubscriber.php:67-71). Ownvero CRM does not configure it.',
   },
   {
     type: 'notification.send_mobile_notification', eventType: 'action', group: 'Integrations', label: 'Send mobile push', description: 'Send a mobile app notification.',
     fields: [], defaults: {}, source: 'NotificationBundle/EventListener/CampaignSubscriber.php:76',
-    unavailable: 'The engine registers this only when OneSignal is published with its mobile feature (CampaignSubscriber.php:67-75). OVELIO does not configure it.',
+    unavailable: 'The engine registers this only when OneSignal is published with its mobile feature (CampaignSubscriber.php:67-75). Ownvero CRM does not configure it.',
   },
   {
     type: 'tracking.pixel.send', eventType: 'action', group: 'Web', label: 'Send tracking pixel event', description: 'Fire a Google Analytics or Facebook Pixel event.',
@@ -875,12 +875,12 @@ export const workflowNodeSpecs: WorkflowNodeSpec[] = [
   {
     type: 'plugin.leadpush', eventType: 'action', group: 'Integrations', label: 'Push to integration', description: 'Push the contact to a CRM integration.',
     fields: [], defaults: {}, source: 'PluginBundle/EventListener/CampaignSubscriber.php:34',
-    unavailable: 'The engine lists only published CRM plugins here (IntegrationsListType::buildForm) and each one has its own settings. OVELIO publishes none.',
+    unavailable: 'The engine lists only published CRM plugins here (IntegrationsListType::buildForm) and each one has its own settings. Ownvero CRM publishes none.',
   },
   {
     type: 'twitter.tweet', eventType: 'action', group: 'Integrations', label: 'Tweet contact', description: 'Send a tweet to the contact.',
     fields: [], defaults: {}, source: 'plugins/MauticSocialBundle/EventListener/CampaignSubscriber.php:46',
-    unavailable: 'The engine registers this only when the Twitter integration is published (CampaignSubscriber.php:35-36). OVELIO does not configure it.',
+    unavailable: 'The engine registers this only when the Twitter integration is published (CampaignSubscriber.php:35-36). Ownvero CRM does not configure it.',
   },
   /* Conditions: immediate yes/no checks (Executioner/Event/ConditionExecutioner.php:33-63) */
   {

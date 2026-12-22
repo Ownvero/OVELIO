@@ -25,7 +25,7 @@ assert.equal(campaigns.items.some(item => item.subject === state.subject), inclu
 assert.equal(workflows.some(item => item.name === state.workflowName), included, 'automation isolation or persistence');
 assert.equal(websites.some(item => item.id === analytics.website.id), included, 'website isolation or persistence');
 
-// OVELIO 2.0 records (test/integration/records.test.ts): present after restart and restore, absent elsewhere.
+// Ownvero CRM 2.0 records (test/integration/records.test.ts): present after restart and restore, absent elsewhere.
 const records = JSON.parse(await readFile('test-results/records.json', 'utf8')) as { dealId: string; designId: string; pageId: string; flowId: string; mediaPath: string };
 const checks: [string, string][] = [
   ['deal', '/sales/deals/' + records.dealId], ['email design', '/studio/designs/' + records.designId],

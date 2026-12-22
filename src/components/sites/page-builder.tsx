@@ -1,6 +1,6 @@
 'use client';
 
-// Full-screen landing-page builder (Lane 3): GrapesJS 0.23.9 inside an OVELIO chrome. Blocks, layers and saved sections
+// Full-screen landing-page builder (Lane 3): GrapesJS 0.23.9 inside an Ownvero CRM chrome. Blocks, layers and saved sections
 // on the left, styles and settings on the right, Desktop/Tablet/Mobile editing that writes responsive CSS, autosave
 // with an optimistic version, version history, preview and a publish drawer with SEO, tracking and A/B settings.
 import 'grapesjs/dist/css/grapes.min.css';

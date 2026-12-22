@@ -33,7 +33,7 @@ function selfOrigin(request: Request) {
   return `${proto}://${request.headers.get('x-forwarded-host') || request.headers.get('host') || url.host}`;
 }
 
-/** Same-origin pages (OVELIO-hosted landing pages and domains) and the admin's allowed websites may use the widget. */
+/** Same-origin pages (Ownvero CRM-hosted landing pages and domains) and the admin's allowed websites may use the widget. */
 async function access(request: Request): Promise<Access> {
   const settings = await chatSettings();
   const origin = request.headers.get('origin');

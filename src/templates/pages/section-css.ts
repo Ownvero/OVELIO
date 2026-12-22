@@ -1,4 +1,4 @@
-// Classes the OVELIO 3.0 page sections add to the kit (`ovp-x-`). Kept apart from ./sections so the kit can append
+// Classes the Ownvero CRM 3.0 page sections add to the kit (`ovp-x-`). Kept apart from ./sections so the kit can append
 // them without an import cycle.
 import type { Theme } from './kit';
 

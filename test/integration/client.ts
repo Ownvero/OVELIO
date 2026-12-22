@@ -20,7 +20,7 @@ export async function apiClient(environment = testEnv()) {
     headers: { origin, 'content-type': 'application/json' },
     body: JSON.stringify({ email, password }),
   });
-  assert.equal(login.status, 200, 'OVELIO sign-in');
+  assert.equal(login.status, 200, 'Ownvero CRM sign-in');
   const session = login.headers.getSetCookie().find(cookie => cookie.startsWith('ovelio_session='))?.split(';', 1)[0];
   assert.ok(session, 'authenticated session cookie');
   const user = await login.json() as User;

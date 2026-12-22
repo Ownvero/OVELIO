@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { crmIcon } from '../icon-data';
 
 export function generateStaticParams() {
   return [{ size: '192' }, { size: '512' }];
@@ -9,9 +10,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ siz
   if (size !== '192' && size !== '512') return new Response(null, { status: 404 });
   const width = Number(size);
   return new ImageResponse(
-    <div style={{ width: '100%', height: '100%', background: '#114539', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-      <div style={{ width: '62%', height: '62%', borderRadius: '50%', border: Math.round(width / 9) + 'px solid #c6f7db', borderTopColor: '#ffffff', transform: 'rotate(33deg)' }} />
-    </div>,
+    // eslint-disable-next-line @next/next/no-img-element -- rendered to a PNG by ImageResponse, not in a page
+    <img src={crmIcon} width={width} height={width} alt="" />,
     { width, height: width },
   );
 }

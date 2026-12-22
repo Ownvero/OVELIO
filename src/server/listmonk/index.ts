@@ -134,7 +134,7 @@ type NativeSettings = Record<string, unknown> & {
   'bounce.enabled'?: boolean;
 };
 // Accepted ranges, taken from Listmonk's settings form (frontend/src/views/settings/performance.vue:3-26).
-// The settings API itself does not range-check these (cmd/settings.go:88-326), so OVELIO does.
+// The settings API itself does not range-check these (cmd/settings.go:88-326), so Ownvero CRM does.
 export const deliveryLimits = {
   concurrency: { min: 1, max: 10000 },
   messageRate: { min: 1, max: 100000 },
@@ -360,7 +360,7 @@ function safeId(id: number) {
 // Listmonk 6.2.0 selects the union of a campaign's lists. Compute the difference in a single
 // subscriber query instead of removing anyone from a source list. Only positive integer ids can
 // enter the predicate. See queries/campaigns.sql:330–362, queries/subscribers.sql:346–389 and
-// cmd/subscribers.go:642–691. An unsubscribe on ANY list is also an OVELIO marketing opt-out.
+// cmd/subscribers.go:642–691. An unsubscribe on ANY list is also an Ownvero CRM marketing opt-out.
 const snapshotTag = 'ovelio-newsletter-snapshot';
 function audienceFilter(include: number[], exclude: number[]) {
   const ids = (values: number[]) => values.map(safeId).join(',');
@@ -412,7 +412,7 @@ function campaignFromNative(campaign: NativeCampaign, settings: NativeSettings =
     templateId: campaign.template_id || undefined,
     metrics: {
       sent: campaign.sent ?? null,
-      // Listmonk records no delivery receipts. Unsubscribes are counted by OVELIO's own route, so delivery.ts fills them in.
+      // Listmonk records no delivery receipts. Unsubscribes are counted by Ownvero CRM's own route, so delivery.ts fills them in.
       delivered: null,
       opens: trackedCount(campaign.views, tracking),
       clicks: trackedCount(campaign.clicks, tracking),
@@ -1448,14 +1448,14 @@ export function createListmonk(options: Options) {
       const result = await request<true | { needs_restart?: boolean }>('/api/settings', 'PUT', {
         ...preserved,
         smtp: [smtp],
-        'app.site_name': 'OVELIO',
+        'app.site_name': 'Ownvero CRM',
         'app.root_url': publicUrl,
         'app.from_email': input.fromEmail,
         'app.check_updates': false,
         'app.enable_public_subscription_page': false,
         'privacy.unsubscribe_header': true,
         'privacy.allow_blocklist': true,
-        // Kept off: OVELIO treats any newsletter unsubscribe as a marketing opt-out across both engines
+        // Kept off: Ownvero CRM treats any newsletter unsubscribe as a marketing opt-out across both engines
         // (src/server/audience.ts nativeSuppressed), so a per-list preferences page would mislead subscribers.
         'privacy.allow_preferences': false,
         'privacy.allow_wipe': false,

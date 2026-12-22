@@ -1,4 +1,4 @@
-// OVELIO 3.0 starter campaign kits (workstream E): the plan a kit makes and the drafts it creates. Applying a kit makes
+// Ownvero CRM 3.0 starter campaign kits (workstream E): the plan a kit makes and the drafts it creates. Applying a kit makes
 // a draft campaign (with its UTM slug), a thank-you page, a draft form that records consent, the
 // landing page bound to that form, email designs, an unpublished workflow that connects them and a tracked link.
 // Every piece goes through its own lane's create function, so validation, audit and consent handling are unchanged.

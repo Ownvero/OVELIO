@@ -1,4 +1,4 @@
-// OVELIO 3.0 workstream E: starter campaign kits. A kit's plan names real catalogue templates, applying it creates
+// Ownvero CRM 3.0 workstream E: starter campaign kits. A kit's plan names real catalogue templates, applying it creates
 // exactly the planned drafts (nothing published or sent), a failure part-way removes them all, a retried request is
 // answered from the first run and analysts cannot apply kits.
 import assert from 'node:assert/strict';

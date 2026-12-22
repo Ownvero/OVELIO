@@ -177,9 +177,9 @@ export async function seedCrmPreview(sql: Sql) {
   const sequence = (await sql.query<{ id: string }>(
     `INSERT INTO crm_sequences (name, description, created_by) VALUES ('New lead follow-up', 'Three touches over a week for inbound leads.', $1) RETURNING id`, [DEV])).rows[0].id;
   const steps: [string, number, string, string, string, string][] = [
-    ['email', 0, 'Thanks for getting in touch, {{contact.first_name | there}}', 'Hi {{contact.first_name | there}},\n\nThanks for your interest. Could we find 20 minutes this week to understand your goals?\n\nBest,\nThe OVELIO team', '', 'todo'],
+    ['email', 0, 'Thanks for getting in touch, {{contact.first_name | there}}', 'Hi {{contact.first_name | there}},\n\nThanks for your interest. Could we find 20 minutes this week to understand your goals?\n\nBest,\nThe Ownvero CRM team', '', 'todo'],
     ['task', 2, '', '', 'Call to book a discovery meeting', 'call'],
-    ['email', 3, 'Any questions, {{contact.first_name | there}}?', 'Hi {{contact.first_name | there}},\n\nJust checking whether you had any questions. Happy to share a short case study from a similar team.\n\nBest,\nThe OVELIO team', '', 'todo'],
+    ['email', 3, 'Any questions, {{contact.first_name | there}}?', 'Hi {{contact.first_name | there}},\n\nJust checking whether you had any questions. Happy to share a short case study from a similar team.\n\nBest,\nThe Ownvero CRM team', '', 'todo'],
   ];
   for (const [position, [kind, delay, subject, body, title, taskType]] of steps.entries()) {
     await sql.query(

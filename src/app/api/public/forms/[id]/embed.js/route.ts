@@ -1,5 +1,5 @@
 // Embed script: <div data-ovelio-form="<id>"></div><script src=".../api/public/forms/<id>/embed.js" async></script>
-// Renders the form into the host page (no iframe) and submits it to OVELIO with CORS.
+// Renders the form into the host page (no iframe) and submits it to Ownvero CRM with CORS.
 import { formBinderJs, formCss, visitorJs } from '@/server/sites/render';
 
 export const dynamic = 'force-dynamic';

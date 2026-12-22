@@ -85,7 +85,7 @@ const options: sanitize.IOptions = {
   },
 };
 
-/** Removes executable content from email HTML while keeping its layout, styles and OVELIO merge tags. */
+/** Removes executable content from email HTML while keeping its layout, styles and Ownvero CRM merge tags. */
 export function sanitizeEmailHtml(html: string): string {
   const doctype = /^\s*<!doctype html>/i.test(html);
   const { source, restore } = protect(html.replace(/^\s*<!doctype[^>]*>/i, ''));

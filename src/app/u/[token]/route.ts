@@ -1,4 +1,4 @@
-// One-click unsubscribe for email OVELIO sends itself (src/server/mailer.ts). GET asks for confirmation so link
+// One-click unsubscribe for email Ownvero CRM sends itself (src/server/mailer.ts). GET asks for confirmation so link
 // scanners cannot unsubscribe anyone; POST (the form, or a mail client's RFC 8058 one-click request) records it.
 import { emitEvent } from '@/server/events';
 import { logError } from '@/server/config';

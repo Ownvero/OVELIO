@@ -2,7 +2,7 @@ import { visibleParticipants } from './mailbox-scope';
 // Connected Gmail (Google OAuth 2 + Gmail API) and Outlook (Microsoft identity platform + Graph) mailboxes. Each user
 // connects their own with state + PKCE; refresh and access tokens are AES-256-GCM encrypted with MAILBOX_ENCRYPTION_KEY.
 // Sales email can be sent through the provider; the 'crm.mailbox_sync' job logs recent conversations with known
-// contacts as activities and emits email.replied when a contact answers a thread sent from OVELIO's side.
+// contacts as activities and emits email.replied when a contact answers a thread sent from Ownvero CRM's side.
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import type { User } from '@/contracts';
@@ -265,7 +265,7 @@ async function completeConnection(provider: MailboxProvider, code: string, state
   if (!stored) throw new AppError(400, 'This sign-in link expired. Start the connection again.');
   const token = await tokenRequest(provider, { grant_type: 'authorization_code', code, code_verifier: stored.code_verifier, redirect_uri: redirectUri(provider, origin) });
   const refreshToken = token.refresh_token;
-  if (!refreshToken) throw new AppError(502, 'The provider did not grant offline access. Remove OVELIO from the account’s connected apps and connect again.');
+  if (!refreshToken) throw new AppError(502, 'The provider did not grant offline access. Remove Ownvero CRM from the account’s connected apps and connect again.');
   const email = provider === 'google'
     ? (await providerJson<{ email?: string }>('https://openidconnect.googleapis.com/v1/userinfo', token.access_token)).email
     : await providerJson<{ mail?: string; userPrincipalName?: string }>('https://graph.microsoft.com/v1.0/me', token.access_token).then(me => me.mail || me.userPrincipalName);
@@ -650,7 +650,7 @@ export const mailboxEndpoints: Entry[] = [
   route('POST', /^mailboxes\/connect\/(google|microsoft)$/, async ({ request, params, user }) => {
     const provider = params[0] as MailboxProvider;
     const status = providerStatus(provider, requestOrigin(request));
-    if (!status.configured) throw new AppError(409, `${status.label} cannot connect yet. Set ${status.missing.join(', ')} on the server and restart OVELIO.`);
+    if (!status.configured) throw new AppError(409, `${status.label} cannot connect yet. Set ${status.missing.join(', ')} on the server and restart Ownvero CRM.`);
     const state = randomBytes(24).toString('base64url');
     const pkce = pkcePair();
     await db.query(`DELETE FROM crm_mailbox_oauth_states WHERE created_at < now() - interval '15 minutes'`);

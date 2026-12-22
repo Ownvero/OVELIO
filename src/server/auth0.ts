@@ -282,8 +282,8 @@ export async function exchangeAuth0Code(
 export const AUTH0_ERROR_MESSAGES: Record<string, string> = {
   auth0_cancelled: 'Auth0 sign-in was cancelled or denied.',
   auth0_state: 'Your sign-in session expired. Please try continuing with Auth0 again.',
-  auth0_unverified: 'Verify your email address in Auth0 before signing into OVELIO.',
-  auth0_not_invited: 'No OVELIO workspace account matches your Auth0 email. Ask an administrator to add you in Settings → Team.',
-  auth0_disabled: 'Your OVELIO workspace account has been disabled.',
+  auth0_unverified: 'Verify your email address in Auth0 before signing into Ownvero CRM.',
+  auth0_not_invited: 'No Ownvero CRM workspace account matches your Auth0 email. Ask an administrator to add you in Settings → Team.',
+  auth0_disabled: 'Your Ownvero CRM workspace account has been disabled.',
   auth0_failed: 'Auth0 sign-in could not be completed. Verify AUTH0_DOMAIN, AUTH0_CLIENT_ID, AUTH0_CLIENT_SECRET and callback URL.',
 };

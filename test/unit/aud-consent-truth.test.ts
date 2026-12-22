@@ -17,7 +17,7 @@ const { db } = await import('../../src/server/db');
 const { emailKey } = await import('../../src/server/config');
 const { maintainJobs } = await import('../../src/server/jobs');
 
-/* ── A small world: both engines and the OVELIO database, in memory ───────── */
+/* ── A small world: both engines and the Ownvero CRM database, in memory ───────── */
 
 type Dnc = { id: number; reason: number; comments: string; dateAdded: string };
 type Sub = { id: number; email: string; status: 'enabled' | 'blocklisted'; updated_at: string; lists: { id: number; subscription_status: string; subscription_updated_at: string }[] };
@@ -217,7 +217,7 @@ async function settle(world: World) {
   }
 }
 
-// The one invariant: OVELIO suppressions, Mautic email DNC and the Listmonk subscriber say the same thing.
+// The one invariant: Ownvero CRM suppressions, Mautic email DNC and the Listmonk subscriber say the same thing.
 function assertAgreement(world: World, label: string) {
   const suppressed = world.suppressions.has(key);
   const mautic = world.dnc.has('email');
@@ -258,7 +258,7 @@ const paths: Path[] = [
     },
   },
   {
-    name: 'OVELIO manual suppress', suppressedAtEnd: true,
+    name: 'Ownvero CRM manual suppress', suppressedAtEnd: true,
     run: async () => { await audience.manualSuppress(address, 'manual', 'Phone request, 1 Nov'); },
   },
   {
@@ -282,7 +282,7 @@ const paths: Path[] = [
 ];
 
 for (const path of paths) {
-  test(`X-03 ${path.name} ends with Mautic, Listmonk and OVELIO in agreement`, async () => {
+  test(`X-03 ${path.name} ends with Mautic, Listmonk and Ownvero CRM in agreement`, async () => {
     await inWorld(async world => {
       await path.run(world);
       await settle(world);
@@ -392,7 +392,7 @@ test('X-03 one engine being down does not stop the other lanes or roll back thei
 
 /* ── AUD-08: do not contact ───────────────────────────────────────────────── */
 
-test('AUD-08 an email entry is added through OVELIO with its reason and comment, and shows on the contact', async () => {
+test('AUD-08 an email entry is added through Ownvero CRM with its reason and comment, and shows on the contact', async () => {
   await inWorld(async world => {
     const detail = await audience.addContactDnc(1, 'email', 'bounced', 'Mailbox full for a month');
     assert.equal(world.suppressions.get(key)?.reason, 'bounce');
@@ -406,7 +406,7 @@ test('AUD-08 an email entry is added through OVELIO with its reason and comment,
   });
 });
 
-test('AUD-08 an SMS entry goes straight to Mautic and never touches OVELIO suppressions', async () => {
+test('AUD-08 an SMS entry goes straight to Mautic and never touches Ownvero CRM suppressions', async () => {
   await inWorld(async world => {
     await audience.addContactDnc(1, 'sms', 'unsubscribed', 'Replied STOP');
     assert.deepEqual([world.dnc.get('sms')?.reason, world.suppressions.size, world.jobs.length], [1, 0, 0]);

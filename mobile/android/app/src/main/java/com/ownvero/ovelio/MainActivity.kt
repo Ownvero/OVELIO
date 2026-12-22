@@ -109,7 +109,7 @@ class MainActivity : Activity() {
     }
 
     private fun loginForm() {
-        label("Check the address before entering your local OVELIO credentials. Use only a trusted HTTPS workspace.")
+        label("Check the address before entering your local Ownvero CRM credentials. Use only a trusted HTTPS workspace.")
         val host = field("https://workspace.example", address, InputType.TYPE_TEXT_VARIATION_URI)
         val username = field("Email", email, InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
         val secret = field("Password", "", InputType.TYPE_TEXT_VARIATION_PASSWORD)
@@ -178,7 +178,7 @@ class MainActivity : Activity() {
         body.removeAllViews()
         scroll.scrollTo(0, 0)
         val current = server
-        label(if (current == null) "OVELIO" else "My work", 30f, true)
+        label(if (current == null) "Ownvero CRM" else "My work", 30f, true)
         if (notice.isNotEmpty()) label(notice)
         if (current == null) {
             loginForm()

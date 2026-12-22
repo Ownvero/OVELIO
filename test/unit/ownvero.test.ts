@@ -12,7 +12,7 @@ delete process.env.VERCEL;
 process.env.OVELIO_EMBEDDED_DB='true';
 after(() => db.close());
 
-test('H04-31 PACTORA receipt binds raw bytes, clock, owner, delivery and exact completed file reference',async () => {
+test('H04-31 Ownvero Sign receipt binds raw bytes, clock, owner, delivery and exact completed file reference',async () => {
   const key = Buffer.alloc(32,9), id='msg_'+randomUUID().replaceAll('-','');
   const envelope = 'env_abc123';
   const timestamp = new Date().toISOString();
@@ -43,7 +43,7 @@ test('H04-31 PACTORA receipt binds raw bytes, clock, owner, delivery and exact c
   await assert.rejects(acceptCompletion(headers(now),raw));
 });
 
-test('G06-31 SIGNAL pence conversion keeps approved landing path and strips tracking and private identifiers', () => {
+test('G06-31 Ownvero Rank pence conversion keeps approved landing path and strips tracking and private identifiers', () => {
   const payment = { id:randomUUID(),amount:'12.34',currency:'GBP',email:'test@example.test' };
   const data=signalPayload(payment,'https://example.test/s/offer?email=secret#form');
   assert.deepEqual(data,{eventType:'conversion',externalRef:'payment:'+payment.id,landingUrl:'https://example.test/s/offer',valuePence:1234});
@@ -63,7 +63,7 @@ test('H04-32 CAP eventRequest envelopes fit the existing analytics and signed le
   assert.ok(!verifyHookRequest(raw+' ',h,secret));
 });
 
-test('H04-33 PACTORA throttles the client before reading receipt bytes', async () => {
+test('H04-33 Ownvero Sign throttles the client before reading receipt bytes', async () => {
   const { POST } = await import('../../src/app/api/public/v1/pactora/route');
   const { hashIp } = await import('../../src/server/sites/public');
   const ip = '192.0.2.48';

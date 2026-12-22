@@ -33,7 +33,7 @@ export function LoginForm({
   return <main className="ov-login">
     <section className="ov-login-form">
       <Brand />
-      <div className="ov-stack-sm"><Heading level={1}>Sign in</Heading><Text color="secondary">Use your OVELIO workspace account.</Text></div>
+      <div className="ov-stack-sm"><Heading level={1}>Sign in</Heading><Text color="secondary">Use your Ownvero CRM workspace account.</Text></div>
       {auth0Enabled ? <div className="ov-stack-sm">
         <form method="GET" action="/api/auth/auth0/login">
           <Button

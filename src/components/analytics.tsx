@@ -502,7 +502,7 @@ function TrackingCode({ website, origin, onClose }: { website: Website; origin: 
       description="This snippet loads nothing and stores nothing until your site calls ovelioConsent.grant(), for example from your cookie banner's Accept button. Call ovelioConsent.revoke() when a visitor withdraws consent. Use it if you want consent before any measurement, which is the safer choice for UK PECR and EU GDPR if you cannot show your analytics is strictly necessary or exempt. Visitors who never consent are not counted at all."
     /> : null}
     <Text type="supporting" color="secondary">Track a custom event by adding <Text type="code">{'data-umami-event="signed_up"'}</Text> to a button or link.</Text>
-    <Text type="supporting" color="secondary">Website visitors are anonymous. OVELIO does not link visits to contacts unless an attribution has been established.</Text>
+    <Text type="supporting" color="secondary">Website visitors are anonymous. Ownvero CRM does not link visits to contacts unless an attribution has been established.</Text>
     <Feedback error={action.error} notice={action.notice} />
     <FormActions>
       <Button label="Save options" isLoading={action.busy} onClick={() => void action.run(async () => {
@@ -2994,10 +2994,10 @@ function ChannelsView({ website, range, filters, canEdit }: { website: Website; 
     setDraft(next);
   };
   return <div className="ov-stack">
-    <Panel title="Channels" description="Visits grouped by OVELIO channel rules">
+    <Panel title="Channels" description="Visits grouped by Ownvero CRM channel rules">
       <Text type="supporting" color="secondary">
         Umami sorts channels with fixed rules: it counts e-mail only from webmail referrers or a medium containing &ldquo;mail&rdquo;, and does not treat fbclid as paid.
-        OVELIO classifies the referrer, UTM source, UTM medium and URL query combinations Umami reports, using the rules below, so the totals can differ from Umami&apos;s Channels list.
+        Ownvero CRM classifies the referrer, UTM source, UTM medium and URL query combinations Umami reports, using the rules below, so the totals can differ from Umami&apos;s Channels list.
         This is a breakdown-level estimate, not a per-session classification: a visitor&apos;s later pages are not re-classified.
       </Text>
       <AsyncState loading={report.loading} error={report.error} retry={report.refresh} />

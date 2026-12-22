@@ -1,4 +1,4 @@
-# OVELIO 3.1 capability register
+# Ownvero CRM 3.1 capability register
 
 14 December 2026 · [Decision and current evidence](V31.md) · [Expanded mission outcomes](MISSION.md)
 
@@ -10,7 +10,7 @@ All 127 entries were retained. Existing verification carries forward only for th
 
 ## How to read the assessment
 
-This inventory groups the supplied A–H brief into testable user outcomes. [Source review and boundary cases](COMPARISON.md) explain the comparison. It uses the [HighLevel feature list](https://www.gohighlevel.com/pricing) and [support catalogue](https://help.gohighlevel.com/support/solutions). It includes requested OVELIO-specific checks such as local self-hosting and fixed library sizes. A pass covers the named local behaviour. It does not establish equivalent depth across every HighLevel option or subscription tier.
+This inventory groups the supplied A–H brief into testable user outcomes. [Source review and boundary cases](COMPARISON.md) explain the comparison. It uses the [HighLevel feature list](https://www.gohighlevel.com/pricing) and [support catalogue](https://help.gohighlevel.com/support/solutions). It includes requested Ownvero CRM-specific checks such as local self-hosting and fixed library sizes. A pass covers the named local behaviour. It does not establish equivalent depth across every HighLevel option or subscription tier.
 
 VERIFIED requires a concrete automated acceptance or a recorded local engine check for the stated slice. Some browser journeys use embedded PostgreSQL and sample adapters. PARTIAL identifies a narrower implementation or incomplete validation. MISSING means no end-to-end path was established. EXTERNALLY BLOCKED requires an external account, domain or hardware. NOT APPLICABLE is excluded. One capability gets one vote, with no fractional credit. Infrastructure H is tracked separately from the product comparison.
 
@@ -29,7 +29,7 @@ VERIFIED requires a concrete automated acceptance or a recorded local engine che
 
 **67 of 116 product outcomes have verification for their stated scope (57.8%).** The recovered comparison recorded 67 verified, 36 partial, seven missing and six externally blocked. This checklist does not measure vendor parity, live-provider approval or commercial readiness.
 
-Follow the service links for the server implementation. Search the IDs in [unit tests](../../test/unit), [browser journeys](../../test/e2e/preview) or [integration tests](../../test/integration). The [test index](evidence/continuation/test-index.tsv) maps named assertions to paths and lines. Tables without an engine prefix use OVELIO PostgreSQL. The [live-provider register](evidence/ovelio-3/live-providers.md) still applies except where newer dated evidence records a local engine result.
+Follow the service links for the server implementation. Search the IDs in [unit tests](../../test/unit), [browser journeys](../../test/e2e/preview) or [integration tests](../../test/integration). The [test index](evidence/continuation/test-index.tsv) maps named assertions to paths and lines. Tables without an engine prefix use Ownvero CRM PostgreSQL. The [live-provider register](evidence/ovelio-3/live-providers.md) still applies except where newer dated evidence records a local engine result.
 
 ## A · CRM and sales
 
@@ -176,7 +176,7 @@ Follow the service links for the server implementation. Search the IDs in [unit 
 | G03 | Campaign performance and costs | VERIFIED | `/analytics/marketing` | [insights/marketing](../../src/server/insights/marketing.ts) | campaign_ledger, events | BI-03 |
 | G04 | Attribution models and weighted credit | VERIFIED | `/analytics/attribution` | [insights/attribution](../../src/server/insights/attribution.ts) | events, deals | BI-04, UX-16 |
 | G05 | Funnel progression and lifecycle contact lists | VERIFIED | `/analytics/funnels` | [insights/funnels](../../src/server/insights/funnels.ts) | events, deals, deal_contacts | BI-05, BI-05a, o3f-funnel.spec.ts, verify-funnel.ts |
-| G06 | Web analytics, links and conversions | PARTIAL | `/analytics/website` | [umami/index](../../src/server/umami/index.ts) | Umami events and sessions | Umami service and browser checks plus [concurrent read timings](evidence/completion/engine-reads.json). Five links and five pixels only. [SIGNAL](INTEROPERABILITY.md) accepts a proposed outbound conversion format. End-to-end exchange and inbound SEO data remain open. |
+| G06 | Web analytics, links and conversions | PARTIAL | `/analytics/website` | [umami/index](../../src/server/umami/index.ts) | Umami events and sessions | Umami service and browser checks plus [concurrent read timings](evidence/completion/engine-reads.json). Five links and five pixels only. [Ownvero Rank](INTEROPERABILITY.md) accepts a proposed outbound conversion format. End-to-end exchange and inbound SEO data remain open. |
 | G07 | Exports and CSV formula protection | VERIFIED | `/analytics/reports` | [insights/csv](../../src/server/insights/csv.ts) | events, deals | BI-07 |
 | G08 | Seven workspaces, setup and shortcuts | VERIFIED | `/setup` | [setup](../../src/server/setup.ts) | setup_steps, user_preferences | O3A-01–04, O3A-12, keyboard.spec.ts, PERF-02–03 |
 | G09 | Desktop, tablet and mobile states | PARTIAL | `/my-work` | [platform/workspace](../../src/server/platform/workspace.ts) | user_preferences | Standalone manifest, icons and authenticated shortcuts. Desktop, tablet and phone [sample](evidence/completion/accessibility.json). No offline CRM cache. Device installation and all states remain unverified. |

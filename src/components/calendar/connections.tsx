@@ -18,7 +18,7 @@ function SyncStatus({ sync }: { sync: CalendarConnection['sync'] }) {
   </>;
 }
 
-/** Differences found in the host's connected calendars. OVELIO keeps the appointment as booked until someone acts. */
+/** Differences found in the host's connected calendars. Ownvero CRM keeps the appointment as booked until someone acts. */
 export function CalendarConflicts({ changed }: { changed: () => void }) {
   const conflicts = useResource<{ items: CalendarConflict[] }>('/calendar/conflicts');
   const action = useAction();
@@ -103,9 +103,9 @@ export function CalendarConnections({ failed }: { failed: boolean }) {
       title={pending.action === 'mirror' ? `Mirror appointments to ${pending.item.label}`
         : pending.action === 'stop' ? `Stop mirroring to ${pending.item.label}` : `Disconnect ${pending.item.label}`}
       description={pending.action === 'mirror'
-        ? 'Allow OVELIO to create busy events for new bookings and reschedules. Copies contain a generic title and their start and end times. OVELIO removes its copies when appointments are cancelled.'
-        : pending.action === 'stop' ? 'OVELIO will stop updating copies. Manage earlier copies directly in your provider calendar.'
-          : 'Booking links will use your OVELIO availability and any other connected calendar. Manage any earlier copies in your provider calendar.'}
+        ? 'Allow Ownvero CRM to create busy events for new bookings and reschedules. Copies contain a generic title and their start and end times. Ownvero CRM removes its copies when appointments are cancelled.'
+        : pending.action === 'stop' ? 'Ownvero CRM will stop updating copies. Manage earlier copies directly in your provider calendar.'
+          : 'Booking links will use your Ownvero CRM availability and any other connected calendar. Manage any earlier copies in your provider calendar.'}
       actionLabel={pending.action === 'mirror' ? 'Authorize mirroring' : pending.action === 'stop' ? 'Stop mirroring' : 'Disconnect calendar'}
       destructive={pending.action !== 'mirror'} busy={action.busy} onClose={() => setPending(undefined)} onConfirm={confirm} /> : null}
   </Panel>;

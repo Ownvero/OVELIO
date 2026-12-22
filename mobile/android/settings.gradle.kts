@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Ovelio"
+rootProject.name = "Ownvero CRM"
 include(":app")

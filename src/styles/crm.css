@@ -189,11 +189,11 @@
   .ov-crm-dropzone { min-width: 0; flex: 1; }
 }
 
-/* ── OVELIO 3.0: My work ─────────────────────────────────────────────── */
+/* ── Ownvero CRM 3.0: My work ─────────────────────────────────────────────── */
 .ov-crm-mywork-quick { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ov-crm-mywork-quick > * { justify-content: flex-start; }
 
-/* ── OVELIO 3.0: Leads ───────────────────────────────────────────────── */
+/* ── Ownvero CRM 3.0: Leads ───────────────────────────────────────────────── */
 .ov-crm-factors { display: flex; flex-wrap: wrap; gap: 4px; }
 .ov-crm-factor { font-size: var(--font-size-xs); padding: 1px 6px; border-radius: 999px; background: var(--color-background-muted); color: var(--color-text-secondary); white-space: nowrap; }
 .ov-crm-linkish { all: unset; cursor: pointer; display: block; min-width: 0; border-radius: var(--radius-element); }

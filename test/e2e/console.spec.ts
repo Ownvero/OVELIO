@@ -16,10 +16,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('console navigation and an interactive CSV import', async ({ page }) => {
-  // OVELIO 3.0 lands on My work, which greets the signed-in user, so check the route and its page heading.
+  // Ownvero CRM 3.0 lands on My work, which greets the signed-in user, so check the route and its page heading.
   await expect(page).toHaveURL(/\/my-work$/);
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
-  // OVELIO 3.0 side navigation: each entry opens its page with a heading. Contacts last, for the import.
+  // Ownvero CRM 3.0 side navigation: each entry opens its page with a heading. Contacts last, for the import.
   for (const [section, path] of [['Deals', '/sales'], ['Newsletters', '/marketing/emails'], ['Automation', '/automations'], ['Reports', '/analytics'], ['Settings', '/settings'], ['Contacts', '/crm']]) {
     await page.getByRole('link', { name: section, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(path.replace('/', '\\/') + '$'));
@@ -50,7 +50,7 @@ test('the tracking snippet records a real browser visit and event', async ({ pag
   let website: Website;
   const server = createServer((_request, response) => {
     response.setHeader('content-type', 'text/html');
-    response.end('<!DOCTYPE html><html><head><title>OVELIO Tracker QA</title>' + snippet
+    response.end('<!DOCTYPE html><html><head><title>Ownvero CRM Tracker QA</title>' + snippet
       + '</head><body><h1>Tracker QA</h1><button data-umami-event="signup-confirmed">Confirm signup</button></body></html>');
   });
   await new Promise<void>((resolve, reject) => {
@@ -139,7 +139,7 @@ test('deep-linked workspace tools, command palette, and dark theme render cleanl
   await expect(page.getByRole('dialog', { name: 'Search records, pages and actions' })).toBeVisible();
   await page.keyboard.press('Escape');
 
-  // Links from before OVELIO 2.0 redirect to each section's new home. A null heading is a page a lane rebuilt.
+  // Links from before Ownvero CRM 2.0 redirect to each section's new home. A null heading is a page a lane rebuilt.
   const routes: Array<[string, string, string | null]> = [
     ['/audience?tab=Segments', '/crm/segments', 'Segments'],
     ['/audience?tab=Lead+scoring', '/crm/scoring', 'Lead scoring'],

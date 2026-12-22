@@ -78,7 +78,7 @@ test('UX-11 J4 a template email keeps a visual text edit after reload', async ({
   const text = 'Edited in the UX journey ' + unique();
   await page.goto('/studio/email/' + design.id);
   const canvas = page.frameLocator('iframe.gjs-frame');
-  await canvas.getByText('This month at OVELIO').dblclick();
+  await canvas.getByText('This month at Ownvero CRM').dblclick();
   await page.keyboard.press('Control+A');
   await page.keyboard.type(text);
   await canvas.getByText('What we launched', { exact: true }).click();

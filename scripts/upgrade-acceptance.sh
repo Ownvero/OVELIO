@@ -1,5 +1,5 @@
 #!/bin/sh
-# OVELIO 3.0 upgrade and rollback acceptance (O3F-). Proves an existing 2.0 customer can upgrade in place and roll back:
+# Ownvero CRM 3.0 upgrade and rollback acceptance (O3F-). Proves an existing 2.0 customer can upgrade in place and roll back:
 #   1. Start the 2.0 stack (BASE_DIR, a checkout of the 2.0 commit) and create real records with its integration and
 #      Compose browser suites.
 #   2. Back it up with deploy/backup.sh.

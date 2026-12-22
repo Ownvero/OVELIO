@@ -1,6 +1,6 @@
 'use client';
 
-// OVELIO 3.0 shell pieces (workstream A): the active workspace's sub-navigation, the "More in …" page list, keyboard
+// Ownvero CRM 3.0 shell pieces (workstream A): the active workspace's sub-navigation, the "More in …" page list, keyboard
 // shortcuts with their help dialog, and the admin's setup progress link.
 import { ListTree } from 'lucide-react';
 import NextLink from '@/components/intent-link';

@@ -15,7 +15,7 @@ export function defaultRange(): DateRange {
   return { startAt: Math.floor(Date.now() / day) * day - 29 * day, endAt: Date.now() };
 }
 
-const defaults: CompanySettings = { name: 'OVELIO', website: '', accent: '#275ff0', privacyUrl: '', postalAddress: '' };
+const defaults: CompanySettings = { name: 'Ownvero CRM', website: '', accent: '#275ff0', privacyUrl: '', postalAddress: '' };
 
 export async function company(): Promise<CompanySettings> {
   const result = await db.query<{ value: CompanySettings }>("SELECT value FROM settings WHERE key = 'company'");

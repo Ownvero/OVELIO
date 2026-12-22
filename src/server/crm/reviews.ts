@@ -1,4 +1,4 @@
-// The configured link is included in an email. OVELIO never fetches it or infers a review from a click.
+// The configured link is included in an email. Ownvero CRM never fetches it or infers a review from a click.
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { ContactReviews } from '@/contracts/reviews';

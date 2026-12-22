@@ -113,7 +113,7 @@ export const audienceEndpoints: Entry[] = [
     }));
     return setConsent(id(context), action, evidence, context.user);
   }, 'marketer'),
-  // AUD-08: per-channel do-not-contact. Email goes through OVELIO suppressions; SMS goes to Mautic.
+  // AUD-08: per-channel do-not-contact. Email goes through Ownvero CRM suppressions; SMS goes to Mautic.
   route('POST', /^contacts\/(\d+)\/dnc\/(email|sms)$/, async context => {
     const input = await readBody(context.request, z.object({
       reason: z.enum(dncReasons), comment: z.string().trim().min(1).max(500),

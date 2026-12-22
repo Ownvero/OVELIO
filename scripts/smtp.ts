@@ -9,7 +9,7 @@ const relay = createRelay();
 const accounts = Object.fromEntries([
   [requiredEnv('SMTP_LISTMONK_USERNAME'), requiredEnv('SMTP_LISTMONK_PASSWORD')],
   [requiredEnv('SMTP_MAUTIC_USERNAME'), requiredEnv('SMTP_MAUTIC_PASSWORD')],
-  // OVELIO's own sends; optional so an .env from before OVELIO 2.0 still starts.
+  // Ownvero CRM's own sends; optional so an .env from before Ownvero CRM 2.0 still starts.
   ...(process.env.SMTP_OVELIO_PASSWORD ? [[process.env.SMTP_OVELIO_USERNAME || 'console', process.env.SMTP_OVELIO_PASSWORD]] : []),
 ]) as Record<string, string>;
 const from = requiredEnv('SMTP_FROM_EMAIL').toLowerCase();
@@ -27,7 +27,7 @@ if (!Number.isInteger(rate) || rate < 0 || rate > 10000) throw new Error('Invali
 let nextSlot = 0;
 
 const server = new SMTPServer({
-  banner: 'OVELIO email policy',
+  banner: 'Ownvero CRM email policy',
   authMethods: ['PLAIN', 'LOGIN'],
   allowInsecureAuth: true,
   disabledCommands: ['STARTTLS'],

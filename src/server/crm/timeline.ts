@@ -1,4 +1,4 @@
-// Builds the unified communication timeline for deals, contacts and companies: logged activities, OVELIO's own
+// Builds the unified communication timeline for deals, contacts and companies: logged activities, Ownvero CRM's own
 // messages (with their real delivery status) and platform events from every module.
 import type { Activity, MessageSummary, TeamMember, TimelineItem } from '@/contracts/crm';
 import { activityTypeLabels } from '@/contracts/crm';

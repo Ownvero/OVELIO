@@ -134,7 +134,7 @@ async function call(method: string, path: string, options: { cookie?: string; or
   return { status: response.status, error: ((await response.json().catch(() => ({}))) as { error?: string }).error ?? '' };
 }
 
-const originError = 'Open this page from the configured OVELIO address and try again.';
+const originError = 'Open this page from the configured Ownvero CRM address and try again.';
 const preview = () => { process.env.OVELIO_DEV_PREVIEW = 'true'; };
 const production = () => { delete process.env.OVELIO_DEV_PREVIEW; };
 

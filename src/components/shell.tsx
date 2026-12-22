@@ -1,4 +1,6 @@
+/// <reference types="next/image-types/global" />
 'use client';
+import crmIcon from './brand/ownvero-crm.svg';
 
 import { Building2, ShieldCheck, ArrowUpRight, Clock3, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, Sun } from 'lucide-react';
 import NextLink from '@/components/intent-link';
@@ -43,7 +45,8 @@ export function usePreview() {
 }
 
 export function Brand() {
-  return <span className="ov-brand"><span className="ov-brand-mark" aria-hidden="true" /><span className="ov-wordmark">OVELIO</span></span>;
+  // eslint-disable-next-line @next/next/no-img-element -- a small bundled SVG; the image optimiser adds nothing
+  return <span className="ov-brand"><img src={crmIcon.src} width={28} height={28} alt="" /><span className="ov-wordmark">Ownvero CRM</span></span>;
 }
 
 type CommandMeta = { href: string; group: string; subtitle?: string; aliases: string[] };
@@ -251,7 +254,7 @@ function ShellFrame({ user, workspace, devPreview = false, compactRail = false, 
   </SideNav>;
 
   const topNav = <TopNav className="ov-topnav" label="Workspace"
-    heading={<NextLink href={landing} aria-label="OVELIO home" className="ov-brand-link"><Brand /></NextLink>}
+    heading={<NextLink href={landing} aria-label="Ownvero CRM home" className="ov-brand-link"><Brand /></NextLink>}
     startContent={<div className="ov-location">
       {isDesktop ? <IconButton variant="ghost" label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         icon={collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />} onClick={() => setRail(!collapsed)} /> : null}

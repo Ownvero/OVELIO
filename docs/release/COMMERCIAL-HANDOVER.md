@@ -22,7 +22,7 @@ The report archive includes raw native image reports, CycloneDX files, both lock
 
 ## Optional contracts
 
-The [integration register](INTEROPERABILITY.md) records all eight repositories, revisions and specific interface limits. The company-only PROSPECTRA path, signed PACTORA completion receipts, outbound SIGNAL payment conversions and existing conversational event formats have local evidence. SIGNAL domain and SEO intake, AI Workforce OS, Customer Service OS, Video Communication Platform and Business-Core require additional engineering. No cross-product sharing is enabled by default. Verify each recipient, permitted purpose, data retention, revocation and recovery before enabling any exchange.
+The [integration register](INTEROPERABILITY.md) records all eight repositories, revisions and specific interface limits. The company-only Ownvero Leads path, signed Ownvero Sign completion receipts, outbound Ownvero Rank payment conversions and existing conversational event formats have local evidence. Ownvero Rank domain and SEO intake, Ownvero Automate, Customer Service OS, Video Communication Platform and Business-Core require additional engineering. No cross-product sharing is enabled by default. Verify each recipient, permitted purpose, data retention, revocation and recovery before enabling any exchange.
 
 ## Engineering sources and choices
 

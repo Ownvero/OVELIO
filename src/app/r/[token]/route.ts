@@ -1,5 +1,5 @@
-// Click redirect for links in email OVELIO sends itself (src/server/mailer.ts trackLinks). Records one
-// `email.clicked` per link per message, then redirects. Only destinations OVELIO signed are followed.
+// Click redirect for links in email Ownvero CRM sends itself (src/server/mailer.ts trackLinks). Records one
+// `email.clicked` per link per message, then redirects. Only destinations Ownvero CRM signed are followed.
 import { createHash } from 'node:crypto';
 import { logError } from '@/server/config';
 import { db } from '@/server/db';

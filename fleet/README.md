@@ -6,7 +6,7 @@
 
 Use a trusted release checkout and a dedicated host operator account. Docker access gives effective root privileges. Keep the host single-operator during changes. Anyone with Docker or host administrator access can inspect all client credentials. Every project uses the same host kernel and local images. Use separate hosts where the trust boundary requires them. Restrict local access to Mailpit and the HTTP gateways. Do not expose these ports or connect live services.
 
-Use Python 3.10+, OpenSSL, Docker with the root-owned local socket at `/run/docker.sock` and a system-wide Compose plugin supporting JSON configuration, `up --wait` and `start --wait`. Preload all pinned images and the reviewed local OVELIO image for this checkout. Keep that image tag stable. The utility neither builds nor pulls images. The host must have enough free ports, disk and Docker network address space. The utility does not run in the application or mount the Docker socket into a service.
+Use Python 3.10+, OpenSSL, Docker with the root-owned local socket at `/run/docker.sock` and a system-wide Compose plugin supporting JSON configuration, `up --wait` and `start --wait`. Preload all pinned images and the reviewed local Ownvero CRM image for this checkout. Keep that image tag stable. The utility neither builds nor pulls images. The host must have enough free ports, disk and Docker network address space. The utility does not run in the application or mount the Docker socket into a service.
 
 ## Prepare and inspect
 

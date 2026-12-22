@@ -1,4 +1,4 @@
-// OVELIO 3.0 Newsletter Studio (workstream C): persistent newsletter drafts (migration 086).
+// Ownvero CRM 3.0 Newsletter Studio (workstream C): persistent newsletter drafts (migration 086).
 //
 // A draft holds every choice of the create flow so it can be left and resumed: design, campaign-specific subject,
 // preview text, sender name and reply-to (never written back to the shared design), lists and schedule. Launch runs
@@ -85,7 +85,7 @@ export function validTimezone(zone: string) {
 
 // ── Engine: Listmonk in production, the preview's simulated engine otherwise ────────────────────────────────────
 
-const passthroughName = 'OVELIO studio · full design';
+const passthroughName = 'Ownvero CRM studio · full design';
 
 type Engine = CohortEngine & {
   templateId(): Promise<number>;
@@ -421,7 +421,7 @@ export async function activeTestRecipient(address: string) {
 
 async function senderState() {
   const company = await workspaceProfile();
-  if (isDevPreviewMode()) return { email: 'hello@ovelio.example', name: company.name || 'OVELIO', simulated: true, ready: true, detail: '' };
+  if (isDevPreviewMode()) return { email: 'hello@ovelio.example', name: company.name || 'Ownvero CRM', simulated: true, ready: true, detail: '' };
   const email = (process.env.SMTP_FROM_EMAIL ?? '').trim().toLowerCase();
   if (!email) return { email: '', name: company.name, simulated: false, ready: false, detail: 'No sender address is configured. Set SMTP_FROM_EMAIL and check Settings › Connections.' };
   const worker = await db.query("SELECT 1 FROM settings WHERE key = 'worker' AND (value->>'delivery')::boolean IS TRUE AND (value->>'at')::timestamptz > now() - interval '2 minutes'")

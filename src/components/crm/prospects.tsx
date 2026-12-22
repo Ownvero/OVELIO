@@ -111,7 +111,7 @@ export function CompanyProspects() {
     <PageHeader title="Company prospects" back={{ href: '/crm/companies', label: 'Companies' }}
       description="Keep research private until you choose which companies to add to CRM."
       actions={<>
-        <Button label="PROSPECTRA CSV" onClick={() => setShortlist(true)} />
+        <Button label="Ownvero Leads CSV" onClick={() => setShortlist(true)} />
         <Button label="Add prospect" icon={<Plus size={16} />} variant="primary" onClick={() => setEditor('new')} />
       </>} />
     <Panel>
@@ -183,7 +183,7 @@ function Shortlist({ onClose, onSave }: { onClose: () => void; onSave: () => voi
     setPage(Math.min(page, Math.ceil(items.length / 5)));
     select(undefined);
   }} />;
-  return <Modal title="PROSPECTRA shortlist" onClose={onClose}>
+  return <Modal title="Ownvero Leads shortlist" onClose={onClose}>
     <div className="ov-stack-sm">
       <Text>Choose a shortlist export. Review each company and confirm your rights before saving it to Prospects.</Text>
       <FileInput label="Shortlist CSV" mode="dropzone" value={null} maxSize={2_000_000} accept=".csv"

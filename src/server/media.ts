@@ -1,4 +1,4 @@
-// OVELIO's own media store (Platform Engineering, Growth OS wave one). Files live in PostgreSQL (migration 070,
+// Ownvero CRM's own media store (Platform Engineering, Growth OS wave one). Files live in PostgreSQL (migration 070,
 // bytea, at most 8 MB each), so uploads survive restarts, are part of the ovelio database backup, and work the same
 // in the developer preview (embedded PGlite) and a hosted preview with DATABASE_URL.
 //

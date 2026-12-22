@@ -18,7 +18,7 @@ const globalPg = globalThis as typeof globalThis & {
 };
 
 /**
- * OVELIO uses PostgreSQL through `DATABASE_URL` in every real deployment. Without one, the developer preview
+ * Ownvero CRM uses PostgreSQL through `DATABASE_URL` in every real deployment. Without one, the developer preview
  * (`OVELIO_DEV_PREVIEW`, or a Vercel preview with no engines) and DB-backed unit tests (`OVELIO_EMBEDDED_DB=true`)
  * run the same migrations and SQL on PGlite, an in-process PostgreSQL build. Its data lives in memory and resets
  * when the process restarts, which the preview banner states.
@@ -229,7 +229,7 @@ export async function transaction<T>(task: (client: PoolClient) => Promise<T>): 
   const scoped = scope.getStore()?.client;
   if (scoped) return task(scoped);
   const client = await db.connect();
-  // Embedded clients implement the query/release subset of PoolClient that OVELIO uses.
+  // Embedded clients implement the query/release subset of PoolClient that Ownvero CRM uses.
   const poolClient = client as PoolClient;
   // A client shared with an outer embedded transaction must not open a second one.
   if (sharedClients.has(client)) return task(poolClient);
