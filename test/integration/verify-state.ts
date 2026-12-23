@@ -25,7 +25,7 @@ assert.equal(campaigns.items.some(item => item.subject === state.subject), inclu
 assert.equal(workflows.some(item => item.name === state.workflowName), included, 'automation isolation or persistence');
 assert.equal(websites.some(item => item.id === analytics.website.id), included, 'website isolation or persistence');
 
-// OVELIO 2.0 records (test/integration/records.test.ts): present after restart and restore, absent elsewhere.
+// Ownvero CRM 2.0 records (test/integration/records.test.ts): present after restart and restore, absent elsewhere.
 const records = JSON.parse(await readFile('test-results/records.json', 'utf8')) as { dealId: string; designId: string; pageId: string; flowId: string; mediaPath: string };
 const checks: [string, string][] = [
   ['deal', '/sales/deals/' + records.dealId], ['email design', '/studio/designs/' + records.designId],
@@ -48,13 +48,13 @@ if (included) {
   assert.ok(goals.some(goal => goal.id === analytics.goalId), 'conversion goal persisted');
   assert.ok((report.current?.pageviews ?? 0) > 0, 'tracked browser visit persisted');
 } else {
-  assert.ok(process.env.OVELIO_PRIMARY_TEST_PASSWORD, 'first installation test password');
+  assert.ok(process.env.OWNVERO_CRM_PRIMARY_TEST_PASSWORD, 'first installation test password');
   const rejectLogin = (credentials: { email: string; password: string }) => fetch(env.origin + '/api/auth/login', {
     method: 'POST',
     headers: { origin: env.origin, 'content-type': 'application/json' },
     body: JSON.stringify(credentials),
   });
-  const initialAdmin = await rejectLogin({ email: env.email, password: process.env.OVELIO_PRIMARY_TEST_PASSWORD });
+  const initialAdmin = await rejectLogin({ email: env.email, password: process.env.OWNVERO_CRM_PRIMARY_TEST_PASSWORD });
   assert.equal(initialAdmin.status, 401, 'second installation rejects the first administrator password');
   const initialUser = await rejectLogin({ email: state.persistenceLogin.email, password: state.persistenceLogin.password });
   assert.equal(initialUser.status, 401, 'second installation rejects the first installation user');

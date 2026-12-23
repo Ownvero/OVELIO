@@ -1,5 +1,5 @@
 // CRM › Contacts and CRM › Companies lists. Engine fields (name, stage, tags, score, consent) come from the audience
-// engine through engine.ts; ownership, open deals and last activity come from OVELIO's tables. Filters on OVELIO data
+// engine through engine.ts; ownership, open deals and last activity come from Ownvero CRM's tables. Filters on Ownvero CRM data
 // pick candidate ids first; filters that can only be checked per record scan at most 500 engine records and say so.
 import { z } from 'zod';
 import type { User } from '@/contracts';
@@ -35,7 +35,7 @@ export function readContactFilters(query: URLSearchParams, user: User): ContactL
   };
 }
 
-/** Contact ids that satisfy the OVELIO-side filters, or null when none of them is set. */
+/** Contact ids that satisfy the Ownvero-CRM-side filters, or null when none of them is set. */
 async function candidateIds(filters: ContactListFilters): Promise<number[] | null> {
   const sets: Set<number>[] = [];
   const ids = async (sql: string, values: unknown[]) => new Set((await db.query<{ id: string }>(sql, values)).rows.map(row => Number(row.id)));
@@ -92,7 +92,7 @@ const matchesEngineFilters = (contact: EngineContact, filters: ContactListFilter
   return true;
 };
 
-const matchesOvelioFilters = (contact: CrmContact, filters: ContactListFilters) => {
+const matchesOwnveroCrmFilters = (contact: CrmContact, filters: ContactListFilters) => {
   if (filters.ownerId === 'none' && contact.ownerId) return false;
   if (filters.hasOpenDeal === 'no' && contact.openDeals > 0) return false;
   if (filters.consent && contact.consent !== filters.consent) return false;
@@ -135,7 +135,7 @@ export async function listCrmContacts(filters: ContactListFilters, options: { pa
     pool = result.items;
     if (result.total > SCAN_LIMIT) note = `Filtered from the first ${SCAN_LIMIT} of ${result.total} contacts. Narrow the search to include the rest.`;
   }
-  const items = sortContacts((await enrichContacts(pool)).filter(contact => matchesOvelioFilters(contact, filters)), sort, dir);
+  const items = sortContacts((await enrichContacts(pool)).filter(contact => matchesOwnveroCrmFilters(contact, filters)), sort, dir);
   return { items: items.slice((page - 1) * limit, page * limit), total: items.length, page, limit, note };
 }
 

@@ -4,7 +4,7 @@ import { test as base, expect } from '@playwright/test';
 import type { APIResponse, Page, TestInfo } from '@playwright/test';
 
 /** True only when playwright.preview.config.ts loaded the spec; the CI config (Compose stack) skips these files. */
-export const isPreviewRun = process.env.OVELIO_PREVIEW_E2E === '1';
+export const isPreviewRun = process.env.OWNVERO_CRM_PREVIEW_E2E === '1';
 
 export type Guard = {
   /** Uncaught page errors, console errors and console API responses ≥ 500 seen since the page opened. */

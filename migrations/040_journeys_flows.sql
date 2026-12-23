@@ -1,4 +1,4 @@
--- Lane 4 (Campaigns & Automations): OVELIO's native flow engine (docs/rebuild/TRACKER.md D6).
+-- Lane 4 (Campaigns & Automations): Ownvero CRM's native flow engine (docs/rebuild/TRACKER.md D6).
 -- A flow is edited as a draft graph and published as an immutable version; enrolments stay on the version they
 -- entered, and every step they take is written to the step log. Steps run as platform jobs ('journeys.step').
 

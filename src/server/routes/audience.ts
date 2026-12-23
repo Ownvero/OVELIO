@@ -80,7 +80,7 @@ export const audienceEndpoints: Entry[] = [
   route('GET', /^contacts\/imports$/, async ({ user }) => listImports(user), 'marketer'),
   route('GET', /^contacts\/imports\/([0-9a-f-]{36})$/, async context => getImport(z.uuid().parse(context.params[0]), context.user), 'marketer'),
   route('GET', /^contacts\/imports\/([0-9a-f-]{36})\/issues$/, async context => new Response(await importIssuesCsv(z.uuid().parse(context.params[0]), context.user), {
-    headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="ovelio-import-issues.csv"', 'Cache-Control': 'no-store' },
+    headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="ownvero-crm-import-issues.csv"', 'Cache-Control': 'no-store' },
   }), 'marketer'),
   route('POST', /^contacts\/imports\/([0-9a-f-]{36})\/start$/, async context => {
     const body = await readBody(context.request, z.object({
@@ -90,7 +90,7 @@ export const audienceEndpoints: Entry[] = [
     return json(await startImport(z.uuid().parse(context.params[0]), body, context.user), 202);
   }, 'marketer'),
   route('GET', /^contacts\/export$/, async () => new Response(await exportContacts(), {
-    headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="ovelio-contacts.csv"', 'Cache-Control': 'no-store' },
+    headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="ownvero-crm-contacts.csv"', 'Cache-Control': 'no-store' },
   }), 'admin'),
   route('GET', /^contacts\/(\d+)$/, async context => contactDetail(id(context)), 'marketer'),
   route('PATCH', /^contacts\/(\d+)$/, async context => {
@@ -105,7 +105,7 @@ export const audienceEndpoints: Entry[] = [
     return json({ queued: true }, 202);
   }, 'admin'),
   route('GET', /^contacts\/(\d+)\/export$/, async context => new Response(JSON.stringify(await exportContact(id(context))), {
-    headers: { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="ovelio-contact.json"', 'Cache-Control': 'no-store' },
+    headers: { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="ownvero-crm-contact.json"', 'Cache-Control': 'no-store' },
   }), 'admin'),
   route('POST', /^contacts\/(\d+)\/consent$/, async context => {
     const { action, evidence } = await readBody(context.request, z.object({
@@ -113,7 +113,7 @@ export const audienceEndpoints: Entry[] = [
     }));
     return setConsent(id(context), action, evidence, context.user);
   }, 'marketer'),
-  // AUD-08: per-channel do-not-contact. Email goes through OVELIO suppressions; SMS goes to Mautic.
+  // AUD-08: per-channel do-not-contact. Email goes through Ownvero CRM suppressions; SMS goes to Mautic.
   route('POST', /^contacts\/(\d+)\/dnc\/(email|sms)$/, async context => {
     const input = await readBody(context.request, z.object({
       reason: z.enum(dncReasons), comment: z.string().trim().min(1).max(500),

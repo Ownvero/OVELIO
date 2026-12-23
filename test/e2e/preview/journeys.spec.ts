@@ -77,7 +77,7 @@ test('UX-11 J4 a template email keeps a visual text edit after reload', async ({
   const text = 'Edited in the UX journey ' + unique();
   await page.goto('/studio/email/' + design.id);
   const canvas = page.frameLocator('iframe.gjs-frame');
-  await canvas.getByText('This month at OVELIO').dblclick();
+  await canvas.getByText('This month at Ownvero CRM').dblclick();
   await page.keyboard.press('Control+A');
   await page.keyboard.type(text);
   await canvas.getByText('What we launched').click();
@@ -117,7 +117,7 @@ test('UX-13 J10 a form submission enrols the contact in the published flow', asy
   const host = await (async () => {
     for (const candidate of pages.items) {
       const html = await (await page.request.get(candidate.url)).text();
-      if (html.includes(`data-ovelio-form-id="${formId}"`)) return candidate.url;
+      if (html.includes(`data-ownvero-crm-form-id="${formId}"`)) return candidate.url;
     }
     return null;
   })();

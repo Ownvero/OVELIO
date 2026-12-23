@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 
 const { db } = await import('../../src/server/db');
@@ -236,7 +236,7 @@ test('BI-07 CSV exports neutralise formulas and carry the report rows', async ()
   assert.equal(csvCell('=HYPERLINK("x")'), `"'=HYPERLINK(""x"")"`);
   assert.equal(csvCell(-5), '-5');
   const response = await exportReport('leads-by-form', await query(), user, new URLSearchParams());
-  assert.match(response.headers.get('content-disposition') ?? '', /ovelio-leads-by-form-2020-03-01-to-2020-04-01\.csv/);
+  assert.match(response.headers.get('content-disposition') ?? '', /ownvero-crm-leads-by-form-2020-03-01-to-2020-04-01\.csv/);
   const text = await response.text();
   assert.match(text, /BI form,bi-form,2/);
   assert.match(text, /'=HYPERLINK/);

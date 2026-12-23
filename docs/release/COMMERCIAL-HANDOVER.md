@@ -1,6 +1,6 @@
 # Commercial handover · V3.1 private evaluation
 
-**Do not release or sell this build.** Review [the completion branch](https://github.com/Ownvero/OVELIO/tree/codex/ovelio-v3.1-completion-20261214) against draft PR 7 and main. Follow [the current decision](V31.md) and [expanded outcome matrix](MISSION.md). The [register](CAPABILITIES.md) counts 67 verified, 43 partial and 6 externally blocked product outcomes, plus two explicit exclusions. Infrastructure is separate. The [test record](V31.md) identifies what was actually exercised. This is not an assertion of feature parity, regulatory compliance, email deliverability or production safety.
+**Do not release or sell this build.** Review [the completion branch](https://github.com/Ownvero/Ownvero-CRM/tree/codex/ownvero-crm-v3.1-completion-20261214) against draft PR 7 and main. Follow [the current decision](V31.md) and [expanded outcome matrix](MISSION.md). The [register](CAPABILITIES.md) counts 67 verified, 43 partial and 6 externally blocked product outcomes, plus two explicit exclusions. Infrastructure is separate. The [test record](V31.md) identifies what was actually exercised. This is not an assertion of feature parity, regulatory compliance, email deliverability or production safety.
 
 ## Decision owners
 
@@ -22,7 +22,7 @@ The report archive includes raw native image reports, CycloneDX files, both lock
 
 ## Optional contracts
 
-The [integration register](INTEROPERABILITY.md) records all eight repositories, revisions and specific interface limits. The company-only PROSPECTRA path, signed PACTORA completion receipts, outbound SIGNAL payment conversions and existing conversational event formats have local evidence. SIGNAL domain and SEO intake, AI Workforce OS, Customer Service OS, Video Communication Platform and Business-Core require additional engineering. No cross-product sharing is enabled by default. Verify each recipient, permitted purpose, data retention, revocation and recovery before enabling any exchange.
+The [integration register](INTEROPERABILITY.md) records all eight repositories, revisions and specific interface limits. The company-only Ownvero Leads path, signed Ownvero Sign completion receipts, outbound SIGNAL payment conversions and existing conversational event formats have local evidence. SIGNAL domain and SEO intake, AI Workforce OS, Customer Service OS, Video Communication Platform and Business-Core require additional engineering. No cross-product sharing is enabled by default. Verify each recipient, permitted purpose, data retention, revocation and recovery before enabling any exchange.
 
 ## Engineering sources and choices
 

@@ -36,7 +36,7 @@ const enrollmentSql = `SELECT o.order_id AS id, o.position, c.id AS course_id, c
 const date = (d: Date) => new Date(d).toUTCString();
 
 function session(request: Request) {
-  const m = /(?:^|;\s*)ovelio_member=([\w-]{32})(?:;|$)/.exec(request.headers.get('cookie') || '');
+  const m = /(?:^|;\s*)ownvero_crm_member=([\w-]{32})(?:;|$)/.exec(request.headers.get('cookie') || '');
   return m && portalDigest(m[1]);
 }
 
@@ -44,7 +44,7 @@ function redirect(request: Request, token?: string, result = '') {
   const headers = new Headers({ location: path + result, 'cache-control': 'no-store' });
   const secure = (isDevPreviewMode() ? requestOrigin(request) : appOrigin()).startsWith('https:');
   if (token !== undefined) headers.set('set-cookie',
-    `ovelio_member=${token}; Path=/portal/; HttpOnly; SameSite=Strict; Max-Age=${token ? 604800 : 0}${secure ? '; Secure' : ''}`);
+    `ownvero_crm_member=${token}; Path=/portal/; HttpOnly; SameSite=Strict; Max-Age=${token ? 604800 : 0}${secure ? '; Secure' : ''}`);
   return new Response(null, { status: 303, headers });
 }
 

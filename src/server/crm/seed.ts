@@ -177,9 +177,9 @@ export async function seedCrmPreview(sql: Sql) {
   const sequence = (await sql.query<{ id: string }>(
     `INSERT INTO crm_sequences (name, description, created_by) VALUES ('New lead follow-up', 'Three touches over a week for inbound leads.', $1) RETURNING id`, [DEV])).rows[0].id;
   const steps: [string, number, string, string, string, string][] = [
-    ['email', 0, 'Thanks for getting in touch, {{contact.first_name | there}}', 'Hi {{contact.first_name | there}},\n\nThanks for your interest. Could we find 20 minutes this week to understand your goals?\n\nBest,\nThe OVELIO team', '', 'todo'],
+    ['email', 0, 'Thanks for getting in touch, {{contact.first_name | there}}', 'Hi {{contact.first_name | there}},\n\nThanks for your interest. Could we find 20 minutes this week to understand your goals?\n\nBest,\nThe Ownvero CRM team', '', 'todo'],
     ['task', 2, '', '', 'Call to book a discovery meeting', 'call'],
-    ['email', 3, 'Any questions, {{contact.first_name | there}}?', 'Hi {{contact.first_name | there}},\n\nJust checking whether you had any questions. Happy to share a short case study from a similar team.\n\nBest,\nThe OVELIO team', '', 'todo'],
+    ['email', 3, 'Any questions, {{contact.first_name | there}}?', 'Hi {{contact.first_name | there}},\n\nJust checking whether you had any questions. Happy to share a short case study from a similar team.\n\nBest,\nThe Ownvero CRM team', '', 'todo'],
   ];
   for (const [position, [kind, delay, subject, body, title, taskType]] of steps.entries()) {
     await sql.query(
@@ -197,7 +197,7 @@ export async function seedCrmPreview(sql: Sql) {
     const reason = 'Not delivered: the developer preview has no email relay. The rendered message is stored here.';
     const message = (await sql.query<{ id: string }>(
       `INSERT INTO messages (category, status, status_reason, to_email, contact_id, from_email, subject, html, text_body, source, created_by, created_at)
-       VALUES ('sales', 'not_sent', $1, $2, $3, 'hello@ovelio.test', $4, $5, $6, $7, $8, $9) RETURNING id`,
+       VALUES ('sales', 'not_sent', $1, $2, $3, 'hello@ownvero-crm.test', $4, $5, $6, $7, $8, $9) RETURNING id`,
       [reason, hannah.email, hannah.id, `Thanks for getting in touch, ${hannah.firstName}`, `<p>Hi ${hannah.firstName},</p><p>Thanks for your interest.</p>`,
         `Hi ${hannah.firstName}, thanks for your interest.`, `sequence:${sequence}`, MAYA, ago(1)])).rows[0].id;
     await sql.query(`INSERT INTO crm_sequence_step_runs (enrolment_id, position, kind, status, reason, message_id, ran_at) VALUES ($1, 0, 'email', 'not_sent', $2, $3, $4)`,

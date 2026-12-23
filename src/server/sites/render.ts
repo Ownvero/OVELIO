@@ -1,4 +1,4 @@
-// Server rendering for published pages, hosted forms and embeds (Lane 3): the OVELIO form markup, the complete HTML
+// Server rendering for published pages, hosted forms and embeds (Lane 3): the Ownvero CRM form markup, the complete HTML
 // document with SEO and social tags, and the small first-party tracker (page views, funnel steps, form submits).
 import type { FormField, FormSettings } from '@/contracts/sites';
 import type { Utm } from '@/contracts/platform';
@@ -69,7 +69,7 @@ function renderField(form: FormRow, field: FormField): string {
   return `<div class="ovf-field" data-field="${escapeHtml(field.key)}"${rules}>${control}${help}${error}</div>`;
 }
 
-/** The markup of an OVELIO form. Works without JavaScript (plain POST); the tracker upgrades it to an inline submit. */
+/** The markup of an Ownvero CRM form. Works without JavaScript (plain POST); the tracker upgrades it to an inline submit. */
 export function renderFormHtml(form: FormRow, context: FormContext): string {
   const settings: FormSettings = formSettings(form);
   const steps = formStepCount(settings);
@@ -112,17 +112,17 @@ export function renderFormHtml(form: FormRow, context: FormContext): string {
     + hidden('_page', context.pageId) + hidden('_variant', context.variant) + hidden('_funnel', context.funnelId) + hidden('_step', context.stepIndex)
     + hidden('_vid', '') + hidden('_url', '') + ['source', 'medium', 'campaign', 'term', 'content'].map(key => hidden('_utm_' + key, '')).join('')
     + `<button type="submit" class="ovf-submit ovf-final">${escapeHtml(settings.submitLabel || 'Submit')}</button><p class="ovf-status" role="status" aria-live="polite"></p>`;
-  return `<form class="ovf${steps > 1 ? ' ovf-multi' : ''}" method="post" action="${escapeHtml(context.action)}" data-ovelio-form-id="${form.id}" data-steps="${steps}" novalidate aria-label="${escapeHtml(form.name)}">${progress}${sections.join('')}${tail}</form>`;
+  return `<form class="ovf${steps > 1 ? ' ovf-multi' : ''}" method="post" action="${escapeHtml(context.action)}" data-ownvero-crm-form-id="${form.id}" data-steps="${steps}" novalidate aria-label="${escapeHtml(form.name)}">${progress}${sections.join('')}${tail}</form>`;
 }
 
 export { formCss };
 
-/** Binds every OVELIO form under `root`: fills context fields and submits inline as JSON. Shared by pages and embeds. */
-export const formBinderJs = `function ovelioBindForms(root,vid,utm,cross){var keys=['source','medium','campaign','term','content'];var truthy=['yes','on','true','1','checked'];
+/** Binds every Ownvero CRM form under `root`: fills context fields and submits inline as JSON. Shared by pages and embeds. */
+export const formBinderJs = `function ownveroCrmBindForms(root,vid,utm,cross){var keys=['source','medium','campaign','term','content'];var truthy=['yes','on','true','1','checked'];
 function match(rule,vals){var raw=vals[rule.field];var list=(Array.isArray(raw)?raw:raw==null?[]:[raw]).map(function(x){return String(x).trim()}).filter(Boolean);var t=(rule.value||'').trim().toLowerCase();
 var eq=list.some(function(x){return x.toLowerCase()===t});var ck=rule.value?eq:list.some(function(x){return truthy.indexOf(x.toLowerCase())>=0||Array.isArray(raw)});
 switch(rule.operator){case 'equals':return eq;case 'not_equals':return !eq;case 'contains':return !!t&&list.some(function(x){return x.toLowerCase().indexOf(t)>=0});case 'checked':return ck;case 'not_checked':return !ck;case 'not_empty':return list.length>0}return false}
-root.querySelectorAll('form[data-ovelio-form-id]').forEach(function(form){if(form.__ov)return;form.__ov=1;form.classList.add('ovf-js');
+root.querySelectorAll('form[data-ownvero-crm-form-id]').forEach(function(form){if(form.__ov)return;form.__ov=1;form.classList.add('ovf-js');
 var steps=Number(form.getAttribute('data-steps')||1);var current=0;var sections=form.querySelectorAll('.ovf-step');var btn=form.querySelector('.ovf-final');var status=form.querySelector('.ovf-status');
 function set(n,v){var i=form.querySelector('input[name="'+n+'"]');if(i)i.value=v}
 set('_vid',vid);set('_url',location.href.slice(0,500));keys.forEach(function(k){set('_utm_'+k,utm[k]||'')});
@@ -175,7 +175,7 @@ if(steps>1&&target!==null)show(target);var first=form.querySelector('.ovf-invali
 .catch(function(){btn.disabled=false;status.textContent='The form could not be sent. Check your connection and try again.';status.className='ovf-status ovf-status--error'})})})}`;
 
 /** Visitor id cookie and UTM capture shared by pages and embeds. */
-export const visitorJs = `function ovelioVisitor(defaults){function cookie(n){var m=document.cookie.match(new RegExp('(?:^|; )'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):null}
+export const visitorJs = `function ownveroCrmVisitor(defaults){function cookie(n){var m=document.cookie.match(new RegExp('(?:^|; )'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):null}
 var vid=cookie('ov_vid');if(!vid||!/^[A-Za-z0-9-]{8,64}$/.test(vid)){vid=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():('v'+Date.now().toString(36)+Math.random().toString(36).slice(2,14))}
 document.cookie='ov_vid='+vid+'; Max-Age=31536000; Path=/; SameSite=Lax'+(location.protocol==='https:'?'; Secure':'');
 var keys=['source','medium','campaign','term','content'];var q=new URLSearchParams(location.search);var utm={};var stored={};
@@ -184,14 +184,14 @@ keys.forEach(function(k){var v=q.get('utm_'+k);if(v)utm[k]=v.slice(0,200)});
 if(Object.keys(utm).length){try{sessionStorage.setItem('ov_utm',JSON.stringify(utm))}catch(e){}}else{utm=Object.keys(stored).length?stored:(defaults||{})}
 return {vid:vid,utm:utm}}`;
 
-const trackerJs = `(function(){var cfg={};try{cfg=JSON.parse(document.getElementById('ovelio-config').textContent)}catch(e){}
+const trackerJs = `(function(){var cfg={};try{cfg=JSON.parse(document.getElementById('ownvero-crm-config').textContent)}catch(e){}
 ${visitorJs}
 ${formBinderJs}
-var v=ovelioVisitor(cfg.utm);
+var v=ownveroCrmVisitor(cfg.utm);
 if(cfg.track&&cfg.pageId){try{var body=JSON.stringify({pageId:cfg.pageId,variant:cfg.variant||'a',funnelId:cfg.funnelId||null,stepIndex:cfg.stepIndex==null?null:cfg.stepIndex,visitorId:v.vid,utm:v.utm,url:location.href.slice(0,500),referrer:document.referrer.slice(0,500)});
 if(!(navigator.sendBeacon&&navigator.sendBeacon('/api/public/track',new Blob([body],{type:'application/json'})))){fetch('/api/public/track',{method:'POST',headers:{'content-type':'application/json'},body:body,keepalive:true})}}catch(e){}}
-ovelioBindForms(document,v.vid,v.utm,false);
-document.querySelectorAll('[data-ovelio-countdown]').forEach(function(el){var end=Date.parse(el.getAttribute('data-ovelio-countdown'));if(isNaN(end))return;
+ownveroCrmBindForms(document,v.vid,v.utm,false);
+document.querySelectorAll('[data-ownvero-crm-countdown]').forEach(function(el){var end=Date.parse(el.getAttribute('data-ownvero-crm-countdown'));if(isNaN(end))return;
 function tick(){var s=Math.max(0,Math.floor((end-Date.now())/1000));var u={days:Math.floor(s/86400),hours:Math.floor(s%86400/3600),minutes:Math.floor(s%3600/60),seconds:s%60};
 Object.keys(u).forEach(function(k){var n=el.querySelector('[data-unit="'+k+'"]');if(n)n.textContent=String(u[k]).padStart(2,'0')})}tick();setInterval(tick,1000)})})();`;
 
@@ -228,16 +228,16 @@ export function renderDocument(input: DocumentInput): string {
     + meta('twitter:image', input.ogImageUrl)
     + `<link rel="icon" href="${escapeHtml(input.faviconUrl || defaultFavicon)}">`
     + `<style>${formCss}</style><style>${input.css}</style></head><body>${banner}${input.bodyHtml}`
-    + `<script type="application/json" id="ovelio-config">${config}</script><script>${trackerJs}</script></body></html>`;
+    + `<script type="application/json" id="ownvero-crm-config">${config}</script><script>${trackerJs}</script></body></html>`;
 }
 
 /** Replaces each bound form block with the live form markup, and next-step links with the funnel's next page. */
 export function hydratePage(html: string, forms: Map<string, FormRow>, context: Omit<FormContext, 'action'>, nextStepUrl: string | null, known: Map<string, Set<string>> = new Map()) {
   return html
-    .replace(/<div([^>]*)data-ovelio-form="([0-9a-f-]{36})"([^>]*)>\s*<\/div>/g, (whole, before: string, formId: string, after: string) => {
+    .replace(/<div([^>]*)data-ownvero-crm-form="([0-9a-f-]{36})"([^>]*)>\s*<\/div>/g, (whole, before: string, formId: string, after: string) => {
       const form = forms.get(formId);
-      if (!form || form.status !== 'published') return `<div${before}data-ovelio-form="${formId}"${after}></div>`;
-      return `<div${before}data-ovelio-form="${formId}"${after}>${renderFormHtml(form, { ...context, known: known.get(formId), action: `/api/public/forms/${formId}/submit` })}</div>`;
+      if (!form || form.status !== 'published') return `<div${before}data-ownvero-crm-form="${formId}"${after}></div>`;
+      return `<div${before}data-ownvero-crm-form="${formId}"${after}>${renderFormHtml(form, { ...context, known: known.get(formId), action: `/api/public/forms/${formId}/submit` })}</div>`;
     })
-    .replace(/href="#ovelio-next-step"/g, `href="${escapeHtml(nextStepUrl ?? '#')}"`);
+    .replace(/href="#ownvero-crm-next-step"/g, `href="${escapeHtml(nextStepUrl ?? '#')}"`);
 }

@@ -32,13 +32,13 @@ export function linkIssues(html: string) {
   const anchors: string[] = [];
   for (const match of html.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)) {
     const tag = match[0].slice(0, match[0].indexOf('>') + 1);
-    if (attr(tag, 'data-ovelio-booking') !== null) continue;
+    if (attr(tag, 'data-ownvero-crm-booking') !== null) continue;
     const label = textOf(match[1]).slice(0, 40) || 'a link';
     const href = (attr(tag, 'href') ?? '').trim();
     const isButton = /\bovp-btn\b/.test(attr(tag, 'class') ?? '');
     if (/^\s*(javascript|data|vbscript):/i.test(href)) unsafe.push(label);
     else if (!href || href === '#') (isButton ? broken : quiet).push(label);
-    else if (href.startsWith('#') && href !== '#ovelio-next-step' && !ids.has(href.slice(1))) anchors.push(`${label} → ${href}`);
+    else if (href.startsWith('#') && href !== '#ownvero-crm-next-step' && !ids.has(href.slice(1))) anchors.push(`${label} → ${href}`);
   }
   return { broken, unsafe, quiet, anchors };
 }
@@ -115,7 +115,7 @@ async function contentChecks(design: DesignSource, label: string, client: Sql): 
   }
 
   // Booking buttons resolve to an active booking type (same rule the public renderer applies).
-  if (/data-ovelio-booking=/.test(html)) {
+  if (/data-ownvero-crm-booking=/.test(html)) {
     try {
       await assertBookingLinksLive(html, client);
       checks.push({ id: id('booking'), group: 'Forms', status: 'pass', label: `${prefix}Booking buttons are linked` });
@@ -151,7 +151,7 @@ export async function publishChecks(pageId: string, client: Sql = db): Promise<P
     else if (domain.status !== 'verified') checks.push({ id: 'domain', group: 'Domain', status: 'warn', label: `${domain.hostname} is not verified`, message: `${domain.status_detail || 'Its DNS records have not been confirmed yet.'} The page will be reachable once the domain verifies in Sites › Domains; HTTPS is issued automatically after that.` });
     else checks.push({ id: 'domain', group: 'Domain', status: 'pass', label: `${domain.hostname} is verified`, message: 'HTTPS is issued automatically by the web server for verified domains on first visit.' });
   } else {
-    checks.push({ id: 'domain', group: 'Domain', status: 'pass', label: 'Publishes on the workspace address', message: 'Served over the same HTTPS address as OVELIO.' });
+    checks.push({ id: 'domain', group: 'Domain', status: 'pass', label: 'Publishes on the workspace address', message: 'Served over the same HTTPS address as Ownvero CRM.' });
   }
 
   checks.push(page.seo_title.trim()

@@ -23,14 +23,14 @@ import { escapeHtml, hydratePage, renderDocument, renderFormHtml } from './rende
 import { boundFormIds } from './sanitize';
 
 export function clientIp(request: Request) {
-  return request.headers.get('x-ovelio-client-ip')?.trim()
+  return request.headers.get('x-ownvero-crm-client-ip')?.trim()
     || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
     || request.headers.get('x-real-ip')?.trim()
     || 'unknown';
 }
 
 export function hashIp(ip: string) {
-  return createHmac('sha256', process.env.CONTACT_HMAC_KEY || 'ovelio-sites-ip').update('ip:' + ip).digest('hex').slice(0, 32);
+  return createHmac('sha256', process.env.CONTACT_HMAC_KEY || 'ownvero-crm-sites-ip').update('ip:' + ip).digest('hex').slice(0, 32);
 }
 
 const cookie = (request: Request, name: string) => {

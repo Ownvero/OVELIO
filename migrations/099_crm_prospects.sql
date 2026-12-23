@@ -21,7 +21,7 @@ CREATE TABLE crm_prospect_evidence (
   prospect_id uuid NOT NULL REFERENCES crm_prospects(id),
   version integer NOT NULL,
   actor_id uuid NOT NULL REFERENCES users(id),
-  source text NOT NULL CHECK (source IN ('supplied', 'licensed', 'register', 'prospectra')),
+  source text NOT NULL CHECK (source IN ('supplied', 'licensed', 'register', 'ownvero_leads')),
   reference text NOT NULL,
   rights text NOT NULL,
   recorded_at timestamptz NOT NULL DEFAULT now(),

@@ -43,7 +43,7 @@ export function usePreview() {
 }
 
 export function Brand() {
-  return <span className="ov-brand"><span className="ov-brand-mark" aria-hidden="true" /><span className="ov-wordmark">OVELIO</span></span>;
+  return <span className="ov-brand"><span className="ov-brand-mark" aria-hidden="true" /><span className="ov-wordmark">Ownvero CRM</span></span>;
 }
 
 type CommandMeta = { href: string; group: string; subtitle?: string; aliases: string[] };
@@ -161,7 +161,7 @@ function ShellFrame({ user, workspace, devPreview = false, compactRail = false, 
   const collapsed = isDesktop && compact;
   function setRail(value: boolean) {
     setCompact(value);
-    document.cookie = `ovelio_rail=${value ? 'compact' : 'full'}; Path=/; SameSite=Lax; Max-Age=31536000${location.protocol === 'https:' ? '; Secure' : ''}`;
+    document.cookie = `ownvero_crm_rail=${value ? 'compact' : 'full'}; Path=/; SameSite=Lax; Max-Age=31536000${location.protocol === 'https:' ? '; Secure' : ''}`;
   }
   const pathname = usePathname();
   const router = useRouter();
@@ -251,7 +251,7 @@ function ShellFrame({ user, workspace, devPreview = false, compactRail = false, 
   </SideNav>;
 
   const topNav = <TopNav className="ov-topnav" label="Workspace"
-    heading={<NextLink href={landing} aria-label="OVELIO home" className="ov-brand-link"><Brand /></NextLink>}
+    heading={<NextLink href={landing} aria-label="Ownvero CRM home" className="ov-brand-link"><Brand /></NextLink>}
     startContent={<div className="ov-location">
       {isDesktop ? <IconButton variant="ghost" label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         icon={collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />} onClick={() => setRail(!collapsed)} /> : null}

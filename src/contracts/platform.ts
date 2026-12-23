@@ -1,10 +1,10 @@
-// OVELIO 2.0 shared platform contracts. Owned by the lead (docs/rebuild/TRACKER.md §2).
+// Ownvero CRM 2.0 shared platform contracts. Owned by the lead (docs/rebuild/TRACKER.md §2).
 // Every module identifies people by the Mautic contact id (`contactId`) and companies by the Mautic company id.
-// OVELIO-owned records (deals, designs, pages, campaigns, flows) use uuid ids.
+// Ownvero-CRM-owned records (deals, designs, pages, campaigns, flows) use uuid ids.
 
 import type { Consent } from './audience';
 
-/** A person as every OVELIO module sees them. `contactId` is the master id (Mautic contact id). */
+/** A person as every Ownvero CRM module sees them. `contactId` is the master id (Mautic contact id). */
 export type DirectoryContact = {
   id: number;
   email: string;
@@ -53,7 +53,7 @@ export type Utm = { source?: string; medium?: string; campaign?: string; term?: 
  */
 export const platformEventTypes = [
   'contact.created', 'contact.updated', 'contact.tagged', 'contact.owner_changed',
-  // Lead qualification (OVELIO 3.0, src/server/crm/leads.ts).
+  // Lead qualification (Ownvero CRM 3.0, src/server/crm/leads.ts).
   'lead.status_changed', 'lead.converted',
   'company.created',
   'deal.created', 'deal.updated', 'deal.stage_changed', 'deal.won', 'deal.lost',
@@ -86,7 +86,7 @@ export type PlatformEvent = {
   contactId: number | null;
   companyId: number | null;
   dealId: string | null;
-  /** OVELIO marketing campaign (uuid) the event is attributed to, when known. */
+  /** Ownvero CRM marketing campaign (uuid) the event is attributed to, when known. */
   campaignId: string | null;
   /** The record the event is about, e.g. entityType 'form' with the form's id. */
   entityType: string | null;

@@ -11,8 +11,8 @@ import { listmonk } from '../../src/server/listmonk';
 import { mautic } from '../../src/server/mautic';
 import { maintainJobs } from '../../src/server/jobs';
 
-process.env.OVELIO_EMBEDDED_DB = 'true';
-delete process.env.OVELIO_DEV_PREVIEW;
+process.env.OWNVERO_CRM_EMBEDDED_DB = 'true';
+delete process.env.OWNVERO_CRM_DEV_PREVIEW;
 delete process.env.VERCEL;
 delete process.env.DATABASE_URL;
 

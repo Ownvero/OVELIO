@@ -8,7 +8,7 @@ CREATE TABLE signing_receipts (
   received_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX signing_receipts_recent ON signing_receipts(owner_ref, received_at DESC);
-CREATE TABLE signal_exports (
+CREATE TABLE ownvero_rank_exports (
   payment_id uuid PRIMARY KEY REFERENCES rev_payments,
   actor_id uuid NOT NULL REFERENCES users,
   approved_version bigint NOT NULL,

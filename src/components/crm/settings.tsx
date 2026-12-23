@@ -272,7 +272,7 @@ function SequenceEditor({ sequence, onClose, onSaved }: { sequence?: Sequence; o
   const [dailyLimit, setDailyLimit] = useState(sequence?.dailyLimit ?? 50);
   const update = (key: number, patch: Partial<DraftStep>) => setSteps(current => current.map(step => step.key === key ? { ...step, ...patch } : step));
   const move = (index: number, by: number) => setSteps(current => arrayMove(current, index, index + by));
-  return <SlideDrawer title={sequence ? 'Edit sequence' : 'New sequence'} subtitle="Emails send through OVELIO’s mailer with consent checks. A reply, unsubscribe, bounce or won deal stops it." onClose={onClose} width={680}>
+  return <SlideDrawer title={sequence ? 'Edit sequence' : 'New sequence'} subtitle="Emails send through Ownvero CRM’s mailer with consent checks. A reply, unsubscribe, bounce or won deal stops it." onClose={onClose} width={680}>
     <form className="ov-stack-sm" onSubmit={event => {
       event.preventDefault();
       void action.run(async () => {
@@ -293,7 +293,7 @@ function SequenceEditor({ sequence, onClose, onSaved }: { sequence?: Sequence; o
             options={['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day, index) => ({ value: String(index), label: day }))} />
           <NumberInput label="Daily emails per sender" min={1} max={2000} isIntegerOnly value={dailyLimit} onChange={value => setDailyLimit(value ?? 50)} />
         </div>
-        <Text type="supporting" color="secondary">Hours are in each recipient’s local time, from their country (otherwise the workspace zone, OVELIO_TIMEZONE). Email steps marked “send window only” wait for the next window; any email waits for the next day once the sender reaches the limit.</Text>
+        <Text type="supporting" color="secondary">Hours are in each recipient’s local time, from their country (otherwise the workspace zone, OWNVERO_CRM_TIMEZONE). Email steps marked “send window only” wait for the next window; any email waits for the next day once the sender reaches the limit.</Text>
       </div>
       {steps.map((step, index) => <div key={step.key} className="ov-crm-step">
         <div className="ov-actions ov-actions--between">
@@ -515,7 +515,7 @@ export function MailboxSettings({ connected, error }: { connected?: string; erro
           {provider.configured ? <Button variant="primary" label={`Connect ${provider.label}`} isLoading={action.busy}
             onClick={() => void action.run(async () => { const { url } = await api<{ url: string }>(`/mailboxes/connect/${provider.provider}`, 'POST'); window.location.assign(url); })} />
             : <div className="ov-stack-sm">
-              <Text>An administrator must set these server environment variables, then restart OVELIO:</Text>
+              <Text>An administrator must set these server environment variables, then restart Ownvero CRM:</Text>
               <div className="ov-actions">{provider.missing.map(name => <code key={name} className="ov-crm-code">{name}</code>)}</div>
             </div>}
           <Text type="supporting" color="secondary">Redirect URI to register with {provider.provider === 'google' ? 'Google Cloud' : 'Microsoft Entra'}: <code className="ov-crm-code">{provider.redirectUri}</code></Text>
@@ -556,16 +556,16 @@ export function MailboxSettings({ connected, error }: { connected?: string; erro
               </div>
             </li>;
           })}
-        </ul> : <Empty title="No mailboxes connected" description="Until a mailbox is connected, sales email goes through OVELIO’s email gateway with replies to your address." />}
+        </ul> : <Empty title="No mailboxes connected" description="Until a mailbox is connected, sales email goes through Ownvero CRM’s email gateway with replies to your address." />}
       </Panel>
     </>}
     {access ? <MailboxAccessDialog mailbox={access} onClose={() => setAccess(null)} /> : null}
-    {disconnect ? <ConfirmDialog title="Disconnect mailbox" description="OVELIO removes the stored connection, stops syncing and revokes access to its synced email." actionLabel="Disconnect"
+    {disconnect ? <ConfirmDialog title="Disconnect mailbox" description="Ownvero CRM removes the stored connection, stops syncing and revokes access to its synced email." actionLabel="Disconnect"
       busy={action.busy} onClose={() => setDisconnect(null)} onConfirm={() => void action.run(async () => { await api(`/mailboxes/${disconnect}`, 'DELETE'); setDisconnect(null); overview.refresh(); }, 'Mailbox disconnected.')} /> : null}
   </div>;
 }
 
-const sourceLabel: Record<InboxConversation['source'], string> = { mailbox: 'Synced', logged: 'Logged', sent: 'Sent from OVELIO' };
+const sourceLabel: Record<InboxConversation['source'], string> = { mailbox: 'Synced', logged: 'Logged', sent: 'Sent from Ownvero CRM' };
 
 function InboxDirection({ direction }: { direction: InboxConversation['direction'] }) {
   if (!direction) return null;
@@ -582,7 +582,7 @@ function ContactEmailActivity({ query }: { query: string }) {
   return <>
     <div className="ov-actions ov-actions--end">
       <Button size="sm" label="Export activity CSV" icon={<Download size={15} />} isLoading={action.busy}
-        onClick={() => void action.run(async () => saveFile(await api<string>(`/sales/inbox/export${search}`), 'ovelio-inbox.csv', 'text/csv'))} />
+        onClick={() => void action.run(async () => saveFile(await api<string>(`/sales/inbox/export${search}`), 'ownvero-crm-inbox.csv', 'text/csv'))} />
     </div>
     <Feedback error={action.error} />
     <ul className="ov-rows" aria-label="Contact email activity">

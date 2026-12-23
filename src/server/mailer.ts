@@ -1,4 +1,4 @@
-// OVELIO's own email sending (lead-owned, docs/rebuild/TRACKER.md §4): sales email, sequences, automation emails and
+// Ownvero CRM's own email sending (lead-owned, docs/rebuild/TRACKER.md §4): sales email, sequences, automation emails and
 // studio test sends. Newsletters still go through Listmonk and journey emails through Mautic.
 //
 // Every send: (1) checks consent and suppression with the directory, (2) resolves merge tags, (3) adds the postal
@@ -25,7 +25,7 @@ export type MessageStatus = 'sent' | 'failed' | 'blocked' | 'not_sent' | 'unconf
 export type SendInput = {
   to: string;
   subject: string;
-  /** HTML with OVELIO merge tags. */
+  /** HTML with Ownvero CRM merge tags. */
   html: string;
   text?: string;
   category: MessageCategory;
@@ -45,35 +45,35 @@ export type SendInput = {
 
 export type SendResult = { messageId: string; status: MessageStatus; reason: string; duplicate: boolean };
 
-const globalMail = globalThis as typeof globalThis & { ovelioTransport?: Transporter | null };
+const globalMail = globalThis as typeof globalThis & { ownveroCrmTransport?: Transporter | null };
 
 /** The SMTP policy gateway when configured (Docker Compose), otherwise null. */
 export function mailTransport(): Transporter | null {
-  if (globalMail.ovelioTransport !== undefined) return globalMail.ovelioTransport;
+  if (globalMail.ownveroCrmTransport !== undefined) return globalMail.ownveroCrmTransport;
   const host = process.env.SMTP_GATEWAY_HOST;
-  const pass = process.env.SMTP_OVELIO_PASSWORD;
-  globalMail.ovelioTransport = host && pass
+  const pass = process.env.SMTP_OWNVERO_CRM_PASSWORD;
+  globalMail.ownveroCrmTransport = host && pass
     ? nodemailer.createTransport({
         host,
         port: Number(process.env.SMTP_GATEWAY_PORT) || 2525,
         secure: false,
         ignoreTLS: true,
         connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 60000,
-        auth: { user: process.env.SMTP_OVELIO_USERNAME || 'console', pass },
+        auth: { user: process.env.SMTP_OWNVERO_CRM_USERNAME || 'console', pass },
       })
     : null;
-  return globalMail.ovelioTransport;
+  return globalMail.ownveroCrmTransport;
 }
 
 /** For tests: replace the transport (null means "not configured"). */
 export function setMailTransport(transport: Transporter | null | undefined) {
-  globalMail.ovelioTransport = transport;
+  globalMail.ownveroCrmTransport = transport;
 }
 
 function notConfiguredReason() {
   if (isDevPreviewMode()) return 'Not delivered: the developer preview has no email relay. The rendered message is stored here.';
-  if (process.env.SMTP_GATEWAY_HOST && !process.env.SMTP_OVELIO_PASSWORD) {
-    return 'Not delivered: set SMTP_OVELIO_PASSWORD (deploy/init-env.sh generates it) so OVELIO can use the email gateway.';
+  if (process.env.SMTP_GATEWAY_HOST && !process.env.SMTP_OWNVERO_CRM_PASSWORD) {
+    return 'Not delivered: set SMTP_OWNVERO_CRM_PASSWORD (deploy/init-env.sh generates it) so Ownvero CRM can use the email gateway.';
   }
   return 'Not delivered: no email gateway is configured.';
 }
@@ -115,11 +115,11 @@ export function readUnsubscribeToken(token: string): string | null {
 /* ── Click tracking ───────────────────────────────────────────────────────────────────────────────────────
  * Links in marketing and sales email point at /r/<token>, which records one `email.clicked` event per link per
  * message and redirects. The token carries the message id and the destination, signed with the workspace HMAC key,
- * so the redirect can never be used to send someone to an address OVELIO did not put in the email. Set
- * OVELIO_CLICK_TRACKING=false to send links unchanged. */
+ * so the redirect can never be used to send someone to an address Ownvero CRM did not put in the email. Set
+ * OWNVERO_CRM_CLICK_TRACKING=false to send links unchanged. */
 
 export function clickTrackingEnabled() {
-  return process.env.OVELIO_CLICK_TRACKING !== 'false';
+  return process.env.OWNVERO_CRM_CLICK_TRACKING !== 'false';
 }
 
 function clickSignature(payload: string) {
@@ -245,7 +245,7 @@ export async function sendEmail(input: SendInput): Promise<SendResult> {
     if (clickTrackingEnabled()) html = trackLinks(html, messageId, [values.unsubscribe_url]);
   }
   const rendered = { subject, html, text: input.text ? renderMergeTags(input.text, values, { html: false }) : htmlToText(html) };
-  const from = { email: (process.env.SMTP_FROM_EMAIL || 'hello@ovelio.test').toLowerCase(), name: input.fromName || process.env.MAIL_FROM_NAME || company.name || 'OVELIO' };
+  const from = { email: (process.env.SMTP_FROM_EMAIL || 'hello@ownvero-crm.test').toLowerCase(), name: input.fromName || process.env.MAIL_FROM_NAME || company.name || 'Ownvero CRM' };
   const contactId = input.contactId ?? contact?.id ?? null;
 
   const transport = mailTransport();
@@ -284,7 +284,7 @@ export async function sendEmail(input: SendInput): Promise<SendResult> {
       html: rendered.html,
       text: rendered.text,
       headers: {
-        'X-Ovelio-Delivery-Id': messageId,
+        'X-Ownvero-CRM-Delivery-Id': messageId,
         ...(input.category === 'marketing' || input.category === 'sales'
           ? { 'List-Unsubscribe': `<${unsubscribe}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : {}),
       },

@@ -3,7 +3,7 @@ import { after, test } from 'node:test';
 import type { User } from '../../src/contracts';
 import type { DealImportBatch, DealImportPreview, DealImportInput } from '../../src/contracts/deal-imports';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 const { db } = await import('../../src/server/db');
 const { crmModule } = await import('../../src/server/crm/module');
@@ -13,8 +13,8 @@ const { listDeals } = await import('../../src/server/crm/deals');
 const { listEvents } = await import('../../src/server/events');
 
 after(async () => { await db.close(); });
-const dev = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ovelio.test', name: 'Developer Test', role: 'admin' as const };
-const maya = { id: '00000000-0000-4000-8000-000000000002', email: 'maya@ovelio.test', name: 'Maya Chen', role: 'marketer' as const };
+const dev = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ownvero-crm.test', name: 'Developer Test', role: 'admin' as const };
+const maya = { id: '00000000-0000-4000-8000-000000000002', email: 'maya@ownvero-crm.test', name: 'Maya Chen', role: 'marketer' as const };
 
 async function call<T>(path: string, body?: unknown, user: User = dev): Promise<T> {
   const method = body === undefined ? 'GET' : 'POST';

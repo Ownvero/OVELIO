@@ -252,7 +252,7 @@ export function FunnelAnalytics() {
   const report = useStable<FunnelsReport>('/insights/funnels?' + state.apiQuery);
   const drill = useDrill(state);
   const data = report.data;
-  return <Frame title="Funnels" description="Conversion through OVELIO funnels, landing pages and from lead to revenue." state={state} meta={data?.meta}
+  return <Frame title="Funnels" description="Conversion through Ownvero CRM funnels, landing pages and from lead to revenue." state={state} meta={data?.meta}
     filters={['campaign', 'source']}
     actions={<><ExportLink report="funnels" state={state} label="Funnels CSV" /><ExportLink report="page-conversion" state={state} label="Pages CSV" /></>}>
     {!data ? <Loading resource={report} /> : <>
@@ -266,13 +266,13 @@ export function FunnelAnalytics() {
             <button key="v" type="button" className="ov-insights-kpi-link" onClick={() => drill.open({ metric: 'page_views', pageId: row.pageId })}>{formatCount(row.viewers)}</button>,
             <button key="c" type="button" className="ov-insights-kpi-link" onClick={() => drill.open({ metric: 'leads', pageId: row.pageId })}>{formatCount(row.converters)}</button>,
             <span key="r">{formatPercent(row.conversion)}<Meter value={row.conversion ?? 0} max={1} /></span>,
-          ])} /> : <Empty title="No landing page views in this period" description="Published OVELIO pages record a view for every visit." />}
+          ])} /> : <Empty title="No landing page views in this period" description="Published Ownvero CRM pages record a view for every visit." />}
         </Panel>
       </div>
       {data.funnels.length ? data.funnels.map(funnel => <Panel key={funnel.id} title={funnel.name} description={funnel.definition}
         action={funnel.href ? <Link href={funnel.href} type="supporting">Edit funnel</Link> : undefined}>
         <FunnelBars steps={funnel.steps} onSelect={index => funnel.steps[index].drill && drill.open(funnel.steps[index].drill!)} />
-      </Panel>) : <Panel title="OVELIO funnels"><Empty title="No funnel visits in this period" description="Multi-step funnels built in Sites & Forms report each step here." /></Panel>}
+      </Panel>) : <Panel title="Ownvero CRM funnels"><Empty title="No funnel visits in this period" description="Multi-step funnels built in Sites & Forms report each step here." /></Panel>}
       <Panel title="Website funnels" description="Path and event funnels measured by website analytics live with the website reports.">
         <span><Link href="/analytics/website?tab=Goals+%26+Funnels">Open website funnels</Link></span>
       </Panel>

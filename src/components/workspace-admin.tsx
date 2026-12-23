@@ -97,7 +97,7 @@ function WorkspaceTools({ data, view, refresh }: { data: Setup; view: typeof tab
             const payload = await api(path + '/pipelines/' + item.id);
             const link = document.createElement('a');
             link.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
-            link.download = 'ovelio-pipeline.json'; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+            link.download = 'ownvero-crm-pipeline.json'; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000);
           })} /></li>)}</Rows>
       </Panel>
       <Panel title="Import configuration" description="Paste a snapshot and review it. Existing pipelines and deals stay unchanged.">

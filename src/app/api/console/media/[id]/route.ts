@@ -8,7 +8,7 @@ import { deleteMedia } from '@/server/media';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-/** Deletes a file from OVELIO's store, or from the newsletter engine when the id is one of its files. */
+/** Deletes a file from Ownvero CRM's store, or from the newsletter engine when the id is one of its files. */
 export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const user = await requireUser('marketer');

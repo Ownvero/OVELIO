@@ -29,7 +29,7 @@ function file(name: string, q: InsightsQuery, body: string) {
   return new Response('﻿' + body, {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="ovelio-${name}-${day(q.range.startAt)}-to-${day(q.range.endAt)}.csv"`,
+      'Content-Disposition': `attachment; filename="ownvero-crm-${name}-${day(q.range.startAt)}-to-${day(q.range.endAt)}.csv"`,
       'Cache-Control': 'no-store',
     },
   });

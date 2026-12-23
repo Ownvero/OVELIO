@@ -1,4 +1,4 @@
-// OVELIO page-builder block library. Blocks are HTML only: they use the kit classes (src/templates/pages/kit.ts) that
+// Ownvero CRM page-builder block library. Blocks are HTML only: they use the kit classes (src/templates/pages/kit.ts) that
 // every page's stylesheet already defines, so a block dropped into a page takes on that page's theme.
 import { agenda, art, countdown, ctaBand, faq, features, footer, formSlot, heroArt, heroCenter, heroForm, logos, nav, pricing, speakers, stats, steps, testimonials } from '@/templates/pages/kit';
 
@@ -70,9 +70,9 @@ export const blockDefinitions: BlockDefinition[] = [
   { id: 'heading', group: 'Text & buttons', label: 'Heading', category: 'Basics', media: media.heading, content: '<h2 class="ovp-h2">Your heading</h2>' },
   { id: 'text', group: 'Text & buttons', label: 'Text', category: 'Basics', media: media.text, content: '<p class="ovp-text">Double-click to edit this paragraph. Keep sentences short and specific.</p>' },
   { id: 'button', group: 'Text & buttons', label: 'Button', category: 'Basics', media: media.button, content: '<a class="ovp-btn" href="#">Button label</a>' },
-  { id: 'next-step', group: 'Text & buttons', label: 'Next funnel step button', category: 'Basics', media: media.button, content: '<a class="ovp-btn" href="#ovelio-next-step">Continue</a>' },
+  { id: 'next-step', group: 'Text & buttons', label: 'Next funnel step button', category: 'Basics', media: media.button, content: '<a class="ovp-btn" href="#ownvero-crm-next-step">Continue</a>' },
   { id: 'image', group: 'Media', label: 'Image', category: 'Basics', media: media.image, activate: true, content: { type: 'image', attributes: { class: 'ovp-img', alt: 'Describe this image for screen readers' } } },
-  { id: 'video', group: 'Media', label: 'Video (YouTube or Vimeo)', category: 'Basics', media: media.video, content: { type: 'ovelio-video' } },
+  { id: 'video', group: 'Media', label: 'Video (YouTube or Vimeo)', category: 'Basics', media: media.video, content: { type: 'ownvero-crm-video' } },
   { id: 'countdown', group: 'Events', label: 'Countdown', category: 'Basics', media: media.countdown, content: countdown(new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10) + 'T09:00:00Z').replace('class="ovp-countdown"', 'class="ovp-countdown" style="color:#0f172a"') },
   { id: 'form', group: 'Forms & booking', label: 'Form', category: 'Forms', media: media.form, content: `<div class="ovp-form-card" style="max-width:520px">${formSlot()}</div>` },
 ];

@@ -157,7 +157,7 @@ function PageThumbnail({ page }: { page: LandingPageSummary }) {
   return <Thumbnail visibleOnly label={`Preview of ${page.name}`} load={load} />;
 }
 
-const blankTemplate: PageTemplateSummary = { key: 'blank', name: 'Blank page', category: 'Lead generation', description: 'An empty canvas with the OVELIO styles.', palette: ['#ffffff', '#1f5c4a'], hasForm: false };
+const blankTemplate: PageTemplateSummary = { key: 'blank', name: 'Blank page', category: 'Lead generation', description: 'An empty canvas with the Ownvero CRM styles.', palette: ['#ffffff', '#1f5c4a'], hasForm: false };
 const deviceWidths = { desktop: 1280, tablet: 768, mobile: 390 } as const;
 type Device = keyof typeof deviceWidths;
 const distinct = (values: (string | undefined)[]) => [...new Set(values.filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b));

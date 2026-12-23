@@ -40,11 +40,11 @@ http://127.0.0.1:9900 {
 		reverse_proxy umami:3000 {
 			header_up -Authorization
 			header_up -Cookie
-			header_up X-Ovelio-Client-Ip {remote_host}
+			header_up X-Ownvero-CRM-Client-Ip {remote_host}
 		}
 	}
 
-	# C13: all browser-readable newsletter bodies must pass OVELIO's live send check.
+	# C13: all browser-readable newsletter bodies must pass Ownvero CRM's live send check.
 	# The Listmonk web view also accepts a campaign UUID paired with a subscriber UUID.
 	@newsletterViews {
 		method GET HEAD
@@ -79,7 +79,7 @@ http://127.0.0.1:9900 {
 		header Referrer-Policy no-referrer
 		reverse_proxy mautic:80 {
 			header_up -Authorization
-			header_up Cookie "(^|; *)ovelio_session=[^;]*" ""
+			header_up Cookie "(^|; *)ownvero_crm_session=[^;]*" ""
 		}
 	}
 
@@ -93,7 +93,7 @@ http://127.0.0.1:9900 {
 		}
 		reverse_proxy mautic:80 {
 			header_up -Authorization
-			header_up Cookie "(^|; *)ovelio_session=[^;]*" ""
+			header_up Cookie "(^|; *)ownvero_crm_session=[^;]*" ""
 		}
 	}
 
@@ -107,7 +107,7 @@ http://127.0.0.1:9900 {
 		}
 		reverse_proxy mautic:80 {
 			header_up -Authorization
-			header_up Cookie "(^|; *)ovelio_session=[^;]*" ""
+			header_up Cookie "(^|; *)ownvero_crm_session=[^;]*" ""
 		}
 	}
 
@@ -120,7 +120,7 @@ http://127.0.0.1:9900 {
 		reverse_proxy umami:3000 {
 			header_up -Authorization
 			header_up -Cookie
-			header_up X-Ovelio-Client-Ip {remote_host}
+			header_up X-Ownvero-CRM-Client-Ip {remote_host}
 		}
 	}
 
@@ -149,7 +149,7 @@ http://127.0.0.1:9900 {
 		reverse_proxy app:3000 {
 			header_up -Cookie
 			header_down -Set-Cookie
-			header_up X-Ovelio-Client-Ip {remote_host}
+			header_up X-Ownvero-CRM-Client-Ip {remote_host}
 		}
 	}
 
@@ -164,25 +164,25 @@ http://127.0.0.1:9900 {
 			header_up -Authorization
 			header_up -Cookie
 			header_down -Set-Cookie
-			header_up X-Ovelio-Client-Ip {remote_host}
+			header_up X-Ownvero-CRM-Client-Ip {remote_host}
 		}
 	}
 
 	# SIT: published pages, hosted forms and the public form/tracking endpoints never receive the console session.
 	# Wave two: proposals (/proposal/), invoices (/pay/), email click redirects (/r/) and booking pages (/book/).
-	# /q/ and /p/ belong to the analytics engine's tracked links above, so OVELIO's public pages never use them.
-	@ovelioPublic {
+	# /q/ and /p/ belong to the analytics engine's tracked links above, so Ownvero CRM's public pages never use them.
+	@ownveroCrmPublic {
 		path /sitemap.xml /robots.txt /s/* /f/* /api/public/* /proposal/* /pay/* /portal/* /r/* /book/*
 		not path /api/public/hooks/* /api/public/channels/*
 	}
-	handle @ovelioPublic {
+	handle @ownveroCrmPublic {
 		request_body {
 			max_size 256KB
 		}
 		reverse_proxy app:3000 {
 			header_up -Authorization
-			header_up Cookie "(^|; *)ovelio_session=[^;]*" ""
-			header_up X-Ovelio-Client-Ip {remote_host}
+			header_up Cookie "(^|; *)ownvero_crm_session=[^;]*" ""
+			header_up X-Ownvero-CRM-Client-Ip {remote_host}
 		}
 	}
 

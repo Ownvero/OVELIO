@@ -1,4 +1,4 @@
-# OVELIO 3.1 capability register
+# Ownvero CRM 3.1 capability register
 
 14 December 2026 · [Decision and current evidence](V31.md) · [Expanded mission outcomes](MISSION.md)
 
@@ -10,7 +10,7 @@ All 127 entries were retained. Existing verification carries forward only for th
 
 ## How to read the assessment
 
-This inventory groups the supplied A–H brief into testable user outcomes. [Source review and boundary cases](COMPARISON.md) explain the comparison. It uses the [HighLevel feature list](https://www.gohighlevel.com/pricing) and [support catalogue](https://help.gohighlevel.com/support/solutions). It includes requested OVELIO-specific checks such as local self-hosting and fixed library sizes. A pass covers the named local behaviour. It does not establish equivalent depth across every HighLevel option or subscription tier.
+This inventory groups the supplied A–H brief into testable user outcomes. [Source review and boundary cases](COMPARISON.md) explain the comparison. It uses the [HighLevel feature list](https://www.gohighlevel.com/pricing) and [support catalogue](https://help.gohighlevel.com/support/solutions). It includes requested Ownvero-CRM-specific checks such as local self-hosting and fixed library sizes. A pass covers the named local behaviour. It does not establish equivalent depth across every HighLevel option or subscription tier.
 
 VERIFIED requires a concrete automated acceptance or a recorded local engine check for the stated slice. Some browser journeys use embedded PostgreSQL and sample adapters. PARTIAL identifies a narrower implementation or incomplete validation. MISSING means no end-to-end path was established. EXTERNALLY BLOCKED requires an external account, domain or hardware. NOT APPLICABLE is excluded. One capability gets one vote, with no fractional credit. Infrastructure H is tracked separately from the product comparison.
 
@@ -29,7 +29,7 @@ VERIFIED requires a concrete automated acceptance or a recorded local engine che
 
 **67 of 116 product outcomes have verification for their stated scope (57.8%).** The recovered comparison recorded 67 verified, 36 partial, seven missing and six externally blocked. This checklist does not measure vendor parity, live-provider approval or commercial readiness.
 
-Follow the service links for the server implementation. Search the IDs in [unit tests](../../test/unit), [browser journeys](../../test/e2e/preview) or [integration tests](../../test/integration). The [test index](evidence/continuation/test-index.tsv) maps named assertions to paths and lines. Tables without an engine prefix use OVELIO PostgreSQL. The [live-provider register](evidence/ovelio-3/live-providers.md) still applies except where newer dated evidence records a local engine result.
+Follow the service links for the server implementation. Search the IDs in [unit tests](../../test/unit), [browser journeys](../../test/e2e/preview) or [integration tests](../../test/integration). The [test index](evidence/continuation/test-index.tsv) maps named assertions to paths and lines. Tables without an engine prefix use Ownvero CRM PostgreSQL. The [live-provider register](evidence/ownvero-crm-3/live-providers.md) still applies except where newer dated evidence records a local engine result.
 
 ## A · CRM and sales
 

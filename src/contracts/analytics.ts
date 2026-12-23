@@ -34,7 +34,7 @@ export type ReportDimension =
 
 /**
  * Limits shared by the console route and the Umami adapter. Umami 3.5.0 accepts any positive funnel
- * window, 2 to 8 funnel steps, and any of its 20 breakdown fields once each; OVELIO caps the window
+ * window, 2 to 8 funnel steps, and any of its 20 breakdown fields once each; Ownvero CRM caps the window
  * at one week and leaves the rest at Umami's own bounds.
  */
 export const ANALYTICS_LIMITS = {
@@ -657,7 +657,7 @@ export type SnippetOptions = {
   /** Name of a global function the tracker calls before each send. */
   beforeSend: string;
   performance: boolean;
-  /** Load nothing until the site calls ovelioConsent.grant(). */
+  /** Load nothing until the site calls ownveroCrmConsent.grant(). */
   consentMode: boolean;
 };
 

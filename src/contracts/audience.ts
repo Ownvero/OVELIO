@@ -1,4 +1,4 @@
-/* ── Audience & Contacts (Mautic + OVELIO Consent/Suppression) ─────────────── */
+/* ── Audience & Contacts (Mautic + Ownvero CRM Consent/Suppression) ─────────────── */
 
 import type { CustomField } from './automations';
 
@@ -28,7 +28,7 @@ export type Contact = {
 
 export type Consent = 'unknown' | 'opted_in' | 'suppressed';
 
-/** Mautic's do-not-contact channels that OVELIO manages: email is mirrored from OVELIO suppressions, SMS goes straight to Mautic. */
+/** Mautic's do-not-contact channels that Ownvero CRM manages: email is mirrored from Ownvero CRM suppressions, SMS goes straight to Mautic. */
 export const dncChannels = ['email', 'sms'] as const;
 export type DncChannel = (typeof dncChannels)[number];
 
@@ -334,7 +334,7 @@ export const segmentOperatorInfo: Record<SegmentOperator, SegmentOperatorInfo> =
   date: { label: 'is on date', mode: 'single', hidden: true },
 };
 
-/** Rows saved by earlier OVELIO versions used these spellings. Mautic passes them through unchanged. */
+/** Rows saved by earlier Ownvero CRM versions used these spellings. Mautic passes them through unchanged. */
 export function canonicalSegmentOperator(operator: string): string {
   return operator === 'eq' ? '=' : operator === 'neq' ? '!=' : operator;
 }

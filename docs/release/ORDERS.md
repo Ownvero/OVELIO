@@ -51,7 +51,7 @@ In **Orders → Partners → New link**, select a partner contact, enter the pub
 
 A qualifying settlement earns the percentage of the tax-inclusive order total less refunds, in that order's currency. For example, 12.5% of a £20 order earns £2.50. A £4 refund lowers earnings to £2. If £2.50 was already transferred, recover £0.50.
 
-Review the invoice and agreement, then **Approve commission**. Arrange any authorised transfer outside OVELIO. Record the completed payout with a unique bank reference. A changed balance requires fresh review. Record a recovery only after the partner returns the funds. Use a separate financial reviewer where required. The application does not enforce two different approvers or transfer funds.
+Review the invoice and agreement, then **Approve commission**. Arrange any authorised transfer outside Ownvero CRM. Record the completed payout with a unique bank reference. A changed balance requires fresh review. Record a recovery only after the partner returns the funds. Use a separate financial reviewer where required. The application does not enforce two different approvers or transfer funds.
 
 ## Verify and recover
 

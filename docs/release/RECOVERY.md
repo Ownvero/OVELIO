@@ -16,11 +16,11 @@ Use an isolated host and synthetic accounts for rehearsal. Review the [release g
 Use Docker Engine, Compose v2.24.4 or later, Git and OpenSSL. For encrypted snapshots install [age](https://github.com/FiloSottile/age) separately. Start from a clean checkout on the desired commit. The run below builds the application at the packaged runtime revision. A source build creates its own image identity and requires a fresh scan. To load the supplied image, use [the archive procedure](INSTALL.md#8-v31-private-image-evaluation) instead. Preserve verified image digests and the old image in your private registry or offline image store.
 
 ```sh
-git clone --branch codex/ovelio-v3.1-completion-20261214 https://github.com/Ownvero/OVELIO.git
-cd OVELIO
+git clone --branch codex/ownvero-crm-v3.1-completion-20261214 https://github.com/Ownvero/Ownvero-CRM.git
+cd Ownvero CRM
 git switch --detach b7b5a5f38831e62ca6605a97824dcce048a8ba41
-export COMPOSE_PROJECT_NAME=ovelio-trial
-export OVELIO_COMMIT="$(git rev-parse HEAD)"
+export COMPOSE_PROJECT_NAME=ownvero-crm-trial
+export OWNVERO_CRM_COMMIT="$(git rev-parse HEAD)"
 sh deploy/init-env.sh
 chmod 600 .env
 docker compose config --quiet
@@ -41,7 +41,7 @@ Expect ready, the selected commit, deployment mode and postgresql storage. Check
 ```sh
 umask 077
 export TMPDIR=/secure/scratch
-snapshot=/secure/backups/ovelio-pre-upgrade-001
+snapshot=/secure/backups/ownvero-crm-pre-upgrade-001
 sh deploy/encrypted-backup.sh backup "$snapshot" "$RECIPIENT"
 sh deploy/encrypted-backup.sh verify "$snapshot" /secure/offline/identity
 ```
@@ -50,11 +50,11 @@ For an installed V2 checkout, use `sh deploy/backup.sh /secure/scratch/v2-copy` 
 
 ## Upgrade and verify
 
-These in-place steps assume named Mautic child volumes. For any other layout, preserve the current installation and [rehearse recovery in a new project](INSTALL.md#5-backups-and-restore) first. Preserve the previous checkout with its matching image and credentials. Stop the old project with `docker compose down` after taking a verified backup. Keep all volumes. In the new checkout provide the original .env securely and export the **same** project name. Set OVELIO_COMMIT from the selected checkout, run config validation, build app and bring up the stack as above. The migration service checks applied hashes and adds pending migrations. Expect 75 entries including the 13 additions from 100 through 117 when starting at the recovered 62-migration baseline. Never edit the ledger to bypass a mismatch.
+These in-place steps assume named Mautic child volumes. For any other layout, preserve the current installation and [rehearse recovery in a new project](INSTALL.md#5-backups-and-restore) first. Preserve the previous checkout with its matching image and credentials. Stop the old project with `docker compose down` after taking a verified backup. Keep all volumes. In the new checkout provide the original .env securely and export the **same** project name. Set OWNVERO_CRM_COMMIT from the selected checkout, run config validation, build app and bring up the stack as above. The migration service checks applied hashes and adds pending migrations. Expect 75 entries including the 13 additions from 100 through 117 when starting at the recovered 62-migration baseline. Never edit the ledger to bypass a mismatch.
 
 ```sh
 docker compose logs --tail 100 migrate
-docker compose exec -T ovelio-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT name FROM schema_migrations ORDER BY name"'
+docker compose exec -T ownvero-crm-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT name FROM schema_migrations ORDER BY name"'
 docker compose restart app worker
 curl --retry 30 --retry-delay 2 --retry-all-errors -fsS http://localhost:3100/api/health
 ```
@@ -68,9 +68,9 @@ Stop ingress, outbound networking, webhooks and job processing. Preserve the fai
 Run the following from the checkout that contains the encrypted helper. Provide the old environment privately to both checkouts. The absolute Compose file selects the old service definitions. For a production configuration include both absolute Compose paths. Keep all new listeners isolated and stop conflicting listeners first.
 
 ```sh
-export COMPOSE_PROJECT_NAME=ovelio-recovery-001
+export COMPOSE_PROJECT_NAME=ownvero-crm-recovery-001
 export COMPOSE_FILE=/secure/previous/compose.yaml
-export OVELIO_COMMIT="$(git -C /secure/previous rev-parse HEAD)"
+export OWNVERO_CRM_COMMIT="$(git -C /secure/previous rev-parse HEAD)"
 sh deploy/encrypted-backup.sh restore "$snapshot" /secure/offline/identity
 cd /secure/previous
 docker compose up -d --wait --wait-timeout 600
@@ -78,7 +78,7 @@ docker compose ps --all
 curl -fsS http://localhost:3100/api/health
 ```
 
-Restore refuses populated databases and clears stored OVELIO sessions. Check the old SHA, sign in afresh and repeat the record and role checks. Verify pending retries against provider logs and reapply any opt-outs or erasure requests since the backup before resuming work. Keep the failed project offline for investigation. Switch traffic only after acceptance and explicit owner approval.
+Restore refuses populated databases and clears stored Ownvero CRM sessions. Check the old SHA, sign in afresh and repeat the record and role checks. Verify pending retries against provider logs and reapply any opt-outs or erasure requests since the backup before resuming work. Keep the failed project offline for investigation. Switch traffic only after acceptance and explicit owner approval.
 
 ## V3.1 authority after a restore
 

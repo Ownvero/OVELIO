@@ -1,4 +1,4 @@
-// Embed script: <script src="https://<ovelio>/api/public/chat/widget.js" async></script>
+// Embed script: <script src="https://<ownvero_crm>/api/public/chat/widget.js" async></script>
 import { chatWidgetScript } from '@/server/crm/chat-widget';
 
 export const dynamic = 'force-static';

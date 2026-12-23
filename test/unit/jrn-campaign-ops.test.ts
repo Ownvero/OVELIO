@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import type { Transporter } from 'nodemailer';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 
 const { db } = await import('../../src/server/db');
@@ -24,7 +24,7 @@ after(async () => { setMailTransport(undefined); await db.close(); });
 
 const ADMIN = { id: '00000000-0000-4000-8000-000000000001', role: 'admin' as const };
 const MAYA = { id: '00000000-0000-4000-8000-000000000002', role: 'marketer' as const };
-const ADMIN_USER = { ...ADMIN, email: 'dev@ovelio.test', name: 'Developer' };
+const ADMIN_USER = { ...ADMIN, email: 'dev@ownvero-crm.test', name: 'Developer' };
 
 async function drainAll() {
   for (let i = 0; i < 40; i += 1) if (!await drainPlatformJobs({ maxJobs: 50, budgetMs: 10_000 })) break;
@@ -209,7 +209,7 @@ test('JRN-35 a kit saves a campaign’s structure and a new campaign gets fresh 
   for (const [type, id, label] of [['design', designId, 'JRN-35 invite'], ['form', form.id, 'JRN-35 form'], ['page', page.id, 'JRN-35 page'], ['flow', flow.id, 'JRN-35 flow'], ['segment', 's-35', 'Webinar fans'], ['newsletter', 'n-35', 'Old newsletter']] as const) {
     await campaigns.linkAsset(source.id, { type, id, label }, ADMIN.id);
   }
-  await campaigns.addTrackedLink(source.id, { name: 'Pricing', destination: 'https://ovelio.example/pricing', content: 'hero' }, ADMIN.id);
+  await campaigns.addTrackedLink(source.id, { name: 'Pricing', destination: 'https://ownvero-crm.example/pricing', content: 'hero' }, ADMIN.id);
   await ops.addLedgerEntry(source.id, { kind: 'budget', date: '2026-11-01', category: 'Paid media', amount: 500 }, ADMIN.id);
   await ops.addLedgerEntry(source.id, { kind: 'expense', date: '2026-11-02', category: 'Paid media', amount: 80 }, ADMIN.id);
 
@@ -239,7 +239,7 @@ test('JRN-35 a kit saves a campaign’s structure and a new campaign gets fresh 
   assert.equal(copiedFlow.campaignId, copy.id);
   assert.equal(copiedFlow.graph.nodes.find(item => item.type === 'send_email')!.config.designId, copied.design.id, 'the copied workflow sends the copied design');
   const pageHtml = (await db.query<{ source: string }>('SELECT d.source FROM landing_pages p JOIN designs d ON d.id = p.design_id WHERE p.id = $1', [copied.page.id])).rows[0].source;
-  assert.match(pageHtml, new RegExp(`data-ovelio-form="${copied.form.id}"`), 'the copied page shows the copied form');
+  assert.match(pageHtml, new RegExp(`data-ownvero-crm-form="${copied.form.id}"`), 'the copied page shows the copied form');
   assert.equal((await flows.getFlow(flow.id)).campaignId, source.id, 'the original workflow stays with its campaign');
   assert.ok(copy.assets.some(asset => asset.type === 'segment' && asset.id === 's-35'), 'audiences are linked as they are');
   assert.match(String(copy.assets.find(asset => asset.type === 'link')!.meta.url), new RegExp(`utm_campaign=${copy.utmCampaign}`));

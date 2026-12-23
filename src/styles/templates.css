@@ -1,4 +1,4 @@
-/* OVELIO 3.0 template gallery (workstream E): filter bar, favourites and paging on top of the studio card styles. */
+/* Ownvero CRM 3.0 template gallery (workstream E): filter bar, favourites and paging on top of the studio card styles. */
 .ov-tpl-filters { display: grid; grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(150px, 1fr)) auto; gap: 10px; align-items: center; }
 .ov-tpl-filters .ov-studio-chip { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; min-height: 36px; }
 .ov-tpl-count { margin: 0; font-size: 13px; color: var(--color-text-secondary); }

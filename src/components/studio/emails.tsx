@@ -1,6 +1,6 @@
 'use client';
 
-// Marketing › Newsletters: persistent newsletter drafts (OVELIO 3.0, ./newsletter.tsx) above the newsletters in the
+// Marketing › Newsletters: persistent newsletter drafts (Ownvero CRM 3.0, ./newsletter.tsx) above the newsletters in the
 // engine (Listmonk). "Create newsletter" opens a draft page that saves as you go; the old ?create=1 links redirect to it.
 import { Copy, PenLine, Plus, Search, Trash2 } from 'lucide-react';
 import NextLink from '@/components/intent-link';

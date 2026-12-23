@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, test } from 'node:test';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
-process.env.OVELIO_EMBEDDED_DB = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_EMBEDDED_DB = 'true';
 process.env.APP_ORIGIN = 'http://localhost:3206';
 process.env.GOOGLE_CLIENT_ID = 'synthetic-google-client';
 process.env.GOOGLE_CLIENT_SECRET = 'synthetic-google-secret';
@@ -25,7 +25,7 @@ const guest = (startsAt: string) => ({
   startsAt, timeZone: 'UTC', requestId: randomUUID(), email: 'guest@example.test', firstName: 'Guest association',
 });
 type Copy = { id: string; marker: string; start: string; end: string; attendees: unknown[] };
-const graphProperty = 'String {06d33fb5-f86d-4854-89bd-5e3a16139e62} Name OvelioAppointmentMirror';
+const graphProperty = 'String {06d33fb5-f86d-4854-89bd-5e3a16139e62} Name OwnveroCrmAppointmentMirror';
 
 test('CAL-10 busy appointment copies reconcile both providers and survive a lost create response', async t => {
   const windows = Array.from({ length: 7 }, (_, weekday) => ({ weekday, start: '08:00', end: '18:00' }));
@@ -66,7 +66,7 @@ test('CAL-10 busy appointment copies reconcile both providers and survive a lost
     if (method === 'GET') {
       if (!copy) return new Response(null, { status: 404 });
       return Response.json(isGoogle ? {
-        id: copy.id, etag: '"calendar-fixture"', attendees: copy.attendees, extendedProperties: { private: { ovelioMirror: copy.marker } },
+        id: copy.id, etag: '"calendar-fixture"', attendees: copy.attendees, extendedProperties: { private: { ownveroCrmMirror: copy.marker } },
       } : {
         id: copy.id, '@odata.etag': 'W/"calendar-fixture"', attendees: copy.attendees,
         singleValueExtendedProperties: [{ id: graphProperty, value: copy.marker }],
@@ -88,10 +88,10 @@ test('CAL-10 busy appointment copies reconcile both providers and survive a lost
       return Response.json({ id });
     }
     assert.equal(method, 'POST');
-    const marker = isGoogle ? input.extendedProperties.private.ovelioMirror : input.transactionId;
+    const marker = isGoogle ? input.extendedProperties.private.ownveroCrmMirror : input.transactionId;
     assert.equal(isGoogle ? input.transparency : input.showAs, isGoogle ? 'opaque' : 'busy');
     assert.equal(isGoogle ? input.visibility : input.sensitivity, 'private');
-    assert.equal(isGoogle ? input.summary : input.subject, 'OVELIO appointment');
+    assert.equal(isGoogle ? input.summary : input.subject, 'Ownvero CRM appointment');
     assert.equal(input.attendees, undefined);
     if (isGoogle) assert.equal(input.id, 'ov' + marker.replaceAll('-', ''));
     else assert.deepEqual(input.singleValueExtendedProperties, [{ id: graphProperty, value: marker }]);

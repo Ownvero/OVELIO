@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
-process.env.OVELIO_EMBEDDED_DB = 'true';
+process.env.OWNVERO_CRM_EMBEDDED_DB = 'true';
 delete process.env.DATABASE_URL;
 
 const { db, transaction, usesEmbeddedDatabase } = await import('../../src/server/db');
@@ -22,17 +22,17 @@ test('PLT-20 embedded database applies every migration', async () => {
 });
 
 test('PLT-20 developer preview can use embedded SQL with an inherited database URL', () => {
-  const settings = ['DATABASE_URL', 'OVELIO_DEV_PREVIEW', 'OVELIO_PREVIEW_DB', 'OVELIO_ENV'] as const;
+  const settings = ['DATABASE_URL', 'OWNVERO_CRM_DEV_PREVIEW', 'OWNVERO_CRM_PREVIEW_DB', 'OWNVERO_CRM_ENV'] as const;
   const previous = settings.map(key => process.env[key]);
   try {
     process.env.DATABASE_URL = 'postgresql://example.invalid/inherited';
-    process.env.OVELIO_DEV_PREVIEW = 'true';
-    delete process.env.OVELIO_ENV;
-    delete process.env.OVELIO_PREVIEW_DB;
+    process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
+    delete process.env.OWNVERO_CRM_ENV;
+    delete process.env.OWNVERO_CRM_PREVIEW_DB;
     assert.equal(usesEmbeddedDatabase(), false, 'configured persistent previews keep their database by default');
-    process.env.OVELIO_PREVIEW_DB = 'embedded';
+    process.env.OWNVERO_CRM_PREVIEW_DB = 'embedded';
     assert.equal(usesEmbeddedDatabase(), true);
-    process.env.OVELIO_ENV = 'production';
+    process.env.OWNVERO_CRM_ENV = 'production';
     assert.equal(usesEmbeddedDatabase(), false, 'production always uses its configured PostgreSQL');
   } finally {
     settings.forEach((key, index) => {

@@ -38,7 +38,7 @@ export function InvoiceList({ initialInvoice }: { initialInvoice?: string }) {
   const exportCsv = () => void action.run(async () => {
     const response = await fetch('/api/console/revenue/invoices/export?from=2000-01-01', { cache: 'no-store' });
     if (!response.ok) throw new Error('The export could not be created.');
-    saveFile(await response.text(), 'ovelio-invoices.csv', 'text/csv');
+    saveFile(await response.text(), 'ownvero-crm-invoices.csv', 'text/csv');
   }, 'Export downloaded.');
   return <div className="ov-stack">
     <PageHeader title="Invoices" description="Deposits, full and recurring invoices. Card payments are confirmed by Stripe; bank payments are recorded by your team."

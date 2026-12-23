@@ -6,8 +6,8 @@ import { uuidPattern } from './data';
 import { escapeHtml } from './render';
 
 // Operates on sanitised page snapshots. The binding is on an anchor, not its child content.
-const bookingAnchor = /<a\b([^>]*?\sdata-ovelio-booking="([^"]*)"[^>]*)>([\s\S]*?)<\/a>/g;
-const bindingAttributes = /\s+(?:data-ovelio-booking|href|target|rel)="[^"]*"/gi;
+const bookingAnchor = /<a\b([^>]*?\sdata-ownvero-crm-booking="([^"]*)"[^>]*)>([\s\S]*?)<\/a>/g;
+const bindingAttributes = /\s+(?:data-ownvero-crm-booking|href|target|rel)="[^"]*"/gi;
 
 function bindingIds(html: string) {
   return [...new Set([...html.matchAll(bookingAnchor)].map(match => match[2]))];

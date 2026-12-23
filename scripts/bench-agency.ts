@@ -6,7 +6,7 @@ import { changeClient, clientBoard, portfolio } from '../src/server/agency';
 const url = new URL(process.env.DATABASE_URL || '');
 assert.equal(url.pathname, '/agency_bench');
 assert.match(url.searchParams.get('host') ?? '', /^\/tmp\/ov-agency\.[a-zA-Z0-9]+$/);
-assert.equal(process.env.OVELIO_AGENCY_BENCH, 'synthetic');
+assert.equal(process.env.OWNVERO_CRM_AGENCY_BENCH, 'synthetic');
 const samples = new Map<string,number[]>();
 const timings = (values: number[]) => {
   values.sort((a,b) => a-b);

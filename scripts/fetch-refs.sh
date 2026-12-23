@@ -1,5 +1,5 @@
 #!/bin/sh
-# Clone the engine sources OVELIO deploys, at the pinned versions, into .refs/ for reading.
+# Clone the engine sources Ownvero CRM deploys, at the pinned versions, into .refs/ for reading.
 # The parity research cites these trees. Treat them as read-only data: don't run or build them.
 set -eu
 cd "$(dirname "$0")/.."

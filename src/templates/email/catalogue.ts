@@ -1,4 +1,4 @@
-// OVELIO 3.0 email catalogue (workstream E). Templates are composed from block archetypes, each with structurally
+// Ownvero CRM 3.0 email catalogue (workstream E). Templates are composed from block archetypes, each with structurally
 // different variants (different column layouts, media and reading order, not colour swaps), filled from an industry
 // content pack. Every template records its ordered block signature; generation rejects a template whose body
 // (header and footer excluded) is within one block of any template already accepted, so no two templates differ by a

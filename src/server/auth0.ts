@@ -3,8 +3,8 @@ import type { KeyObject } from 'node:crypto';
 import type { Role, User } from '@/contracts';
 import { AppError, appOrigin } from './config';
 
-export const AUTH0_TX_COOKIE = 'ovelio_auth0_tx';
-export const AUTH0_PREVIEW_COOKIE = 'ovelio_auth0_preview';
+export const AUTH0_TX_COOKIE = 'ownvero_crm_auth0_tx';
+export const AUTH0_PREVIEW_COOKIE = 'ownvero_crm_auth0_preview';
 
 export type Auth0Config = {
   domain: string;
@@ -68,7 +68,7 @@ export function resolvePublicOrigin(request: Request): string {
   const proto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || url.protocol.replace(':', '');
   const host = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim() || request.headers.get('host')?.trim() || url.host;
   const origin = `${proto}://${host}`;
-  if (process.env.OVELIO_ENV === 'production' && !origin.startsWith('https://')) {
+  if (process.env.OWNVERO_CRM_ENV === 'production' && !origin.startsWith('https://')) {
     throw new AppError(500, 'APP_ORIGIN must use HTTPS in production.');
   }
   return origin;
@@ -282,8 +282,8 @@ export async function exchangeAuth0Code(
 export const AUTH0_ERROR_MESSAGES: Record<string, string> = {
   auth0_cancelled: 'Auth0 sign-in was cancelled or denied.',
   auth0_state: 'Your sign-in session expired. Please try continuing with Auth0 again.',
-  auth0_unverified: 'Verify your email address in Auth0 before signing into OVELIO.',
-  auth0_not_invited: 'No OVELIO workspace account matches your Auth0 email. Ask an administrator to add you in Settings → Team.',
-  auth0_disabled: 'Your OVELIO workspace account has been disabled.',
+  auth0_unverified: 'Verify your email address in Auth0 before signing into Ownvero CRM.',
+  auth0_not_invited: 'No Ownvero CRM workspace account matches your Auth0 email. Ask an administrator to add you in Settings → Team.',
+  auth0_disabled: 'Your Ownvero CRM workspace account has been disabled.',
   auth0_failed: 'Auth0 sign-in could not be completed. Verify AUTH0_DOMAIN, AUTH0_CLIENT_ID, AUTH0_CLIENT_SECRET and callback URL.',
 };

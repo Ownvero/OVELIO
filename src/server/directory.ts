@@ -1,5 +1,5 @@
-// The one way OVELIO modules read and create people and companies (docs/rebuild/TRACKER.md §2).
-// Production: Mautic is the master record and OVELIO's contact_state/suppressions hold consent (src/server/audience.ts).
+// The one way Ownvero CRM modules read and create people and companies (docs/rebuild/TRACKER.md §2).
+// Production: Mautic is the master record and Ownvero CRM's contact_state/suppressions hold consent (src/server/audience.ts).
 // Developer preview: the in-memory preview directory in src/server/dev-preview.ts.
 // Never call Mautic contact endpoints directly from a new module; extend this file instead.
 
@@ -228,7 +228,7 @@ const mergeKeys = ['firstName', 'lastName', 'company', 'phone', 'position', 'cit
 /**
  * Merges a duplicate's engine record into the survivor without deleting anything: the survivor's empty fields are
  * filled from the duplicate, tags and company links are combined, and points are added. The stricter consent wins.
- * Delete the duplicate with deleteContact once OVELIO's own records point at the survivor.
+ * Delete the duplicate with deleteContact once Ownvero CRM's own records point at the survivor.
  */
 export async function mergeContactFields(survivorId: number, duplicateId: number): Promise<DirectoryContact> {
   if (survivorId === duplicateId) throw new AppError(400, 'Choose two different contacts to merge.');

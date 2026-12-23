@@ -1,4 +1,4 @@
-// The OVELIO email template gallery: 33 hand-built templates, the 2.0 factory's 30 generated variants (both kept so
+// The Ownvero CRM email template gallery: 33 hand-built templates, the 2.0 factory's 30 generated variants (both kept so
 // designs that reference their keys keep working) and the 3.0 catalogue composed per industry and use case
 // (./catalogue). Every template carries industry, use case, layout and tag metadata for the gallery filters.
 import type { EmailTemplateSummary, TemplateCategory } from '@/contracts/studio';

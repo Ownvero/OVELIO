@@ -1,4 +1,4 @@
-// Converts OVELIO merge tags (src/contracts/merge-tags.ts) in compiled studio HTML to each engine's syntax, and back
+// Converts Ownvero CRM merge tags (src/contracts/merge-tags.ts) in compiled studio HTML to each engine's syntax, and back
 // when an existing Listmonk newsletter or template is imported. Behaviour follows the engine research
 // (docs/parity/research/03-listmonk-campaigns-delivery.md); no engine code is copied.
 import { mergeTagPattern, unknownMergeTags } from '@/contracts/merge-tags';
@@ -42,7 +42,7 @@ function staticValue(tag: string, workspace: WorkspaceValues): string | undefine
   return undefined;
 }
 
-/** OVELIO tags → Listmonk Go-template tags (`{{ .Subscriber.FirstName | default "there" }}`, `{{ UnsubscribeURL }}`). */
+/** Ownvero CRM tags → Listmonk Go-template tags (`{{ .Subscriber.FirstName | default "there" }}`, `{{ UnsubscribeURL }}`). */
 export function toListmonkHtml(html: string, workspace: WorkspaceValues): Converted {
   const conditional = conditionsToListmonk(html);
   const notes = new Set<string>(conditional.notes);
@@ -59,7 +59,7 @@ export function toListmonkHtml(html: string, workspace: WorkspaceValues): Conver
   return { html: out, unknownTags: unknownMergeTags(html), notes: [...notes] };
 }
 
-/** OVELIO tags → Mautic tokens (`{contactfield=firstname|there}`, `{unsubscribe_url}`). */
+/** Ownvero CRM tags → Mautic tokens (`{contactfield=firstname|there}`, `{unsubscribe_url}`). */
 export function toMauticHtml(html: string, workspace: WorkspaceValues): Converted {
   const stripped = stripConditionalBlocks(html);
   const out = stripped.html.replace(mergeTagPattern, (whole, tag: string, fallback?: string) => {
@@ -83,7 +83,7 @@ const fromListmonk: Record<string, string> = {
   UnsubscribeURL: 'unsubscribe_url',
 };
 
-/** Listmonk tags in an imported newsletter → OVELIO tags. Tracking suffixes are dropped; Listmonk adds them again at send. */
+/** Listmonk tags in an imported newsletter → Ownvero CRM tags. Tracking suffixes are dropped; Listmonk adds them again at send. */
 export function fromListmonkHtml(html: string): string {
   return html
     .replace(/\{\{\s*(\.Subscriber\.(?:FirstName|LastName|Name|Email)|UnsubscribeURL)(?:\s*\|\s*default\s+"([^"]*)")?\s*\}\}/g,

@@ -20,7 +20,7 @@ const label: Record<string, string> = { pass: 'Pass', warn: 'Check', fail: 'Prob
 const groups: DeliverabilityCheck['group'][] = ['Authentication', 'Reputation', 'List hygiene'];
 const groupHelp: Record<DeliverabilityCheck['group'], string> = {
   Authentication: 'DNS records that prove your emails come from you.',
-  Reputation: 'Measured from newsletters and OVELIO sends.',
+  Reputation: 'Measured from newsletters and Ownvero CRM sends.',
   'List hygiene': 'Who is on your lists and whether they can be emailed.',
 };
 
@@ -34,7 +34,7 @@ export function DeliverabilityPage() {
   const chosen = designId ?? designs.data?.items[0]?.id ?? null;
 
   return <div className="ov-stack">
-    <PageHeader title="Deliverability" description="What OVELIO can measure about whether your email reaches people."
+    <PageHeader title="Deliverability" description="What Ownvero CRM can measure about whether your email reaches people."
       actions={<Button icon={<RefreshCw size={15} />} label="Run checks again" onClick={report.refresh} isLoading={report.loading && !!report.data} />} />
     <Banner status="info" title="Measured values only" description="Each check shows a measured value or says why it is unavailable. A relay accepting an email does not mean it reached the inbox, so no inbox rate is shown." />
     {role === 'admin' ? <ReceiptPanel /> : null}

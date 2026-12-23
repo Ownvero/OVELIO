@@ -11,7 +11,7 @@ Use the [installation and upgrade procedure](INSTALL.md) with migration [089](..
 | `SMTP_FROM_EMAIL`, `MAIL_FROM_NAME` | Choose a provider-approved envelope sender and display name. The gateway rejects other envelope senders. Check SPF, DKIM and DMARC for the sending domain with the provider. |
 | `SMTP_RELAY_HOST`, `SMTP_RELAY_PORT`, `SMTP_RELAY_TLS` | Set all three explicitly in production. Use `starttls` (usually 587) or `smtps` (usually 465). The development defaults `mailpit`, `1025`, `local` capture mail privately. Production rejects `local`. |
 | `SMTP_RELAY_USERNAME`, `SMTP_RELAY_PASSWORD` | Supply the relay credentials when authentication is required. A username requires a password. |
-| `SMTP_LISTMONK_PASSWORD`, `SMTP_MAUTIC_PASSWORD`, `SMTP_OVELIO_PASSWORD` | Keep separate passwords for the Compose accounts `newsletters`, `journeys`, `console`. The installer generates them. Add the third password to older installations or native sends return `not_sent`. |
+| `SMTP_LISTMONK_PASSWORD`, `SMTP_MAUTIC_PASSWORD`, `SMTP_OWNVERO_CRM_PASSWORD` | Keep separate passwords for the Compose accounts `newsletters`, `journeys`, `console`. The installer generates them. Add the third password to older installations or native sends return `not_sent`. |
 | `SMTP_GATEWAY_RATE` | Integer 0–10000. Default 0 disables pacing. A positive value spaces SMTP transactions per second across accounts **per gateway process**, at MAIL FROM. Delays over 15 seconds return 451 before submission. |
 | `CONTACT_HMAC_KEY` | Preserve this key across upgrades and restores. It identifies recipients in the suppression and engine records. Changing it breaks matching against existing records. |
 
@@ -22,7 +22,7 @@ Keep `smtp-policy:2525` on the private Compose network. It accepts authenticated
 The optional endpoint is `POST <APP_ORIGIN>/api/public/delivery` over HTTPS. **Only a trusted adapter may sign events.** The installation operator supplies that adapter. Verify the provider's original authentication, event origin, sending account and recipient association before normalization. Never expose a generic signing proxy. The endpoint authenticates the adapter with a shared key. It cannot verify a vendor's native payload or detect fabricated reports from a compromised signer.
 
 1. Generate a dedicated key with `openssl rand -hex 32`. Set `DELIVERY_WEBHOOK_SECRET` on the app and the adapter. Use the literal text as the HMAC key. Compose passes it to the app only. A missing key, fewer than 32 characters after trimming, or equality with `SUPPRESSION_WEBHOOK_SECRET` or `CONTACT_HMAC_KEY` disables this route. Recreate the app after changing its environment. For rotation, buffer callbacks, update both ends, then sign queued events with the new key. There is one active key.
-2. Preserve the **outbound** `X-Ovelio-Delivery-Id` UUID in authenticated provider metadata or a trusted correlation store. Use this UUID as `messageId`. The SMTP `Message-ID` and provider queue ID are separate identifiers. If correlation cannot be established, hold the event for investigation.
+2. Preserve the **outbound** `X-Ownvero-CRM-Delivery-Id` UUID in authenticated provider metadata or a trusted correlation store. Use this UUID as `messageId`. The SMTP `Message-ID` and provider queue ID are separate identifiers. If correlation cannot be established, hold the event for investigation.
 3. Send one UTF-8 JSON object per recipient with exactly the five fields below, at most 4096 bytes. This synthetic example illustrates the shape. A real event must reference an existing attempt and match its envelope recipient.
 
 ```json
@@ -47,8 +47,8 @@ const timestamp = String(Math.floor(Date.now() / 1000))
 const digest = createHmac('sha256', secret).update(timestamp + '.').update(body).digest('hex')
 const headers = {
   'content-type': 'application/json',
-  'x-ovelio-timestamp': timestamp,
-  'x-ovelio-signature': 'sha256=' + digest
+  'x-ownvero-crm-timestamp': timestamp,
+  'x-ownvero-crm-signature': 'sha256=' + digest
 }
 ```
 

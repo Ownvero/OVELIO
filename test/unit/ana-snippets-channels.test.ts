@@ -9,7 +9,7 @@ import {
 } from '../../src/server/analytics-channels';
 
 const id = '22b3bfe1-b34f-4472-bc18-123994f2ef31';
-const origin = 'https://ovelio.example.test/';
+const origin = 'https://ownvero-crm.example.test/';
 
 function fakeSql(rows: unknown[] = []) {
   const calls: { sql: string; values?: unknown[] }[] = [];
@@ -25,7 +25,7 @@ function fakeSql(rows: unknown[] = []) {
 test('ANA-05 the default snippet carries only the website id', () => {
   assert.equal(
     buildSnippet(origin, id, DEFAULT_SNIPPET_OPTIONS),
-    `<script defer src="https://ovelio.example.test/script.js" data-website-id="${id}"></script>`,
+    `<script defer src="https://ownvero-crm.example.test/script.js" data-website-id="${id}"></script>`,
   );
 });
 
@@ -42,9 +42,9 @@ test('ANA-05 every tracker option becomes the attribute Umami reads', () => {
   ]) assert.ok(html.includes(attribute), attribute);
 });
 
-test('ANA-05 consent mode loads nothing until ovelioConsent.grant() and revoke() disables tracking', () => {
+test('ANA-05 consent mode loads nothing until ownveroCrmConsent.grant() and revoke() disables tracking', () => {
   const html = buildSnippet(origin, id, { ...DEFAULT_SNIPPET_OPTIONS, consentMode: true, tag: 'a"</script>' });
-  assert.ok(html.includes('ovelioConsent'));
+  assert.ok(html.includes('ownveroCrmConsent'));
   assert.ok(html.includes('grant:') && html.includes('revoke:'));
   assert.ok(!html.includes('<script defer'));
   assert.ok(html.includes("umami.disabled"));

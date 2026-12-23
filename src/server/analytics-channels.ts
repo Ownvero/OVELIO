@@ -19,7 +19,7 @@ const equals = (field: ChannelRule['conditions'][number]['field'], ...values: st
 const absent = (field: ChannelRule['conditions'][number]['field']) => ({ field, operator: 'absent' as const, values: [] as string[] });
 const present = (field: ChannelRule['conditions'][number]['field']) => ({ field, operator: 'present' as const, values: [] as string[] });
 
-/** Where OVELIO differs from Umami 3.5.0's getChannelMetrics CASE: e-mail and paid media are decided first. */
+/** Where Ownvero CRM differs from Umami 3.5.0's getChannelMetrics CASE: e-mail and paid media are decided first. */
 export const DEFAULT_CHANNEL_RULES: ChannelRule[] = [
   { name: 'Email campaigns', channel: 'Email', conditions: [equals('utmMedium', 'email', 'e-mail', 'newsletter', 'mail')] },
   { name: 'Ad click IDs', channel: 'Paid', conditions: [contains('query', ...clickIds)] },

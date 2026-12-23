@@ -32,7 +32,7 @@ import hashlib, json, sys
 with open(sys.argv[1], "x") as target:
     json.dump({"size": 9, "sha256": "sha256:" + hashlib.sha256(b"test-only").hexdigest(),
                "revision": sys.argv[2], "platform": {"architecture": "amd64", "os": "linux"},
-               "tag": "ovelio-local:3.1.0-internal.1", "applicationConfig": "sha256:" + "a"*64,
+               "tag": "ownvero-crm-local:3.1.0-internal.1", "applicationConfig": "sha256:" + "a"*64,
                "applicationManifest": "sha256:" + "b"*64}, target)
 PY
 fi
@@ -49,7 +49,7 @@ set -eu
 probe=$(cat scenario)
 bad() { echo "$*" >unexpected; exit 1; }
 [ -z "${DOCKER_CONTEXT:-}${DOCKER_CONFIG:-}${COMPOSE_ENV_FILES:-}${COMPOSE_DISABLE_ENV_FILE:-}${COMPOSE_PROJECT_NAME:-}" ] || bad 'CLI override leaked'
-[ -z "${OVELIO_PORT:-}${MAILPIT_PORT:-}${OVELIO_ADMIN_PASSWORD:-}${STRIPE_SECRET_KEY:-}${APP_ORIGIN:-}" ] || bad 'Application override leaked'
+[ -z "${OWNVERO_CRM_PORT:-}${MAILPIT_PORT:-}${OWNVERO_CRM_ADMIN_PASSWORD:-}${STRIPE_SECRET_KEY:-}${APP_ORIGIN:-}" ] || bad 'Application override leaked'
 if [ "$1 $2" = 'context inspect' ]; then
   if [ "$probe" = remote ]; then echo ssh://example.invalid; else echo "unix://$PWD/probe.sock"; fi
   exit 0
@@ -58,14 +58,14 @@ fi
 case "$1 $2" in
   'compose version') ;;
   'version --format') cat platform ;;
-  'image ls') if [ "$probe" = tag ]; then echo 'ovelio-local:3.1.0-internal.1'; fi ;;
+  'image ls') if [ "$probe" = tag ]; then echo 'ownvero-crm-local:3.1.0-internal.1'; fi ;;
   'compose --env-file')
     [ "$3 $4 $5" = '.env -f compose.yaml' ] || bad 'Wrong configuration'
     case "$6 $7" in
       'config --quiet') ;;
       'config --format') echo '  "name": "private-rehearsal",' ;;
       'config --networks') echo edge ;;
-      'config --volumes') echo ovelio-data ;;
+      'config --volumes') echo ownvero-crm-data ;;
       'config --services') echo app ;;
       'up --no-build')
         [ "$probe" = valid ] && [ "$8" = --no-recreate ] || bad 'Unexpected startup'
@@ -76,7 +76,7 @@ case "$1 $2" in
     if [ "$probe" = "label-$1" ]; then echo existing; fi
     if [ "$3" = --format ]; then
       case "$1:$probe" in
-        volume:volume) echo private-rehearsal_ovelio-data ;;
+        volume:volume) echo private-rehearsal_ownvero_crm-data ;;
         network:network) echo private-rehearsal_edge ;;
         network:failed) echo 'Inventory failed' >&2; exit 1 ;;
         *) echo private-rehearsal_unrelated ;;
@@ -94,7 +94,7 @@ case "$1 $2" in
       *Architecture*) cat platform ;;
       '{{.Id}}') if [ "$probe" = wrong-id ]; then echo 'sha256:0000000000000000000000000000000000000000000000000000000000000000'; else cat expected-id; fi ;;
       *User*) echo node ;;
-      *Config.Env*) echo "OVELIO_COMMIT=$(cat runtime)" ;;
+      *Config.Env*) echo "OWNVERO_CRM_COMMIT=$(cat runtime)" ;;
       *) bad 'Unexpected inspection' ;;
     esac ;;
   *) bad 'Disallowed call' ;;
@@ -106,8 +106,8 @@ export PATH="$tmp/bin:$PATH" DOCKER_HOST="unix://$PWD/probe.sock"
 unset COMPOSE_FILE COMPOSE_PROFILES SMTP_RELAY_HOST DOCKER_CONTEXT DOCKER_CONFIG
 # These must neither reach Docker nor replace the operator's private file.
 export COMPOSE_ENV_FILES=foreign.env COMPOSE_DISABLE_ENV_FILE=true COMPOSE_PROJECT_NAME=other
-export OVELIO_PORT=7000 MAILPIT_PORT=7000 APP_ORIGIN=https://example.invalid
-export OVELIO_ADMIN_PASSWORD=inherited STRIPE_SECRET_KEY=inherited
+export OWNVERO_CRM_PORT=7000 MAILPIT_PORT=7000 APP_ORIGIN=https://example.invalid
+export OWNVERO_CRM_ADMIN_PASSWORD=inherited STRIPE_SECRET_KEY=inherited
 count=0
 probe() {
   echo "$1" >scenario
@@ -154,10 +154,10 @@ fi
 echo valid >scenario
 DOCKER_HOST='' sh distribution/install-local.sh "$image" "$hash" >output 2>&1 || { cat output >&2; exit 1; }
 test ! -e unexpected && test -f loaded && test -f ready || exit 1
-grep -Fxq 'OVELIO_PORT=3100' .env
+grep -Fxq 'OWNVERO_CRM_PORT=3100' .env
 grep -Fxq 'MAILPIT_PORT=8025' .env
 grep -Fxq 'APP_ORIGIN=http://localhost:3100' .env
-grep -Eq '^OVELIO_ADMIN_PASSWORD=[0-9a-f]{32}$' .env
+grep -Eq '^OWNVERO_CRM_ADMIN_PASSWORD=[0-9a-f]{32}$' .env
 if grep -Fq inherited .env; then exit 1; fi
 if [ "$#" -eq 3 ]; then
   printf 'Checked %s %s %s with simulated Docker. No image was loaded.\n' "$arch" "$hash" "$(cat expected-sha)"

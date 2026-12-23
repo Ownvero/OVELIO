@@ -1,4 +1,4 @@
-// OVELIO 3.0 first-run setup (workstream A). GET /api/console/platform/setup → SetupState.
+// Ownvero CRM 3.0 first-run setup (workstream A). GET /api/console/platform/setup → SetupState.
 
 export type SetupStepKey = 'company' | 'brand' | 'contacts' | 'pipeline' | 'mailbox' | 'sending' | 'campaign';
 
@@ -15,7 +15,7 @@ export type SetupStep = {
   detail: string;
   href: string;
   action: string;
-  /** Essential steps cannot be skipped: without them OVELIO cannot send compliant email. */
+  /** Essential steps cannot be skipped: without them Ownvero CRM cannot send compliant email. */
   essential: boolean;
   /** Steps without a machine-checkable signal can be confirmed by a person. */
   confirmable: boolean;

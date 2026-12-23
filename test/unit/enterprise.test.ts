@@ -4,9 +4,9 @@ import { db } from '../../src/server/db';
 import { changeDepartment, governance, revokeSessions } from '../../src/server/enterprise';
 
 delete process.env.DATABASE_URL;
-delete process.env.OVELIO_DEV_PREVIEW;
+delete process.env.OWNVERO_CRM_DEV_PREVIEW;
 delete process.env.VERCEL;
-process.env.OVELIO_EMBEDDED_DB = 'true';
+process.env.OWNVERO_CRM_EMBEDDED_DB = 'true';
 after(() => db.close());
 
 test('H02-31 delegated session removal is department scoped, expires, and cannot survive a role change', async () => {

@@ -1,16 +1,16 @@
-# OVELIO 3.1.0-internal.1 · 14 December 2026
+# Ownvero CRM 3.1.0-internal.1 · 14 December 2026
 
 **Private engineering evaluation only.** [Decision](V31.md) · [Installation](INSTALL.md) · [Migration and recovery](RECOVERY.md) · [Acceptance](ACCEPTANCE-31.md)
 
 - Switch between Business, Agency and Enterprise. Administrators can assign department membership and grant temporary authority to end sessions. Agency teams can track costs, capacity, tasks, milestones and client approvals.
 - Preserve estimate revisions, convert one quotation and invoice multiple products. Review materials, assessments, certificates and learner counts.
 - Configure a Listmonk newsletter sample and timed winner, move blocks between columns, share site navigation and selectively install structural snapshots. Check held deliveries before retrying.
-- Evaluate Messenger, Twilio voicemail, Google reviews, Meta Page scheduling, ad summaries, PACTORA receipts and SIGNAL payment exports against the documented boundaries. No provider account or mobile app-store approval is included.
+- Evaluate Messenger, Twilio voicemail, Google reviews, Meta Page scheduling, ad summaries, Ownvero Sign receipts and SIGNAL payment exports against the documented boundaries. No provider account or mobile app-store approval is included.
 - Upgrade all components together. Preserve nested Mautic media first. Apply 75 migrations in order. Back up and verify the original release before any upgrade. A role change may retire provider credentials and pending approvals. Restoring requires access reconciliation and reissue.
 
 # V3 consolidated candidate · 12 December 2026
 
-**Hold for internal review.** [Draft PR 7](https://github.com/Ownvero/OVELIO/pull/7) carries the advanced continuation plus 8 new migrations, bringing the ledger to 62. Read the [current checks](evidence/completion/README.md) before installation.
+**Hold for internal review.** [Draft PR 7](https://github.com/Ownvero/Ownvero-CRM/pull/7) carries the advanced continuation plus 8 new migrations, bringing the ledger to 62. Read the [current checks](evidence/completion/README.md) before installation.
 
 - Review and undo eligible contact changes for seven days. Map an opportunity spreadsheet to existing contacts and stages. Archive unchanged deals by batch. Research companies with recorded source rights.
 - Protect workflow re-entry and shared mailbox reads against stale authority. Existing sessions close on role change. New Mautic remote files and callbacks require explicit HTTPS approval. Configure production workflow destinations before upgrading.
@@ -20,7 +20,7 @@
 
 See [rollout gates](COMMERCIAL-HANDOVER.md) and [recovery](RECOVERY.md). The following dated entries retain earlier evidence and known limitations at each checkpoint.
 
-# OVELIO 3.0.0 follow-up and performance update · 12 December 2026
+# Ownvero CRM 3.0.0 follow-up and performance update · 12 December 2026
 
 For isolated evaluation. Commercial distribution and stable release remain on hold. [Verification and constraints](evidence/performance/README.md) · [Comparison](COMPARISON.md) · [Feature inventory](CAPABILITIES.md) · [Defects](DEFECTS.md)
 
@@ -30,7 +30,7 @@ For isolated evaluation. Commercial distribution and stable release remain on ho
 * **Newsletter archives** require completed sends with a positive messenger handoff count. Update the app and Caddy configuration together. Keep the Listmonk service private. See the [upgrade caveat](../../README.md#known-limitations) before opening traffic.
 * Back up first. Run the normal migration step including `084_crm_conversation_tags.sql`. The database test upgraded 53 applied migrations to 54. No new runtime dependency.
 
-# OVELIO 3.0.0 workspace update · 12 December 2026
+# Ownvero CRM 3.0.0 workspace update · 12 December 2026
 
 All seven workspaces now share a collapsible sidebar, a page menu for long tab rows, mobile creation controls and light and dark themes. [Daily workflows](../../README.md#working-across-pages) cover saved contact searches, linked follow-ups, reusable template favourites, unpublished edits, workflow history, report filters and brand previews.
 
@@ -38,7 +38,7 @@ All seven workspaces now share a collapsible sidebar, a page menu for long tab r
 
 **Local evaluation only.** [Verification](evidence/experience/README.md) covers the production build, 518 unit tests, 209 distinct browser checks across runs, four views of all 56 console pages and a PostgreSQL restart. No new dependency, migration or engine version. Repeat the installation, backup and rollback rehearsal on any new release image. The [open defects](DEFECTS.md#open-and-release-relevant) still block distribution and stable release.
 
-# OVELIO 3.0.0 continuation candidate · 11 December 2026
+# Ownvero CRM 3.0.0 continuation candidate · 11 December 2026
 
 This is a development branch. [Release evidence and outstanding gates](evidence/continuation/README.md) and the [capability matrix](CAPABILITIES.md) supersede the older counts below. Owner acceptance and distribution approval remain outstanding.
 
@@ -77,9 +77,9 @@ The original V3 feature set is retained. Nine additive migrations separate the c
   publishing and sending refuse until it is replaced. A kit creates draft campaign, form, pages, emails and an
   unpublished workflow, and never sends.
 
-# OVELIO 2.0.0
+# Ownvero CRM 2.0.0
 
-OVELIO 2.0 is a self-hosted CRM, sales, marketing, automation and analytics platform in eight workspaces, deployed as one
+Ownvero CRM 2.0 is a self-hosted CRM, sales, marketing, automation and analytics platform in eight workspaces, deployed as one
 Docker Compose project per customer with persistent PostgreSQL. No licence server and no vendor-run infrastructure.
 Guides: [installation](INSTALL.md), [operations and costs](OPERATIONS.md), [onboarding and demos](ONBOARDING.md),
 [feature matrix](FEATURES.md), [performance](PERFORMANCE.md), [third-party notices](../../NOTICE.md).
@@ -130,5 +130,5 @@ the customer's SMTP relay (Compose CI delivers through Mailpit).
 ## Upgrading from 2.0 wave one
 
 Back up first ([INSTALL §6](INSTALL.md#6-upgrades-and-rollback)). Migrations 014–019, 042–048 and 071–077 are additive.
-Campaigns that were `planned` become drafts, and launching now requires an approval. Set `OVELIO_COMMIT` when building
+Campaigns that were `planned` become drafts, and launching now requires an approval. Set `OWNVERO_CRM_COMMIT` when building
 so `/api/health` reports the release commit.

@@ -1,6 +1,6 @@
 // Stripe: hosted Checkout for invoice payments, refunds, and the signed webhook that confirms them. No Stripe SDK:
 // three REST calls and the documented signature scheme (HMAC-SHA256 over "<timestamp>.<raw body>").
-// Card details never reach OVELIO; the payer enters them on Stripe's page.
+// Card details never reach Ownvero CRM; the payer enters them on Stripe's page.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { fromMinorUnits, toMinorUnits } from '@/contracts/revenue';
 import { AppError, logError } from '../config';

@@ -6,7 +6,7 @@
 
 Use a trusted release checkout and a dedicated host operator account. Docker access gives effective root privileges. Keep the host single-operator during changes. Anyone with Docker or host administrator access can inspect all client credentials. Every project uses the same host kernel and local images. Use separate hosts where the trust boundary requires them. Restrict local access to Mailpit and the HTTP gateways. Do not expose these ports or connect live services.
 
-Use Python 3.10+, OpenSSL, Docker with the root-owned local socket at `/run/docker.sock` and a system-wide Compose plugin supporting JSON configuration, `up --wait` and `start --wait`. Preload all pinned images and the reviewed local OVELIO image for this checkout. Keep that image tag stable. The utility neither builds nor pulls images. The host must have enough free ports, disk and Docker network address space. The utility does not run in the application or mount the Docker socket into a service.
+Use Python 3.10+, OpenSSL, Docker with the root-owned local socket at `/run/docker.sock` and a system-wide Compose plugin supporting JSON configuration, `up --wait` and `start --wait`. Preload all pinned images and the reviewed local Ownvero CRM image for this checkout. Keep that image tag stable. The utility neither builds nor pulls images. The host must have enough free ports, disk and Docker network address space. The utility does not run in the application or mount the Docker socket into a service.
 
 ## Prepare and inspect
 
@@ -20,7 +20,7 @@ python3 -I -B fleet/local.py status north
 ```
 
 - **plan** validates the requested identity and ports without writing files or checking availability.
-- **prepare** locks the operator's private `~/.ovelio-fleet` directory, checks existing reservations and invokes the release's [credential generator](../deploy/init-env.sh) once. The client directory contains a private `.env`, its own Compose file, deployment helpers and an integrity record with a randomised project name. No credentials are printed. Ports stay reserved even after archival. A port in use by another host program can still prevent startup.
+- **prepare** locks the operator's private `~/.ownvero-crm-fleet` directory, checks existing reservations and invokes the release's [credential generator](../deploy/init-env.sh) once. The client directory contains a private `.env`, its own Compose file, deployment helpers and an integrity record with a randomised project name. No credentials are printed. Ports stay reserved even after archival. A port in use by another host program can still prevent startup.
 - **inspect** checks local metadata and file hashes. **status** checks the local Docker daemon, project resources and running service names. Before initial provisioning it also checks local images and name collisions. Host environment variables cannot select a remote CLI context, Compose overlay, relay or credentials.
 - **Do not edit** the generated directory or adopt existing resources. Integrity hashes detect changes. A host administrator can rewrite both files and hashes. Record the trusted source revision and actual image checksums separately.
 

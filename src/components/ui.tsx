@@ -27,7 +27,7 @@ import { number } from './client';
 export type Tone = 'neutral' | 'success' | 'info' | 'warning' | 'error';
 
 /**
- * Re-homes an existing tabbed section under the OVELIO 2.0 navigation: the side navigation replaces its top-level
+ * Re-homes an existing tabbed section under the Ownvero CRM 2.0 navigation: the side navigation replaces its top-level
  * tab strip, and its list header takes the workspace page's title. Detail headers (with `back`) are left as they are.
  */
 export type SectionFrame = { title: string; description?: string; hiddenTabs: string[] };

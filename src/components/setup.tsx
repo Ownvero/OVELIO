@@ -1,6 +1,6 @@
 'use client';
 
-// OVELIO 3.0 first-run setup (workstream A). Seven steps from company details to a first newsletter. Each status is
+// Ownvero CRM 3.0 first-run setup (workstream A). Seven steps from company details to a first newsletter. Each status is
 // read from the workspace's real configuration (src/server/setup.ts); non-essential steps can be skipped and resumed.
 import { AlertTriangle, Check, CircleDashed, CircleHelp, SkipForward } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
@@ -31,7 +31,7 @@ export function SetupPage() {
   const next = data?.steps.find(step => step.status === 'todo' || step.status === 'attention' || step.status === 'unknown');
 
   return <div className="ov-stack ov-setup">
-    <PageHeader title="Get OVELIO set up" description="Seven steps from an empty workspace to your first newsletter. Skip anything you want to come back to; essential steps stay until they are done."
+    <PageHeader title="Get Ownvero CRM set up" description="Seven steps from an empty workspace to your first newsletter. Skip anything you want to come back to; essential steps stay until they are done."
       actions={next ? <Button variant="primary" label={`Next: ${next.label}`} href={next.href} /> : undefined} />
     <Feedback error={action.error} />
     {!data ? <AsyncState loading={state.loading} error={state.error} retry={state.refresh} /> : <>

@@ -1,6 +1,6 @@
 'use client';
 
-// OVELIO 3.0 Newsletter Studio (workstream C): the newsletter draft page. One persistent draft per newsletter, saved as
+// Ownvero CRM 3.0 Newsletter Studio (workstream C): the newsletter draft page. One persistent draft per newsletter, saved as
 // you go, with four steps: Design → Audience & sender → Review & test → Schedule & send. Leaving and returning resumes
 // where you were; nothing is lost when the browser closes. Launch re-runs every check on the server.
 import { AlertTriangle, ArrowLeft, Check, CircleX, ExternalLink, FilePlus2, LayoutTemplate, Link2, MailCheck, PenLine, RefreshCw, Rocket, Search, Send, Timer } from 'lucide-react';

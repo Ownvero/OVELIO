@@ -1,4 +1,4 @@
-# OVELIO 2.0 commercial feature matrix
+# Ownvero CRM 2.0 commercial feature matrix
 
 Status key: **Verified** — exercised by automated unit/integration/browser tests on PostgreSQL in CI.
 **Provider credentials** — implemented and tested against the provider's documented formats with fixtures; a live

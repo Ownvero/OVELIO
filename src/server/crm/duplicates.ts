@@ -1,5 +1,5 @@
 // Duplicate contacts: detection (same email ignoring case, or same name at the same company) and merging. A merge
-// fills the survivor's engine record first, then moves every OVELIO association in one transaction, then deletes the
+// fills the survivor's engine record first, then moves every Ownvero CRM association in one transaction, then deletes the
 // duplicate from the engine.
 import { z } from 'zod';
 import type { CrmContact } from '@/contracts/crm';
@@ -49,7 +49,7 @@ export async function findDuplicates(): Promise<DuplicateGroup[]> {
   return groups.map(group => ({ key: group.key, reason: group.reason, contacts: group.ids.map(id => enriched.get(id)!).filter(Boolean) }));
 }
 
-/** Moves every OVELIO record of the duplicate to the survivor. One transaction: all or nothing. */
+/** Moves every Ownvero CRM record of the duplicate to the survivor. One transaction: all or nothing. */
 export async function moveAssociations(survivor: DirectoryContact, duplicate: DirectoryContact, actorId: string | null) {
   return transaction(async client => {
     const moved: Record<string, number> = {};

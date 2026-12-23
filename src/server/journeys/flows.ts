@@ -215,7 +215,7 @@ async function publishSnapshot(id: string, actorId: string | null, rollback?: Ro
     for (const node of snapshot.graph.nodes) {
       if (node.type !== 'webhook') continue;
       const url = new URL(String(node.config.url));
-      if (process.env.OVELIO_ENV === 'production' || process.env.OVELIO_WEBHOOK_ORIGINS || url.username || url.password || url.hash) {
+      if (process.env.OWNVERO_CRM_ENV === 'production' || process.env.OWNVERO_CRM_WEBHOOK_ORIGINS || url.username || url.password || url.hash) {
         try { webhookPolicy(url); } catch (error) { throw new AppError(422, (error as Error).message); }
       }
     }

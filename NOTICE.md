@@ -1,6 +1,6 @@
 # Third-party software
 
-OVELIO uses separately deployed upstream engines through their HTTP APIs. The Compose release pins their upstream versions. Keep the engine licence and copyright notices with redistributed copies.
+Ownvero CRM uses separately deployed upstream engines through their HTTP APIs. The Compose release pins their upstream versions. Keep the engine licence and copyright notices with redistributed copies.
 
 | Engine | Release | License | Corresponding upstream source |
 | --- | --- | --- | --- |
@@ -42,10 +42,10 @@ The [upstream license texts](deploy/licenses) accompany this repository. [Packag
 | --- | --- | --- |
 | axe-core and `@axe-core/playwright` (WCAG checks in the release evidence) | 4.14.1, 4.14.0 | MPL-2.0; used unmodified as a dev dependency |
 
-OVELIO uses Astryx's components and neutral theme with its own colour tokens and brand mark. It does not reproduce Astryx, Meta, Umami or other upstream branding.
+Ownvero CRM uses Astryx's components and neutral theme with its own colour tokens and brand mark. It does not reproduce Astryx, Meta, Umami or other upstream branding.
 
 You can charge for hosting or distribution. For distributed GPL or AGPL covered binaries and images, provide corresponding source for the exact distributed versions, including applicable modifications and build scripts, through a mechanism permitted by the licence. A modified AGPL-covered service needs a prominent way for network users to receive the corresponding source. Retain Umami's MIT copyright and permission text. Assess the combined work and any plugins separately before choosing commercial distribution terms. [GPLv3](https://www.gnu.org/licenses/gpl-3.0.html), [AGPLv3](https://www.gnu.org/licenses/agpl-3.0.html), [GNU aggregate guidance](https://www.gnu.org/licenses/gpl-faq.html#MereAggregation).
 
-The upstream marks belong to their respective owners. These notices cover third-party components and do not establish a distribution licence for new OVELIO code.
+The upstream marks belong to their respective owners. These notices cover third-party components and do not establish a distribution licence for new Ownvero CRM code.
 
 Optional operator tools are separate downloads. [age](https://github.com/FiloSottile/age) is used for encrypted snapshots. No age binary is distributed in the application image.

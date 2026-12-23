@@ -68,7 +68,7 @@ export const statusLabel: Record<Deal['status'], string> = { open: 'Open', won: 
 
 /** "Sample data", "Workflow", "Form submission"… badge for deals other lanes or the seed created. */
 export function SourceBadge({ source, label }: { source: string; label: string }) {
-  if (!source || source === 'manual' || source === 'ovelio') return null;
+  if (!source || source === 'manual' || source === 'ownvero_crm') return null;
   return <StatusBadge label={label} tone={source === 'preview-seed' ? 'neutral' : 'info'} />;
 }
 
@@ -439,7 +439,7 @@ export function EmailDrawer({ contact, dealId, onClose, onDone }: { contact: { i
       });
     }}>
       <Selector label="Send from" value={via} onChange={value => setVia(value || 'gateway')} options={[
-        { value: 'gateway', label: `OVELIO email gateway (replies go to ${user.email})` },
+        { value: 'gateway', label: `Ownvero CRM email gateway (replies go to ${user.email})` },
         ...(mailboxes.data ?? []).filter(item => item.status !== 'revoked').map(item => ({ value: item.id, label: `${item.email} (${item.provider === 'google' ? 'Gmail' : 'Outlook'})` })),
       ]} />
       <TextInput label="Subject" isRequired value={subject} onChange={setSubject} />
@@ -454,7 +454,7 @@ export function EmailDrawer({ contact, dealId, onClose, onDone }: { contact: { i
   </SlideDrawer>;
 }
 
-/* ── Reschedule (OVELIO 3.0) ──────────────────────────────────────────── */
+/* ── Reschedule (Ownvero CRM 3.0) ──────────────────────────────────────────── */
 
 /** 09:00 local time `days` from today; "next week" is the coming Monday. */
 export function morningIn(days: number | 'next-week', from = new Date()) {

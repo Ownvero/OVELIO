@@ -1,4 +1,4 @@
-// OVELIO 3.0 starter campaign kits (workstream E). A kit is a plan, not content: it names catalogue templates (pages
+// Ownvero CRM 3.0 starter campaign kits (workstream E). A kit is a plan, not content: it names catalogue templates (pages
 // and emails) and the workflow that connects them. Applying a kit (src/server/templates/kits.ts) creates every piece
 // as an unpublished draft, so nothing reaches a contact until someone reviews, fills the placeholders and publishes.
 import { industryPacks } from './industries';

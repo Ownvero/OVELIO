@@ -1,4 +1,4 @@
-// Contact and company profiles for CRM: ownership (record_owners), deals, tasks, activities, OVELIO messages, platform
+// Contact and company profiles for CRM: ownership (record_owners), deals, tasks, activities, Ownvero CRM messages, platform
 // events, 1:1 sales email through the mailer, and typeahead lookups for the deal and task forms.
 import { z } from 'zod';
 import type { CompanyProfile, ContactProfile, CrmCompany, SalesEmailResult, TeamMember } from '@/contracts/crm';

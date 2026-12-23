@@ -13,9 +13,9 @@ const credentials = z.record(z.uuid(), z.strictObject({
 
 // Installation-local secret binding. Never select credentials via a browser-supplied provider id.
 export function binding(client: string) {
-  if (isDevPreviewMode() || !process.env.OVELIO_AGENCY_META) return {};
+  if (isDevPreviewMode() || !process.env.OWNVERO_CRM_AGENCY_META) return {};
   try {
-    const all = credentials.parse(JSON.parse(process.env.OVELIO_AGENCY_META));
+    const all = credentials.parse(JSON.parse(process.env.OWNVERO_CRM_AGENCY_META));
     const seen = new Set<string>();
     for (const entry of Object.values(all)) {
       for (const key of ['page','account'] as const) {

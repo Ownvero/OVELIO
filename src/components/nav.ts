@@ -1,4 +1,4 @@
-// OVELIO 3.0 information architecture (lead-owned). Seven workspaces: Home, CRM, Marketing, Sites & Forms,
+// Ownvero CRM 3.0 information architecture (lead-owned). Seven workspaces: Home, CRM, Marketing, Sites & Forms,
 // Automation, Reports and Settings. Every 2.0 route keeps its URL; it moved under the workspace a user looks for it in.
 // The side navigation shows each workspace's primary pages (`primary: true`); every page of the active workspace
 // is listed in the page's sub-navigation. Breadcrumbs, the command palette and the Create menu read this file.

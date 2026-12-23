@@ -1,9 +1,9 @@
-// OVELIO 3.0 evidence capture (F-01). Signs in to a running developer preview, visits every navigation route at
+// Ownvero CRM 3.0 evidence capture (F-01). Signs in to a running developer preview, visits every navigation route at
 // desktop (1440×900), tablet (768×1024) and mobile (390×844), saves a screenshot per route and viewport, and records
 // every visible interactive control (role, accessible name, disabled state, target) into a JSON inventory.
 //
-//   OVELIO_DEV_PREVIEW=true npx next start -p 3206 &
-//   node --import tsx scripts/capture-ui.ts --out docs/release/evidence/ovelio-3/before [--base http://localhost:3206]
+//   OWNVERO_CRM_DEV_PREVIEW=true npx next start -p 3206 &
+//   node --import tsx scripts/capture-ui.ts --out docs/release/evidence/ownvero-crm-3/before [--base http://localhost:3206]
 //
 // Add --axe true --viewports desktop,mobile,dark,tablet to scan each capture and include dark desktop.
 // To recheck a changed subset add --only /sites/forms,/analytics/sales and use a separate output directory.
@@ -19,7 +19,7 @@ import { workspaces } from '../src/components/nav';
 const args = new Map<string, string>();
 for (let index = 2; index < process.argv.length; index += 2) args.set(process.argv[index].replace(/^--/, ''), process.argv[index + 1]);
 const base = args.get('base') ?? 'http://localhost:3206';
-const out = args.get('out') ?? 'docs/release/evidence/ovelio-3/capture';
+const out = args.get('out') ?? 'docs/release/evidence/ownvero-crm-3/capture';
 const only = args.get('viewports')?.split(',');
 const audit = args.get('axe') === 'true';
 const screenshots = args.get('screenshots') !== 'false';
@@ -45,7 +45,7 @@ async function main() {
   for (const viewport of viewports) {
     const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height }, reducedMotion: 'reduce', colorScheme: 'light' });
     await signInForAudit(context, base);
-    if (viewport.name === 'dark') await context.addCookies([{ name: 'ovelio_theme', value: 'dark', url: base }]);
+    if (viewport.name === 'dark') await context.addCookies([{ name: 'ownvero_crm_theme', value: 'dark', url: base }]);
     const page = await context.newPage();
     for (const route of routes) {
       const errors: string[] = [];

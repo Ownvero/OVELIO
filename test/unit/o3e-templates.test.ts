@@ -1,9 +1,9 @@
-// OVELIO 3.0 workstream E: the template library's validation suite. Every email, page and section that the gallery
+// Ownvero CRM 3.0 workstream E: the template library's validation suite. Every email, page and section that the gallery
 // lists is checked here from its real render, so a regression in one generated template fails the build.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 
 const { allTemplates, catalogueEmails, emailTemplates, findTemplate, factoryIndustries, factoryUseCases } = await import('../../src/templates/email');
@@ -121,13 +121,13 @@ test('O3E-09 sections: 150+ unique, sanitiser-safe, labelled illustrations, h1 o
   assert.equal(new Set(pageSections.map(item => item.id)).size, pageSections.length);
   const tags = (html: string) => (html.match(/<[a-z][a-z0-9]*/gi) ?? []).length;
   for (const section of pageSections) {
-    assert.ok(section.name && section.category && section.css.includes('ovelio-sections-3'), section.id);
+    assert.ok(section.name && section.category && section.css.includes('ownvero-crm-sections-3'), section.id);
     assert.equal((section.html.match(/<h1[\s>]/g) ?? []).length, section.hero ? 1 : 0, `${section.id} h1`);
     assert.ok(!(section.html.match(/<svg[^>]*>/g) ?? []).some(tag => !/aria-label|aria-hidden/.test(tag)), `${section.id} has an unlabelled svg`);
     assert.doesNotMatch(section.html, /undefined|\[object Object\]|NaN|javascript:/, section.id);
-    const bound = section.html.replace(/data-ovelio-form=""/g, 'data-ovelio-form="00000000-0000-4000-8000-000000000000"');
+    const bound = section.html.replace(/data-ownvero-crm-form=""/g, 'data-ownvero-crm-form="00000000-0000-4000-8000-000000000000"');
     assert.equal(tags(sanitizePageHtml(bound)), tags(bound), `${section.id} loses elements when sanitised`);
-    assert.equal(section.hasForm, /data-ovelio-form=""/.test(section.html), section.id);
+    assert.equal(section.hasForm, /data-ownvero-crm-form=""/.test(section.html), section.id);
   }
 });
 

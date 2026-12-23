@@ -67,7 +67,7 @@ export function contactsApi(client: Client) {
     if (!code) throw new UpstreamError(service, 400, 'Choose a valid suppression reason.');
     if (!/^[a-z]{2,20}$/.test(channel)) throw new UpstreamError(service, 400, 'Choose a valid channel.');
     await request(`/contacts/${requiredId(id)}/dnc/${channel}/add`, 'POST', new URLSearchParams({
-      reason: String(code), comments: comment.slice(0, 500) || `OVELIO suppression: ${reason}`,
+      reason: String(code), comments: comment.slice(0, 500) || `Ownvero CRM suppression: ${reason}`,
     }));
     if (!(await contact(id)).dnc?.some(entry => entry.channel === channel)) {
       throw new UpstreamError(service, 502, 'The audience engine did not confirm the do-not-contact entry.');

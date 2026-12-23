@@ -15,7 +15,7 @@ import time
 
 SOURCE = Path(__file__).resolve().parents[1]
 HOME = Path(pwd.getpwuid(os.getuid()).pw_dir).resolve()
-ROOT = HOME / ".ovelio-fleet"
+ROOT = HOME / ".ownvero-crm-fleet"
 SOCKET = Path("/run/docker.sock")
 FILES = ("compose.yaml", "deploy/Caddyfile", "deploy/listmonk-init.sh",
          "deploy/mautic-init.sh", "deploy/backup.sh", "deploy/backup-mautic-files.sh",
@@ -123,7 +123,7 @@ def prepare(folder, ident):
     for name, data in copies.items():
         (folder / name).write_bytes(data)
     run(["/bin/sh", "deploy/init-env.sh", str(folder / ".env")], SOURCE,
-        {"OVELIO_PORT": str(ident["port"]), "MAILPIT_PORT": str(ident["mail"])})
+        {"OWNVERO_CRM_PORT": str(ident["port"]), "MAILPIT_PORT": str(ident["mail"])})
     path = folder / ".env"
     private(path)
     env = dict(line.split("=", 1) for line in path.read_text().splitlines())
@@ -131,9 +131,9 @@ def prepare(folder, ident):
             and k != "SMTP_RELAY_PASSWORD"]
     require(len(set(keys)) == len(keys) >= 17 and all(re.fullmatch("[a-f0-9]{32,64}", v) for v in keys),
             "Incomplete credential generation.")
-    require(env["OVELIO_BIND"] == "127.0.0.1" and env["SMTP_RELAY_HOST"] == "mailpit",
+    require(env["OWNVERO_CRM_BIND"] == "127.0.0.1" and env["SMTP_RELAY_HOST"] == "mailpit",
             "Local defaults changed.")
-    env.update(APP_ORIGIN=ident["origin"], OVELIO_ADMIN_EMAIL=ident["admin"],
+    env.update(APP_ORIGIN=ident["origin"], OWNVERO_CRM_ADMIN_EMAIL=ident["admin"],
                MAUTIC_ADMIN_EMAIL=f"journeys@{folder.name}.test")
     path.write_text("".join(f"{key}={value}\n" for key, value in env.items()))
     state = {**ident, "project": "ovf-" + folder.name + "-" + secrets.token_hex(8),

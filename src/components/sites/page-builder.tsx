@@ -1,6 +1,6 @@
 'use client';
 
-// Full-screen landing-page builder (Lane 3): GrapesJS 0.23.9 inside an OVELIO chrome. Blocks, layers and saved sections
+// Full-screen landing-page builder (Lane 3): GrapesJS 0.23.9 inside an Ownvero CRM chrome. Blocks, layers and saved sections
 // on the left, styles and settings on the right, Desktop/Tablet/Mobile editing that writes responsive CSS, autosave
 // with an optimistic version, version history, preview and a publish drawer with SEO, tracking and A/B settings.
 import 'grapesjs/dist/css/grapes.min.css';
@@ -77,10 +77,10 @@ function registerTypes(editor: Editor) {
     .filter(([, value]) => value !== undefined && value !== null && value !== false)
     .map(([key, value]) => value === true ? ` ${key}` : ` ${key}="${escapeAttr(String(value))}"`).join('');
 
-  editor.Components.addType('ovelio-form', {
-    isComponent: el => (el as HTMLElement).hasAttribute?.('data-ovelio-form') ? { type: 'ovelio-form', components: [] } : undefined,
+  editor.Components.addType('ownvero-crm-form', {
+    isComponent: el => (el as HTMLElement).hasAttribute?.('data-ownvero-crm-form') ? { type: 'ownvero-crm-form', components: [] } : undefined,
     model: {
-      defaults: { name: 'Form', droppable: false, editable: false, attributes: { class: 'ovp-form-slot', 'data-ovelio-form': '' }, traits: [] },
+      defaults: { name: 'Form', droppable: false, editable: false, attributes: { class: 'ovp-form-slot', 'data-ownvero-crm-form': '' }, traits: [] },
       toHTML(this: Component) { return `<div${attrsToHtml(this.getAttrToHTML())}></div>`; },
     },
     view: {
@@ -89,7 +89,7 @@ function registerTypes(editor: Editor) {
       },
       onRender(this: { el: HTMLElement; model: Component }) {
         const el = this.el;
-        const formId = String(this.model.getAttributes()['data-ovelio-form'] ?? '');
+        const formId = String(this.model.getAttributes()['data-ownvero-crm-form'] ?? '');
         if (!formId) {
           el.innerHTML = '<div class="ov-sites-slot">Form block · select it and choose a form in <strong>Settings</strong></div>';
           return;
@@ -100,19 +100,19 @@ function registerTypes(editor: Editor) {
     },
   });
 
-  editor.Components.addType('ovelio-booking', {
-    isComponent: el => el.tagName === 'A' && (el as HTMLElement).hasAttribute('data-ovelio-booking')
-      ? { type: 'ovelio-booking', components: [], attributes: { 'data-ovelio-booking-label': el.textContent ?? '' } }
+  editor.Components.addType('ownvero-crm-booking', {
+    isComponent: el => el.tagName === 'A' && (el as HTMLElement).hasAttribute('data-ownvero-crm-booking')
+      ? { type: 'ownvero-crm-booking', components: [], attributes: { 'data-ownvero-crm-booking-label': el.textContent ?? '' } }
       : undefined,
     model: {
       defaults: {
         name: 'Booking button', tagName: 'a', droppable: false, editable: false, traits: [],
-        attributes: { class: 'ovp-btn', 'data-ovelio-booking': '', 'data-ovelio-booking-label': defaultBookingLabel },
+        attributes: { class: 'ovp-btn', 'data-ownvero-crm-booking': '', 'data-ownvero-crm-booking-label': defaultBookingLabel },
       },
       toHTML(this: Component) {
         const attrs = this.getAttrToHTML();
-        const label = bookingLabel(attrs['data-ovelio-booking-label']);
-        delete attrs['data-ovelio-booking-label'];
+        const label = bookingLabel(attrs['data-ownvero-crm-booking-label']);
+        delete attrs['data-ownvero-crm-booking-label'];
         delete attrs.href;
         return `<a${attrsToHtml(attrs)}>${escapeAttr(label)}</a>`;
       },
@@ -123,13 +123,13 @@ function registerTypes(editor: Editor) {
       },
       onRender(this: { el: HTMLElement; model: Component }) {
         this.el.removeAttribute('href');
-        this.el.textContent = bookingLabel(this.model.getAttributes()['data-ovelio-booking-label']);
+        this.el.textContent = bookingLabel(this.model.getAttributes()['data-ownvero-crm-booking-label']);
       },
     },
   });
 
-  editor.Components.addType('ovelio-video', {
-    isComponent: el => (el as HTMLElement).classList?.contains('ovp-video') ? { type: 'ovelio-video', components: [], attributes: { class: 'ovp-video', 'data-video-url': (el as HTMLElement).getAttribute('data-video-url') ?? '' } } : undefined,
+  editor.Components.addType('ownvero-crm-video', {
+    isComponent: el => (el as HTMLElement).classList?.contains('ovp-video') ? { type: 'ownvero-crm-video', components: [], attributes: { class: 'ovp-video', 'data-video-url': (el as HTMLElement).getAttribute('data-video-url') ?? '' } } : undefined,
     model: {
       defaults: {
         name: 'Video', droppable: false, editable: false, attributes: { class: 'ovp-video', 'data-video-url': '' },
@@ -290,8 +290,8 @@ export function PageBuilder({ pageId, variant }: { pageId: string; variant: stri
           if (!component) { setSelected(null); return; }
           const attrs = component.getAttributes();
           setSelected({
-            type: String(component.get('type') ?? ''), tagName: String(component.get('tagName') ?? ''), formId: String(attrs['data-ovelio-form'] ?? ''),
-            bookingId: String(attrs['data-ovelio-booking'] ?? ''), bookingLabel: String(attrs['data-ovelio-booking-label'] ?? ''),
+            type: String(component.get('type') ?? ''), tagName: String(component.get('tagName') ?? ''), formId: String(attrs['data-ownvero-crm-form'] ?? ''),
+            bookingId: String(attrs['data-ownvero-crm-booking'] ?? ''), bookingLabel: String(attrs['data-ownvero-crm-booking-label'] ?? ''),
           });
         };
         created.on('component:toggled', refreshSelection);
@@ -350,7 +350,7 @@ export function PageBuilder({ pageId, variant }: { pageId: string; variant: stri
     const wrapper = current?.getWrapper();
     if (!current || !wrapper) return;
     const content = current.getSelected()?.closest('.ovp-wrap') ?? wrapper.find('section .ovp-wrap')[0] ?? wrapper;
-    const [button] = content.append({ type: 'ovelio-booking' });
+    const [button] = content.append({ type: 'ownvero-crm-booking' });
     if (!button) return;
     current.select(button);
     setRightTab('settings');
@@ -434,15 +434,15 @@ export function PageBuilder({ pageId, variant }: { pageId: string; variant: stri
         </div>
         <div className="ov-sites-panel" hidden={rightTab !== 'settings'}>
           {!selected ? <Empty title="Select an element" description="Links, images, videos and form blocks have settings here." /> : null}
-          {selected?.type === 'ovelio-form' ? <FormBlockPanel formId={selected.formId} pageName={page?.name ?? 'Landing page'} onChange={formId => {
-            updateSelectedAttrs({ 'data-ovelio-form': formId });
+          {selected?.type === 'ownvero-crm-form' ? <FormBlockPanel formId={selected.formId} pageName={page?.name ?? 'Landing page'} onChange={formId => {
+            updateSelectedAttrs({ 'data-ownvero-crm-form': formId });
             previewCache.delete(formId);
           }} /> : null}
-          {selected?.type === 'ovelio-booking' ? <BookingBlockPanel id={selected.bookingId} label={selected.bookingLabel}
-            onType={id => updateSelectedAttrs({ 'data-ovelio-booking': id })}
-            onLabel={label => updateSelectedAttrs({ 'data-ovelio-booking-label': label })} /> : null}
-          {selected?.tagName === 'a' && selected.type !== 'ovelio-booking' ? <div className="ov-sites-hint">
-            <Button size="sm" variant="secondary" label="Link to the next funnel step" onClick={() => updateSelectedAttrs({ href: '#ovelio-next-step' })} />
+          {selected?.type === 'ownvero-crm-booking' ? <BookingBlockPanel id={selected.bookingId} label={selected.bookingLabel}
+            onType={id => updateSelectedAttrs({ 'data-ownvero-crm-booking': id })}
+            onLabel={label => updateSelectedAttrs({ 'data-ownvero-crm-booking-label': label })} /> : null}
+          {selected?.tagName === 'a' && selected.type !== 'ownvero-crm-booking' ? <div className="ov-sites-hint">
+            <Button size="sm" variant="secondary" label="Link to the next funnel step" onClick={() => updateSelectedAttrs({ href: '#ownvero-crm-next-step' })} />
             <Text type="supporting" color="secondary">When this page is a funnel step, the link opens the next step.</Text>
           </div> : null}
           <div ref={traitsRef} hidden={!selected} />

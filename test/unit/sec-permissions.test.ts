@@ -10,10 +10,10 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
-process.env.OVELIO_EMBEDDED_DB = 'true';
-const ORIGIN = 'https://ovelio.test';
+process.env.OWNVERO_CRM_EMBEDDED_DB = 'true';
+const ORIGIN = 'https://ownvero-crm.test';
 process.env.APP_ORIGIN = ORIGIN;
 
 type Role = 'analyst' | 'marketer' | 'admin';
@@ -134,23 +134,23 @@ async function call(method: string, path: string, options: { cookie?: string; or
   return { status: response.status, error: ((await response.json().catch(() => ({}))) as { error?: string }).error ?? '' };
 }
 
-const originError = 'Open this page from the configured OVELIO address and try again.';
-const preview = () => { process.env.OVELIO_DEV_PREVIEW = 'true'; };
-const production = () => { delete process.env.OVELIO_DEV_PREVIEW; };
+const originError = 'Open this page from the configured Ownvero CRM address and try again.';
+const preview = () => { process.env.OWNVERO_CRM_DEV_PREVIEW = 'true'; };
+const production = () => { delete process.env.OWNVERO_CRM_DEV_PREVIEW; };
 
 // Sessions for the preview team (seeded on boot): Liam is an analyst, Maya a marketer, the developer user an admin.
 await db.query('SELECT 1');
 const sessions: Record<Role, string> = { analyst: '', marketer: '', admin: '' };
 const team: Record<Role, { id: string; email: string; name: string }> = {
-  admin: { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ovelio.test', name: 'Developer Test' },
-  marketer: { id: '00000000-0000-4000-8000-000000000002', email: 'maya@ovelio.test', name: 'Maya Chen' },
-  analyst: { id: '00000000-0000-4000-8000-000000000003', email: 'liam@ovelio.test', name: 'Liam Brooks' },
+  admin: { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ownvero-crm.test', name: 'Developer Test' },
+  marketer: { id: '00000000-0000-4000-8000-000000000002', email: 'maya@ownvero-crm.test', name: 'Maya Chen' },
+  analyst: { id: '00000000-0000-4000-8000-000000000003', email: 'liam@ownvero-crm.test', name: 'Liam Brooks' },
 };
 for (const role of Object.keys(sessions) as Role[]) {
   const token = randomBytes(32).toString('base64url');
   await db.query(`INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, now() + interval '1 hour')`,
     [createHash('sha256').update(token).digest('hex'), team[role].id]);
-  sessions[role] = `ovelio_session=${token}`;
+  sessions[role] = `ownvero_crm_session=${token}`;
 }
 
 test('SEC-01 every console write endpoint names a role above analyst unless it only touches the caller\'s own state', () => {
@@ -205,11 +205,11 @@ test('SEC-03 production gateway: signed-out calls get 401, analysts and marketer
 });
 
 test('SEC-04 preview gateway applies the same roles, including to the sample-data stand-ins for engine endpoints', async () => {
-  Object.assign(process.env, { AUTH0_DOMAIN: 'ovelio-test.eu.auth0.com', AUTH0_CLIENT_ID: 'sec-04-client', AUTH0_CLIENT_SECRET: randomBytes(32).toString('hex') });
+  Object.assign(process.env, { AUTH0_DOMAIN: 'ownvero-crm-test.eu.auth0.com', AUTH0_CLIENT_ID: 'sec-04-client', AUTH0_CLIENT_SECRET: randomBytes(32).toString('hex') });
   try {
     const { getAuth0Config } = await import('../../src/server/auth0');
     const config = getAuth0Config()!;
-    const cookie = (role: Role) => `ovelio_auth0_preview=${signAuth0PreviewUser({ ...team[role], role, disabled: false } as never, config)}`;
+    const cookie = (role: Role) => `ownvero_crm_auth0_preview=${signAuth0PreviewUser({ ...team[role], role, disabled: false } as never, config)}`;
     for (const entry of all) {
       const path = sample(entry.path);
       // In the preview, engine domains are served by sample data under the engine endpoint's role.

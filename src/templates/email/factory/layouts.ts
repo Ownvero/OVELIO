@@ -8,7 +8,7 @@ export type Item = { title: string; body: string; meta?: string };
 
 const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** Copy may contain OVELIO merge tags; everything else is escaped. */
+/** Copy may contain Ownvero CRM merge tags; everything else is escaped. */
 export function copy(value: string, max = 400) {
   const trimmed = value.trim();
   if (!trimmed) throw new Error('Factory copy must not be empty.');

@@ -8,7 +8,7 @@ Set a public HTTPS `APP_ORIGIN` and a 32-byte `MAILBOX_ENCRYPTION_KEY`. Use diff
 
 ## E08 · Facebook Messenger
 
-1. Configure an authorised Page app with messaging and metadata permissions. Enter the Page ID, Page access token, app secret and your own strong webhook verification token. OVELIO compares the token's Page ID with the selected Page.
+1. Configure an authorised Page app with messaging and metadata permissions. Enter the Page ID, Page access token, app secret and your own strong webhook verification token. Ownvero CRM compares the token's Page ID with the selected Page.
 2. Register the displayed callback ending in `/api/public/channels/messenger` in Meta. Use the same verification token and subscribe the Page to `messages` and `message_echoes`. Check gateway logs for token redaction. Verification uses a query parameter.
 3. From a controlled account send a message to the Page. Refresh the inbox, expand **Identify this person**, label the thread and select a CRM contact only after confirming the match. Removing the selected contact unlinks it. Identity is scoped to the Page and its Page-scoped ID. Attachments remain in Messenger.
 4. Send a text response within 24 hours of the last customer message. An echo or an HTTP acceptance records provider handoff. Neither proves reading or delivery. An uncertain response keeps the thread on hold until a matching signed echo arrives. Check the Page and provider logs before escalation. Do not retry through another channel as a workaround. The inbox shows the latest 30 messages per conversation.
@@ -18,7 +18,7 @@ The adapter uses the [Messenger Send API](https://developers.facebook.com/docume
 ## E09 · Twilio Voice
 
 1. Use a dedicated number you already control. Save its current voice and status URLs, HTTP methods and fallback configuration before proceeding. Ensure voice capability, remove unrelated fallbacks and use a number without a trunk or TwiML application. Review local recording rules and enable authenticated access to recordings in Twilio.
-2. Supply the account SID, incoming number SID, full international number and auth token. Confirm the routing change. OVELIO verifies the existing number and configures its voice and status webhooks. The operation replaces those two routes. It does not buy a number or configure SMS. If confirmation fails, inspect Twilio before trying again because the routing change may already have taken effect.
+2. Supply the account SID, incoming number SID, full international number and auth token. Confirm the routing change. Ownvero CRM verifies the existing number and configures its voice and status webhooks. The operation replaces those two routes. It does not buy a number or configure SMS. If confirmation fails, inspect Twilio before trying again because the routing change may already have taken effect.
 3. Test both consent choices. The prompt gives callers eight seconds to press 1. Another key, timeout or hangup does not start recording. An affirmative decision permits a voicemail of up to two minutes for this call. The history includes the decision, final status and any completed recording ID. Use Twilio with authorised credentials to listen or delete. Audio stays with the carrier.
 4. Restore previous callbacks at Twilio before disconnecting locally. Test a fresh call afterwards. Review provider charges and retention.
 

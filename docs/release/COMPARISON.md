@@ -2,11 +2,11 @@
 
 A small service team can use one self-hosted installation to review neglected deals, assign the next task and trace an enquiry to an invoice. Test that path with the team’s own definition of a timely reply and an approved payment provider before moving live work. Teams that need shared administration across clients, recurring course subscriptions or automated campaign winner selection have additional requirements below.
 
-The comparisons use public product and support pages plus OVELIO source through `627ad7c`. The [earlier register](https://github.com/Ownvero/OVELIO/blob/7558dd24451420f912c633f87d704b5f0a451d4e/docs/release/COMPARISON.md) retains the original source dates and migration gaps. [HighLevel’s catalogue][catalogue] and [support index][support] distinguish plan features, account controls and optional products. Availability depends on the plan and provider. No paid competitor account was exercised. The [capability register](CAPABILITIES.md) records acceptance by ID. The [stack record](evidence/continuation/README.md) and [performance study](evidence/performance/README.md) cover specific local builds. Those timings cannot establish a performance or revenue advantage over another product.
+The comparisons use public product and support pages plus Ownvero CRM source through `627ad7c`. The [earlier register](https://github.com/Ownvero/Ownvero-CRM/blob/7558dd24451420f912c633f87d704b5f0a451d4e/docs/release/COMPARISON.md) retains the original source dates and migration gaps. [HighLevel’s catalogue][catalogue] and [support index][support] distinguish plan features, account controls and optional products. Availability depends on the plan and provider. No paid competitor account was exercised. The [capability register](CAPABILITIES.md) records acceptance by ID. The [stack record](evidence/continuation/README.md) and [performance study](evidence/performance/README.md) cover specific local builds. Those timings cannot establish a performance or revenue advantage over another product.
 
 ## Where the differences affect a customer
 
-| Decision | Published workflow | OVELIO behaviour and remaining gap |
+| Decision | Published workflow | Ownvero CRM behaviour and remaining gap |
 |---|---|---|
 | Where should a rep start today? | [HubSpot’s current workspace][hubspot] combines records, suggested tasks, meetings and analytics. [Pipedrive’s inactivity timer][pipedrive] can reset on linked email actions. | [Follow-ups](../../src/components/crm/follow-ups.tsx) distinguishes risk, a past close date and the absence of an open task. A deal with an overdue task still has a task. Lead and conversation queues remain separate. Compare the reasons shown for each deal before matching totals. |
 | Can a team handle every reply? | [HighLevel Conversations][conversations] combines tags with AND/OR filters and thread actions. [Keap][keap] connects lead capture and follow-up with appointments and invoicing. | E01–07 support [mailbox triage](../../src/server/crm/inbox.ts) with access checks, filters and assignment. Chat and mobile messaging have separate views. Live mailbox and messaging approval remains a gate. |
@@ -35,7 +35,7 @@ Use synthetic records first and keep provider trials separate. The following are
 
 ## Source inspections
 
-The [Compose definition](../../compose.yaml) separates OVELIO’s PostgreSQL database from Mautic’s MariaDB and the two PostgreSQL databases for Listmonk and Umami. The app and worker use engine HTTP endpoints. The SMTP policy service handles [delivery handoffs and receipts](DELIVERY.md). Keep the engines independently deployable and test recovery across those boundaries.
+The [Compose definition](../../compose.yaml) separates Ownvero CRM’s PostgreSQL database from Mautic’s MariaDB and the two PostgreSQL databases for Listmonk and Umami. The app and worker use engine HTTP endpoints. The SMTP policy service handles [delivery handoffs and receipts](DELIVERY.md). Keep the engines independently deployable and test recovery across those boundaries.
 
 | Deployed image | Source at the checked revision | Licence and integration consequence |
 |---|---|---|

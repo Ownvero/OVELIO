@@ -1,12 +1,12 @@
-# OVELIO master plan: parity and beyond
+# Ownvero CRM master plan: parity and beyond
 
 **Goal.** One application that matches or beats Mautic for the master contact database, segmentation, lead scoring, forms and marketing automation; Listmonk for newsletters, delivery, bulk email and email statistics; and Umami for website tracking, traffic sources, events, funnels and conversion analytics. On top of that, it adds what none of them can do alone: one identity, one timeline and one consent record across email and web.
 
 **How we get there.** Work from [backlog.md](backlog.md) (89 items with IDs, 11 confirmed bugs, 43 P0) in four parallel lanes plus a lead lane, as described below.
 
-## 1. Where OVELIO stands (2026-11-22)
+## 1. Where Ownvero CRM stands (2026-11-22)
 
-The research compared the exact engine versions OVELIO deploys (Mautic 7.2.2, Listmonk 6.2.0, Umami 3.5.0) with OVELIO `main` at `b7ed8d7`. Every claim cites file:line evidence:
+The research compared the exact engine versions Ownvero CRM deploys (Mautic 7.2.2, Listmonk 6.2.0, Umami 3.5.0) with Ownvero CRM `main` at `b7ed8d7`. Every claim cites file:line evidence:
 
 | Report | Scope | Gap rows |
 |---|---|---|
@@ -34,26 +34,26 @@ The research compared the exact engine versions OVELIO deploys (Mautic 7.2.2, Li
 The other five bugs in the backlog (AUT-01, DEL-03, DEL-04, ANA-03, ANA-04) are listed there, two of them marked as inferred until checked in the running stack.
 
 **The biggest parity gaps:**
-- Workflows are linear chains. There are no branches, no conditions and no "didn't act" path, so contacts can wait forever. OVELIO has 5 of Mautic's 26 actions.
+- Workflows are linear chains. There are no branches, no conditions and no "didn't act" path, so contacts can wait forever. Ownvero CRM has 5 of Mautic's 26 actions.
 - Segments have about 6 of Mautic's roughly 55 filter fields and 6 of its 24 operators, with no counts and no rebuild status.
 - Forms have no submit actions and offer 5 of Mautic's 24 field types.
 - No bounce source is wired. Throughput and tracking settings are stuck at engine defaults.
 - Analytics filters are equality-only. There is no consent mode, no server-side events API and no identity stitching.
 
-## 2. Decision D1: how native should OVELIO become?
+## 2. Decision D1: how native should Ownvero CRM become?
 
 **Decided 2026-11-22: option B, hybrid.** Phases 0 and 1 deepen the wrapper. Phase 2 builds the native identity and event store, delivery pipeline, and merge and dedupe.
 
-OVELIO today is a console over three engines that each keep their own database. The research shows where that ceiling is:
-- Listmonk sends at most once and can leave gaps after a crash; its retry flag is dead code. One global sliding window stalls every campaign at once. Campaigns can only target lists, so OVELIO mirrors segments into lists, on top of Mautic's cron delay.
+Ownvero CRM today is a console over three engines that each keep their own database. The research shows where that ceiling is:
+- Listmonk sends at most once and can leave gaps after a crash; its retry flag is dead code. One global sliding window stalls every campaign at once. Campaigns can only target lists, so Ownvero CRM mirrors segments into lists, on top of Mautic's cron delay.
 - Mautic has no REST merge, and nothing recomputes segment membership when a contact changes.
-- Identity stitching needs a store owned by OVELIO whichever path we choose.
+- Identity stitching needs a store owned by Ownvero CRM whichever path we choose.
 
 | Option | What it means | Trade-off |
 |---|---|---|
 | A. Deepen the wrapper | Reach parity through the engine APIs only | Fastest to most P0 rows. Can't deliver merge, delivery guarantees, live segments or one timeline without side databases anyway. Runs 3 engines, MariaDB, 2 Postgres databases and cron |
 | **B. Hybrid (recommended)** | Wrap for parity now (phases 0-1). Go native where wrapping can't deliver: **identity and a unified event store** (X-01 to X-06), **delivery pipeline** (DEL-20, which replaces Listmonk once it passes the DEL suite and also removes the AGPL component and the list mirroring), and **merge and dedupe** (AUD-11). Mautic stays the segment, form and automation engine; Umami stays the collector. Revisit native automation (AUT-21, AUD-19) after phase 2 | The fastest route to parity that also has a clear path to "better" |
-| C. Full native rewrite | Rebuild all three engines inside OVELIO | Highest ceiling and one database, but rebuilding Mautic's campaign executioner, segment compiler and form processing (about 800 PHP files in scope) delays parity by months |
+| C. Full native rewrite | Rebuild all three engines inside Ownvero CRM | Highest ceiling and one database, but rebuilding Mautic's campaign executioner, segment compiler and form processing (about 800 PHP files in scope) delays parity by months |
 
 **Phases 0 and 1 are the same under every option**, so work can start before D1 is settled.
 

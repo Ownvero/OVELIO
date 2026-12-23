@@ -1,5 +1,5 @@
 // Contact and company reads the CRM screens need beyond src/server/directory.ts: paged listing with sorting and
-// filters, company people and a single company. Production asks the audience service (Mautic plus OVELIO's
+// filters, company people and a single company. Production asks the audience service (Mautic plus Ownvero CRM's
 // suppression truth, the same functions the engine console routes use); the developer preview reads the preview
 // directory. Writes still go through directory.ts or the existing engine endpoints.
 

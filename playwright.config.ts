@@ -12,7 +12,7 @@ export default defineConfig({
   use: {
     ...devices['Desktop Chrome'],
     baseURL: testEnv().origin,
-    launchOptions: { executablePath: process.env.OVELIO_TEST_CHROMIUM },
+    launchOptions: { executablePath: process.env.OWNVERO_CRM_TEST_CHROMIUM },
   },
   reporter: 'list',
 });

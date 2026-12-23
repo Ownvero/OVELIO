@@ -1,6 +1,6 @@
-// PERF-01: representative-volume benchmark of OVELIO's own PostgreSQL code paths.
+// PERF-01: representative-volume benchmark of Ownvero CRM's own PostgreSQL code paths.
 //
-//   DATABASE_URL=postgres://… OVELIO_ADMIN_EMAIL=… OVELIO_ADMIN_PASSWORD=… npm run migrate
+//   DATABASE_URL=postgres://… OWNVERO_CRM_ADMIN_EMAIL=… OWNVERO_CRM_ADMIN_PASSWORD=… npm run migrate
 //   DATABASE_URL=postgres://… node --import tsx scripts/bench.ts [--scale 1] [--iterations 15] [--audience]
 //
 // Seeds synthetic records (example.test addresses, names prefixed "Bench") into an EMPTY database, then times the
@@ -11,7 +11,7 @@ import { performance } from 'node:perf_hooks';
 import { cpus, totalmem } from 'node:os';
 
 if (!process.env.DATABASE_URL) throw new Error('Set DATABASE_URL to an empty, migrated PostgreSQL database.');
-delete process.env.OVELIO_DEV_PREVIEW;
+delete process.env.OWNVERO_CRM_DEV_PREVIEW;
 
 const arg = (name: string, fallback: number) => {
   const index = process.argv.indexOf('--' + name);

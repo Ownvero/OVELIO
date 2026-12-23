@@ -1,5 +1,5 @@
-// OVELIO's own media store (Platform Engineering, Growth OS wave one). Files live in PostgreSQL (migration 070,
-// bytea, at most 8 MB each), so uploads survive restarts, are part of the ovelio database backup, and work the same
+// Ownvero CRM's own media store (Platform Engineering, Growth OS wave one). Files live in PostgreSQL (migration 070,
+// bytea, at most 8 MB each), so uploads survive restarts, are part of the ownvero_crm database backup, and work the same
 // in the developer preview (embedded PGlite) and a hosted preview with DATABASE_URL.
 //
 // The type is decided from the file's bytes, never from the client: PNG, JPEG, GIF, WebP, PDF and SVG only. SVG is

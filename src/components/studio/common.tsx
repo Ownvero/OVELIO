@@ -138,7 +138,7 @@ export function PreviewDialog({ designId, onClose }: { designId: string; onClose
   </Modal>;
 }
 
-/** Sends the saved design to up to five consenting contacts through the OVELIO mailer and shows each result as returned. */
+/** Sends the saved design to up to five consenting contacts through the Ownvero CRM mailer and shows each result as returned. */
 export function TestSendDialog({ designId, prepare, onClose, onSent }: {
   designId: string; prepare?: () => Promise<void>; onClose: () => void; onSent?: () => void;
 }) {

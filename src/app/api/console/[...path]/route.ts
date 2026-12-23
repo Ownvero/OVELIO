@@ -16,7 +16,7 @@ import type { Entry } from '@/server/routes/shared';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-// OVELIO-owned modules (platform and the five lanes) run on PostgreSQL, or on the embedded database in the preview.
+// Ownvero-CRM-owned modules (platform and the five lanes) run on PostgreSQL, or on the embedded database in the preview.
 const nativeEndpoints: Entry[] = [...platformEndpoints, ...laneModules.flatMap(lane => lane.endpoints)];
 
 // Engine-backed endpoints, matched in order; each module owns one console domain (docs/parity/README.md §3).

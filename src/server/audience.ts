@@ -256,7 +256,7 @@ export async function contactDetail(id: number): Promise<ContactDetail> {
     'SELECT reason, comment, created_at FROM suppressions WHERE email_key = $1', [key],
   )).rows[0] : undefined;
   const suppressed = contact.suppressed || Boolean(held);
-  // Mautic's rows are the engine's view; a suppression OVELIO holds that the engine does not show yet is listed too.
+  // Mautic's rows are the engine's view; a suppression Ownvero CRM holds that the engine does not show yet is listed too.
   const dnc: DncEntry[] = [...(contact.dnc ?? [])];
   if (held && !dnc.some(entry => entry.channel === 'email')) {
     dnc.push({ channel: 'email', reason: dncReasonFor(held.reason), comment: held.comment ?? '', at: held.created_at?.toISOString?.() ?? null });
@@ -491,7 +491,7 @@ export async function syncSegment(segmentId: number, page: number) {
       await client.query('SELECT pg_advisory_xact_lock($1, $2)', [64337, segmentId]);
       const exists = await client.query('SELECT list_id FROM segment_lists WHERE segment_id = $1', [segmentId]);
       if (exists.rows.length) return;
-      const marker = 'ovelio-segment-' + segmentId;
+      const marker = 'ownvero-crm-segment-' + segmentId;
       const found = (await listmonk.lists()).find(list => list.tags.includes(marker));
       const list = found ?? await listmonk.createList({ name: segment.name, tags: [marker] });
       await client.query('INSERT INTO segment_lists (segment_id, list_id) VALUES ($1, $2)', [segmentId, list.id]);
@@ -1135,7 +1135,7 @@ const dncToReason: Record<DncEntry['reason'], Reason> = { unsubscribed: 'unsubsc
 
 export type DncRemovalInput = { evidence: string; confirmFixed?: boolean };
 
-// Adds a do-not-contact entry. Email goes through OVELIO (suppressions first, then both engines); SMS is not sent by OVELIO, so it goes to Mautic.
+// Adds a do-not-contact entry. Email goes through Ownvero CRM (suppressions first, then both engines); SMS is not sent by Ownvero CRM, so it goes to Mautic.
 export async function addContactDnc(id: number, channel: 'email' | 'sms', reason: DncEntry['reason'], comment: string) {
   const note = comment.trim();
   const contact = await mautic.contact(id);
@@ -1210,7 +1210,7 @@ export async function applySuppressionRemoval(id: number, key: string) {
   );
 }
 
-/* ── X-03: engine-side suppressions flow back into OVELIO ─────────────────── */
+/* ── X-03: engine-side suppressions flow back into Ownvero CRM ─────────────────── */
 
 type Found = {
   email: string; reason: Reason; at: string | null; evidence: string; contact?: Contact | null; subscriber?: { id: number; blocked: boolean };
@@ -1246,14 +1246,14 @@ type SweepCursor = {
   reassertAfter: string;
 };
 
-// Finds engine-side suppressions and brings OVELIO, Mautic and Listmonk back into agreement. One bounded pass per call,
+// Finds engine-side suppressions and brings Ownvero CRM, Mautic and Listmonk back into agreement. One bounded pass per call,
 // in independent lanes. A lane that throws (an engine is down) is logged and skipped; the others still run, and each lane
 // saves its own cursor once it has succeeded:
 //  - Mautic change feed: new `lead_donotcontact` rows after the last seen id (one tick of latency),
 //  - Mautic walk by contact id over every email DNC (the completeness check),
 //  - Listmonk rows touched since a stored time (the cycle repeats a margin, so a row changed mid-cycle is seen next time),
 //  - Listmonk walk by id over every blocklist or list unsubscribe (bounces can change these without a timestamp), and
-//  - a few OVELIO suppressions re-queued for mirroring, so an engine that lost its entry gets it back.
+//  - a few Ownvero CRM suppressions re-queued for mirroring, so an engine that lost its entry gets it back.
 // A session advisory lock on its own pooled connection keeps concurrent workers from running it twice, and no transaction is
 // held open across the engine calls.
 export async function sweepEngineSuppressions(now = new Date()) {
@@ -1366,7 +1366,7 @@ export async function sweepEngineSuppressions(now = new Date()) {
       return { listmonkAfter: walk.length < sweepPage ? 0 : walk[walk.length - 1].id };
     });
 
-    // OVELIO to the engines. Mirroring is idempotent.
+    // Ownvero CRM to the engines. Mirroring is idempotent.
     await lane('mirror', async () => {
       const mirrored = await client.query<{ contact_id: string; reason: Reason; email_key: string }>(
         `SELECT cs.contact_id, s.reason, s.email_key FROM suppressions s JOIN contact_state cs ON cs.email_key = s.email_key

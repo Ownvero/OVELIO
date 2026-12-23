@@ -1,4 +1,4 @@
-// Named background jobs for OVELIO 2.0 modules: the production worker (scripts/worker.ts) runs them, and the developer
+// Named background jobs for Ownvero CRM 2.0 modules: the production worker (scripts/worker.ts) runs them, and the developer
 // preview drains due ones after each console request, because a Vercel preview has no long-running worker.
 import { randomUUID } from 'node:crypto';
 import { db } from '../db';

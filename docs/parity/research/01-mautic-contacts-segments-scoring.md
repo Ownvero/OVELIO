@@ -1,17 +1,17 @@
-# 01 - Mautic 7.2.2 contacts, segments, scoring vs OVELIO
+# 01 - Mautic 7.2.2 contacts, segments, scoring vs Ownvero CRM
 
 Scope: LeadBundle (contacts, segments, filters, companies, fields, tags, DNC, import/export, merge, timeline), PointBundle, StageBundle.
-Paths: `M:` = `.refs/mautic/app/bundles`, `O:` = `OVELIO`. Line numbers are as read; "inferred" marks anything not directly shown by code.
+Paths: `M:` = `.refs/mautic/app/bundles`, `O:` = `Ownvero CRM`. Line numbers are as read; "inferred" marks anything not directly shown by code.
 
-Shorthand for OVELIO files: `idx` = `O:src/server/mautic/index.ts`, `norm` = `O:src/server/mautic/normalize.ts`, `aud` = `O:src/server/audience.ts`, `ui` = `O:src/components/audience.tsx`, `route` = `O:src/app/api/console/[...path]/route.ts`.
+Shorthand for Ownvero CRM files: `idx` = `O:src/server/mautic/index.ts`, `norm` = `O:src/server/mautic/normalize.ts`, `aud` = `O:src/server/audience.ts`, `ui` = `O:src/components/audience.tsx`, `route` = `O:src/app/api/console/[...path]/route.ts`.
 
 ---------------------------------------------------------------------------------------------------
 
 ## 1. Gap table
 
-Status key: exposed = usable end to end in OVELIO; partial = some of it; missing = nothing.
+Status key: exposed = usable end to end in Ownvero CRM; partial = some of it; missing = nothing.
 
-| # | Capability | Mautic mechanism (one line) | OVELIO today | Pri | Eff |
+| # | Capability | Mautic mechanism (one line) | Ownvero CRM today | Pri | Eff |
 |---|---|---|---|---|---|
 | 1 | Contact CRUD, core fields | `leads` row + one real column per custom field; REST `/contacts`, `/contacts/new`, `/{id}/edit` | exposed for 9 core fields only (email, first/last, company, phone, position, city, country, website): `idx:93-111`, `aud:494-507`, `route:131-172` | P0 | S |
 | 2 | Custom field VALUES on contacts | `leads.<alias>` columns, `fields.all` in API | **missing**: `toContact` reads only 9 core keys (`norm:74-103`), `contactPayload` writes only those (`idx:93-111`), `contactFields` zod has no custom keys (`aud:494`). Custom fields can be defined (`ui:693-945`, `idx:1017-1064`) but never filled or read | P0 | M |
@@ -21,7 +21,7 @@ Status key: exposed = usable end to end in OVELIO; partial = some of it; missing
 | 6 | Segment filter FIELD coverage | ~55 filter keys: contact fields, company fields, dates, tags, segments, campaigns, stage, DNC x6, devices x4, UTM x5, email/page/form/asset/SMS behaviors, point groups | missing beyond email, company, country, city, points, tags (`ui:96-103`). No custom fields, no behaviors, no DNC, no stage, no segment-in-segment | P0 | L |
 | 7 | Segment OPERATORS per type | 24 operator keys; type to operator matrix (`OperatorListTrait.php:12-`) | partial: like, eq, neq, gt, lt, in (`ui:105-112`). Missing: gte, lte, empty, !empty, !like, between, !between, regexp, !regexp, startsWith, endsWith, contains, !in, in_all, !in_all, inLast, inNext, date. UI offers operators regardless of field type (e.g. `like`/`gt` on tags, inferred invalid) | P0 | M |
 | 8 | Relative-date filters | `DateOptionFactory`: today/yesterday/tomorrow, week/month/year this/last/next, "-5 days", anniversary/birthday, first/last day of | missing | P1 | M |
-| 9 | Segment REBUILD (membership materialisation) | `mautic:segments:update` cron; `lead_lists_leads` rows; batch 300 default; add + remove passes | indirect only: OVELIO never triggers or observes a rebuild (`grep` finds no `segments:update`; schedule is inside the unseen Mautic image, `compose.yaml:247-262`). `lastBuiltDate/lastBuiltTime` not read | P0 | M |
+| 9 | Segment REBUILD (membership materialisation) | `mautic:segments:update` cron; `lead_lists_leads` rows; batch 300 default; add + remove passes | indirect only: Ownvero CRM never triggers or observes a rebuild (`grep` finds no `segments:update`; schedule is inside the unseen Mautic image, `compose.yaml:247-262`). `lastBuiltDate/lastBuiltTime` not read | P0 | M |
 | 10 | Segment member COUNT / preview | `lead_lists_leads` count, cached 12 h (`LeadBundle/Config/config.php:336`); `getTotalLeadListLeadsCount` | missing: `Segment` type has no count; `toSegment` ignores it (`norm:140-153`). No "preview matches" before save | P0 | M |
 | 11 | Manual segment membership | `manually_added` / `manually_removed` flags survive rebuild | exposed: add/remove (`idx:524-530`, `aud:309`, `route:179-182`), bulk add (`aud:277-307`). Flags/rebuild semantics not shown to operator | P1 | S |
 | 12 | Segment dependency (segment-in-segment), preference-center / global flags, delete-in-use guard | `leadlist` filter, `is_global`, `is_preference_center`, `SegmentInUse` validator | partial: `isGlobal` read only (`norm:149-151`); nothing else | P1 | M |
@@ -37,7 +37,7 @@ Status key: exposed = usable end to end in OVELIO; partial = some of it; missing
 | 22 | Point groups (multi-score) | `point_groups`, `point_group_contact_score`, group-scoped actions/triggers, `group_points_<id>` segment filter | missing | P1 | M |
 | 23 | Point insights | `point_insights` (compare_point_groups, writes result to custom field) | missing | P2 | S |
 | 24 | Score decay / expiry | **none in core** (no decay/expire in PointBundle: grep empty) | missing (same as Mautic) | P1 (differentiator) | M |
-| 25 | Do-not-contact | `lead_donotcontact` (lead, channel, reason 1 unsub/2 bounce/3 manual, comments); REST `/dnc/{channel}/add|remove` | partial: add email DNC (reason map `idx:43`, `idx:427-436`), no DNC removal, no per-channel (SMS), no comments surfaced; `suppressed` = any email DNC regardless of reason (`norm:100-101`). Parallel OVELIO `suppressions` + `consent_events` tables (`migrations/001_core.sql`) | P0 | M |
+| 25 | Do-not-contact | `lead_donotcontact` (lead, channel, reason 1 unsub/2 bounce/3 manual, comments); REST `/dnc/{channel}/add|remove` | partial: add email DNC (reason map `idx:43`, `idx:427-436`), no DNC removal, no per-channel (SMS), no comments surfaced; `suppressed` = any email DNC regardless of reason (`norm:100-101`). Parallel Ownvero CRM `suppressions` + `consent_events` tables (`migrations/001_core.sql`) | P0 | M |
 | 26 | DNC as segment filter (6 keys) | `dnc_bounced|unsubscribed|manual` x `email|sms` | missing | P0 | S |
 | 27 | Contact timeline | `TIMELINE_ON_GENERATE`, ~25 event types, filter by type/search/date, paged, export | partial: last 25 events unfiltered, label+time only (`idx:491-500`, `ui:2005-2008`) | P0 | M |
 | 28 | Contact notes | `lead_notes` (text, type, dateTime); REST `/notes` | exposed (`idx:451-469`, `route:208-219`) | done | - |
@@ -48,7 +48,7 @@ Status key: exposed = usable end to end in OVELIO; partial = some of it; missing
 | 33 | GDPR erase / export one contact | delete contact (cascade) | exposed and stronger than Mautic (consent evidence, queued erase) (`aud:360-393,577-583`) | done | - |
 | 34 | Contact owner, frequency rules, channel prefs, preferred locale | `leads.owner_id`, `lead_frequencyrules` | missing | P2 | M |
 | 35 | Contact campaign membership | `/contacts/{id}/campaigns` | exposed read (`idx:471-476`) | done | - |
-| 36 | Segment to newsletter-list sync | n/a (OVELIO-specific, Listmonk) | exposed: `segment_lists`, `segment_sync` job (`aud:408-437`) | done | - |
+| 36 | Segment to newsletter-list sync | n/a (Ownvero-CRM-specific, Listmonk) | exposed: `segment_lists`, `segment_sync` job (`aud:408-437`) | done | - |
 
 ---------------------------------------------------------------------------------------------------
 
@@ -60,28 +60,28 @@ Established by code:
 - `leads` table (`M:LeadBundle/Entity/Lead.php:298-446`): `id`, `owner_id` (user), `points` int, `last_active`, `date_identified` (null = anonymous visitor), `date_added`, `date_modified`, `stage_id`, `internal`/`social_cache` arrays, `preferred_profile_image`, plus ONE REAL COLUMN PER CUSTOM FIELD (see 2.6). Indexes on date_added, date_modified, date_identified, last_active (`Lead.php:305-308`).
 - Relations: `lead_tags_xref` (m2m tags, `Lead.php:403`), `companies_leads` (`CompanyLead.php`, `is_primary`), `lead_donotcontact` (1:n, `Lead.php:336`), `lead_ips_xref`, `lead_notes`, `lead_points_change_log`, `lead_stages_change_log`, `lead_utmtags`, `lead_devices`, `lead_frequencyrules`, `lead_event_log`, `lead_lists_leads`, `point_group_contact_score`.
 - `lead_lists_leads`: `lead_id`, `leadlist_id`, `manually_added`, `manually_removed`, `date_added`; indexes `(lead_id, leadlist_id, manually_removed)` (`ListLead.php:46-68`).
-- Anonymous vs identified: `date_identified` NOT NULL = known contact. OVELIO forces this filter (`idx:392`), so cookie-only visitors never appear (good for a CRM view; but they are scoreable in Mautic and may later merge into a known contact).
+- Anonymous vs identified: `date_identified` NOT NULL = known contact. Ownvero CRM forces this filter (`idx:392`), so cookie-only visitors never appear (good for a CRM view; but they are scoreable in Mautic and may later merge into a known contact).
 
 REST (all under `/api`, `M:LeadBundle/Config/config.php:155-282`): `/contacts` (standard CRUD + batch), `/contacts/{id}/dnc/{channel}/add|remove`, `/activity`, `/notes`, `/devices`, `/campaigns`, `/segments`, `/companies`, `/utm/add|{utmid}/remove`, `/contacts/list/owners|fields|segments`, `/segments` (+ `/{id}/contact/{leadId}/add|remove`, `/{id}/contacts/add`), `/companies` (+ `/{cid}/contact/{id}/add|remove`), `/fields/{object}`, `/notes`, `/devices`, `/tags`. Points: `/contacts/{id}/points/{operator}/{delta}` (`M:PointBundle/Config/config.php:72`), `/points`, `/points/triggers`, `/points/actions/types`, `/points/triggers/events/types`, `/points/triggers/{id}/events/delete`, `/points/groups`, `/contacts/{id}/points/groups[/{gid}[/{op}/{v}]]`, `/points/insights`. Stages: `/stages` + `/stages/{id}/contact/{cid}/add|remove` (`M:StageBundle/Config/config.php:21-30`).
 - `contact_api_count_cache_ttl` = 5 s (`LeadBundle/Config/config.php:334`); `segment_api_count_cache_ttl` = 43200 s = 12 h (`:336`). So segment counts read through the API can be up to 12 h stale (inferred meaning of the parameter name).
 - No REST route for merge, dedupe, import, or export (absent from config.php route list).
 
-OVELIO read/write path: `idx:312-314` `contact()`, `idx:370-394` list (one `search` string; filters concatenated as `segment:"alias" tag:"x" "term"`; quotes stripped), `idx:396-406` exact-email lookup via `where[l.email eq]` with 409 on duplicates. Lookup is done under a global advisory lock `64337002` in `saveContact` (`aud:136-169`), serialising all contact writes in the app.
+Ownvero CRM read/write path: `idx:312-314` `contact()`, `idx:370-394` list (one `search` string; filters concatenated as `segment:"alias" tag:"x" "term"`; quotes stripped), `idx:396-406` exact-email lookup via `where[l.email eq]` with 409 on duplicates. Lookup is done under a global advisory lock `64337002` in `saveContact` (`aud:136-169`), serialising all contact writes in the app.
 
 ### 2.2 Segment filter to SQL (core algorithm)
 
-Storage: `lead_lists.filters` is a serialized PHP array of filter rows `{glue, field, object (lead|company), type, operator, properties{filter, display}}` (`LeadList.php:149-152`; API BC shim moves top-level `filter` into `properties.filter`, `Controller/Api/ListApiController.php:71-95`). OVELIO sends both forms (`idx:113-122`).
+Storage: `lead_lists.filters` is a serialized PHP array of filter rows `{glue, field, object (lead|company), type, operator, properties{filter, display}}` (`LeadList.php:149-152`; API BC shim moves top-level `filter` into `properties.filter`, `Controller/Api/ListApiController.php:71-95`). Ownvero CRM sends both forms (`idx:113-122`).
 
 Pipeline (`M:LeadBundle/Segment/`):
 1. `ContactSegmentFilterFactory` builds a `ContactSegmentFilter` per row; `Decorator/DecoratorFactory.php:25-60` picks the decorator: plugin override event; date type -> `DateOptionFactory` decorators (relative dates); field present in `ContactSegmentFilterDictionary` -> `CustomMappedDecorator`; `object=company` -> `CompanyDecorator`; else `BaseDecorator` (assumed `leads.<field>` column; unknown field = `FieldNotFoundException`, rebuild silently returns 0, `ListModel.php:401-412`).
-2. Operator is normalised by `ContactSegmentFilterOperator::fixOperator` through the 24-entry table in `OperatorOptions.php:60-190` (`=`->eq, `!=`->neq, `gt`, `gte`, `lt`, `lte`, `empty`, `!empty`->notEmpty, `like`, `!like`->notLike, `between`, `!between`, `in`, `!in`->notIn, `in_all`, `!in_all`, `regexp`, `!regexp`->notRegexp, `date`, `startsWith`, `endsWith`, `contains`, `inLast`, `inNext`). Unknown operators pass through unchanged, which is why OVELIO's `eq`/`neq` work.
+2. Operator is normalised by `ContactSegmentFilterOperator::fixOperator` through the 24-entry table in `OperatorOptions.php:60-190` (`=`->eq, `!=`->neq, `gt`, `gte`, `lt`, `lte`, `empty`, `!empty`->notEmpty, `like`, `!like`->notLike, `between`, `!between`, `in`, `!in`->notIn, `in_all`, `!in_all`, `regexp`, `!regexp`->notRegexp, `date`, `startsWith`, `endsWith`, `contains`, `inLast`, `inNext`). Unknown operators pass through unchanged, which is why Ownvero CRM's `eq`/`neq` work.
 3. Query-builder service is chosen per dictionary entry (`Services/ContactSegmentFilterDictionary.php:56-250`, services registered `Config/services.php:182-195`):
    - `BaseFilterQueryBuilder`: direct predicate on `leads` column; operators dispatched via the `LIST_FILTERS_OPERATOR_QUERYBUILDER_ON_GENERATE` event, handled in `EventListener/SegmentOperatorQuerySubscriber.php` (empty :29, notEmpty :49, negative :69, multiselect :114, defaults :171); unhandled operator throws "Dunno how to handle operator" (`BaseFilterQueryBuilder.php`).
    - `ForeignValueFilterQueryBuilder`: `EXISTS` / `NOT EXISTS` sub-select on a child table (`lead_tags_xref`, `lead_lists_leads`, `lead_devices`, `page_hits`, `email_stats`, `lead_utmtags`, `lead_categories`, `campaign_leads`, `asset_downloads`, `push_ids`). Negative operators (`neq`, `notIn`, `notLike`, `notRegexp`, `empty`) become `NOT EXISTS`/`NOT IN` (`ForeignValueFilterQueryBuilder.php:49-161`), so "tag is not X" matches contacts with NO tag rows at all.
    - `ForeignFuncFilterQueryBuilder`: aggregate sub-select (`sum(email_stats.open_count)` for `lead_email_read_count`, `count(page_hits.id)` for `hit_url_count`, `max(date_read)` for `lead_email_read_date`), with `null_value` 0.
    - `DoNotContactFilterQueryBuilder`: IN/NOT IN on `lead_donotcontact` by reason+channel parsed from the key name (`DoNotContactParts.php`: `_manual`->3, `_bounced`->2, default unsubscribed 1; `_sms` channel).
    - `ChannelClickQueryBuilder` (email/sms link clicks), `SessionsFilterQueryBuilder` (visit sessions), `IntegrationCampaignFilterQueryBuilder`, `ComplexRelationValueFilterQueryBuilder`.
-4. Glue: `QueryBuilder::addLogic` (`Query/QueryBuilder.php:386-426`) keeps a "logic stack". AND rows append to the current group; an OR row flushes the stack as `(a AND b)` and starts a new group; final `applyStackLogic` ORs the groups. Result is a flat disjunctive normal form, precedence AND over OR, **no parentheses or nesting**. OVELIO's flat rule list with and/or glue maps exactly onto this (`ui:304-366`).
+4. Glue: `QueryBuilder::addLogic` (`Query/QueryBuilder.php:386-426`) keeps a "logic stack". AND rows append to the current group; an OR row flushes the stack as `(a AND b)` and starts a new group; final `applyStackLogic` ORs the groups. Result is a flat disjunctive normal form, precedence AND over OR, **no parentheses or nesting**. Ownvero CRM's flat rule list with and/or glue maps exactly onto this (`ui:304-366`).
 5. Segment dependencies: `getResolutionPlan` (`ContactSegmentQueryBuilder.php:255-282`) validates circular `leadlist` references.
 6. Rebuild-time restrictions (`ContactSegmentQueryBuilder.php:137-200`): "new members" query = filter result AND `leads.id NOT IN (SELECT lead_id FROM lead_lists_leads WHERE leadlist_id=:id)`; `addManuallySubscribedQuery` ORs in `EXISTS(manually_added=1 ...)`; `addManuallyUnsubscribedQuery` left-joins `manually_removed=1` rows so manually removed contacts are excluded.
 
@@ -124,7 +124,7 @@ Filter field categories (`FilterOperatorSubscriber.php`; dictionary entries in `
   4. `finishRebuild` refreshes the cached count, sets `last_built_date` only if no work remains, else nulls it (`:591-603`). `last_built_time` stored by the command (`UpdateLeadListsCommand.php:249-260`); warning threshold `segment_rebuild_time_warning`=30 (`LeadBundle/Config/config.php:357`).
 - Companion commands: `lead:list:count-cache-update` (`SegmentCountCacheCommand.php`, recount flagged segments), `mautic:segment:delete` (`DeleteLeadListsCommand`, background delete when `delete_segment_in_background`), `mautic:segments:stat` (`SegmentStatCommand`).
 - **Nothing recomputes membership on contact change.** Only the cron path calls `rebuildListLeads` (grep: callers are the command and a fixture). Therefore: after an API segment create/edit, or after any contact edit, membership is stale until the next cron tick. Cron cadence is configured inside the Mautic image (`compose.yaml:247-262` runs a `mautic_cron` role) and is not visible in the repo: **unknown**.
-- OVELIO consequence: `contacts({segmentId})` is `search=segment:"alias"` = a read from `lead_lists_leads` (`idx:380-385`), `syncSegment` pages through that (`aud:416-437`), and `contactSegments` uses `/contacts/{id}/segments` (`idx:482-485`). All of it inherits cron staleness; OVELIO has no "rebuild now", no progress, no last-built display.
+- Ownvero CRM consequence: `contacts({segmentId})` is `search=segment:"alias"` = a read from `lead_lists_leads` (`idx:380-385`), `syncSegment` pages through that (`aud:416-437`), and `contactSegments` uses `/contacts/{id}/segments` (`idx:482-485`). All of it inherits cron staleness; Ownvero CRM has no "rebuild now", no progress, no last-built display.
 
 ### 2.5 Tags, stages, companies
 
@@ -145,7 +145,7 @@ Filter field categories (`FilterOperatorSubscriber.php`; dictionary entries in `
 - `lead_donotcontact(lead_id, channel, channel_id, reason, comments, date_added)`; reasons `UNSUBSCRIBED=1`, `BOUNCED=2`, `MANUAL=3`, `IS_CONTACTABLE=0` (`Entity/DoNotContact.php:17-32`); index `(lead_id, channel, reason)`.
 - Model `Model/DoNotContact.php`: `addDncForContact`, `removeDncForContact`, `isContactable`, `createDncRecord`, `updateDncRecord`. REST add/remove per channel (`/contacts/{id}/dnc/{channel}/add|remove`).
 - Channel-specific: email vs sms vs others; a contact can be DNC on email but contactable by SMS. Import can set `doNotEmail` (`LeadModel.php` ~l.1475-1490, MANUAL).
-- OVELIO mapping: `unsubscribe:1, bounce:2, complaint:3, erasure:3` (`idx:43`); complaint/erasure are indistinguishable from manual in Mautic. `suppressed` is true for any email-channel DNC row (`norm:100-101`); OVELIO's source of truth for sending is its own `suppressions`/`contact_state` (`aud:471-492`), with propagation job `suppress` (`aud:395-406`).
+- Ownvero CRM mapping: `unsubscribe:1, bounce:2, complaint:3, erasure:3` (`idx:43`); complaint/erasure are indistinguishable from manual in Mautic. `suppressed` is true for any email-channel DNC row (`norm:100-101`); Ownvero CRM's source of truth for sending is its own `suppressions`/`contact_state` (`aud:471-492`), with propagation job `suppress` (`aud:395-406`).
 
 ### 2.8 Scoring engine
 
@@ -168,32 +168,32 @@ No decay, no cap, no per-period budget in core (grep for decay/expire in PointBu
 
 Direct-DB note: `Lead::pointChanges` are applied as a SQL delta (`Lead.php:842-849` comment), so concurrent changes do not lose updates.
 
-OVELIO: `adjustPoints` (`idx:438-449`), actions (`idx:616-664`), triggers (`idx:666-699`). Defect: `createPointTrigger` payload has no `events`, so UI-created triggers have nothing to fire (confirm by Mautic API behaviour; the code shows only the omission). `triggerExistingLeads` is sent but has no events to run.
+Ownvero CRM: `adjustPoints` (`idx:438-449`), actions (`idx:616-664`), triggers (`idx:666-699`). Defect: `createPointTrigger` payload has no `events`, so UI-created triggers have nothing to fire (confirm by Mautic API behaviour; the code shows only the omission). `triggerExistingLeads` is sent but has no events to run.
 
 ### 2.9 Import
 
 - Wizard: upload CSV, map columns to fields (unmapped skipped), choose default owner, segment, tags, "skip if exists", "create new" (`Form/Type/LeadImportFieldType.php`), delimiter/enclosure/escape/batchlimit config (`Controller/ImportController.php` ~l.334-342).
 - Entity `Import`: status QUEUED 1, IN_PROGRESS 2, IMPORTED 3, FAILED 4, STOPPED 5, MANUAL 6, DELAYED 7; priority LOW 512, NORMAL 64, HIGH 1 (`Entity/Import.php:21-60`). Queue worker `mautic:import` (`--id`, `--limit`, `Command/ImportCommand.php:51-52`); parallel limit `parallel_import_limit`=1; `background_import_if_more_rows_than`=0 (always background) (`LeadBundle/Config/config.php:331-332`); ghost imports marked failed (`Model/ImportModel.php:121-135`).
 - Row processing (`ImportModel::process :258-420`, `LeadModel::import :1332-1560`): extract company columns, `checkForDuplicateContact` on unique-identifier fields (merge into existing = update), set owner (`ownerusername` column), tags from `|`-list, points (only for new contacts), stage by name (auto-creates), `doNotEmail`, segments from wizard; per-row event log with error text (`LeadEventLog`), failed-rows download (`getFailedRows :541`), line chart of imported rows.
-- OVELIO import (`aud:509-548`): 500 rows, header-normalised names, sequential `saveContact` (each takes the global advisory lock and makes 2+ REST calls, so about 0.3-1 s/row inferred), consent+evidence per row (OVELIO-specific and better for compliance), per-row failure array. No update/skip choice (always upsert by email), no async.
+- Ownvero CRM import (`aud:509-548`): 500 rows, header-normalised names, sequential `saveContact` (each takes the global advisory lock and makes 2+ REST calls, so about 0.3-1 s/row inferred), consent+evidence per row (Ownvero-CRM-specific and better for compliance), per-row failure array. No update/skip choice (always upsert by email), no async.
 
 ### 2.10 Export
 
 - Scheduled/background: `contact_export_scheduler` rows, `mautic:contacts:scheduled_export`, `mautic:contacts:cleanup_exported_files`, `contact_export_in_background`=true, notify admins (`LeadBundle/Config/config.php:359-360`); download route `/contacts/export/download/{fileName}` (`:149-152`); single-contact export `/contacts/contact/export/{id}`; formats csv/xlsx (per-listing, inferred from scheduler entity).
-- OVELIO: synchronous whole-table CSV, `escapeFormulae: true` (good CSV-injection defence), cap 10,000 (`aud:550-575`).
+- Ownvero CRM: synchronous whole-table CSV, `escapeFormulae: true` (good CSV-injection defence), cap 10,000 (`aud:550-575`).
 
 ### 2.11 Merge / dedupe
 
 - `ContactMerger::merge(winner, loser)` (`Deduplicate/ContactMerger.php`): pre-merge event; `updateMergeRecords` (move loser's earlier records, add `merge_records`), `mergeTimestamps` (later `last_active`; earlier `date_identified`), `mergeIpAddressHistory` (union), `mergeFieldData` (**newest-modified contact's value wins per field regardless of winner/loser**, `MergeValueHelper::getMergeValue`: use newer unless empty or default-on-anonymous, else older, else skip), `mergeOwners` (only if winner has none), `mergePoints` (**sum**), `mergeTags` (union), `mergeCompanies` (union; winner keeps primary); save winner; `LEAD_POST_MERGE` re-parents rows in every bundle (email_stats, page_hits, form_submissions, asset_downloads, campaign_leads, event log, stage log, points log, dynamic content: subscribers in Email/Page/Form/Asset/Campaign/Point/Stage/DynamicContent/Lead bundles); delete loser.
 - `ContactDeduper` + command `mautic:contacts:deduplicate` (`--newer-into-older`, `--batch` 100, `--processes` 1) and `mautic:contacts:deduplicate:ids`. Detection = equality on all non-empty unique-identifier fields (`getLeadsByUniqueFields`, ordered `date_added DESC, id DESC`); by default, merges **older into newer** (the newest record survives) unless `--newer-into-older`.
 - UI merge (contact detail "merge") exists in LeadController (not read in depth). **No REST endpoint**.
-- OVELIO: none. Email uniqueness is enforced at write time (`aud:136-169`) but duplicates already in Mautic (form posts, imports through Mautic UI) block the contact with a 409 (`idx:396-406`).
+- Ownvero CRM: none. Email uniqueness is enforced at write time (`aud:136-169`) but duplicates already in Mautic (form posts, imports through Mautic UI) block the contact with a 409 (`idx:396-406`).
 
 ### 2.12 Timeline
 
 - `LeadModel::getEngagements` (`Model/LeadModel.php:2185-`) dispatches `TIMELINE_ON_GENERATE`; each bundle contributes types with filter, search, date range, paging and ordering. REST `GET /contacts/{id}/activity` accepts `filters[search|includeEvents|excludeEvents|dateFrom|dateTo]`, `order`, `page`, `limit` (`Controller/Api/LeadApiController.php:433-438`) and `/contacts/activity` for all contacts.
 - Types registered: `lead.create`, `lead.identified`, `lead.ipadded`, `lead.apiadded`, `lead.utmtagsadded`, `lead.donotcontact`, `lead.imported` (`LeadBundle/EventListener/LeadSubscriber.php:320-376`), `form.submitted`, `asset.download`, `page.hit`, `page.videohit`, `email.sent|read|failed|bounced...` (state-parametrised, `EmailBundle/.../LeadSubscriber.php:54`), `email.replied`, `sms.*`, `message.queue`, `dynamic.content.sent`, `point.gained`, `stage.changed`, campaign events, integration events, plus generic event-log types (`TimelineEventLogTrait`).
-- OVELIO: `limit=25`, no filters, shows only label and timestamp (`idx:491-500`). It ignores `eventType` details, so no deep links to the email/form/page.
+- Ownvero CRM: `limit=25`, no filters, shows only label and timestamp (`idx:491-500`). It ignores `eventType` details, so no deep links to the email/form/page.
 
 ### 2.13 Operator UI capabilities in Mautic worth matching
 
@@ -207,24 +207,24 @@ OVELIO: `adjustPoints` (`idx:438-449`), actions (`idx:616-664`), triggers (`idx:
 
 Grounded in weaknesses seen above:
 
-1. **Live segment counts + preview (beats cron staleness).** Mautic membership is only materialised by `mautic:segments:update` with a 1 s sleep per 100-300-row batch and a 12 h API count cache (`ListModel.php:916-930`, `config.php:336`). OVELIO can (a) compile the same filter tree to SQL and run `COUNT(*)` on save (debounced, shows "~N contacts match" before saving), (b) evaluate membership incrementally on contact/event change (event-driven), keeping a materialised table only for performance. Even without a native rebuild, OVELIO can expose `last_built_date`, a "Rebuild now" action (`mautic:segments:update --list-id` via a worker if the worker can reach the Mautic container; unknown) and a stale-badge.
+1. **Live segment counts + preview (beats cron staleness).** Mautic membership is only materialised by `mautic:segments:update` with a 1 s sleep per 100-300-row batch and a 12 h API count cache (`ListModel.php:916-930`, `config.php:336`). Ownvero CRM can (a) compile the same filter tree to SQL and run `COUNT(*)` on save (debounced, shows "~N contacts match" before saving), (b) evaluate membership incrementally on contact/event change (event-driven), keeping a materialised table only for performance. Even without a native rebuild, Ownvero CRM can expose `last_built_date`, a "Rebuild now" action (`mautic:segments:update --list-id` via a worker if the worker can reach the Mautic container; unknown) and a stale-badge.
 2. **Honest filter UX.** Operator list is currently field-agnostic (`ui:105-112`), so invalid combinations (tags + `like`/`gt`) are possible. Ship a field-type to operator matrix identical to Mautic's (table 2.3), typed value editors (multi-select for tags/segments/stages, date pickers with relative presets, numeric between), inline validation, and a plain-language summary ("Tag is any of A, B AND Score >= 50").
 3. **Real nested groups.** Mautic is flat DNF with no parentheses (`QueryBuilder.php:386-426`). A tree (groups of AND/OR, NOT) is strictly more expressive and compiles to the same SQL; keep a flatten-to-Mautic export for the wrapping phase.
 4. **Score decay and caps.** Core has none. Add: per-rule expiry ("+5 for page hit, decays after 30 days"), time-decay half-life, inactivity decay job, per-rule daily/lifetime caps, and "score as sum of unexpired ledger entries" so scores are explainable. The `lead_points_change_log` equivalent already makes this ledger-shaped.
-5. **Scoring explainability.** Show a contact's score ledger (rule, delta, when, source event) and a rule "impact" report (contacts affected, total points). Mautic stores the log (`PointsChangeLog.php:62-86`) but the REST layer OVELIO uses never surfaces it.
-6. **Triggers that work out of the box.** OVELIO's trigger UI currently omits events (`idx:672-695`). Provide threshold actions (add tag, set stage, add to segment, notify owner, enrol in workflow, webhook) with a visible "has no actions" warning, and make triggers level-triggered or edge-triggered by choice (Mautic: `>=` once per event, `TriggerEventRepository.php:21-39`).
+5. **Scoring explainability.** Show a contact's score ledger (rule, delta, when, source event) and a rule "impact" report (contacts affected, total points). Mautic stores the log (`PointsChangeLog.php:62-86`) but the REST layer Ownvero CRM uses never surfaces it.
+6. **Triggers that work out of the box.** Ownvero CRM's trigger UI currently omits events (`idx:672-695`). Provide threshold actions (add tag, set stage, add to segment, notify owner, enrol in workflow, webhook) with a visible "has no actions" warning, and make triggers level-triggered or edge-triggered by choice (Mautic: `>=` once per event, `TriggerEventRepository.php:21-39`).
 7. **Performance of lists and bulk.** Current list is capped at 100/page via one search string, with per-row N+1 on bulk (`aud:277-307`) and per-row serial import under a global lock (`aud:136-169`). A native contacts table with keyset pagination, server-side column sort, saved views and set-based bulk updates removes all three.
-8. **Import you can trust.** Column-mapping preview, dry-run with dedupe report, update-vs-skip-vs-create modes, async job with progress and downloadable error CSV, 100k+ rows (Mautic: background queue but parallel limit 1, `config.php:331`). OVELIO already has the best consent-evidence-per-row model; keep and surface it.
+8. **Import you can trust.** Column-mapping preview, dry-run with dedupe report, update-vs-skip-vs-create modes, async job with progress and downloadable error CSV, 100k+ rows (Mautic: background queue but parallel limit 1, `config.php:331`). Ownvero CRM already has the best consent-evidence-per-row model; keep and surface it.
 9. **Dedupe/merge that Mautic's API cannot do.** No REST merge exists. A native merge preview (field-by-field winner picker, points sum, tag union, activity re-parent) plus a "possible duplicates" queue (email case/alias, phone, name+company fuzzy) beats the CLI-only `mautic:contacts:deduplicate`.
-10. **Timeline with filters, search, deep links and export** (Mautic has these but OVELIO exposes 25 flat rows). Add type filter chips, date range, and unification with Listmonk sends/clicks (`aud:187-243` already pulls newsletter activity) and Umami site visits into ONE timeline.
-11. **Consent as first-class.** OVELIO's `consent_events`/`suppressions` model is stricter than Mautic DNC (reason granularity, evidence). Add per-channel and per-purpose consent and expose DNC as a segment filter (Mautic has 6 keys) so "only opted-in" is a one-click segment.
-12. **Custom field values everywhere** (row 2) with typed inputs, validation, required enforcement, and use in segments, import, export and templates; Mautic requires column DDL, OVELIO could use a JSONB column with expression indexes for no-DDL field creation.
+10. **Timeline with filters, search, deep links and export** (Mautic has these but Ownvero CRM exposes 25 flat rows). Add type filter chips, date range, and unification with Listmonk sends/clicks (`aud:187-243` already pulls newsletter activity) and Umami site visits into ONE timeline.
+11. **Consent as first-class.** Ownvero CRM's `consent_events`/`suppressions` model is stricter than Mautic DNC (reason granularity, evidence). Add per-channel and per-purpose consent and expose DNC as a segment filter (Mautic has 6 keys) so "only opted-in" is a one-click segment.
+12. **Custom field values everywhere** (row 2) with typed inputs, validation, required enforcement, and use in segments, import, export and templates; Mautic requires column DDL, Ownvero CRM could use a JSONB column with expression indexes for no-DDL field creation.
 
 ---------------------------------------------------------------------------------------------------
 
 ## 4. Native-rebuild notes
 
-If OVELIO owns this natively (Postgres, `migrations/001_core.sql` style, worker `scripts/worker.ts` job queue with `jobs` table):
+If Ownvero CRM owns this natively (Postgres, `migrations/001_core.sql` style, worker `scripts/worker.ts` job queue with `jobs` table):
 
 Tables (minimum):
 - `contacts(id, email citext unique nullable, owner_id, points int, stage_id, date_identified, last_active, created_at, updated_at, fields jsonb, anon bool)` + GIN on `fields`, btree on (stage_id), (last_active), (created_at).
@@ -251,17 +251,17 @@ Hardest parts (ranked):
 1. Behavior filters over high-volume event tables (`page_hits`, `email_stats`): need composite indexes and, past ~10M events, pre-aggregated counters or incremental maintenance; this is where Mautic segment rebuilds become slow.
 2. Correct negative/empty semantics across 24 operators x types x foreign tables (many edge cases in `ForeignValueFilterQueryBuilder.php:49-161` and `SegmentOperatorQuerySubscriber.php`).
 3. Incremental segment membership without full rescan (dependency graph from filter fields/event types to segments; segment-in-segment propagation order).
-4. Merge re-parenting across all modules plus identity stitching of anonymous visitors (Mautic tracks cookie contacts; OVELIO sits next to Umami).
+4. Merge re-parenting across all modules plus identity stitching of anonymous visitors (Mautic tracks cookie contacts; Ownvero CRM sits next to Umami).
 5. Decay-aware scoring that stays consistent with trigger semantics (what happens to once-fired triggers when score falls).
-6. Migration/coexistence: keep Mautic as system of record while OVELIO shadow-builds; reconcile by mautic ID (`contact_state.contact_id` already keys on it, `migrations/001_core.sql`).
+6. Migration/coexistence: keep Mautic as system of record while Ownvero CRM shadow-builds; reconcile by mautic ID (`contact_state.contact_id` already keys on it, `migrations/001_core.sql`).
 
 ---------------------------------------------------------------------------------------------------
 
 ## 5. Unknowns and limitations
 
-- Cron schedule: Mautic image cron (rebuild, import, campaign, scheduled export) is outside the repo; `compose.yaml:247-262` shows a `mautic_cron` role only. Actual segment freshness in OVELIO deployments is therefore unknown. Check `refs`/docker image `mautic_cron` entrypoint.
+- Cron schedule: Mautic image cron (rebuild, import, campaign, scheduled export) is outside the repo; `compose.yaml:247-262` shows a `mautic_cron` role only. Actual segment freshness in Ownvero CRM deployments is therefore unknown. Check `refs`/docker image `mautic_cron` entrypoint.
 - Not read in depth: LeadController merge UI, `ContactExportSchedulerModel` formats, form-submission-as-filter coverage, `LeadSubscriber` timeline SQL, Company filter query builders (`CompanyDecorator`), frequency-rule evaluation, `PointInsight` runtime semantics (type `compare_point_groups` writing to a custom field; mechanism not traced).
 - "Inferred" items: staleness of count cache (parameter name only), stage weight having no consumer, import per-row latency, untagged contacts matching negative tag filters (derived from `NOT EXISTS` in builder, not from a run), UI offering invalid operators for tags (derived from `ui:105-112`, `ui:349-362`).
 - Mautic API behaviour for a trigger created without events was not exercised (read-only analysis); the omission in `idx:672-695` is a code fact, the "inert" effect follows from `TriggerEventRepository::getPublishedByPointTotal` selecting only events.
 - Plugin/integration filters (`integration_campaigns`), SMS channel and focus items out of scope.
-- Nothing was executed; no test run. OVELIO test coverage reviewed only by names (`test/unit/mautic.test.ts:62,329,388,441,537,939,1324`).
+- Nothing was executed; no test run. Ownvero CRM test coverage reviewed only by names (`test/unit/mautic.test.ts:62,329,388,441,537,939,1324`).

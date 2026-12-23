@@ -31,9 +31,9 @@ function withEnv(vars: Record<string, string | undefined>, run: () => Promise<vo
 
 test('developer preview mode is strictly gated off in production and real engine deployments', () => {
   withEnv({
-    OVELIO_ENV: 'production',
-    OVELIO_DEV_PREVIEW: 'true',
-    OVELIO_DEV_LOGIN: 'true',
+    OWNVERO_CRM_ENV: 'production',
+    OWNVERO_CRM_DEV_PREVIEW: 'true',
+    OWNVERO_CRM_DEV_LOGIN: 'true',
     VERCEL: '1',
     MAUTIC_URL: undefined,
     LISTMONK_URL: undefined,
@@ -45,9 +45,9 @@ test('developer preview mode is strictly gated off in production and real engine
   });
 
   withEnv({
-    OVELIO_ENV: undefined,
-    OVELIO_DEV_PREVIEW: undefined,
-    OVELIO_DEV_LOGIN: undefined,
+    OWNVERO_CRM_ENV: undefined,
+    OWNVERO_CRM_DEV_PREVIEW: undefined,
+    OWNVERO_CRM_DEV_LOGIN: undefined,
     VERCEL: undefined,
     MAUTIC_URL: 'http://mautic',
     LISTMONK_URL: 'http://listmonk:9000',
@@ -59,8 +59,8 @@ test('developer preview mode is strictly gated off in production and real engine
   });
 
   withEnv({
-    OVELIO_ENV: undefined,
-    OVELIO_DEV_PREVIEW: undefined,
+    OWNVERO_CRM_ENV: undefined,
+    OWNVERO_CRM_DEV_PREVIEW: undefined,
     VERCEL: '1',
     MAUTIC_URL: undefined,
     LISTMONK_URL: undefined,
@@ -71,8 +71,8 @@ test('developer preview mode is strictly gated off in production and real engine
   });
 
   withEnv({
-    OVELIO_ENV: undefined,
-    OVELIO_DEV_PREVIEW: undefined,
+    OWNVERO_CRM_ENV: undefined,
+    OWNVERO_CRM_DEV_PREVIEW: undefined,
     VERCEL: '1',
     MAUTIC_URL: 'https://mautic.example.com',
     LISTMONK_URL: undefined,
@@ -82,8 +82,8 @@ test('developer preview mode is strictly gated off in production and real engine
   });
 
   withEnv({
-    OVELIO_ENV: undefined,
-    OVELIO_DEV_LOGIN: 'true',
+    OWNVERO_CRM_ENV: undefined,
+    OWNVERO_CRM_DEV_LOGIN: 'true',
     DATABASE_URL: 'postgresql://local',
   }, () => {
     assert.equal(isLocalDevLoginEnabled(), true);
@@ -91,12 +91,12 @@ test('developer preview mode is strictly gated off in production and real engine
 });
 
 test('developer preview console serves interactive data across all six sections', async () => {
-  assert.equal(devPreviewCompany().name, 'OVELIO');
+  assert.equal(devPreviewCompany().name, 'Ownvero CRM');
 
-  const get = (path: string) => handleDevPreviewConsole(new Request('https://ovelio.vercel.app/api/console/' + path), path.split('?')[0].split('/'));
-  const post = (path: string, body: unknown) => handleDevPreviewConsole(new Request('https://ovelio.vercel.app/api/console/' + path, {
+  const get = (path: string) => handleDevPreviewConsole(new Request('https://ownvero-crm.vercel.app/api/console/' + path), path.split('?')[0].split('/'));
+  const post = (path: string, body: unknown) => handleDevPreviewConsole(new Request('https://ownvero-crm.vercel.app/api/console/' + path, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', origin: 'https://ovelio.vercel.app' },
+    headers: { 'content-type': 'application/json', origin: 'https://ownvero-crm.vercel.app' },
     body: JSON.stringify(body),
   }), path.split('/'));
 
@@ -133,11 +133,11 @@ test('developer preview console serves interactive data across all six sections'
 
 test('O3F-01 developer flags cannot override a live engine or a production deployment', () => {
   const settings = {
-    OVELIO_DEV_PREVIEW: 'true', OVELIO_DEV_LOGIN: 'true', DATABASE_URL: 'postgresql://local',
-    VERCEL: undefined, OVELIO_ENV: undefined, VERCEL_ENV: undefined, VERCEL_TARGET_ENV: undefined,
+    OWNVERO_CRM_DEV_PREVIEW: 'true', OWNVERO_CRM_DEV_LOGIN: 'true', DATABASE_URL: 'postgresql://local',
+    VERCEL: undefined, OWNVERO_CRM_ENV: undefined, VERCEL_ENV: undefined, VERCEL_TARGET_ENV: undefined,
     LISTMONK_URL: undefined, MAUTIC_URL: undefined, UMAMI_URL: undefined,
   };
-  for (const key of ['MAUTIC_URL', 'LISTMONK_URL', 'UMAMI_URL', 'VERCEL_ENV', 'VERCEL_TARGET_ENV', 'OVELIO_ENV']) {
+  for (const key of ['MAUTIC_URL', 'LISTMONK_URL', 'UMAMI_URL', 'VERCEL_ENV', 'VERCEL_TARGET_ENV', 'OWNVERO_CRM_ENV']) {
     withEnv({ ...settings, [key]: key.endsWith('URL') ? 'https://engine.example.test' : 'production' }, () => {
       assert.equal(isDevPreviewMode(), false, key);
       assert.equal(isLocalDevLoginEnabled(), false, key);

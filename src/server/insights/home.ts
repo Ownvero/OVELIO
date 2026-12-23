@@ -1,4 +1,4 @@
-// The /overview home screen: today's numbers, my tasks, pipeline snapshot, recent leads, campaigns in flight, OVELIO
+// The /overview home screen: today's numbers, my tasks, pipeline snapshot, recent leads, campaigns in flight, Ownvero CRM
 // email sends and the first-use checklist, all read from the workspace's real records.
 import type { User } from '@/contracts';
 import type { HomeData, HomeTask, OnboardingStep } from '@/contracts/insights';
@@ -130,7 +130,7 @@ export async function home(user: User): Promise<HomeData> {
       id: row.id, name: row.name, status: row.status, endsOn: row.ends_on, leads: Number(row.leads), wonRevenue: money(row.won_value),
       href: `/marketing/campaigns/${row.id}`,
     })),
-    ovelioEmails: { sent7d: Number(emails.rows[0]?.sent ?? 0), sentPrevious7d: Number(emails.rows[0]?.previous ?? 0), notSent7d: Number(emails.rows[0]?.not_sent ?? 0) },
+    ownveroCrmEmails: { sent7d: Number(emails.rows[0]?.sent ?? 0), sentPrevious7d: Number(emails.rows[0]?.previous ?? 0), notSent7d: Number(emails.rows[0]?.not_sent ?? 0) },
     onboarding: steps,
   };
 }

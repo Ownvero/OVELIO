@@ -19,8 +19,8 @@ const envelope = z.object({
 });
 
 export async function acceptCompletion(headers: Headers, raw: Buffer) {
-  const secret = process.env.PACTORA_WEBHOOK_SECRET;
-  const owner = process.env.PACTORA_OWNER_ID;
+  const secret = process.env.OWNVERO_SIGN_WEBHOOK_SECRET;
+  const owner = process.env.OWNVERO_SIGN_OWNER_ID;
   if (isDevPreviewMode() || !owner || !secret || !/^whsec_[a-zA-Z0-9+/]{43}=$/.test(secret)) throw new AppError(404,'Receipt endpoint unavailable.');
   const id = headers.get('webhook-id') ?? '';
   const at = headers.get('webhook-timestamp') ?? '';
@@ -41,7 +41,7 @@ export async function acceptCompletion(headers: Headers, raw: Buffer) {
     if (!inserted.rows.length) {
       const same = await sql.query('SELECT 1 FROM signing_receipts WHERE delivery=$1 AND payload_sha256=$2',[id,digest]);
       if (!same.rows.length) throw new AppError(409,'Delivery ID previously used with a different body.');
-    } else await audit(null,'receipt','pactora',id,ref.id,sql);
+    } else await audit(null,'receipt','ownvero_sign',id,ref.id,sql);
     return {accepted:true,duplicate:!inserted.rows.length};
   });
 }
@@ -61,7 +61,7 @@ function signalConfig() {
   const target = process.env.SIGNAL_WEBHOOK_URL;
   if (isDevPreviewMode() || !target || !key || key.length<24) throw new AppError(409,'SIGNAL is not connected.');
   const url = new URL(target);
-  if (url.protocol!=='https:' || url.search || !/^\/api\/webhooks\/ovelio\/[a-zA-Z0-9_-]+$/.test(url.pathname)) throw new AppError(409,'Check the SIGNAL project endpoint.');
+  if (url.protocol!=='https:' || url.search || !/^\/api\/webhooks\/ownvero-crm\/[a-zA-Z0-9_-]+$/.test(url.pathname)) throw new AppError(409,'Check the SIGNAL project endpoint.');
   webhookPolicy(url);
   return {key,url};
 }
@@ -70,7 +70,7 @@ const approval = z.strictObject({payment:z.uuid(),landing:z.url({protocol:/^http
 export const ownveroEndpoints = [
   route('GET',/^enterprise\/receipts$/,async () => (await db.query(
     'SELECT delivery,envelope_ref,signed_path,completed_at,payload_sha256 FROM signing_receipts WHERE owner_ref=$1 ORDER BY received_at DESC LIMIT 50',
-    [process.env.PACTORA_OWNER_ID ?? null])).rows,'admin'),
+    [process.env.OWNVERO_SIGN_OWNER_ID ?? null])).rows,'admin'),
   route('POST',/^enterprise\/signal$/,async ({request,user}) => {
     const {payment,landing} = await readBody(request,approval);
     const {url} = signalConfig();

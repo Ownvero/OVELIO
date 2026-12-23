@@ -3,7 +3,7 @@ import { after, test } from 'node:test';
 import type { User } from '../../src/contracts';
 import type { InboxResponseReport } from '../../src/contracts/inbox-response-report';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 const { db } = await import('../../src/server/db');
 const { inboxResponseReportEndpoints } = await import('../../src/server/crm/inbox-response-report');

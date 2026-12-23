@@ -6,7 +6,7 @@ import type { InboxThreadSummary } from '../../src/contracts/crm';
 import { maxConversationTags } from '../../src/contracts/mailbox-team';
 import type { InboxTeam, InboxTeamPatch } from '../../src/contracts/mailbox-team';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 const { db } = await import('../../src/server/db');
 const { inboxTeamEndpoints } = await import('../../src/server/crm/mailbox-team');

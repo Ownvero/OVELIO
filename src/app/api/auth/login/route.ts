@@ -7,7 +7,7 @@ import { json, readBody, respondError } from '@/server/http';
 export async function POST(request: Request) {
   try {
     if (isDevPreviewMode()) {
-      throw new AppError(400, 'This preview deployment is not connected to live marketing engines. Use "Sign in as test developer" below to test OVELIO.');
+      throw new AppError(400, 'This preview deployment is not connected to live marketing engines. Use "Sign in as test developer" below to test Ownvero CRM.');
     }
     assertOrigin(request);
     const { email, password } = await readBody(

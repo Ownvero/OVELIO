@@ -4,7 +4,7 @@ import { after, test } from 'node:test';
 import type { FlowGraph } from '../../src/contracts/journeys';
 import { nodeIssues, stopsOnReply } from '../../src/contracts/journeys';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 
 const { db } = await import('../../src/server/db');

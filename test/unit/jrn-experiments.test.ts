@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 process.env.CONTACT_HMAC_KEY ||= 'test-hmac-key-for-click-tracking';
 delete process.env.DATABASE_URL;
 

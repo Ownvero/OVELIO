@@ -109,7 +109,7 @@ test('IQ-25 one captured lead becomes a paid client and renews once per period',
   assert.ok(!won.tasks.some(task => task.source === 'onboarding:' + quote.id), 'onboarding waits for the deposit');
 
   const secret = process.env.STRIPE_WEBHOOK_SECRET?.trim() ?? '';
-  const signedFixture = secret.startsWith('whsec_ovelio_acceptance_');
+  const signedFixture = secret.startsWith('whsec_ownvero_crm_acceptance_');
   t.diagnostic(signedFixture ? 'Payment confirmation uses a signed Stripe fixture.' : 'Payment confirmation uses the local manual settlement path.');
 
   async function settle(invoice: InvoiceSummary) {

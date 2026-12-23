@@ -7,7 +7,7 @@ import type { Entry } from '../routes/shared';
 export type JobHandler = (data: any, context: { attempt: number }) => Promise<void>;
 
 /**
- * Each OVELIO 2.0 lane exposes exactly one module (src/server/<lane>/module.ts) that the lead registers once
+ * Each Ownvero CRM 2.0 lane exposes exactly one module (src/server/<lane>/module.ts) that the lead registers once
  * (src/server/platform/modules.ts). Lanes never edit the registry, the gateway or another lane's module.
  */
 export type LaneModule = {

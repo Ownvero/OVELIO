@@ -15,7 +15,7 @@ export function requiredEnv(name: string) {
 
 export function appOrigin() {
   const origin = new URL(requiredEnv('APP_ORIGIN'));
-  if (process.env.OVELIO_ENV === 'production' && origin.protocol !== 'https:') {
+  if (process.env.OWNVERO_CRM_ENV === 'production' && origin.protocol !== 'https:') {
     throw new Error('APP_ORIGIN must use HTTPS in production.');
   }
   return origin.origin;
@@ -35,7 +35,7 @@ export function secretsEqual(expected: string, supplied: string) {
 
 export function assertOrigin(request: Request) {
   if (request.headers.get('origin') !== appOrigin()) {
-    throw new AppError(403, 'Open this page from the configured OVELIO address and try again.');
+    throw new AppError(403, 'Open this page from the configured Ownvero CRM address and try again.');
   }
 }
 

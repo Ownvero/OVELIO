@@ -125,7 +125,7 @@ export function InsertPanel({ editor, ready, onBookingButton }: { editor: Editor
     const controller = new AbortController();
     activeDrag.current = controller;
     const options = { capture: true, signal: controller.signal };
-    const type = 'application/x-ovelio-section';
+    const type = 'application/x-ownvero-crm-section';
     event.dataTransfer.setData(type, block.id);
     event.dataTransfer.effectAllowed = 'copy';
     const receive = (drag: DragEvent) => {

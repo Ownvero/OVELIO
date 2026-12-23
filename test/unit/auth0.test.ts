@@ -8,7 +8,7 @@ import {
 import type { Auth0Config } from '../../src/server/auth0';
 
 const config: Auth0Config = {
-  domain: 'ovelio-test.us.auth0.com',
+  domain: 'ownvero-crm-test.us.auth0.com',
   clientId: 'client_12345',
   clientSecret: 'super-secret-auth0-client-key-0123456789',
   defaultRole: 'analyst',
@@ -27,7 +27,7 @@ function makeSignedJwt(
 }
 
 test('normalizes valid Auth0 domains and rejects invalid hostnames or paths', () => {
-  assert.equal(normalizeAuth0Domain('https://Dev-Ovelio.US.Auth0.com/'), 'dev-ovelio.us.auth0.com');
+  assert.equal(normalizeAuth0Domain('https://Dev-Ownvero-CRM.US.Auth0.com/'), 'dev-ownvero-crm.us.auth0.com');
   assert.equal(normalizeAuth0Domain('auth.example.com'), 'auth.example.com');
   assert.equal(normalizeAuth0Domain(''), null);
   assert.equal(normalizeAuth0Domain('evil.com/path'), null);
@@ -35,16 +35,16 @@ test('normalizes valid Auth0 domains and rejects invalid hostnames or paths', ()
 });
 
 test('creates PKCE S256 login transaction and rejects tampered transaction cookies', () => {
-  const req = new Request('https://ovelio.vercel.app/api/auth/auth0/login');
+  const req = new Request('https://ownvero-crm.vercel.app/api/auth/auth0/login');
   const { authorizeUrl, cookieValue, secure } = createAuth0Login(req, config);
   assert.equal(secure, true);
 
   const tx = readAuth0Transaction(cookieValue, config);
   assert.ok(tx);
-  assert.equal(tx.redirectUri, 'https://ovelio.vercel.app/api/auth/auth0/callback');
+  assert.equal(tx.redirectUri, 'https://ownvero-crm.vercel.app/api/auth/auth0/callback');
 
   const url = new URL(authorizeUrl);
-  assert.equal(url.origin, 'https://ovelio-test.us.auth0.com');
+  assert.equal(url.origin, 'https://ownvero-crm-test.us.auth0.com');
   assert.equal(url.pathname, '/authorize');
   assert.equal(url.searchParams.get('client_id'), config.clientId);
   assert.equal(url.searchParams.get('state'), tx.state);
@@ -63,7 +63,7 @@ test('verifies RS256 JWKS ID tokens, rejects forged/wrong-nonce/expired tokens, 
   const jwk = { ...(publicKey.export({ format: 'jwk' }) as Record<string, unknown>), kid: 'key-1', use: 'sig', alg: 'RS256' };
 
   const now = Math.floor(Date.now() / 1000);
-  const req = new Request('https://ovelio.vercel.app/api/auth/auth0/login');
+  const req = new Request('https://ownvero-crm.vercel.app/api/auth/auth0/login');
   const { cookieValue } = createAuth0Login(req, config);
   const tx = readAuth0Transaction(cookieValue, config)!;
 
@@ -131,9 +131,9 @@ test('signs and verifies Auth0 preview sessions and builds federated logout URL'
   assert.deepEqual(readAuth0PreviewUser(signed, config), user);
   assert.equal(readAuth0PreviewUser(signed + 'tamper', config), null);
 
-  const logoutUrl = new URL(buildAuth0LogoutUrl(new Request('https://ovelio.vercel.app/api/auth/logout'), config));
-  assert.equal(logoutUrl.origin, 'https://ovelio-test.us.auth0.com');
+  const logoutUrl = new URL(buildAuth0LogoutUrl(new Request('https://ownvero-crm.vercel.app/api/auth/logout'), config));
+  assert.equal(logoutUrl.origin, 'https://ownvero-crm-test.us.auth0.com');
   assert.equal(logoutUrl.pathname, '/v2/logout');
   assert.equal(logoutUrl.searchParams.get('client_id'), config.clientId);
-  assert.equal(logoutUrl.searchParams.get('returnTo'), 'https://ovelio.vercel.app/login');
+  assert.equal(logoutUrl.searchParams.get('returnTo'), 'https://ownvero-crm.vercel.app/login');
 });

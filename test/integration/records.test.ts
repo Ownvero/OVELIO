@@ -1,4 +1,4 @@
-// Creates one of each OVELIO 2.0 record (deal, email design, published page, native flow, media file) so CI's
+// Creates one of each Ownvero CRM 2.0 record (deal, email design, published page, native flow, media file) so CI's
 // restart and backup/restore steps can prove they persist (test/integration/verify-state.ts).
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { documentWithoutPlaceholders, withoutPlaceholders } from '../support/placeholders';
 import { apiClient, testEnv } from './client';
 
-test('OVELIO 2.0 records exist for the persistence checks', { timeout: 120000 }, async () => {
+test('Ownvero CRM 2.0 records exist for the persistence checks', { timeout: 120000 }, async () => {
   const env = testEnv();
   const api = await apiClient(env);
   const tag = Date.now().toString(36);

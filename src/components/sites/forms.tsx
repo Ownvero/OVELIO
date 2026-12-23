@@ -1,6 +1,6 @@
 'use client';
 
-// /sites/forms: OVELIO forms list and the visual form builder (drag to reorder, field settings, live preview,
+// /sites/forms: Ownvero CRM forms list and the visual form builder (drag to reorder, field settings, live preview,
 // after-submit and consent settings, share and embed code, submissions with CSV export).
 import '@/styles/sites.css';
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
@@ -487,7 +487,7 @@ function SharePanel({ form }: { form: FormDetail }) {
         {form.status !== 'published' ? <Banner status="warning" title="Publish the form to accept submissions." /> : null}
       </div>}
     </Panel>
-    <Panel title="Embed on another website" description="Paste where the form should appear. It inherits the site's fonts and submits to OVELIO.">
+    <Panel title="Embed on another website" description="Paste where the form should appear. It inherits the site's fonts and submits to Ownvero CRM.">
       {embed.data ? <Snippet code={embed.data.snippet} /> : null}
     </Panel>
     <Panel title="Landing pages using this form">

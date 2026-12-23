@@ -1,4 +1,4 @@
-// OVELIO 3.0 shared placeholder contract (O3-D5, lead-owned). Templates mark content a customer must supply with
+// Ownvero CRM 3.0 shared placeholder contract (O3-D5, lead-owned). Templates mark content a customer must supply with
 // `data-ov-placeholder="required"` (must be replaced or removed before publishing or sending) or
 // `data-ov-placeholder="optional"` (a suggestion the user may keep, edit or delete). The marker sits on the element
 // that holds the placeholder text, e.g. <span data-ov-placeholder="required" data-ov-hint="Add a real customer quote"

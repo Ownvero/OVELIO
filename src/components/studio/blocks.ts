@@ -1,4 +1,4 @@
-// Email studio blocks: OVELIO layouts and content elements, brand header and footer from the brand kit, saved blocks.
+// Email studio blocks: Ownvero CRM layouts and content elements, brand header and footer from the brand kit, saved blocks.
 // All MJML uses explicit closing tags so GrapesJS parses it exactly.
 import type { BrandKit } from '@/contracts/studio';
 

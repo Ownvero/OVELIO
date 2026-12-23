@@ -43,16 +43,16 @@ export function webhookPolicy(url: URL): { allowLocal: boolean } {
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.hash) {
     throw new UnsafeTarget('Use an HTTP(S) destination without credentials or a fragment.');
   }
-  const production = process.env.OVELIO_ENV === 'production';
-  const origins = (process.env.OVELIO_WEBHOOK_ORIGINS ?? '').split(',').map(entry => entry.trim()).filter(Boolean);
+  const production = process.env.OWNVERO_CRM_ENV === 'production';
+  const origins = (process.env.OWNVERO_CRM_WEBHOOK_ORIGINS ?? '').split(',').map(entry => entry.trim()).filter(Boolean);
   const host = url.hostname.replace(/^\[|\]$/g, '');
-  const allowLocal = !production && process.env.OVELIO_WEBHOOK_ALLOW_PRIVATE === 'true'
+  const allowLocal = !production && process.env.OWNVERO_CRM_WEBHOOK_ALLOW_PRIVATE === 'true'
     && ['127.0.0.1', '::1'].includes(host);
   if (!allowLocal && isIP(host) && !isPublicAddress(host)) {
     throw new UnsafeTarget('Webhooks cannot be sent to private or internal network addresses.');
   }
   if ((production || origins.length) && (url.protocol !== 'https:' || !origins.includes(url.origin))) {
-    throw new UnsafeTarget('The operator must approve this HTTPS origin in OVELIO_WEBHOOK_ORIGINS.');
+    throw new UnsafeTarget('The operator must approve this HTTPS origin in OWNVERO_CRM_WEBHOOK_ORIGINS.');
   }
   return { allowLocal };
 }

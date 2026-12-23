@@ -1,6 +1,6 @@
-# OVELIO 2.0 rebuild tracker
+# Ownvero CRM 2.0 rebuild tracker
 
-V3 continuation is tracked in [the V3 tracker](OVELIO-3-TRACKER.md) and [the integration record](../../BUILD_PROGRESS.md). Preserve this earlier platform record and migration history.
+V3 continuation is tracked in [the V3 tracker](Ownvero-CRM-3-TRACKER.md) and [the integration record](../../BUILD_PROGRESS.md). Preserve this earlier platform record and migration history.
 
 
 One page every lane works from. The lead owns this file; lanes report status in their final summary and the lead
@@ -11,17 +11,17 @@ updates it at merge. Older parity work (Mautic/Listmonk/Umami engine parity) sta
 | ID | Decision | Why |
 |---|---|---|
 | D2 | **Preview runs real SQL.** Without `DATABASE_URL`, the developer preview and DB-backed unit tests run every migration on PGlite (in-process PostgreSQL, Apache-2.0) through the same `db` interface (`src/server/db.ts`). | One code path for preview and production; no second in-memory implementation per feature. Data resets on restart, and the banner says so. |
-| D3 | **OVELIO owns sales and design records in PostgreSQL** (deals, tasks, activities, designs, pages, forms, campaigns, flows, events). Mautic stays the contact and company master, Listmonk the newsletter engine, Umami the website collector. | Hybrid D1 from the parity plan; the engines have no deals, designs or native funnels. |
-| D4 | **OVELIO's own sends** (sales, sequences, automations, studio tests) go through `src/server/mailer.ts` → the SMTP policy gateway (third account `SMTP_OVELIO_*`), which re-checks consent. Without a gateway nothing is delivered and the message is stored `not_sent`. | Preserves the consent and suppression safeguards; never fakes a send. |
-| D5 | **Email studio:** GrapesJS 0.23.9 + grapesjs-mjml 1.0.8 (BSD-3-Clause), compiled with mjml 5.4.1 (MIT). Pages: GrapesJS with OVELIO blocks. | Mature, commercially usable, already the basis of Mautic's builder (we reimplement, never copy). |
-| D6 | **Native flows** on `@xyflow/react` 12.12.1 (MIT), executed by the OVELIO worker via platform jobs. The Mautic workflow canvas stays for engine journeys. | Mautic cannot trigger on deals, tasks or OVELIO forms. |
-| D7 | **Analytics** reads the `events` table, OVELIO records and the existing Umami/Listmonk adapters. No new analytics engine. | Requirement §9. |
+| D3 | **Ownvero CRM owns sales and design records in PostgreSQL** (deals, tasks, activities, designs, pages, forms, campaigns, flows, events). Mautic stays the contact and company master, Listmonk the newsletter engine, Umami the website collector. | Hybrid D1 from the parity plan; the engines have no deals, designs or native funnels. |
+| D4 | **Ownvero CRM's own sends** (sales, sequences, automations, studio tests) go through `src/server/mailer.ts` → the SMTP policy gateway (third account `SMTP_OWNVERO_CRM_*`), which re-checks consent. Without a gateway nothing is delivered and the message is stored `not_sent`. | Preserves the consent and suppression safeguards; never fakes a send. |
+| D5 | **Email studio:** GrapesJS 0.23.9 + grapesjs-mjml 1.0.8 (BSD-3-Clause), compiled with mjml 5.4.1 (MIT). Pages: GrapesJS with Ownvero CRM blocks. | Mature, commercially usable, already the basis of Mautic's builder (we reimplement, never copy). |
+| D6 | **Native flows** on `@xyflow/react` 12.12.1 (MIT), executed by the Ownvero CRM worker via platform jobs. The Mautic workflow canvas stays for engine journeys. | Mautic cannot trigger on deals, tasks or Ownvero CRM forms. |
+| D7 | **Analytics** reads the `events` table, Ownvero CRM records and the existing Umami/Listmonk adapters. No new analytics engine. | Requirement §9. |
 | D8 | Kanban drag and drop: `@dnd-kit/core` 6.3.1 + `@dnd-kit/sortable` 10.0.0 (MIT). | Accessible keyboard dragging. |
-| D9 | **Payments through Stripe's REST API, no SDK**: hosted Checkout per invoice balance, refunds, and a webhook verified with the documented HMAC scheme (5-minute tolerance), processed once per event id in a transaction. OVELIO never handles card data. | Three endpoints do not justify a dependency; idempotency is ours to guarantee either way. |
+| D9 | **Payments through Stripe's REST API, no SDK**: hosted Checkout per invoice balance, refunds, and a webhook verified with the documented HMAC scheme (5-minute tolerance), processed once per event id in a transaction. Ownvero CRM never handles card data. | Three endpoints do not justify a dependency; idempotency is ours to guarantee either way. |
 | D10 | **Native simple e-signature** on proposals (typed name + consent + evidence record with a SHA-256 of the accepted content). Documenso (AGPL-3.0) evaluated and not incorporated; a qualified-signature provider can be added behind the same acceptance step. | Licence, and the evidence a simple signature needs is small. |
 | D11 | **Experiments judge outcomes, never opens**: workflow A/B splits measure clicks (signed `/r/` redirects, scanners flagged), conversions, qualified leads or won revenue; two-proportion z-test or Welch, minimum 100 contacts and 5 outcomes per path, p < 0.05. | Apple Mail Privacy Protection and scanners make opens unreliable. |
-| D12 | **Public revenue paths are `/proposal/` and `/pay/`**, never `/q/` or `/p/` (Caddy sends those to Umami tracked links). Public OVELIO paths are listed in Caddy's `@ovelioPublic` so they never receive the console session. | Found as a production routing defect during wave two. |
-| D13 | **Developer previews may use an isolated embedded database.** Set `OVELIO_PREVIEW_DB=embedded` in the Vercel Preview environment to select PGlite when a shared `DATABASE_URL` is inherited. | Keeps preview changes in their own instance. Developer preview data can reset on restart and vary across instances. |
+| D12 | **Public revenue paths are `/proposal/` and `/pay/`**, never `/q/` or `/p/` (Caddy sends those to Umami tracked links). Public Ownvero CRM paths are listed in Caddy's `@ownveroCrmPublic` so they never receive the console session. | Found as a production routing defect during wave two. |
+| D13 | **Developer previews may use an isolated embedded database.** Set `OWNVERO_CRM_PREVIEW_DB=embedded` in the Vercel Preview environment to select PGlite when a shared `DATABASE_URL` is inherited. | Keeps preview changes in their own instance. Developer preview data can reset on restart and vary across instances. |
 
 Licences checked 2026-11-25: all of the above are MIT, BSD-3-Clause or Apache-2.0. Twenty (AGPL-3.0), Mautic (GPL-3.0) and Listmonk (AGPL-3.0) are references only: read behaviour, never copy code.
 
@@ -93,8 +93,8 @@ Rules: stay in your files. A change you need in a lead-owned file goes in its ow
 - Never present sample data as live: preview records are seeded and labelled; estimates (forecast, weighted pipeline) are labelled as estimates.
 - Never report success that did not happen: show the mailer's `not_sent` / `blocked` reasons and engine errors as they are.
 - Responsive to 390 px wide; keyboard reachable; labelled controls.
-- Unit tests named with your ID prefix, e.g. `test('CRM-03 dragging a deal to Won closes it', …)`. DB-backed tests set `process.env.OVELIO_DEV_PREVIEW = 'true'` before importing server modules (see `test/unit/plt-records-mailer.test.ts`).
-- Verify: `npm run lint && npm run typecheck && npm test && npm run build`. Check your screens in a browser: `OVELIO_DEV_PREVIEW=true npx next start -p <port>` after a build, sign in with `POST /api/auth/dev-login` (Origin header = the server origin), and capture Playwright screenshots at 1440×900 and 390×844.
+- Unit tests named with your ID prefix, e.g. `test('CRM-03 dragging a deal to Won closes it', …)`. DB-backed tests set `process.env.OWNVERO_CRM_DEV_PREVIEW = 'true'` before importing server modules (see `test/unit/plt-records-mailer.test.ts`).
+- Verify: `npm run lint && npm run typecheck && npm test && npm run build`. Check your screens in a browser: `OWNVERO_CRM_DEV_PREVIEW=true npx next start -p <port>` after a build, sign in with `POST /api/auth/dev-login` (Origin header = the server origin), and capture Playwright screenshots at 1440×900 and 390×844.
 
 ## 5. Acceptance journeys
 
@@ -139,7 +139,7 @@ work: PE 060-069, CR 011-019, MC 021-029 / 032-039, PL 042-049 / 070-079, IQ 051
 | Configurable dashboards | Overview + 6 analytics pages | Executive, Sales and Marketing dashboards with widget choice and date comparison | P1 | PE | Hide a widget, reload, still hidden |
 | Table density and kit | DataTable added | Density toggle, inline edit, used by CRM lists | P1 | PE, CR | Compact and comfortable both readable at 390 px |
 | CRM lists | Legacy contacts/companies tables | Owner, stage, last activity, open deals, inline edit, advanced filters, saved views | P0 | CR | Filter by owner and stage, save view, bulk reassign |
-| Duplicates and merge | None | Detect and merge contacts with all OVELIO associations moved | P0 | CR | Merge two contacts; deals, tasks and activities follow the survivor |
+| Duplicates and merge | None | Detect and merge contacts with all Ownvero CRM associations moved | P0 | CR | Merge two contacts; deals, tasks and activities follow the survivor |
 | Lead routing | None | Round-robin and rule-based assignment on new leads | P0 | CR | Form lead is assigned to the next rep in rotation |
 | Deal cards and stage rules | Value, owner, close date | Last interaction, next action, health, stage requirements | P1 | CR | Move into a stage with a missing required field is refused with the reason |
 | Sequence safety | Delays, stop on reply | Recipient time zone send windows, daily limits | P1 | CR | Steps outside the window wait for the next window |
@@ -148,7 +148,7 @@ work: PE 060-069, CR 011-019, MC 021-029 / 032-039, PL 042-049 / 070-079, IQ 051
 | Email experiments | None | Subject A/B with deterministic allocation, minimum sample and significance | P1 | MC | Winner is declared only when the test is significant |
 | Template factory | 24 email + 16 page templates written by hand | Layouts x brand tokens x content schemas, industry kits, auto thumbnails, validation | P0 | MC | Factory output compiles with zero MJML errors and renders thumbnails |
 | Forms and funnels | Single-step forms, linear funnels | Multi-step forms, conditional fields, secure uploads, page rollback | P1 | MC | Conditional field shows only when its rule matches; rollback restores a page |
-| Persistent media | Engine media + preview data URLs | OVELIO media store with type sniffing, size limits, SVG sanitising | P1 | PL | Upload survives restart; a script in an SVG is removed |
+| Persistent media | Engine media + preview data URLs | Ownvero CRM media store with type sniffing, size limits, SVG sanitising | P1 | PL | Upload survives restart; a script in an SVG is removed |
 | Independent acceptance | Preview suite + CI on engines | Preview suite in CI; QA verification of specialists' claims | P0 | IQ | CI runs both suites green |
 
 Wave one gate: CI run 38 green on 2392ff6 (engines, preview suite, 2.0 records survive restart and restore);
@@ -160,17 +160,17 @@ Rollback points: `fccb9d0` main before 2.0; `a29fb83` first CI-verified 2.0 buil
 
 ### Wave two: complete the customer lifecycle (status: in progress)
 
-Branch `claude/serene-brahmagupta-ekl58t` (from main `e56d866`). Recovery resumed at `b361bee` after [CI 45847631358](https://github.com/kierantrestain/OVELIO/actions/runs/45847631358) passed. Current migration ownership covers 014 revenue, 015–019 inbox, 042–043 webhooks, 071–072 and 074 calendar, and 073 inbox routing. Assignment and release rules live in [AGENTS.md](../../AGENTS.md).
+Branch `claude/serene-brahmagupta-ekl58t` (from main `e56d866`). Recovery resumed at `b361bee` after [CI 45847631358](https://github.com/kierantrestain/Ownvero-CRM/actions/runs/45847631358) passed. Current migration ownership covers 014 revenue, 015–019 inbox, 042–043 webhooks, 071–072 and 074 calendar, and 073 inbox routing. Assignment and release rules live in [AGENTS.md](../../AGENTS.md).
 
 #### Priority zero: recovery and mailbox privacy
 
 - No calendar or threaded-inbox branch from the previous session was found on the remote or in the accessible checkout. Keep `b361bee` and `e56d866` as rollback points.
 - INB-01–04 require the same current mailbox ownership or membership on inbox summaries, threads, search, CRM timelines and events, and CSV export. Migration 015 backfills mailbox provenance and keeps unassignable historical copies private. Administrators can disconnect mailboxes and inspect connection metadata. Owners grant and revoke read access and retain sending and manual sync.
-- The authenticated INB-01–04 suite passed on PostgreSQL 18 with a synthetic directory. INB-05 checks session-bound OAuth state and preserves mailbox ownership on reconnect using synthetic provider responses. [CI 45866331774](https://github.com/kierantrestain/OVELIO/actions/runs/45866331774) passed for `b7707df`, including the Compose integration, persistence, isolation and backup restore steps. The local browser gate reported 159 passes and one existing skip.
-- The [protected developer preview](https://ovelio-p3nj15enf-kierantrestain-9646s-projects.vercel.app) returned HTTP 200 and `a503d64cc3080e6fb00eaf1830669ba17dc3e4b3` from `/api/health`. The earlier or inherited PostgreSQL configuration returned 503 in the new preview. Vercel has no connected Git repository, so the lead deployed the exact SHA manually and scoped the embedded override to Preview. The public alias resolved to `fccb9d0` at recovery.
-- The [Wave Two preview at b8ab880](https://ovelio-4ws4kn2zo-kierantrestain-9646s-projects.vercel.app) passed deployed health and login smoke checks. Local lint, type checking, production build, 364 unit tests and 163 browser tests passed, with one existing browser skip. The full Compose gate includes the new calendar contention and inbound webhook gateway cases.
-- The recovery checkpoint `ae08081` passed full Compose CI, including restart, independent client isolation, backup and restore. Vercel reported the same SHA at the protected preview health endpoint. [CI 45872996055](https://github.com/kierantrestain/OVELIO/actions/runs/45872996055), [protected preview](https://ovelio-5fq2om1fq-kierantrestain-9646s-projects.vercel.app)
-- The first communications and calendar checkpoint `1695fef` passed lint, type checking, 379 unit tests, the production audit at the high threshold, production build, 163 preview browser tests with one existing skip, 10 Compose integrations, three Compose browser tests, restart, backup, restore and client isolation. [CI 45880963478](https://github.com/kierantrestain/OVELIO/actions/runs/45880963478)
+- The authenticated INB-01–04 suite passed on PostgreSQL 18 with a synthetic directory. INB-05 checks session-bound OAuth state and preserves mailbox ownership on reconnect using synthetic provider responses. [CI 45866331774](https://github.com/kierantrestain/Ownvero-CRM/actions/runs/45866331774) passed for `b7707df`, including the Compose integration, persistence, isolation and backup restore steps. The local browser gate reported 159 passes and one existing skip.
+- The [protected developer preview](https://ownvero-crm-p3nj15enf-kierantrestain-9646s-projects.vercel.app) returned HTTP 200 and `a503d64cc3080e6fb00eaf1830669ba17dc3e4b3` from `/api/health`. The earlier or inherited PostgreSQL configuration returned 503 in the new preview. Vercel has no connected Git repository, so the lead deployed the exact SHA manually and scoped the embedded override to Preview. The public alias resolved to `fccb9d0` at recovery.
+- The [Wave Two preview at b8ab880](https://ownvero-crm-4ws4kn2zo-kierantrestain-9646s-projects.vercel.app) passed deployed health and login smoke checks. Local lint, type checking, production build, 364 unit tests and 163 browser tests passed, with one existing browser skip. The full Compose gate includes the new calendar contention and inbound webhook gateway cases.
+- The recovery checkpoint `ae08081` passed full Compose CI, including restart, independent client isolation, backup and restore. Vercel reported the same SHA at the protected preview health endpoint. [CI 45872996055](https://github.com/kierantrestain/Ownvero-CRM/actions/runs/45872996055), [protected preview](https://ownvero-crm-5fq2om1fq-kierantrestain-9646s-projects.vercel.app)
+- The first communications and calendar checkpoint `1695fef` passed lint, type checking, 379 unit tests, the production audit at the high threshold, production build, 163 preview browser tests with one existing skip, 10 Compose integrations, three Compose browser tests, restart, backup, restore and client isolation. [CI 45880963478](https://github.com/kierantrestain/Ownvero-CRM/actions/runs/45880963478)
 
 | Slice | Status | Evidence |
 |---|---|---|
@@ -181,7 +181,7 @@ Branch `claude/serene-brahmagupta-ekl58t` (from main `e56d866`). Recovery resume
 | Calendar: owner-bound Google/Microsoft availability connections | implemented with provider fixtures | CAL-07–08 cover OAuth and revocation, busy-time buffers, connection errors and concurrent connection changes. Checks cover the primary calendar and Microsoft work/school accounts. |
 | Calendar: native landing-page booking buttons | implemented | SIT-17 verifies booking references and canonical URLs. SIT-18 exercises keyboard insertion, publish and signed-out navigation at 390 px. |
 | Calendar: opt-in provider-side appointment copies | implemented with provider fixtures | CAL-09–10 cover idempotent Google and Microsoft creation, reschedule, cancellation and write-grant revocation. Copies are private, busy and omit guest details. |
-| Calendar: incremental changes from external calendars | pending | The provider is checked on demand for busy intervals. OVELIO remains the source for edits to native appointments. |
+| Calendar: incremental changes from external calendars | pending | The provider is checked on demand for busy intervals. Ownvero CRM remains the source for edits to native appointments. |
 | Inbox: mailbox privacy, explicit sharing, threaded reads, search, scoped CSV | implemented | INB-01–05 synthetic-provider / real PostgreSQL checks |
 | Inbox: bodies, attachments, read markers and replies | implemented with provider fixtures | INB-06–09, INB-17–18. Downloads and reads recheck current membership, and owner replies use the verified thread and consent. Attachments up to 10 MiB can be downloaded. |
 | Inbox: provider sync, team handling, routing and first-response report | implemented with provider fixtures | INB-10–16, INB-19–22, IQ-26. Gmail History and Outlook folder delta checkpoints follow a bounded 30-day backfill. Team queue and response report enforce current mailbox ACL. |
@@ -200,7 +200,7 @@ Pending external verification includes live Stripe Checkout, refunds and reconci
 
 The response-time report took 8.2 ms for one warmed local PostgreSQL 18 handler call with 60,000 synthetic messages across 300 threads. The query plan stopped the inbound index scan at 5,001 rows. Full-volume application and competitive workflow benchmarks remain open.
 
-Native calendar uses the existing directory, event and jobs contracts. Reservations lock host rows across booking types. This keeps scheduling on OVELIO's existing PostgreSQL runtime. [Easy!Appointments requirements](https://github.com/alextselegidis/easyappointments#-installation-production)
+Native calendar uses the existing directory, event and jobs contracts. Reservations lock host rows across booking types. This keeps scheduling on Ownvero CRM's existing PostgreSQL runtime. [Easy!Appointments requirements](https://github.com/alextselegidis/easyappointments#-installation-production)
 
 **Continuation point** — Add incremental inbound calendar reconciliation and official WhatsApp/SMS/live chat adapters. Extend connectors and workflow execution, then complete campaign operations and accounting reconciliation. Use IQ-25 and the existing calendar/inbox browser and server suites as the integration baseline. Open Wave Three after the Wave Two gate, then validate enterprise isolation, install/restore and market benchmarks for Wave Four.
 

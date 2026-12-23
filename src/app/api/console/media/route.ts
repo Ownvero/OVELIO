@@ -10,7 +10,7 @@ import { listMedia, saveMedia, uploadedMedia } from '@/server/media';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-/** OVELIO's own media store first, then the newsletter engine's existing media (the preview's sample stand-in). */
+/** Ownvero CRM's own media store first, then the newsletter engine's existing media (the preview's sample stand-in). */
 export async function GET() {
   try {
     await requireUser('marketer');

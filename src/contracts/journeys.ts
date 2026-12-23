@@ -1,4 +1,4 @@
-// Lane 4 (Campaigns & Automations) contracts: OVELIO's native flow engine and the marketing campaign hub.
+// Lane 4 (Campaigns & Automations) contracts: Ownvero CRM's native flow engine and the marketing campaign hub.
 // Shared by the server (src/server/journeys/) and the console (src/components/journeys/), so validation, node
 // summaries, layout and templates are identical on both sides. Owned by lane 4 (docs/rebuild/TRACKER.md §3).
 
@@ -66,7 +66,7 @@ export type FlowTriggerSpec = {
 };
 
 export const flowTriggerSpecs: FlowTriggerSpec[] = [
-  { type: 'form.submitted', label: 'Form submitted', group: 'Forms & pages', description: 'Someone submits an OVELIO form.', filters: ['form'] },
+  { type: 'form.submitted', label: 'Form submitted', group: 'Forms & pages', description: 'Someone submits an Ownvero CRM form.', filters: ['form'] },
   { type: 'page.converted', label: 'Landing page conversion', group: 'Forms & pages', description: 'A visitor converts on a landing page.', filters: ['page'] },
   { type: 'page.viewed', label: 'Landing page viewed', group: 'Forms & pages', description: 'A known contact views a landing page.', filters: ['page'] },
   { type: 'deal.created', label: 'Deal created', group: 'Sales', description: 'A deal is added to a pipeline.', filters: ['pipeline'] },

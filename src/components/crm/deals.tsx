@@ -458,7 +458,7 @@ export function SalesDeals({ initialCreate = false, initialView = 'board' }: { i
         </SegmentedControl>
         <Button label="Import deals" icon={<Upload size={15} />} href="/sales/import" as={NextLink} />
         <Button label="Export CSV" icon={<Download size={15} />} isLoading={action.busy}
-          onClick={() => void action.run(async () => saveFile(await api<string>(`/sales/deals/export?${filterQuery(filters, current)}`), 'ovelio-deals.csv', 'text/csv'))} />
+          onClick={() => void action.run(async () => saveFile(await api<string>(`/sales/deals/export?${filterQuery(filters, current)}`), 'ownvero-crm-deals.csv', 'text/csv'))} />
         <Button label="New deal" variant="primary" icon={<Plus size={16} />} isDisabled={!items.length} onClick={() => setCreating(true)} />
       </>} />
     <AsyncState loading={pipelines.loading && !pipelines.data} error={pipelines.error} retry={pipelines.refresh} />
@@ -580,7 +580,7 @@ export function DealView({ id }: { id: string }) {
         <Panel title="Log activity">
           <ActivityLogger dealId={deal.id} contactId={deal.contactId} companyId={deal.companyId} onLogged={detail.refresh} />
         </Panel>
-        <Panel title="Timeline" description="Activities, emails and changes from every part of OVELIO, newest first.">
+        <Panel title="Timeline" description="Activities, emails and changes from every part of Ownvero CRM, newest first.">
           <Timeline items={data.timeline} />
         </Panel>
       </div>

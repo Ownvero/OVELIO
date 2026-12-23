@@ -13,16 +13,16 @@ test('SEC-C04 production workflows require an exact HTTPS origin and reject priv
   const { webhookPolicy, postWebhook } = await import('../../src/server/outbound');
   const before = process.env;
   try {
-    process.env = { ...before, OVELIO_ENV: 'production', OVELIO_WEBHOOK_ORIGINS: '', OVELIO_WEBHOOK_ALLOW_PRIVATE: 'true' };
+    process.env = { ...before, OWNVERO_CRM_ENV: 'production', OWNVERO_CRM_WEBHOOK_ORIGINS: '', OWNVERO_CRM_WEBHOOK_ALLOW_PRIVATE: 'true' };
     const url = new URL('https://hooks.example.test/v1');
     assert.throws(() => webhookPolicy(url), /approve/);
-    process.env.OVELIO_WEBHOOK_ORIGINS = 'https://hooks.example.test,https://127.0.0.1';
+    process.env.OWNVERO_CRM_WEBHOOK_ORIGINS = 'https://hooks.example.test,https://127.0.0.1';
     assert.doesNotThrow(() => webhookPolicy(url));
     for (const raw of ['https://hooks.example.test.invalid', 'http://hooks.example.test', 'https://hooks.example.test:444',
       'https://user@hooks.example.test', 'https://127.0.0.1', 'https://[::ffff:7f00:1]']) {
       assert.throws(() => webhookPolicy(new URL(raw)));
     }
-    process.env.OVELIO_WEBHOOK_ORIGINS = 'https://localhost';
+    process.env.OWNVERO_CRM_WEBHOOK_ORIGINS = 'https://localhost';
     await assert.rejects(postWebhook(new URL('https://localhost/'), '{}', {}), /private or reserved/);
   } finally {
     process.env = before;

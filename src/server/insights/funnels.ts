@@ -1,4 +1,4 @@
-// Funnels from OVELIO events: multi-step funnels (funnel.step_viewed / funnel.completed), landing page conversion
+// Funnels from Ownvero CRM events: multi-step funnels (funnel.step_viewed / funnel.completed), landing page conversion
 // (page.viewed → form.submitted on that page by the same visitor) and the lead-to-revenue lifecycle funnel.
 import type { User } from '@/contracts';
 import type { FunnelResult, FunnelStep, FunnelsReport, PageConversionRow } from '@/contracts/insights';

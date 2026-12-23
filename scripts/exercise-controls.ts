@@ -1,4 +1,4 @@
-// OVELIO 3.0 control exerciser (O3F-). On a running developer preview (sample data, nothing leaves the machine), opens
+// Ownvero CRM 3.0 control exerciser (O3F-). On a running developer preview (sample data, nothing leaves the machine), opens
 // every navigation route, then clicks each visible, enabled, non-destructive button-like control in turn on a fresh
 // load and records what happened: a dialog/menu/drawer opened, the URL changed, a console API request was made, the
 // DOM changed, or nothing at all ("inert"). Links are checked by fetching their targets. Page errors and console API
@@ -7,7 +7,7 @@
 // Destructive or outward-facing controls (delete, archive, send, launch, publish, sign out, disconnect …) are not
 // clicked; they are listed as "skipped (destructive)" and covered by named unit and journey tests instead.
 //
-//   node --import tsx scripts/exercise-controls.ts --out docs/release/evidence/ovelio-3/after/exercise.json [--base http://localhost:3206]
+//   node --import tsx scripts/exercise-controls.ts --out docs/release/evidence/ownvero-crm-3/after/exercise.json [--base http://localhost:3206]
 import { mkdir, writeFile } from 'node:fs/promises';
 import { existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -19,7 +19,7 @@ import { workspaces } from '../src/components/nav';
 const args = new Map<string, string>();
 for (let index = 2; index < process.argv.length; index += 2) args.set(process.argv[index].replace(/^--/, ''), process.argv[index + 1]);
 const base = args.get('base') ?? 'http://localhost:3206';
-const out = args.get('out') ?? 'docs/release/evidence/ovelio-3/exercise.json';
+const out = args.get('out') ?? 'docs/release/evidence/ownvero-crm-3/exercise.json';
 const only = args.get('routes')?.split(',');
 const routes = only ?? [...new Set(workspaces.flatMap(space => space.items.map(item => item.href)))];
 const destructive = /delete|remove|archive|discard|sign out|log out|disconnect|revoke|send( |$)|send now|launch|publish|unpublish|start sending|cancel campaign|refund|void|merge|reset|retry all|deactivate|disable/i;

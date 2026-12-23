@@ -1,4 +1,4 @@
-// The configured link is included in an email. OVELIO never fetches it or infers a review from a click.
+// The configured link is included in an email. Ownvero CRM never fetches it or infers a review from a click.
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { ContactReviews } from '@/contracts/reviews';
@@ -77,7 +77,7 @@ async function sendRequest(contactId: number, requestKey: string, actor: User) {
     throw new AppError(409, 'The contact or review link changed. Refresh and check the details.');
   }
   if (state.problem) throw new AppError(409, state.problem);
-  if (isDevPreviewMode() && process.env.SMTP_GATEWAY_HOST && process.env.SMTP_OVELIO_PASSWORD) {
+  if (isDevPreviewMode() && process.env.SMTP_GATEWAY_HOST && process.env.SMTP_OWNVERO_CRM_PASSWORD) {
     throw new AppError(409, 'Review requests cannot use a live gateway in preview.');
   }
   // Claim before calling the relay. A process interruption can leave an unconfirmed attempt but the same

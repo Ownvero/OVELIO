@@ -1,4 +1,4 @@
-// OVELIO's native flow engine (lane 4, docs/rebuild/TRACKER.md D6). Platform events enrol contacts in published
+// Ownvero CRM's native flow engine (lane 4, docs/rebuild/TRACKER.md D6). Platform events enrol contacts in published
 // flows; every step runs as a platform job ('journeys.step'), writes the step log, and schedules the next step.
 // Nothing is simulated: each action runs against the directory, records, mailer or a real HTTP endpoint, or is
 // logged as skipped/failed with the reason.
@@ -504,10 +504,10 @@ async function sendWebhook(node: FlowNode, ctx: StepContext): Promise<Outcome> {
   try {
     status = await postWebhook(url, body, {
       'content-type': 'application/json',
-      'user-agent': 'OVELIO-Workflows/1.0',
-      'x-ovelio-timestamp': timestamp,
-      'x-ovelio-signature': webhookSignature(secret, timestamp, body),
-      'x-ovelio-delivery': `${ctx.enrolment.id}:${ctx.seq}`,
+      'user-agent': 'Ownvero-CRM-Workflows/1.0',
+      'x-ownvero-crm-timestamp': timestamp,
+      'x-ownvero-crm-signature': webhookSignature(secret, timestamp, body),
+      'x-ownvero-crm-delivery': `${ctx.enrolment.id}:${ctx.seq}`,
     });
   } catch (error) {
     if (error instanceof UnsafeTarget) throw new StepError(error.message, false);

@@ -157,8 +157,8 @@ async function messages(q: InsightsQuery, drill: DrillParams, page: number): Pro
     p.values,
   );
   return {
-    title: 'Emails sent by OVELIO', kind: 'messages', currency: q.currency, page, limit: PAGE_SIZE, total: Number(result.rows[0]?.total ?? 0),
-    definition: 'Emails OVELIO delivered through its mail gateway in the period (test sends excluded).',
+    title: 'Emails sent by Ownvero CRM', kind: 'messages', currency: q.currency, page, limit: PAGE_SIZE, total: Number(result.rows[0]?.total ?? 0),
+    definition: 'Emails Ownvero CRM delivered through its mail gateway in the period (test sends excluded).',
     rows: result.rows.map(row => ({
       id: row.id, title: row.subject, subtitle: `${row.to_email} · ${row.category}`, href: contactHref(row.contact_id),
       date: fmtDate(row.sent_at), amount: null, status: 'sent',

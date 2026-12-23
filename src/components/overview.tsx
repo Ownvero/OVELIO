@@ -1,6 +1,6 @@
 'use client';
 
-// The OVELIO home screen (/overview): today's numbers, my tasks, pipeline snapshot, recent leads, campaigns in flight,
+// The Ownvero CRM home screen (/overview): today's numbers, my tasks, pipeline snapshot, recent leads, campaigns in flight,
 // email and website pulse, and a first-use checklist built from the workspace's real state.
 import { ArrowDown, ArrowUp, Check, CircleAlert, SlidersHorizontal, Star } from 'lucide-react';
 import { useState, useSyncExternalStore } from 'react';
@@ -58,7 +58,7 @@ function readDismissed() {
 
 function Checklist({ steps, onDismiss }: { steps: OnboardingStep[]; onDismiss: () => void }) {
   const done = steps.filter(step => step.done).length;
-  return <Panel title="Get OVELIO set up" description={`${done} of ${steps.length} done. Each step unlocks more of your reporting.`}
+  return <Panel title="Get Ownvero CRM set up" description={`${done} of ${steps.length} done. Each step unlocks more of your reporting.`}
     action={<Button size="sm" variant="ghost" label="Hide checklist" onClick={onDismiss} />}>
     <div className="ov-insights-progress" role="progressbar" aria-label="Setup progress" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done}>
       <span style={{ width: `${(done / steps.length) * 100}%` }} />
@@ -97,10 +97,10 @@ function EmailPulse({ data }: { data: HomeData }) {
   const [range] = useState(() => ({ startAt: Date.now() - 30 * DAY, endAt: Date.now() + 1 }));
   const latest = newsletters.items ? newsletterTotals(newsletters.items, range).items
     .sort((a, b) => Date.parse(b.sendAt ?? b.createdAt ?? '') - Date.parse(a.sendAt ?? a.createdAt ?? ''))[0] : undefined;
-  const sent = data.ovelioEmails;
+  const sent = data.ownveroCrmEmails;
   return <div className="ov-stack-sm">
     <div className="ov-insights-mini ov-insights-mini--labelled">
-      <div><span className="ov-insights-mini-label">Sent by OVELIO, 7 days</span><strong>{formatCount(sent.sent7d)}</strong>
+      <div><span className="ov-insights-mini-label">Sent by Ownvero CRM, 7 days</span><strong>{formatCount(sent.sent7d)}</strong>
         <small>{formatCount(sent.sentPrevious7d)} the week before</small></div>
       <div><span className="ov-insights-mini-label">Not delivered, 7 days</span><strong>{formatCount(sent.notSent7d)}</strong>
         <small>Blocked by consent, failed, or no mail gateway</small></div>

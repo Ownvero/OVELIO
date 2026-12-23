@@ -26,7 +26,7 @@ export type ConsoleAppointment = Appointment & {
   contactId: number;
   dealId: string | null;
   hasStarted: boolean;
-  /** An open conflict detected in a connected provider calendar. OVELIO never resolves it automatically. */
+  /** An open conflict detected in a connected provider calendar. Ownvero CRM never resolves it automatically. */
   externalConflict: boolean;
 };
 export type PublicBooking = {

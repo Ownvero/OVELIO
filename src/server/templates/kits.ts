@@ -1,4 +1,4 @@
-// OVELIO 3.0 starter campaign kits (workstream E): the plan a kit makes and the drafts it creates. Applying a kit makes
+// Ownvero CRM 3.0 starter campaign kits (workstream E): the plan a kit makes and the drafts it creates. Applying a kit makes
 // a draft campaign (with its UTM slug), a thank-you page, a draft form that records consent and tags the contact, the
 // landing page bound to that form, email designs, an unpublished workflow that connects them and a tracked link.
 // Every piece goes through its own lane's create function, so validation, audit and consent handling are unchanged.
@@ -130,7 +130,7 @@ export async function applyStarterKit(key: string, input: KitApplyInput, user: U
   const checkpoint = (step: string) => { if (options.failAfter === step) throw new Error(`Injected failure after ${step}.`); };
   try {
     const campaign = await createCampaign({
-      name: campaignName, objective: kit.objective, description: kit.description, channels: kit.channels, utmSource: 'ovelio', utmMedium: 'email', startsOn: input.startsOn ?? null,
+      name: campaignName, objective: kit.objective, description: kit.description, channels: kit.channels, utmSource: 'ownvero_crm', utmMedium: 'email', startsOn: input.startsOn ?? null,
     }, user.id);
     created.push({ step: 'campaign', type: 'campaign', id: campaign.id, label: campaign.name, href: `/marketing/campaigns/${campaign.id}` });
     checkpoint('campaign');
@@ -205,7 +205,7 @@ export async function applyStarterKit(key: string, input: KitApplyInput, user: U
     if (pageId && want('link')) {
       const url = (await getPage(pageId)).url;
       const destination = /^https?:/.test(url) ? url : `${publicOrigin()}${url}`;
-      await addTrackedLink(campaign.id, { name: name('link'), destination, source: 'ovelio', medium: 'email' }, user.id);
+      await addTrackedLink(campaign.id, { name: name('link'), destination, source: 'ownvero_crm', medium: 'email' }, user.id);
       created.push({ step: 'link', type: 'link', id: pageId, label: name('link'), href: `/marketing/campaigns/${campaign.id}` });
       checkpoint('link');
     }

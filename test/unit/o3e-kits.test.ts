@@ -1,10 +1,10 @@
-// OVELIO 3.0 workstream E: starter campaign kits. A kit's plan names real catalogue templates, applying it creates
+// Ownvero CRM 3.0 workstream E: starter campaign kits. A kit's plan names real catalogue templates, applying it creates
 // exactly the planned drafts (nothing published or sent), a failure part-way removes them all, a retried request is
 // answered from the first run and analysts cannot apply kits.
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 
 const { db } = await import('../../src/server/db');
@@ -17,7 +17,7 @@ const { campaignEndpoints } = await import('../../src/server/journeys/campaign-r
 
 after(async () => { await db.close(); });
 
-const MAYA = { id: '00000000-0000-4000-8000-000000000002', role: 'marketer' as const, email: 'maya@ovelio.test', name: 'Maya' };
+const MAYA = { id: '00000000-0000-4000-8000-000000000002', role: 'marketer' as const, email: 'maya@ownvero-crm.test', name: 'Maya' };
 const ANALYST = { ...MAYA, role: 'analyst' as const };
 
 async function counts() {
@@ -74,7 +74,7 @@ test('O3E-12 applying a kit creates exactly the planned drafts, connected, and n
   assert.ok((form.settings.tags as string[]).includes(kit.tag));
   assert.equal(form.settings.thankYouPageId, id('thank-you'));
   const pageHtml = (await db.query<{ source: string }>('SELECT d.source FROM landing_pages p JOIN designs d ON d.id = p.design_id WHERE p.id = $1', [id('page')])).rows[0].source;
-  assert.match(pageHtml, new RegExp(`data-ovelio-form="${id('form')}"`), 'the page is bound to the kit form');
+  assert.match(pageHtml, new RegExp(`data-ownvero-crm-form="${id('form')}"`), 'the page is bound to the kit form');
   const flow = (await db.query<{ status: string; triggers: { type: string; filters: { formId?: string } }[]; graph: { nodes: { type: string; config: Record<string, unknown> }[] }; campaign_id: string }>(
     'SELECT status, triggers, graph, campaign_id FROM journey_flows WHERE id = $1', [id('workflow')])).rows[0];
   assert.notEqual(flow.status, 'published');

@@ -18,7 +18,7 @@ export function Providers({ initialMode, children }: { initialMode: ColorMode; c
   function toggle() {
     const next = mode === 'light' ? 'dark' : 'light';
     const secure = location.protocol === 'https:' ? '; Secure' : '';
-    document.cookie = `ovelio_theme=${next}; Path=/; SameSite=Lax; Max-Age=31536000${secure}`;
+    document.cookie = `ownvero_crm_theme=${next}; Path=/; SameSite=Lax; Max-Age=31536000${secure}`;
     document.documentElement.dataset.theme = next;
     setMode(next);
   }

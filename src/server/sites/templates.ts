@@ -18,7 +18,7 @@ export function validatePageTemplate(template: PageTemplate): string[] {
   if ((template.html.match(/<h1[\s>]/g) ?? []).length !== 1) issues.push('needs exactly one h1');
   if ((template.html.match(/<svg[^>]*>/g) ?? []).some(tag => !/aria-label|aria-hidden/.test(tag))) issues.push('has an unlabelled illustration');
   if (!template.css.includes('@media (max-width: 992px)') || !template.css.includes('@media (max-width: 480px)')) issues.push('is not responsive');
-  const slots = (template.html.match(/data-ovelio-form=""/g) ?? []).length;
+  const slots = (template.html.match(/data-ownvero-crm-form=""/g) ?? []).length;
   if (template.hasForm !== slots > 0) issues.push('form block and form definition disagree');
   if (template.hasForm) {
     const fields = template.form?.fields ?? [];
@@ -28,10 +28,10 @@ export function validatePageTemplate(template: PageTemplate): string[] {
     if (!settingsSchema.safeParse(template.form?.settings ?? {}).success) issues.push('form settings are invalid');
   }
   // The sanitiser drops empty attributes, so bind form blocks to a placeholder before comparing structure.
-  const bound = template.html.replace(/data-ovelio-form=""/g, `data-ovelio-form="${placeholderForm}"`);
+  const bound = template.html.replace(/data-ownvero-crm-form=""/g, `data-ownvero-crm-form="${placeholderForm}"`);
   const clean = sanitizePageHtml(bound);
   if (openingTags(clean) !== openingTags(bound)) issues.push('loses elements when sanitised');
-  if ((clean.match(new RegExp(`data-ovelio-form="${placeholderForm}"`, 'g')) ?? []).length !== slots) issues.push('loses its form block when sanitised');
+  if ((clean.match(new RegExp(`data-ownvero-crm-form="${placeholderForm}"`, 'g')) ?? []).length !== slots) issues.push('loses its form block when sanitised');
   return issues;
 }
 

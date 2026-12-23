@@ -1,4 +1,4 @@
-// Public serving for OVELIO's media store (src/server/media.ts): /media/<uuid>/<filename>. Used in emails and
+// Public serving for Ownvero CRM's media store (src/server/media.ts): /media/<uuid>/<filename>. Used in emails and
 // published pages, so no session is required; ids are random UUIDs, not enumerable.
 import { mediaHeaders, readMedia } from '@/server/media';
 

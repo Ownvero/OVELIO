@@ -1,4 +1,4 @@
-package com.ownvero.ovelio
+package com.ownvero.crm
 
 import java.net.URI
 import java.net.URL
@@ -49,7 +49,7 @@ internal class Console(address: String) {
             connection.useCaches = false
             connection.setRequestProperty("Origin", origin)
             connection.setRequestProperty("Accept", "application/json")
-            token?.let { connection.setRequestProperty("Cookie", "ovelio_session=$it") }
+            token?.let { connection.setRequestProperty("Cookie", "ownvero_crm_session=$it") }
             if (body != null) {
                 val bytes = body.toString().toByteArray(Charsets.UTF_8)
                 connection.requestMethod = "POST"
@@ -67,7 +67,7 @@ internal class Console(address: String) {
             }
             if (login) {
                 val fields = connection.headerFields.filterKeys { it.equals("Set-Cookie", ignoreCase = true) }.values.flatten()
-                val cookie = fields.firstOrNull { it.startsWith("ovelio_session=") }
+                val cookie = fields.firstOrNull { it.startsWith("ownvero_crm_session=") }
                     ?: throw ConsoleFailure("Missing session cookie.")
                 val attributes = cookie.split(';').drop(1).map { it.trim().lowercase() }
                 val value = cookie.substringBefore(';').substringAfter('=')

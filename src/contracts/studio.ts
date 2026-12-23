@@ -29,7 +29,7 @@ export type Design = DesignSummary & {
   document: Record<string, unknown>;
   /** MJML (or, for a saved block, an MJML fragment of mj-section/mj-wrapper elements). */
   source: string;
-  /** Compiled, sanitised HTML with OVELIO merge tags. */
+  /** Compiled, sanitised HTML with Ownvero CRM merge tags. */
   html: string;
   /** Engine records this design feeds (a Listmonk newsletter or transactional template). */
   links: DesignLink[];
@@ -105,7 +105,7 @@ export type EmailTemplateSummary = {
   source?: 'curated' | 'factory';
   industry?: string;
   useCase?: string;
-  /** OVELIO 3.0 catalogue metadata (workstream E): layout family and search tags. */
+  /** Ownvero CRM 3.0 catalogue metadata (workstream E): layout family and search tags. */
   layout?: string;
   tags?: string[];
 };
@@ -144,7 +144,7 @@ export type EngineExport = {
   engine: 'listmonk' | 'mautic';
   html: string;
   subject: string;
-  /** Tags OVELIO does not know (typos); they stay as written so a test shows them. */
+  /** Tags Ownvero CRM does not know (typos); they stay as written so a test shows them. */
   unknownTags: string[];
   /** Notes about tags the engine fills differently (fallbacks, optional attributes). */
   notes: string[];
@@ -250,7 +250,7 @@ export type DeliverabilityCheck = {
 
 export type LinkCheck = { url: string; status: 'ok' | 'redirect' | 'broken' | 'unreachable' | 'skipped'; code: number | null; detail: string };
 
-// ── OVELIO 3.0 Newsletter Studio: persistent newsletter drafts (workstream C, migration 086) ──────────────────────
+// ── Ownvero CRM 3.0 Newsletter Studio: persistent newsletter drafts (workstream C, migration 086) ──────────────────────
 
 export const newsletterSteps = ['design', 'audience', 'review', 'send'] as const;
 export type NewsletterStep = (typeof newsletterSteps)[number];

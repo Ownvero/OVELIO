@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 
 const { db } = await import('../../src/server/db');
@@ -15,7 +15,7 @@ type Deal = import('../../src/contracts/crm').Deal;
 
 after(async () => { await db.close(); });
 
-const user = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ovelio.test', name: 'Developer Test', role: 'admin' as const };
+const user = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ownvero-crm.test', name: 'Developer Test', role: 'admin' as const };
 
 async function call<T>(method: string, path: string, body?: unknown, query = ''): Promise<T> {
   const entry = crmModule.endpoints.find(item => item.method === method && item.path.test(path));
@@ -189,15 +189,15 @@ test('CRM-10 mailbox tokens are encrypted, OAuth URLs carry state and PKCE, and 
   const graph = new URL(mailboxes.buildAuthUrl('microsoft', { state: 's2', challenge: 'c2', redirectUri: 'http://localhost/cb' }, { MICROSOFT_CLIENT_ID: 'ms' } as unknown as NodeJS.ProcessEnv));
   assert.match(graph.searchParams.get('scope') ?? '', /offline_access/);
   const parsed = mailboxes.parseGmailMessage({ id: 'g1', threadId: 'th1', snippet: 'Sounds good', internalDate: '1764000000000', payload: { headers: [
-    { name: 'From', value: 'Claire Bennett <claire.bennett@northbridge.example>' }, { name: 'To', value: 'rep@ovelio.test' }, { name: 'Subject', value: 'Re: Proposal' }] } });
+    { name: 'From', value: 'Claire Bennett <claire.bennett@northbridge.example>' }, { name: 'To', value: 'rep@ownvero-crm.test' }, { name: 'Subject', value: 'Re: Proposal' }] } });
   assert.equal(parsed.from, 'claire.bennett@northbridge.example');
   assert.equal(mailboxes.parseGraphMessage({ id: 'o1', conversationId: 'c', from: { emailAddress: { address: 'A@B.example' } } }).from, 'a@b.example');
   const [claire] = await searchContacts('claire');
-  const mailbox = (await db.query<{ id: string }>(`INSERT INTO crm_mailboxes (user_id, provider, email, refresh_token_enc) VALUES ($1, 'google', 'rep@ovelio.test', 'x') RETURNING id`, [user.id])).rows[0].id;
+  const mailbox = (await db.query<{ id: string }>(`INSERT INTO crm_mailboxes (user_id, provider, email, refresh_token_enc) VALUES ($1, 'google', 'rep@ownvero-crm.test', 'x') RETURNING id`, [user.id])).rows[0].id;
   await db.query(`INSERT INTO crm_mailbox_messages (mailbox_id, provider_message_id, thread_id, contact_id, direction, occurred_at)
     VALUES ($1, 'sent1', 'th1', $2, 'outbound', $3)`, [mailbox, claire.id, new Date(Date.parse(parsed.at) - 60_000).toISOString()]);
-  assert.equal(await mailboxes.ingestMessages(mailbox, 'rep@ovelio.test', [parsed]), 1);
-  assert.equal(await mailboxes.ingestMessages(mailbox, 'rep@ovelio.test', [parsed]), 0, 'sync is idempotent');
+  assert.equal(await mailboxes.ingestMessages(mailbox, 'rep@ownvero-crm.test', [parsed]), 1);
+  assert.equal(await mailboxes.ingestMessages(mailbox, 'rep@ownvero-crm.test', [parsed]), 0, 'sync is idempotent');
   const replies = await listEvents({ contactId: claire.id, types: ['email.replied'] }, user.id);
   assert.ok(replies.some(event => event.properties.messageId === 'g1'));
 });
@@ -214,9 +214,9 @@ test('CRM-11 preview seed creates two pipelines and sample deals; search finds d
 });
 
 test('INB-05 mailbox connection state belongs to the signed-in owner and reconnect preserves ownership', async t => {
-  const owner = { id: '00000000-0000-4000-8000-000000000002', name: 'Maya', email: 'maya@ovelio.test', role: 'marketer' as const };
+  const owner = { id: '00000000-0000-4000-8000-000000000002', name: 'Maya', email: 'maya@ownvero-crm.test', role: 'marketer' as const };
   const state = 'synthetic-mailbox-connection';
-  const email = 'reconnect@ovelio.test';
+  const email = 'reconnect@ownvero-crm.test';
   const previousKey = process.env.MAILBOX_ENCRYPTION_KEY;
   process.env.MAILBOX_ENCRYPTION_KEY = Buffer.alloc(32, 3).toString('base64');
   t.after(() => {

@@ -1,4 +1,4 @@
--- OVELIO 3.0 first-run setup (workstream A). Completion of each step is derived from real workspace state; this
+-- Ownvero CRM 3.0 first-run setup (workstream A). Completion of each step is derived from real workspace state; this
 -- table only records what a person chose: to skip a non-essential step for now, or to confirm a step that has no
 -- machine-checkable signal (reviewing the default pipeline).
 CREATE TABLE setup_steps (

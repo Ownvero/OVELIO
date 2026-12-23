@@ -4,11 +4,11 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { User } from '../../src/contracts';
 
 export function testEnv() {
-  const file = process.env.OVELIO_TEST_ENV_FILE ?? '.env';
+  const file = process.env.OWNVERO_CRM_TEST_ENV_FILE ?? '.env';
   if (existsSync(file)) process.loadEnvFile(file);
-  const origin = process.env.OVELIO_TEST_ORIGIN ?? process.env.APP_ORIGIN;
-  const email = process.env.OVELIO_ADMIN_EMAIL;
-  const password = process.env.OVELIO_ADMIN_PASSWORD;
+  const origin = process.env.OWNVERO_CRM_TEST_ORIGIN ?? process.env.APP_ORIGIN;
+  const email = process.env.OWNVERO_CRM_ADMIN_EMAIL;
+  const password = process.env.OWNVERO_CRM_ADMIN_PASSWORD;
   if (!origin || !email || !password) throw new Error('Generate a test environment and start the Compose stack first.');
   return { origin, email, password, mailpit: 'http://localhost:' + (process.env.MAILPIT_PORT ?? '8025') };
 }
@@ -20,8 +20,8 @@ export async function apiClient(environment = testEnv()) {
     headers: { origin, 'content-type': 'application/json' },
     body: JSON.stringify({ email, password }),
   });
-  assert.equal(login.status, 200, 'OVELIO sign-in');
-  const session = login.headers.getSetCookie().find(cookie => cookie.startsWith('ovelio_session='))?.split(';', 1)[0];
+  assert.equal(login.status, 200, 'Ownvero CRM sign-in');
+  const session = login.headers.getSetCookie().find(cookie => cookie.startsWith('ownvero_crm_session='))?.split(';', 1)[0];
   assert.ok(session, 'authenticated session cookie');
   const user = await login.json() as User;
   return {

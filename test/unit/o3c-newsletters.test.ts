@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { withoutPlaceholders } from '../support/placeholders';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 
 const { AppError } = await import('../../src/server/config');
@@ -88,7 +88,7 @@ test('O3C-01 drafts persist every choice, resume by id and refuse a stale versio
   assert.equal(created.data.step, 'audience', 'a template draft starts at the audience step');
   assert.ok(created.data.designId);
   const saved = await call<Draft>('PATCH', `studio/newsletters/${created.data.id}`, {
-    version: 1, name: 'O3C-01 June update', fromName: 'Northfield Team', replyTo: 'replies@ovelio.example', listIds: [2, 2, 1], timezone: 'Europe/London',
+    version: 1, name: 'O3C-01 June update', fromName: 'Northfield Team', replyTo: 'replies@ownvero-crm.example', listIds: [2, 2, 1], timezone: 'Europe/London',
   });
   assert.equal(saved.status, 200);
   assert.equal(saved.data.version, 2);
@@ -96,7 +96,7 @@ test('O3C-01 drafts persist every choice, resume by id and refuse a stale versio
   const resumed = await call<Draft>('GET', `studio/newsletters/${created.data.id}`);
   assert.equal(resumed.data.name, 'O3C-01 June update');
   assert.equal(resumed.data.fromName, 'Northfield Team');
-  assert.equal(resumed.data.replyTo, 'replies@ovelio.example');
+  assert.equal(resumed.data.replyTo, 'replies@ownvero-crm.example');
   const stale = await call<{ error: string }>('PATCH', `studio/newsletters/${created.data.id}`, { version: 1, name: 'Other tab' });
   assert.equal(stale.status, 409);
   assert.match(stale.data.error, /changed in another tab/);

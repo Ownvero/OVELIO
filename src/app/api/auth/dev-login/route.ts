@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     }
     if (isLocalDevLoginEnabled()) {
       assertOrigin(request);
-      const user = await signIn(requiredEnv('OVELIO_ADMIN_EMAIL'), requiredEnv('OVELIO_ADMIN_PASSWORD'));
+      const user = await signIn(requiredEnv('OWNVERO_CRM_ADMIN_EMAIL'), requiredEnv('OWNVERO_CRM_ADMIN_PASSWORD'));
       return json(user);
     }
     throw new AppError(404, 'Developer test sign-in is disabled in this environment.');

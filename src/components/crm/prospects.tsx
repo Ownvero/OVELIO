@@ -9,7 +9,7 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import type { ProspectraCompany, ProspectraReview } from './prospectra-file';
+import type { OwnveroLeadsCompany, OwnveroLeadsReview } from './ownvero-leads-file';
 import NextLink from '@/components/intent-link';
 import { prospectSources, prospectStates, type Prospect, type ProspectPage } from '@/contracts/prospects';
 import { api, date, useAction, useFields, useResource } from '../client';
@@ -20,7 +20,7 @@ const sourceOptions = Object.entries(prospectSources).map(([value, label]) => ({
 const statuses = [{ value: 'all', label: 'All statuses' }, ...Object.entries(prospectStates).map(([value, label]) => ({ value, label }))];
 
 function ProspectEditor({ current, imported, onClose, onSave }: {
-  current?: Prospect; imported?: ProspectraCompany; onClose: () => void; onSave: () => void;
+  current?: Prospect; imported?: OwnveroLeadsCompany; onClose: () => void; onSave: () => void;
 }) {
   const action = useAction();
   const [confirmed, setConfirmed] = useState(false);
@@ -28,7 +28,7 @@ function ProspectEditor({ current, imported, onClose, onSave }: {
     name: current?.name ?? imported?.name ?? '', domain: current?.domain ?? imported?.domain ?? '', industry: current?.industry ?? imported?.industry ?? '',
     city: current?.city ?? '', country: current?.country ?? '', reference: imported?.reference ?? '', rights: '',
   });
-  const [source, setSource] = useState<string>(imported ? 'prospectra' : current?.evidence[0].source ?? 'supplied');
+  const [source, setSource] = useState<string>(imported ? 'ownvero_leads' : current?.evidence[0].source ?? 'supplied');
 
   return <Modal title={current ? `Enrich ${current.name}` : 'Add company prospect'} onClose={onClose}>
     <form className="ov-stack-sm" onSubmit={event => {
@@ -111,7 +111,7 @@ export function CompanyProspects() {
     <PageHeader title="Company prospects" back={{ href: '/crm/companies', label: 'Companies' }}
       description="Keep research private until you choose which companies to add to CRM."
       actions={<>
-        <Button label="PROSPECTRA CSV" onClick={() => setShortlist(true)} />
+        <Button label="Ownvero Leads CSV" onClick={() => setShortlist(true)} />
         <Button label="Add prospect" icon={<Plus size={16} />} variant="primary" onClick={() => setEditor('new')} />
       </>} />
     <Panel>
@@ -171,8 +171,8 @@ export function CompanyProspects() {
 }
 
 function Shortlist({ onClose, onSave }: { onClose: () => void; onSave: () => void }) {
-  const [review, setReview] = useState<ProspectraReview>();
-  const [selected, select] = useState<ProspectraCompany>();
+  const [review, setReview] = useState<OwnveroLeadsReview>();
+  const [selected, select] = useState<OwnveroLeadsCompany>();
   const [page, setPage] = useState(1);
   const action = useAction();
   if (selected && review) return <ProspectEditor imported={selected} onClose={() => select(undefined)} onSave={() => {
@@ -183,7 +183,7 @@ function Shortlist({ onClose, onSave }: { onClose: () => void; onSave: () => voi
     setPage(Math.min(page, Math.ceil(items.length / 5)));
     select(undefined);
   }} />;
-  return <Modal title="PROSPECTRA shortlist" onClose={onClose}>
+  return <Modal title="Ownvero Leads shortlist" onClose={onClose}>
     <div className="ov-stack-sm">
       <Text>Choose a shortlist export. Review each company and confirm your rights before saving it to Prospects.</Text>
       <FileInput label="Shortlist CSV" mode="dropzone" value={null} maxSize={2_000_000} accept=".csv"
@@ -193,8 +193,8 @@ function Shortlist({ onClose, onSave }: { onClose: () => void; onSave: () => voi
           setReview(undefined);
           setPage(1);
           if (file) void action.run(async () => {
-            const { parseProspectra } = await import('./prospectra-file');
-            setReview(parseProspectra(await file.text()));
+            const { parseOwnveroLeads } = await import('./ownvero-leads-file');
+            setReview(parseOwnveroLeads(await file.text()));
           });
         }} />
       <Feedback error={action.error} />

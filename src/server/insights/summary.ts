@@ -1,4 +1,4 @@
-// KPI summary: every metric is one SQL query over OVELIO records, explained in `definition`.
+// KPI summary: every metric is one SQL query over Ownvero CRM records, explained in `definition`.
 import type { DateRange } from '@/contracts';
 import type { FilterKey, InsightsFilters, InsightsSummary, Metric, SummaryMetricKey } from '@/contracts/insights';
 import { db } from '../db';
@@ -174,8 +174,8 @@ export async function summary(q: InsightsQuery): Promise<InsightsSummary> {
       drill: { metric: 'won_deals' }, unavailable: current.avgSalesCycleDays == null ? 'No deals were won in this period.' : undefined,
     }),
     emailsSent: metric('emailsSent', {
-      label: 'Emails sent by OVELIO', value: current.emailsSent, previous: prev('emailsSent'), unit: 'count', provenance: 'measured', betterWhen: 'neutral',
-      definition: 'Sales, sequence, automation and transactional emails OVELIO delivered through its mail gateway in the period (test sends and newsletters excluded; newsletters are reported by the email engine). Owner matches the sender.',
+      label: 'Emails sent by Ownvero CRM', value: current.emailsSent, previous: prev('emailsSent'), unit: 'count', provenance: 'measured', betterWhen: 'neutral',
+      definition: 'Sales, sequence, automation and transactional emails Ownvero CRM delivered through its mail gateway in the period (test sends and newsletters excluded; newsletters are reported by the email engine). Owner matches the sender.',
       ignoredFilters: ignored(['pipeline', 'source']), drill: { metric: 'emails_sent' },
     }),
     tasksOverdue: metric('tasksOverdue', {

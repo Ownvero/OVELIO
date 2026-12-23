@@ -85,7 +85,7 @@ const options: sanitize.IOptions = {
   },
 };
 
-/** Removes executable content from email HTML while keeping its layout, styles and OVELIO merge tags. */
+/** Removes executable content from email HTML while keeping its layout, styles and Ownvero CRM merge tags. */
 export function sanitizeEmailHtml(html: string): string {
   const doctype = /^\s*<!doctype html>/i.test(html);
   const { source, restore } = protect(html.replace(/^\s*<!doctype[^>]*>/i, ''));
@@ -109,7 +109,7 @@ export function safeListmonkSubject(subject: string) {
 }
 
 /** The marker the studio puts in every newsletter body it exports, so the delivery path can recognise it. */
-export const studioMarker = '<!-- ovelio-studio -->';
+export const studioMarker = '<!-- ownvero-crm-studio -->';
 
 /**
  * Prepares a studio-exported newsletter body for Listmonk: sanitised like `sanitizeEmailHtml`, allow-listed Listmonk

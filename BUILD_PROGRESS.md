@@ -1,6 +1,6 @@
 # V3.1 integration record · 14 December 2026
 
-**HOLD.** Use [the current decision](docs/release/V31.md), [outcome matrix](docs/release/MISSION.md), [defects](docs/release/DEFECTS.md) and [acceptance procedure](docs/release/ACCEPTANCE-31.md) before the historical records below. Dedicated branch `codex/ovelio-v3.1-completion-20261214` extends PR 7. No changes to main, root terms or applied migrations.
+**HOLD.** Use [the current decision](docs/release/V31.md), [outcome matrix](docs/release/MISSION.md), [defects](docs/release/DEFECTS.md) and [acceptance procedure](docs/release/ACCEPTANCE-31.md) before the historical records below. Dedicated branch `codex/ownvero-crm-v3.1-completion-20261214` extends PR 7. No changes to main, root terms or applied migrations.
 
 | Lane | Integrated changes | Verification boundary |
 |---|---|---|
@@ -10,19 +10,19 @@
 | Commerce | 107 order items, lessons, assessments and activity | Local entitlement tests. Payment and operational review required. |
 | Platform | 109 queue classification, 116 partner receipts, native clients, recovery | PostgreSQL upgrade and restore passed for 44, 54 and 62 migration sources. An [uninterrupted encrypted rehearsal](docs/release/evidence/v31/native/native-summary.md) passed on AMD64 with deployment overrides. Native rollback and clean installations remain open. |
 
-[Acceptance and performance](https://github.com/Ownvero/OVELIO/actions/runs/49408695979) passed on 2f3091b with 643 unit cases, 243 preview cases, 13 service cases, three deployed browser journeys, restart, isolation and backup restoration. The application matches b7b5a5f. Rehearse the supplied archives independently and repeat on native ARM64. The [decision](docs/release/V31.md) distinguishes CI, overrides, fixtures and unverified gates.
+[Acceptance and performance](https://github.com/Ownvero/Ownvero-CRM/actions/runs/49408695979) passed on 2f3091b with 643 unit cases, 243 preview cases, 13 service cases, three deployed browser journeys, restart, isolation and backup restoration. The application matches b7b5a5f. Rehearse the supplied archives independently and repeat on native ARM64. The [decision](docs/release/V31.md) distinguishes CI, overrides, fixtures and unverified gates.
 
 The earlier backlog remains traceable. Resolve the current blocker list against the exact code and package digests before changing status.
 
 # V3 integration record · 12 December 2026
 
-Release remains on hold. Work is on `codex/ovelio-v3-completion-20261212`. Use synthetic records and local sinks. Preserve independent installations, no shared customer database, no credentials or backup data in Git.
+Release remains on hold. Work is on `codex/ownvero-crm-v3-completion-20261212`. Use synthetic records and local sinks. Preserve independent installations, no shared customer database, no credentials or backup data in Git.
 
 ## Recovery and ownership
 
 Read all 24 remote branch tips, six PRs and the 345-commit graph. `7558dd24451420f912c633f87d704b5f0a451d4e` contains main, PR 6 and the previous V3 changes. Nine non-ancestor engineering branches have no unmatched right-side patches under `git log --cherry-pick --right-only HEAD...REF`. PR 5 remains distinct. Preserve its proposed terms for owner review separately. The current tree has newer notices, dependency evidence and runtime packaging. Do not apply its proposed root grant automatically.
 
-Principal owns integration, security, measurement and release evidence. Reserved additive migrations 081 platform, 085 import journal, 089 delivery, 095 opportunity batches, 096–097 commerce, 098+ integration. Reference engines are read-only. Do not edit applied migrations. The original [tracker](docs/rebuild/OVELIO-3-TRACKER.md), [capabilities](docs/release/CAPABILITIES.md) and [defect register](docs/release/DEFECTS.md) remain the evidence ledger.
+Principal owns integration, security, measurement and release evidence. Reserved additive migrations 081 platform, 085 import journal, 089 delivery, 095 opportunity batches, 096–097 commerce, 098+ integration. Reference engines are read-only. Do not edit applied migrations. The original [tracker](docs/rebuild/Ownvero-CRM-3-TRACKER.md), [capabilities](docs/release/CAPABILITIES.md) and [defect register](docs/release/DEFECTS.md) remain the evidence ledger.
 
 ## Acceptance backlog
 
@@ -65,7 +65,7 @@ Each item requires an authorised path and denial tests, persistence across reloa
 
 The 627ad7c deployment reports PostgreSQL mode. Mixed HTTP reads completed with 100 successes, ten in flight and five fixtures per analytics type. INB-03 had expected a live session after role change. The revised assertions require a 401 from the revoked session, a 403 after fresh analyst login and another forced login on promotion. All four real mailbox checks then passed.
 
-Initial browser checks found an observed date in the PROSPECTRA receipt looked like a phone number to the server. F18-08 checks origin and calendar validity separately and still refuses phone numbers and paths. The six prospect unit checks pass. Re-run the failing browser journey on the corrected build. The original UX-24 baseline timeout passed integrated at 6.5 s. Eighteen viewport snapshots with automated accessibility checks found no reported violations or overflow. Public access uses its own branded light page. The tablet search hint was shortened after visual inspection.
+Initial browser checks found an observed date in the Ownvero Leads receipt looked like a phone number to the server. F18-08 checks origin and calendar validity separately and still refuses phone numbers and paths. The six prospect unit checks pass. Re-run the failing browser journey on the corrected build. The original UX-24 baseline timeout passed integrated at 6.5 s. Eighteen viewport snapshots with automated accessibility checks found no reported violations or overflow. Public access uses its own branded light page. The tablet search hint was shortened after visual inspection.
 
 Seven upstream service images are now pinned to multi-platform indexes. H09 still blocks release. Ordered deployment scripts and operator documents are under review.
 
@@ -77,7 +77,7 @@ Seven upstream service images are now pinned to multi-platform indexes. H09 stil
 
 ## Evaluation handover · 12 December
 
-[PR 7](https://github.com/Ownvero/OVELIO/pull/7) remains draft against main. Runtime c0de032, prior Next compilation 3fa8fd1. Read [commercial handover](docs/release/COMMERCIAL-HANDOVER.md) and [run evidence](docs/release/evidence/completion/README.md). Status is 67 verified, 36 partial, 7 missing, 6 blocked, 2 excluded product outcomes. Historical ARM64 evidence remains available. Current H07 and H08 are partial.
+[PR 7](https://github.com/Ownvero/Ownvero-CRM/pull/7) remains draft against main. Runtime c0de032, prior Next compilation 3fa8fd1. Read [commercial handover](docs/release/COMMERCIAL-HANDOVER.md) and [run evidence](docs/release/evidence/completion/README.md). Status is 67 verified, 36 partial, 7 missing, 6 blocked, 2 excluded product outcomes. Historical ARM64 evidence remains available. Current H07 and H08 are partial.
 
 The integrated preview recorded 226/229 on its first pass. F18-07, IQ-11 and IQ-20 passed together after targeted work. Native newsletter/withdrawal/welcome and CSV import retries passed. Native restart persistence and an interrupted, resumed encrypted restore passed the stated checks. Packaged AMD64 booted against the restored database. Both OCI manifests and both platform digests for every service were scanned. The critical matches prohibit a release recommendation. No scope, live acceptance, legal approval, CI, store review or parity claim is implied.
 

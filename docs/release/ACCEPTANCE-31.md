@@ -20,7 +20,7 @@
 
 - [ ] As separate owner, employee, contractor and portal recipient, review each permitted client and try to open an unassigned one. Check internal rates and review history remain private. Log time, link an invoice, request a revision, approve a version, pause the client and review costs, margin and concentration per currency. Follow [Agency](AGENCY.md).
 - [ ] Inspect [a snapshot](CLIENT-SNAPSHOTS.md) for people, keys, internal labels and custom copy before transfer. Select categories, inspect dependencies and install once into an independent test project. Check draft state and local bindings. Confirm a later edit prevents rollback, then verify rollback on an untouched set.
-- [ ] Review the Page schedule, media identity, voicemail consent, held replies and moderator decision with credential-free tests. Keep each live approval separate. Obtain authorised provider test evidence against [the provider register](evidence/ovelio-3/live-providers.md) and [new channels](PROVIDER-INBOX.md) before enabling an integration.
+- [ ] Review the Page schedule, media identity, voicemail consent, held replies and moderator decision with credential-free tests. Keep each live approval separate. Obtain authorised provider test evidence against [the provider register](evidence/ownvero-crm-3/live-providers.md) and [new channels](PROVIDER-INBOX.md) before enabling an integration.
 - [ ] Follow [recovery](RECOVERY.md). Encrypt, verify offline, restore to an empty project and compare every engine, nested media, representative records and delivery reservations. Check denial of stale credentials, restart, then use the preserved image and matching database backup to demonstrate rollback.
 
 ## Sign-off record

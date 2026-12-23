@@ -1,4 +1,4 @@
-// Publishing domains (Lane 3). Ownership is proven with a TXT record at _ovelio-verify.<hostname>; routing is checked
+// Publishing domains (Lane 3). Ownership is proven with a TXT record at _ownvero_crm-verify.<hostname>; routing is checked
 // (CNAME for subdomains, A record for apex domains) and reported, so the marketer knows exactly what is missing.
 import { randomBytes } from 'node:crypto';
 import { promises as dns } from 'node:dns';
@@ -20,9 +20,9 @@ export function routingTargets() {
 
 function records(row: Pick<DomainRow, 'hostname' | 'kind' | 'verification_token'>): SiteDomain['records'] {
   const target = routingTargets();
-  const list: SiteDomain['records'] = [{ type: 'TXT', name: `_ovelio-verify.${row.hostname}`, value: `ovelio-verify=${row.verification_token}`, purpose: 'Proves you own the domain' }];
-  if (row.kind === 'subdomain') list.push({ type: 'CNAME', name: row.hostname, value: target.cname, purpose: 'Sends visitors to OVELIO' });
-  else list.push({ type: 'A', name: row.hostname, value: target.ip || 'Your OVELIO server’s public IP address (set SITES_SERVER_IP to show it here)', purpose: 'Sends visitors to OVELIO' });
+  const list: SiteDomain['records'] = [{ type: 'TXT', name: `_ownvero_crm-verify.${row.hostname}`, value: `ownvero-crm-verify=${row.verification_token}`, purpose: 'Proves you own the domain' }];
+  if (row.kind === 'subdomain') list.push({ type: 'CNAME', name: row.hostname, value: target.cname, purpose: 'Sends visitors to Ownvero CRM' });
+  else list.push({ type: 'A', name: row.hostname, value: target.ip || 'Your Ownvero CRM server’s public IP address (set SITES_SERVER_IP to show it here)', purpose: 'Sends visitors to Ownvero CRM' });
   return list;
 }
 
@@ -50,7 +50,7 @@ async function requireDomainRow(id: string) {
 export async function addDomain(input: { hostname: string; kind?: 'subdomain' | 'custom' }, user: User) {
   const hostname = input.hostname.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/\.$/, '');
   if (!hostnamePattern.test(hostname) || hostname.length > 253) throw new AppError(400, 'Enter a domain such as go.example.com, without https:// or a path.');
-  if (hostname === new URL(publicOrigin()).hostname) throw new AppError(400, 'That is OVELIO’s own address. Pages there are published at /s/<page>.');
+  if (hostname === new URL(publicOrigin()).hostname) throw new AppError(400, 'That is Ownvero CRM’s own address. Pages there are published at /s/<page>.');
   const kind = input.kind ?? (hostname.split('.').length > 2 ? 'subdomain' : 'custom');
   const existing = await db.query('SELECT 1 FROM site_domains WHERE hostname = $1', [hostname]);
   if (existing.rows.length) throw new AppError(409, 'That domain is already connected.');
@@ -89,8 +89,8 @@ const explain = (code: string, name: string, type: string) => code === 'ENOTFOUN
 /** Checks the TXT (ownership) and CNAME/A (routing) records and stores a clear status. */
 export async function verifyDomain(id: string, user: User | null, resolver: Resolver = dns) {
   const row = await requireDomainRow(id);
-  const txtName = `_ovelio-verify.${row.hostname}`;
-  const expected = `ovelio-verify=${row.verification_token}`;
+  const txtName = `_ownvero_crm-verify.${row.hostname}`;
+  const expected = `ownvero-crm-verify=${row.verification_token}`;
   let status: DomainRow['status'] = 'failed';
   let detail: string;
   try {

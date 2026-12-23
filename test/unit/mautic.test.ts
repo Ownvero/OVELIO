@@ -873,12 +873,12 @@ test('H04 remote files and hooks require separate, operator-approved HTTPS desti
 });
 
 test('manages assets, landing pages, and webhooks CRUD', async t => {
-  for (const key of ['OVELIO_MAUTIC_ASSETS', 'OVELIO_MAUTIC_HOOKS']) {
+  for (const key of ['OWNVERO_CRM_MAUTIC_ASSETS', 'OWNVERO_CRM_MAUTIC_HOOKS']) {
     const previous = process.env[key];
     t.after(() => { if (previous === undefined) delete process.env[key]; else process.env[key] = previous; });
   }
-  process.env.OVELIO_MAUTIC_ASSETS = 'https://cdn.example.test/guide.pdf';
-  process.env.OVELIO_MAUTIC_HOOKS = 'https://hooks.example.test/slack';
+  process.env.OWNVERO_CRM_MAUTIC_ASSETS = 'https://cdn.example.test/guide.pdf';
+  process.env.OWNVERO_CRM_MAUTIC_HOOKS = 'https://hooks.example.test/slack';
   const api = client(async request => {
     const url = new URL(request.url);
     if (url.pathname === '/api/assets') {
@@ -1185,7 +1185,7 @@ test('manages dynamic web content CRUD', async () => {
 
 test('manages focus items CRUD with bar/modal payloads and appOrigin embedScript', async () => {
   const previousOrigin = process.env.APP_ORIGIN;
-  process.env.APP_ORIGIN = 'https://app.ovelio.test/';
+  process.env.APP_ORIGIN = 'https://app.ownvero-crm.test/';
   try {
     const api = client(async request => {
       const url = new URL(request.url);
@@ -1198,7 +1198,7 @@ test('manages focus items CRUD with bar/modal payloads and appOrigin embedScript
               isPublished: true, form: null,
               properties: {
                 when: 'scroll_slight',
-                content: { headline: 'New release', tagline: 'Try v2', link_text: 'Read more', link_url: 'https://ovelio.test/v2' },
+                content: { headline: 'New release', tagline: 'Try v2', link_text: 'Read more', link_url: 'https://ownvero-crm.test/v2' },
                 colors: { primary: '2457d6', text: '111827', button: '0ea5e9', button_text: 'ffffff' },
               },
             },
@@ -1261,7 +1261,7 @@ test('manages focus items CRUD with bar/modal payloads and appOrigin embedScript
     assert.equal(items[0].when, 'scroll_slight');
     assert.equal(
       items[0].embedScript,
-      '<script src="https://app.ovelio.test/focus/7.js" type="text/javascript" charset="utf-8" async="async"></script>',
+      '<script src="https://app.ownvero-crm.test/focus/7.js" type="text/javascript" charset="utf-8" async="async"></script>',
     );
 
     const bar = await api.createFocusItem({
@@ -1278,7 +1278,7 @@ test('manages focus items CRUD with bar/modal payloads and appOrigin embedScript
     assert.equal(modal.formId, 22);
     assert.equal(
       modal.embedScript,
-      '<script src="https://app.ovelio.test/focus/9.js" type="text/javascript" charset="utf-8" async="async"></script>',
+      '<script src="https://app.ownvero-crm.test/focus/9.js" type="text/javascript" charset="utf-8" async="async"></script>',
     );
 
     const updated = await api.updateFocusItem(9, {
@@ -1435,7 +1435,7 @@ test('H04-05 editing an inherited remote target rechecks the approved URL and st
 });
 
 test('H04-06 operator audit flags inherited hooks and assets without revealing their URLs, and refuses truncated reports', async t => {
-  const key = 'OVELIO_MAUTIC_HOOKS';
+  const key = 'OWNVERO_CRM_MAUTIC_HOOKS';
   const old = process.env[key];
   t.after(() => { if (old === undefined) delete process.env[key]; else process.env[key] = old; });
   process.env[key] = 'https://approved.example.test/webhook';

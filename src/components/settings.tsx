@@ -62,9 +62,9 @@ const maintenanceTasks: readonly {
   {
     action: 'gc_blocklisted',
     title: 'Clean blocklisted subscribers',
-    description: 'Remove permanently blocklisted delivery subscriber records. Suppressions remain recorded in OVELIO to block future sends.',
+    description: 'Remove permanently blocklisted delivery subscriber records. Suppressions remain recorded in Ownvero CRM to block future sends.',
     confirmTitle: 'Clean blocklisted subscribers',
-    confirmDescription: 'Remove permanently blocklisted delivery subscriber records? Suppressions remain recorded in OVELIO to block future sends.',
+    confirmDescription: 'Remove permanently blocklisted delivery subscriber records? Suppressions remain recorded in Ownvero CRM to block future sends.',
     buttonLabel: 'Clean up',
     confirmLabel: 'Clean blocklisted',
   },
@@ -171,7 +171,7 @@ function CompanyForm({ company, onSaved }: { company: CompanySettings; onSaved: 
           <span style={{ color: palette.light, background: '#fff' }}>Light</span>
           <span style={{ color: palette.dark, background: '#1a2220' }}>Dark</span>
         </div>
-        <Text type="supporting" color="secondary">{palette.theme ? 'The default brand keeps the OVELIO theme in the console.' : 'The console adjusts your accent for contrast. Your original brand colour stays unchanged.'}</Text>
+        <Text type="supporting" color="secondary">{palette.theme ? 'The default brand keeps the Ownvero CRM theme in the console.' : 'The console adjusts your accent for contrast. Your original brand colour stays unchanged.'}</Text>
         <Link href="/marketing/brand">Email brand kit</Link>
       </div>
     </Panel>
@@ -456,7 +456,7 @@ function DataPrivacy({ company }: { company: CompanySettings }) {
         <div className="ov-actions">
           <Button label="Open Audience" href="/audience" />
           <Button label="Export contacts" icon={<Download size={15} />} isLoading={exporter.busy}
-            onClick={() => void exporter.run(async () => saveFile(await api<string>('/contacts/export'), 'ovelio-contacts.csv', 'text/csv'))} />
+            onClick={() => void exporter.run(async () => saveFile(await api<string>('/contacts/export'), 'ownvero-crm-contacts.csv', 'text/csv'))} />
         </div>
         <Feedback error={exporter.error} />
       </Panel>
@@ -491,7 +491,7 @@ function DataPrivacy({ company }: { company: CompanySettings }) {
 
     <Panel
       title="Third-party licences and compliance"
-      description="Open-source software obligations for this unified OVELIO deployment."
+      description="Open-source software obligations for this unified Ownvero CRM deployment."
     >
       <Rows>{licenceSummary.map(item => <li key={item.component}>
         <span>

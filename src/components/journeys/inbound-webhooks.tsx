@@ -77,7 +77,7 @@ export function InboundWebhooks() {
   const [editing, setEditing] = useState<InboundHook | 'new' | null>(null);
   const [connection, setConnection] = useState<InboundHook | null>(null);
   const [rotating, setRotating] = useState<InboundHook | null>(null);
-  return <Panel title="Inbound webhooks" description="Accept signed JSON from external tools and start OVELIO workflows."
+  return <Panel title="Inbound webhooks" description="Accept signed JSON from external tools and start Ownvero CRM workflows."
     action={<Button size="sm" label="New inbound webhook" onClick={() => setEditing('new')} />}>
     <Feedback error={action.error} />
     {!hooks.data ? <AsyncState loading={hooks.loading} error={hooks.error} retry={hooks.refresh} />
