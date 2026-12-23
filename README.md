@@ -22,19 +22,19 @@ Use Docker Engine with BuildKit, the Docker Compose v2 plugin (v2.24.4 or newer)
 
 ```sh
 sh deploy/init-env.sh
-OVELIO_COMMIT="$(git rev-parse HEAD)" docker compose build app mautic-init
+OWNVERO_CRM_COMMIT="$(git rev-parse HEAD)" docker compose build app mautic-init
 docker compose up -d --wait --wait-timeout 420
 ```
 
-Open [Ownvero CRM](http://localhost:3100) with `OVELIO_ADMIN_EMAIL` and `OVELIO_ADMIN_PASSWORD` from the generated `.env`. Local messages appear in the [development inbox](http://localhost:8025). Keep `.env` private and retain it with your backups.
+Open [Ownvero CRM](http://localhost:3100) with `OWNVERO_CRM_ADMIN_EMAIL` and `OWNVERO_CRM_ADMIN_PASSWORD` from the generated `.env`. Local messages appear in the [development inbox](http://localhost:8025). Keep `.env` private and retain it with your backups.
 
 The `mautic-init` build creates the image used by all four contact engine roles. It verifies four pinned Debian Apache packages before installation. Keep registry and Debian HTTPS access available during builds. Compose creates the operational database, installs the three engines and configures private API access. Check `docker compose ps --all` and the connection status in Settings if initialization fails. Mautic's cron service processes segment and workflow changes on its native schedule.
 
 For a second client, use a separate Compose project, ports and generated credentials.
 
 ```sh
-OVELIO_PORT=3101 MAILPIT_PORT=8026 sh deploy/init-env.sh .env.client2
-docker compose --env-file .env.client2 -p ovelio-client2 up -d --wait --wait-timeout 420
+OWNVERO_CRM_PORT=3101 MAILPIT_PORT=8026 sh deploy/init-env.sh .env.client2
+docker compose --env-file .env.client2 -p ownvero-crm-client2 up -d --wait --wait-timeout 420
 ```
 
 ## Architecture
@@ -117,7 +117,7 @@ The workflows below are unchanged from 2.0 except where noted.
 
 ## Production
 
-Set `OVELIO_HOST` to your DNS name and `APP_ORIGIN` to its HTTPS origin. Keep DNS pointed to the server, allow inbound 80/443, and configure the following in `.env`.
+Set `OWNVERO_CRM_HOST` to your DNS name and `APP_ORIGIN` to its HTTPS origin. Keep DNS pointed to the server, allow inbound 80/443, and configure the following in `.env`.
 
 | Setting | Value |
 | --- | --- |
@@ -153,8 +153,8 @@ sh deploy/backup.sh /path/to/new-backup
 Restore in a fresh Compose project using the backup's credentials and HMAC key. Start under the same public origin or update engine settings as part of the migration. Restore requires a new project with no existing containers or project volumes.
 
 ```sh
-COMPOSE_PROJECT_NAME=ovelio-restored sh deploy/restore.sh /path/to/backup
-docker compose -p ovelio-restored up -d --wait --wait-timeout 420
+COMPOSE_PROJECT_NAME=ownvero-crm-restored sh deploy/restore.sh /path/to/backup
+docker compose -p ownvero-crm-restored up -d --wait --wait-timeout 420
 ```
 
 Run the production commands with `COMPOSE_FILE=compose.yaml:compose.production.yaml` when taking or restoring a production backup. Keep outbound traffic isolated during recovery. Review pending campaigns and post-snapshot access changes. Restore invalidates browser, portal and chat sessions, outstanding OAuth requests, invitations and analytics API keys. Reissue keys and reconnect clients after review.
@@ -167,7 +167,7 @@ Contact erasure removes the audience and subscriber records. Native form results
 
 ### Hosted preview (Vercel)
 
-`OVELIO_DEV_LOGIN=true` is for a local PostgreSQL development setup only. It signs in as the admin. Use a loopback `APP_ORIGIN`, bind to loopback and leave the flag unset on any shared host. A configured engine or Vercel disables this shortcut.
+`OWNVERO_CRM_DEV_LOGIN=true` is for a local PostgreSQL development setup only. It signs in as the admin. Use a loopback `APP_ORIGIN`, bind to loopback and leave the flag unset on any shared host. A configured engine or Vercel disables this shortcut.
 
 A non-production Vercel deployment without engine URLs runs the **developer preview**: every screen works on labelled sample data, Ownvero CRM's own records (deals, designs, pages, forms, campaigns, workflows) use real SQL, and engine features (Mautic contacts, Listmonk delivery, Umami tracking) are simulated. Vercel functions cannot host the worker, the SMTP policy gateway or the engines, so production is the Docker Compose stack above.
 
@@ -175,8 +175,8 @@ A non-production Vercel deployment without engine URLs runs the **developer prev
 | --- | --- |
 | none | Embedded PGlite database per serverless instance; data resets when an instance restarts |
 | `DATABASE_URL` (Neon, Vercel Postgres; add `?sslmode=require`) | Preview data persists and is shared by every instance. The database migrates and seeds itself on first use |
-| `OVELIO_PREVIEW_DB=embedded` | Selects the ephemeral embedded database in developer preview mode, even when the project inherits a `DATABASE_URL`. Set it in each Vercel environment used for isolated sample data |
-| `OVELIO_DEV_PREVIEW=true` | Enables a developer sandbox only without real engine URLs and outside production. Ownvero CRM and Vercel production flags take precedence. Keep any preview database separate from customer data. |
+| `OWNVERO_CRM_PREVIEW_DB=embedded` | Selects the ephemeral embedded database in developer preview mode, even when the project inherits a `DATABASE_URL`. Set it in each Vercel environment used for isolated sample data |
+| `OWNVERO_CRM_DEV_PREVIEW=true` | Enables a developer sandbox only without real engine URLs and outside production. Ownvero CRM and Vercel production flags take precedence. Keep any preview database separate from customer data. |
 
 Preview contacts and other engine sample data stay in memory per instance even with `DATABASE_URL`.
 
@@ -184,15 +184,15 @@ Preview contacts and other engine sample data stay in memory per instance even w
 
 | Setting | Purpose |
 | --- | --- |
-| `SMTP_OVELIO_PASSWORD` | Gateway account for Ownvero CRM's own email (sales, sequences, automations, test sends). `deploy/init-env.sh` generates it; add it to an older `.env` or native sends report that the account is missing |
+| `SMTP_OWNVERO_CRM_PASSWORD` | Gateway account for Ownvero CRM's own email (sales, sequences, automations, test sends). `deploy/init-env.sh` generates it; add it to an older `.env` or native sends report that the account is missing |
 | `MAILBOX_ENCRYPTION_KEY`, `GOOGLE_CLIENT_ID`/`SECRET`, `MICROSOFT_CLIENT_ID`/`SECRET` | Gmail and Outlook mailbox connections for Sales (OAuth clients registered with each provider) |
-| `OVELIO_MAUTIC_ASSETS`, `OVELIO_MAUTIC_HOOKS` | Separate comma-separated lists of full, canonical, direct HTTPS URLs. No credentials, query strings or fragments. Blank blocks new remote destinations. Review existing engine destinations before upgrade and enforce outbound network restrictions. |
-| `OVELIO_WEBHOOK_ORIGINS` | Approved HTTPS origins for workflow POSTs, comma-separated, no paths or trailing slashes. Required in production. A blank list blocks outbound workflow delivery there. Configure before upgrading and keep network restrictions in place. |
-| `OVELIO_WEBHOOK_ALLOW_PRIVATE` | Local test harness only. Permits literal loopback outside production. |
+| `OWNVERO_CRM_MAUTIC_ASSETS`, `OWNVERO_CRM_MAUTIC_HOOKS` | Separate comma-separated lists of full, canonical, direct HTTPS URLs. No credentials, query strings or fragments. Blank blocks new remote destinations. Review existing engine destinations before upgrade and enforce outbound network restrictions. |
+| `OWNVERO_CRM_WEBHOOK_ORIGINS` | Approved HTTPS origins for workflow POSTs, comma-separated, no paths or trailing slashes. Required in production. A blank list blocks outbound workflow delivery there. Configure before upgrading and keep network restrictions in place. |
+| `OWNVERO_CRM_WEBHOOK_ALLOW_PRIVATE` | Local test harness only. Permits literal loopback outside production. |
 | `STRIPE_SECRET_KEY` | Card payments on invoices through Stripe Checkout (use a `sk_test_` key until you go live). Without it, invoices show your bank transfer instructions and payments are recorded by hand |
 | `STRIPE_WEBHOOK_SECRET` | Signing secret of a Stripe webhook pointed at `<APP_ORIGIN>/api/public/stripe/webhook` with `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `payment_intent.payment_failed` and `charge.refunded`. Card payments are only marked paid when Stripe confirms them here |
-| `OVELIO_CLICK_TRACKING` | `false` sends links in Ownvero CRM's own marketing and sales email unchanged. By default they go through signed `/r/` redirects so workflow A/B splits can be judged on clicks |
-| `OVELIO_COMMIT` | Commit reported by `/api/health` outside Vercel (Vercel sets `VERCEL_GIT_COMMIT_SHA`). Health also reports mode and storage |
+| `OWNVERO_CRM_CLICK_TRACKING` | `false` sends links in Ownvero CRM's own marketing and sales email unchanged. By default they go through signed `/r/` redirects so workflow A/B splits can be judged on clicks |
+| `OWNVERO_CRM_COMMIT` | Commit reported by `/api/health` outside Vercel (Vercel sets `VERCEL_GIT_COMMIT_SHA`). Health also reports mode and storage |
 
 ## Verify
 
@@ -209,7 +209,7 @@ npm run test:e2e
 npm run test:e2e:preview   # after npm run build: every workspace and the acceptance journeys on the developer preview
 ```
 
-The integration and browser suites require the local Compose stack and use synthetic addresses. Set `OVELIO_TEST_CHROMIUM` to use an existing Chromium binary instead of installing one. CI also checks restart persistence, a second installation, and a restore into a fresh project. See [Third-party notices](NOTICE.md) before redistributing Ownvero CRM.
+The integration and browser suites require the local Compose stack and use synthetic addresses. Set `OWNVERO_CRM_TEST_CHROMIUM` to use an existing Chromium binary instead of installing one. CI also checks restart persistence, a second installation, and a restore into a fresh project. See [Third-party notices](NOTICE.md) before redistributing Ownvero CRM.
 
 ## Known limitations
 
@@ -222,7 +222,7 @@ Ownvero CRM 3.0 additions:
 - Template placeholders (customer quotes, statistics, client logos, prices, dates) must be replaced with real content or
   removed before a page publishes or a newsletter launches; Ownvero CRM cannot verify that replacement content is true.
 - Live delivery, mailbox, calendar, payment and messaging providers were verified with fixtures and the local Compose
-  stack, not with live customer accounts (see `docs/release/evidence/ovelio-3/`).
+  stack, not with live customer accounts (see `docs/release/evidence/ownvero-crm-3/`).
 
 - Card payments need `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`; the Checkout, webhook and refund code is unit-tested against Stripe's documented formats with signed sample events, but has not yet run against a live Stripe test account. Accounting systems (Xero, QuickBooks) are fed by the invoice CSV export in their import layout; there is no direct API sync yet.
 - Revenue states are reported per currency and never converted. Proposal acceptance is a simple electronic signature with an evidence record, not a qualified or advanced electronic signature; use a dedicated signing provider where the law or the contract requires one.
@@ -289,14 +289,14 @@ Pipeline values include all your open, unarchived deals in the default pipelineâ
 
 ### Optional encrypted snapshots
 
-Install [age](https://github.com/FiloSottile/age) on the operator machine. Generate a key with `age-keygen -o /secure/ovelio.key` and keep the identity offline. Set `RECIPIENT` to its public recipient. Use a private encrypted scratch volume with sufficient space for a complete plaintext snapshot. The helper removes staging files on normal exit. Protect the matching environment separately, including account credentials, encryption secrets and the contact HMAC key. Keep a trusted record of which installation and commit produced the backup. Encryption alone does not identify the sender.
+Install [age](https://github.com/FiloSottile/age) on the operator machine. Generate a key with `age-keygen -o /secure/ownvero-crm.key` and keep the identity offline. Set `RECIPIENT` to its public recipient. Use a private encrypted scratch volume with sufficient space for a complete plaintext snapshot. The helper removes staging files on normal exit. Protect the matching environment separately, including account credentials, encryption secrets and the contact HMAC key. Keep a trusted record of which installation and commit produced the backup. Encryption alone does not identify the sender.
 
 ```sh
 export TMPDIR=/secure/scratch
 sh deploy/encrypted-backup.sh backup /secure/snapshot-001 "$RECIPIENT"
-sh deploy/encrypted-backup.sh verify /secure/snapshot-001 /secure/ovelio.key
-COMPOSE_PROJECT_NAME=ovelio-recovery sh deploy/encrypted-backup.sh restore /secure/snapshot-001 /secure/ovelio.key
-docker compose -p ovelio-recovery up -d --wait --wait-timeout 600
+sh deploy/encrypted-backup.sh verify /secure/snapshot-001 /secure/ownvero-crm.key
+COMPOSE_PROJECT_NAME=ownvero-crm-recovery sh deploy/encrypted-backup.sh restore /secure/snapshot-001 /secure/ownvero-crm.key
+docker compose -p ownvero-crm-recovery up -d --wait --wait-timeout 600
 ```
 
 Recover in a fresh project with the original credentials and image. Keep it isolated from outbound delivery and customer traffic while checking sign-in, records, media and pending jobs. Confirm `/api/health` reports the expected commit and PostgreSQL before returning traffic. To encrypt an existing backup, use `sh deploy/encrypted-backup.sh seal NEW_DIR "$RECIPIENT" OLD_DIR`. This leaves the source intact. Store only verified copies on trusted media. Production uses the same Compose file selection described above.

@@ -17,7 +17,7 @@ const active = process.argv.includes('--active');
 const perCollection = active ? 100 : 5;
 const chartBatchSize = 20; // Maximum IDs accepted by each chart route.
 const mixed = process.argv.includes('--mixed');
-if (mixed) assert.ok(active && process.env.CI === 'true' && process.env.COMPOSE_PROJECT_NAME === 'ovelio-restored');
+if (mixed) assert.ok(active && process.env.CI === 'true' && process.env.COMPOSE_PROJECT_NAME === 'ownvero-crm-restored');
 const operator = mixed ? JSON.parse(await readFile('test-results/acceptance.json', 'utf8')).persistenceLogin : null;
 if (mixed) assert.ok(operator.email.endsWith('.test'));
 const api = await apiClient(mixed ? { ...env, email: operator.email, password: operator.password } : env);

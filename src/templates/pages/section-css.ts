@@ -5,7 +5,7 @@ import type { Theme } from './kit';
 /** Extra kit classes the 3.0 sections use (`ovp-x-`); appended to every template's stylesheet. */
 export function sectionCss(t: Theme): string {
   const r = t.radius;
-  return `/* ovelio-sections-3 */
+  return `/* ownvero-crm-sections-3 */
 .ovp-btn{box-sizing:border-box;max-width:100%;}
 .ovp-nav-links a.ovp-btn{color:${t.accentInk};opacity:1;}.ovp-nav-links a.ovp-btn-ghost{color:inherit;}
 .ovp-dark .ovp-small{color:${t.bg};opacity:0.8;}

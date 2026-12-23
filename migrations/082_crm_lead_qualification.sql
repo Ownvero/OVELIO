@@ -1,4 +1,4 @@
--- OVELIO 3.0 workstream B: lead qualification. One row per contact (the Mautic/directory contact id) that is being
+-- Ownvero CRM 3.0 workstream B: lead qualification. One row per contact (the Mautic/directory contact id) that is being
 -- worked as a lead. Ownership stays in record_owners and the lifecycle stage stays on the contact; this table holds
 -- only the qualification state the CRM did not record before. Additive; existing data is untouched.
 CREATE TABLE lead_qualifications (

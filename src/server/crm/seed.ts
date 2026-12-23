@@ -197,7 +197,7 @@ export async function seedCrmPreview(sql: Sql) {
     const reason = 'Not delivered: the developer preview has no email relay. The rendered message is stored here.';
     const message = (await sql.query<{ id: string }>(
       `INSERT INTO messages (category, status, status_reason, to_email, contact_id, from_email, subject, html, text_body, source, created_by, created_at)
-       VALUES ('sales', 'not_sent', $1, $2, $3, 'hello@ovelio.test', $4, $5, $6, $7, $8, $9) RETURNING id`,
+       VALUES ('sales', 'not_sent', $1, $2, $3, 'hello@ownvero-crm.test', $4, $5, $6, $7, $8, $9) RETURNING id`,
       [reason, hannah.email, hannah.id, `Thanks for getting in touch, ${hannah.firstName}`, `<p>Hi ${hannah.firstName},</p><p>Thanks for your interest.</p>`,
         `Hi ${hannah.firstName}, thanks for your interest.`, `sequence:${sequence}`, MAYA, ago(1)])).rows[0].id;
     await sql.query(`INSERT INTO crm_sequence_step_runs (enrolment_id, position, kind, status, reason, message_id, ran_at) VALUES ($1, 0, 'email', 'not_sent', $2, $3, $4)`,

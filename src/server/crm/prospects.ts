@@ -35,7 +35,7 @@ const sourceReceipt = z.string().max(200).refine(value => {
 }, 'Provide a public source origin with a valid observation date.');
 const details = {
   industry: companyText(100), city: companyText(100), country: companyText(100),
-  source: z.enum(['supplied', 'licensed', 'register', 'prospectra']),
+  source: z.enum(['supplied', 'licensed', 'register', 'ownvero_leads']),
   reference: companyText(200).min(3).refine(value => !/[?#]/.test(value), 'Remove private query parameters and fragments.').or(sourceReceipt),
   rights: companyText(500).min(12, 'Describe why storage and CRM use are permitted.'),
   confirmed: z.literal(true, 'Confirm you have permission to store the information.'),

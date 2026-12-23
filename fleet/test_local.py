@@ -48,7 +48,7 @@ class ClientProjects(unittest.TestCase):
 
     def test_36_unique_credentials_and_no_inherited_overrides(self):
         with patch.dict(os.environ, DOCKER_HOST="tcp://remote", COMPOSE_FILE="override.yaml",
-                        SMTP_RELAY_HOST="example.test", OVELIO_ADMIN_PASSWORD="inherited"):
+                        SMTP_RELAY_HOST="example.test", OWNVERO_CRM_ADMIN_PASSWORD="inherited"):
             north, south = self.prepare(), self.prepare("south", 3400)
         self.assertNotEqual(north["project"], south["project"])
         secrets = set()
@@ -58,7 +58,7 @@ class ClientProjects(unittest.TestCase):
             env = dict(line.split("=", 1) for line in path.read_text().splitlines())
             self.assertEqual(env["SMTP_RELAY_HOST"], "mailpit")
             self.assertEqual(env["APP_ORIGIN"], item["origin"])
-            self.assertEqual(env["OVELIO_ADMIN_EMAIL"], item["admin"])
+            self.assertEqual(env["OWNVERO_CRM_ADMIN_EMAIL"], item["admin"])
             values = {v for k, v in env.items() if v and k.endswith(("_PASSWORD", "_KEY", "_SECRET"))}
             self.assertTrue(values.isdisjoint(secrets | {"inherited"}))
             self.assertTrue(all(v not in json.dumps(item) for v in values))

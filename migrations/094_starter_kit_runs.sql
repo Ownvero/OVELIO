@@ -1,4 +1,4 @@
--- OVELIO 3.0 workstream E (O3E): applying a starter campaign kit. One row per attempt, keyed by the client's
+-- Ownvero CRM 3.0 workstream E (O3E): applying a starter campaign kit. One row per attempt, keyed by the client's
 -- idempotency key, so a retried request returns the drafts it already made instead of creating a second set, and a
 -- failed attempt records that its drafts were removed.
 CREATE TABLE IF NOT EXISTS starter_kit_runs (

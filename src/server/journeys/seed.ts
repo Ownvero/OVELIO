@@ -135,9 +135,9 @@ export async function seedJourneys(sql: Sql): Promise<void> {
   if (design) assets.push([spring, 'design', design.id, design.name]);
   if (form) assets.push([spring, 'form', form.id, form.name]);
   for (const [name, destination, source, medium, content, campaignId, slug] of [
-    ['Registration page · newsletter', 'https://ovelio.example/webinars/spring', 'newsletter', 'email', 'header-button', spring, 'spring-webinar-series'],
-    ['Registration page · LinkedIn', 'https://ovelio.example/webinars/spring', 'linkedin', 'social', 'post', spring, 'spring-webinar-series'],
-    ['Renewal pricing', 'https://ovelio.example/pricing', 'email', 'crm', 'renewal-reminder', renewals, 'q4-renewals-push'],
+    ['Registration page · newsletter', 'https://ownvero-crm.example/webinars/spring', 'newsletter', 'email', 'header-button', spring, 'spring-webinar-series'],
+    ['Registration page · LinkedIn', 'https://ownvero-crm.example/webinars/spring', 'linkedin', 'social', 'post', spring, 'spring-webinar-series'],
+    ['Renewal pricing', 'https://ownvero-crm.example/pricing', 'email', 'crm', 'renewal-reminder', renewals, 'q4-renewals-push'],
   ] as const) {
     const url = buildTrackedUrl(destination, { campaign: slug, source, medium, content });
     assets.push([campaignId, 'link', `sample-${slug}-${source}`, name, { destination, url, source, medium, content, term: '' }]);

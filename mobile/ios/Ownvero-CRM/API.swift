@@ -84,7 +84,7 @@ actor Console {
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.setValue(origin, forHTTPHeaderField: "Origin")
         if let token {
-            req.setValue("ovelio_session=\(token)", forHTTPHeaderField: "Cookie")
+            req.setValue("ownvero_crm_session=\(token)", forHTTPHeaderField: "Cookie")
         } else if path != "/api/auth/login" { throw ConsoleError.expired }
         if let body {
             req.httpMethod = "POST"
@@ -103,7 +103,7 @@ actor Console {
         if path == "/api/auth/login" {
             let field = response.value(forHTTPHeaderField: "Set-Cookie") ?? ""
             let cookies = HTTPCookie.cookies(withResponseHeaderFields: ["Set-Cookie": field], for: url)
-            guard let cookie = cookies.first(where: { $0.name == "ovelio_session" }),
+            guard let cookie = cookies.first(where: { $0.name == "ownvero_crm_session" }),
                   cookie.isSecure, cookie.isHTTPOnly,
                   cookie.value.range(of: "^[A-Za-z0-9_-]{43}$", options: .regularExpression) != nil
             else { throw ConsoleError.unavailable }

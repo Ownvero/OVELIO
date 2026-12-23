@@ -16,10 +16,10 @@ clean() { env -i HOME="$HOME" PATH="$PATH" "$@"; }
 [[ "$(clean docker context inspect --format '{{.Endpoints.docker.Host}}')" == unix:///var/run/docker.sock ]]
 [[ "$(clean docker version --format '{{.Server.Os}}/{{.Server.Arch}}')" == "linux/$arch" ]]
 root=$(pwd -P)
-scratch=$(mktemp -d "${RUNNER_TEMP:?}/ovelio-install.XXXXXXXX")
+scratch=$(mktemp -d "${RUNNER_TEMP:?}/ownvero-crm-install.XXXXXXXX")
 project="ov-installer-$(openssl rand -hex 8)"
 target="$scratch/$project"
-tag=ovelio-local:3.1.0-internal.2
+tag=ownvero-crm-local:3.1.0-internal.2
 installed=false
 builder=false
 cleanup() {
@@ -46,7 +46,7 @@ clean docker buildx create --driver docker-container --name "$project" \
   --driver-opt image=moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
 builder=true
 clean docker buildx build --builder "$project" --platform "linux/$arch" --provenance=false --tag "$tag" \
-  --build-arg "OVELIO_COMMIT=$GITHUB_SHA" --output "type=docker,dest=$archive" --metadata-file "$metadata" .
+  --build-arg "OWNVERO_CRM_COMMIT=$GITHUB_SHA" --output "type=docker,dest=$archive" --metadata-file "$metadata" .
 clean docker buildx rm "$project"
 builder=false
 # Bind this test-only receipt to actual bytes and image metadata. Never copy it back to the repository.
@@ -74,7 +74,7 @@ with tarfile.open(archive, "r:") as image:
     config_id = digest(config)
     if (runtime["os"], runtime["architecture"], runtime["config"]["User"]) != ("linux", arch, "node"):
         sys.exit("Unexpected runtime platform or user.")
-    if "OVELIO_COMMIT=" + revision not in runtime["config"]["Env"]:
+    if "OWNVERO_CRM_COMMIT=" + revision not in runtime["config"]["Env"]:
         sys.exit("Incorrect build revision.")
     if build.get("containerimage.config.digest", config_id) != config_id:
         sys.exit("Build metadata and archive configuration disagree.")

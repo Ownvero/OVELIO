@@ -4,9 +4,9 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { after, before, beforeEach, test } from 'node:test';
 import type { User } from '../../src/contracts';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
-process.env.APP_ORIGIN = 'https://crm.ovelio.test';
+process.env.APP_ORIGIN = 'https://crm.ownvero-crm.test';
 process.env.MAILBOX_ENCRYPTION_KEY = randomBytes(32).toString('base64');
 
 const { db } = await import('../../src/server/db');
@@ -23,7 +23,7 @@ const person = '98765432';
 const accountSid = 'AC' + 'a'.repeat(32);
 const numberSid = 'PN' + 'b'.repeat(32);
 const phone = '+447700900123';
-const url = 'https://crm.ovelio.test/api/public/channels/';
+const url = 'https://crm.ownvero-crm.test/api/public/channels/';
 const calls: { url: string; init: RequestInit }[] = [];
 let respond: (url: string, init: RequestInit) => Response = () => { throw new Error('Unexpected request'); };
 const fixture: typeof fetch = async (input, init = {}) => {
@@ -45,7 +45,7 @@ async function api(path: string, body?: unknown, user: User = owner, method = bo
   const entry = channelsModule.endpoints.find(e => e.method === method && e.path.test(target));
   assert.ok(entry, target);
   assert.equal(entry.role, 'admin');
-  const request = new Request('https://crm.ovelio.test/api/console/' + target, { method, body: body ? JSON.stringify(body) : undefined });
+  const request = new Request('https://crm.ownvero-crm.test/api/console/' + target, { method, body: body ? JSON.stringify(body) : undefined });
   return await entry.handler({ user, request, params: target.match(entry.path)!.slice(1), query: new URLSearchParams() });
 }
 

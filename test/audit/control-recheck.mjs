@@ -7,7 +7,7 @@ import { signInForAudit, visitForAudit } from '../../scripts/preview-audit';
 const [base, capture, out, ...only] = process.argv.slice(2);
 if (!out || !['127.0.0.1', 'localhost'].includes(new URL(base).hostname)) throw new Error('Specify a local preview, capture and output path.');
 const inventory = JSON.parse(await readFile(capture, 'utf8'));
-const browser = await chromium.launch({ executablePath: process.env.OVELIO_TEST_CHROMIUM });
+const browser = await chromium.launch({ executablePath: process.env.OWNVERO_CRM_TEST_CHROMIUM });
 const results = [];
 const links = [];
 try {

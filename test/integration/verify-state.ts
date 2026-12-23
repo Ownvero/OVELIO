@@ -48,13 +48,13 @@ if (included) {
   assert.ok(goals.some(goal => goal.id === analytics.goalId), 'conversion goal persisted');
   assert.ok((report.current?.pageviews ?? 0) > 0, 'tracked browser visit persisted');
 } else {
-  assert.ok(process.env.OVELIO_PRIMARY_TEST_PASSWORD, 'first installation test password');
+  assert.ok(process.env.OWNVERO_CRM_PRIMARY_TEST_PASSWORD, 'first installation test password');
   const rejectLogin = (credentials: { email: string; password: string }) => fetch(env.origin + '/api/auth/login', {
     method: 'POST',
     headers: { origin: env.origin, 'content-type': 'application/json' },
     body: JSON.stringify(credentials),
   });
-  const initialAdmin = await rejectLogin({ email: env.email, password: process.env.OVELIO_PRIMARY_TEST_PASSWORD });
+  const initialAdmin = await rejectLogin({ email: env.email, password: process.env.OWNVERO_CRM_PRIMARY_TEST_PASSWORD });
   assert.equal(initialAdmin.status, 401, 'second installation rejects the first administrator password');
   const initialUser = await rejectLogin({ email: state.persistenceLogin.email, password: state.persistenceLogin.password });
   assert.equal(initialUser.status, 401, 'second installation rejects the first installation user');

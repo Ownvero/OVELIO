@@ -30,8 +30,8 @@ CREATE TRIGGER calendar_host_revoked AFTER UPDATE OF role,disabled_at ON users
  EXECUTE FUNCTION retire_calendar_grants();
 
 -- Flow counts on a campaign must have the same visibility as their source.
-CREATE VIEW ovelio_reports.journey_enrolments AS
- SELECT e.* FROM public.journey_enrolments e CROSS JOIN ovelio_reports.viewer v
+CREATE VIEW ownvero_crm_reports.journey_enrolments AS
+ SELECT e.* FROM public.journey_enrolments e CROSS JOIN ownvero_crm_reports.viewer v
  WHERE public.crm_record_visible(v.id,NULL,e.contact_id,NULL,e.deal_id,NULL)
  AND (e.trigger_event_id IS NULL OR EXISTS
-   (SELECT 1 FROM ovelio_reports.events ev WHERE ev.id=e.trigger_event_id));
+   (SELECT 1 FROM ownvero_crm_reports.events ev WHERE ev.id=e.trigger_event_id));

@@ -68,7 +68,7 @@ export const statusLabel: Record<Deal['status'], string> = { open: 'Open', won: 
 
 /** "Sample data", "Workflow", "Form submission"… badge for deals other lanes or the seed created. */
 export function SourceBadge({ source, label }: { source: string; label: string }) {
-  if (!source || source === 'manual' || source === 'ovelio') return null;
+  if (!source || source === 'manual' || source === 'ownvero_crm') return null;
   return <StatusBadge label={label} tone={source === 'preview-seed' ? 'neutral' : 'info'} />;
 }
 

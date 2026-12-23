@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace = "com.ownvero.ovelio"
+    namespace = "com.ownvero.crm"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.ownvero.ovelio"
+        applicationId = "com.ownvero.crm"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

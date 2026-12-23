@@ -64,7 +64,7 @@ test('REV-13 REV-11 REV-12 aged receivables drill down, and a bank line is match
   await expect(page.getByRole('row').filter({ hasText: invoice.number })).toContainText('20 days');
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export CSV' }).click();
-  expect((await download).suggestedFilename()).toMatch(/^ovelio-aged-receivables-.*-1_30\.csv$/);
+  expect((await download).suggestedFilename()).toMatch(/^ownvero-crm-aged-receivables-.*-1_30\.csv$/);
 
   await page.getByRole('navigation', { name: 'Revenue view' }).getByRole('button', { name: 'Reconciliation' }).click();
   const day = new Date().toISOString().slice(0, 10).split('-').reverse().join('/');

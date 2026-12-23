@@ -12,7 +12,7 @@ function identities(engine: string, raw: Buffer, recipientKeys: string[]) {
   if (headerEnd < 0) throw new Error('Invalid SMTP message.');
   const lines = raw.subarray(0, headerEnd).toString('latin1').replace(/\r\n[ \t]+/g, ' ').split('\r\n');
   const field = (name: string) => lines.find(line => line.slice(0, name.length + 1).toLowerCase() === name + ':')?.slice(name.length + 1).trim();
-  if (field('x-ovelio-delivery-id') !== undefined) throw new Error('Reserved delivery header.');
+  if (field('x-ownvero-crm-delivery-id') !== undefined) throw new Error('Reserved delivery header.');
   // Listmonk v6.2.0 internal/manager/manager.go:525-527 sets the campaign header,
   // internal/messenger/email/email.go:179-189 generates a fresh Message-Id per attempt.
   const uuid = engine === 'listmonk' && z.uuid().safeParse(field('x-listmonk-campaign'));
@@ -36,7 +36,7 @@ export async function relayEngineEmail(
     throw new Error('Previous relay attempt requires confirmation.');
   }
   try {
-    await send(Buffer.concat([Buffer.from(`X-Ovelio-Delivery-Id: ${attempt.id}\r\n`), raw]));
+    await send(Buffer.concat([Buffer.from(`X-Ownvero-CRM-Delivery-Id: ${attempt.id}\r\n`), raw]));
   } catch (error) {
     const code = (error as { responseCode?: number }).responseCode;
     // A specific negative SMTP response is safe to distinguish from a dropped socket.

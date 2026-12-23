@@ -15,11 +15,11 @@ import type {
 import { AppError } from './config';
 import { json } from './http';
 
-export const DEV_PREVIEW_COOKIE = 'ovelio_dev_preview';
+export const DEV_PREVIEW_COOKIE = 'ownvero_crm_dev_preview';
 
 export const DEV_PREVIEW_USER: User = {
   id: '00000000-0000-4000-8000-000000000001',
-  email: 'dev@ovelio.test',
+  email: 'dev@ownvero-crm.test',
   name: 'Developer Test',
   role: 'admin',
   disabled: false,
@@ -27,17 +27,17 @@ export const DEV_PREVIEW_USER: User = {
 
 // Never mix a developer identity with a live engine or a deployment labelled production.
 function developerAccessBlocked(): boolean {
-  const { OVELIO_ENV, VERCEL_ENV, VERCEL_TARGET_ENV, MAUTIC_URL, LISTMONK_URL, UMAMI_URL } = process.env;
-  return [OVELIO_ENV, VERCEL_ENV, VERCEL_TARGET_ENV].some(value => value?.trim().toLowerCase() === 'production')
+  const { OWNVERO_CRM_ENV, VERCEL_ENV, VERCEL_TARGET_ENV, MAUTIC_URL, LISTMONK_URL, UMAMI_URL } = process.env;
+  return [OWNVERO_CRM_ENV, VERCEL_ENV, VERCEL_TARGET_ENV].some(value => value?.trim().toLowerCase() === 'production')
     || Boolean(MAUTIC_URL || LISTMONK_URL || UMAMI_URL);
 }
 
 export function isDevPreviewMode(): boolean {
-  return !developerAccessBlocked() && (process.env.OVELIO_DEV_PREVIEW === 'true' || process.env.VERCEL === '1');
+  return !developerAccessBlocked() && (process.env.OWNVERO_CRM_DEV_PREVIEW === 'true' || process.env.VERCEL === '1');
 }
 
 export function isLocalDevLoginEnabled(): boolean {
-  if (developerAccessBlocked() || process.env.VERCEL || process.env.OVELIO_DEV_LOGIN !== 'true' || !process.env.DATABASE_URL) return false;
+  if (developerAccessBlocked() || process.env.VERCEL || process.env.OWNVERO_CRM_DEV_LOGIN !== 'true' || !process.env.DATABASE_URL) return false;
   // An unset origin also fails the route's mandatory assertOrigin check.
   if (!process.env.APP_ORIGIN) return true;
   try {
@@ -158,7 +158,7 @@ function createInitialStore(): PreviewStore {
       ],
       newsletterActivity: {
         views: [{ campaignId: 1, campaignName: 'Spring Product Dispatch', at: daysAgo(1) }],
-        clicks: [{ campaignId: 1, campaignName: 'Spring Product Dispatch', url: 'https://ovelio.example/launch', at: daysAgo(1) }],
+        clicks: [{ campaignId: 1, campaignName: 'Spring Product Dispatch', url: 'https://ownvero-crm.example/launch', at: daysAgo(1) }],
       },
       subscriberBounces: [],
     },
@@ -212,15 +212,15 @@ function createInitialStore(): PreviewStore {
     nextId: 20,
     company: {
       name: 'Ownvero CRM',
-      website: 'https://ovelio.example',
+      website: 'https://ownvero-crm.example',
       accent: '#2457d6',
-      privacyUrl: 'https://ovelio.example/privacy',
+      privacyUrl: 'https://ownvero-crm.example/privacy',
       postalAddress: '14 Clerkenwell Green, London EC1R 0DP, United Kingdom',
     },
     team: [
       DEV_PREVIEW_USER,
-      { id: '00000000-0000-4000-8000-000000000002', email: 'maya@ovelio.test', name: 'Maya Chen', role: 'marketer', disabled: false },
-      { id: '00000000-0000-4000-8000-000000000003', email: 'liam@ovelio.test', name: 'Liam Brooks', role: 'analyst', disabled: false },
+      { id: '00000000-0000-4000-8000-000000000002', email: 'maya@ownvero-crm.test', name: 'Maya Chen', role: 'marketer', disabled: false },
+      { id: '00000000-0000-4000-8000-000000000003', email: 'liam@ownvero-crm.test', name: 'Liam Brooks', role: 'analyst', disabled: false },
     ],
     contacts,
     segments,
@@ -260,9 +260,9 @@ function createInitialStore(): PreviewStore {
     campaigns: [
       {
         id: 1, name: 'Spring Product Dispatch', subject: 'What is new in Ownvero CRM this spring',
-        body: '<h1>Spring Product Dispatch</h1><p>Explore our unified audience scoring, split newsletter previews, and Core Web Vitals reporting.</p><p><a href="https://ovelio.example/launch">Read the release notes</a></p>',
-        altBody: 'Spring Product Dispatch — Read the release notes at https://ovelio.example/launch',
-        contentType: 'richtext', tags: ['launch', 'monthly'], listIds: [1], fromEmail: 'hello@ovelio.example',
+        body: '<h1>Spring Product Dispatch</h1><p>Explore our unified audience scoring, split newsletter previews, and Core Web Vitals reporting.</p><p><a href="https://ownvero-crm.example/launch">Read the release notes</a></p>',
+        altBody: 'Spring Product Dispatch — Read the release notes at https://ownvero-crm.example/launch',
+        contentType: 'richtext', tags: ['launch', 'monthly'], listIds: [1], fromEmail: 'hello@ownvero-crm.example',
         templateId: 1, archive: true, archiveSlug: 'spring-product-dispatch', status: 'finished',
         sendAt: daysAgo(3), createdAt: daysAgo(5), toSend: 1240,
         metrics: { sent: 1240, delivered: 1228, opens: 612, clicks: 194, bounces: 12, unsubscribes: 4 },
@@ -270,7 +270,7 @@ function createInitialStore(): PreviewStore {
       {
         id: 2, name: 'Q2 Customer Benchmark Report', subject: '2026 Marketing Automation Benchmark',
         body: '<h2>2026 Benchmark Report</h2><p>Download the full report and compare open rates, conversion funnels, and retention cohorts.</p>',
-        contentType: 'html', tags: ['report'], listIds: [1, 2], fromEmail: 'hello@ovelio.example',
+        contentType: 'html', tags: ['report'], listIds: [1, 2], fromEmail: 'hello@ownvero-crm.example',
         templateId: 1, archive: false, status: 'scheduled',
         sendAt: new Date(Date.now() + 2 * 86_400_000).toISOString(), createdAt: daysAgo(1), toSend: 1380,
         metrics: { sent: 0, delivered: null, opens: 0, clicks: 0, bounces: 0, unsubscribes: 0 },
@@ -282,7 +282,7 @@ function createInitialStore(): PreviewStore {
       {
         id: 3, name: 'Summer Webinar Invite', subject: 'Live session: Connecting email and web analytics',
         body: '<p>Join our team for a live walkthrough of unified attribution and double opt-in compliance.</p>',
-        contentType: 'richtext', tags: ['webinar'], listIds: [1], fromEmail: 'hello@ovelio.example',
+        contentType: 'richtext', tags: ['webinar'], listIds: [1], fromEmail: 'hello@ownvero-crm.example',
         templateId: 1, archive: false, status: 'draft', sendAt: null, createdAt: daysAgo(0), toSend: 0,
         metrics: { sent: 0, delivered: null, opens: 0, clicks: 0, bounces: 0, unsubscribes: 0 },
       },
@@ -329,7 +329,7 @@ function createInitialStore(): PreviewStore {
       },
     ],
     assets: [
-      { id: 1, title: '2026 Marketing Benchmark Guide (PDF)', alias: '2026-benchmark-guide', description: 'Industry open rate and conversion benchmarks', storageLocation: 'remote', remotePath: 'https://ovelio.example/guides/2026-benchmark.pdf', downloadUrl: 'https://ovelio.example/asset/1:2026-benchmark-guide', downloadCount: 142, uniqueDownloadCount: 118, published: true },
+      { id: 1, title: '2026 Marketing Benchmark Guide (PDF)', alias: '2026-benchmark-guide', description: 'Industry open rate and conversion benchmarks', storageLocation: 'remote', remotePath: 'https://ownvero-crm.example/guides/2026-benchmark.pdf', downloadUrl: 'https://ownvero-crm.example/asset/1:2026-benchmark-guide', downloadCount: 142, uniqueDownloadCount: 118, published: true },
     ],
     pages: [
       { id: 1, title: 'Spring Launch Overview', alias: 'spring-launch', metaDescription: 'Explore what is new in Ownvero CRM', customHtml: '<main><h1>Spring Launch</h1><p>Unified marketing automation and web analytics.</p></main>', hits: 648, uniqueHits: 512, published: true },
@@ -341,16 +341,16 @@ function createInitialStore(): PreviewStore {
       {
         id: 1, name: 'Spring Benchmark Announcement Bar', description: 'Top announcement bar linking to the benchmark landing page.',
         type: 'link', style: 'bar', headline: '2026 Marketing Benchmark Report is live', tagline: 'Read the latest open rate and funnel data.',
-        linkText: 'Read report', linkUrl: 'https://ovelio.example/spring-launch', formId: null,
+        linkText: 'Read report', linkUrl: 'https://ownvero-crm.example/spring-launch', formId: null,
         primaryColor: '#2457d6', textColor: '#111827', buttonColor: '#2457d6', buttonTextColor: '#ffffff',
         when: 'immediately', published: true,
-        embedScript: '<script src="https://ovelio.example/focus/1.js" type="text/javascript" charset="utf-8" async="async"></script>',
+        embedScript: '<script src="https://ownvero-crm.example/focus/1.js" type="text/javascript" charset="utf-8" async="async"></script>',
       },
     ],
     webhooks: [
-      { id: 1, name: 'Data warehouse contact sync', description: 'Streams contact creation events to BI ingestion.', webhookUrl: 'https://hooks.ovelio.example/contacts', triggers: ['mautic.lead_post_save_new'], published: true },
+      { id: 1, name: 'Data warehouse contact sync', description: 'Streams contact creation events to BI ingestion.', webhookUrl: 'https://hooks.ownvero-crm.example/contacts', triggers: ['mautic.lead_post_save_new'], published: true },
     ],
-    websites: [{ id: SITE_ID, name: 'Ownvero CRM Marketing Site', domain: 'ovelio.example' }],
+    websites: [{ id: SITE_ID, name: 'Ownvero CRM Marketing Site', domain: 'ownvero-crm.example' }],
     goals: {
       [SITE_ID]: [
         { id: '33333333-3333-4333-8333-333333333331', name: 'Guide Download Signup', type: 'event', value: 'signed_up' },
@@ -381,7 +381,7 @@ function createInitialStore(): PreviewStore {
     },
     shares: { [SITE_ID]: [] },
     links: [
-      { id: '77777777-7777-4777-8777-777777777771', name: 'Spring Launch CTA', url: 'https://ovelio.example/spring-launch', slug: 'spring2026', createdAt: daysAgo(5) },
+      { id: '77777777-7777-4777-8777-777777777771', name: 'Spring Launch CTA', url: 'https://ownvero-crm.example/spring-launch', slug: 'spring2026', createdAt: daysAgo(5) },
     ],
     pixels: [
       { id: '88888888-8888-4888-8888-888888888881', name: 'Partner Newsletter Pixel', slug: 'partnerpx1', createdAt: daysAgo(6) },
@@ -389,10 +389,10 @@ function createInitialStore(): PreviewStore {
   };
 }
 
-const globalPreview = globalThis as typeof globalThis & { ovelioPreviewStore?: PreviewStore };
+const globalPreview = globalThis as typeof globalThis & { ownveroCrmPreviewStore?: PreviewStore };
 function store(): PreviewStore {
-  globalPreview.ovelioPreviewStore ??= createInitialStore();
-  return globalPreview.ovelioPreviewStore;
+  globalPreview.ownveroCrmPreviewStore ??= createInitialStore();
+  return globalPreview.ownveroCrmPreviewStore;
 }
 
 export function devPreviewCompany(): CompanySettings {
@@ -943,7 +943,7 @@ export async function handleDevPreviewConsole(request: Request, segmentsPath: st
       const item: Campaign = {
         id: s.nextId++, name: body.name ?? 'Newsletter draft', subject: body.subject ?? 'Newsletter',
         body: body.body ?? '<p>Draft</p>', altBody: body.altBody, contentType: body.contentType ?? 'richtext',
-        tags: body.tags ?? [], listIds: body.listIds ?? [1], fromEmail: body.fromEmail ?? 'hello@ovelio.example',
+        tags: body.tags ?? [], listIds: body.listIds ?? [1], fromEmail: body.fromEmail ?? 'hello@ownvero-crm.example',
         templateId: body.templateId ?? 1, archive: Boolean(body.archive), status: 'draft', sendAt: null,
         createdAt: new Date().toISOString(), toSend: 0,
         metrics: { sent: 0, delivered: null, opens: 0, clicks: 0, bounces: 0, unsubscribes: 0 },
@@ -1000,7 +1000,7 @@ export async function handleDevPreviewConsole(request: Request, segmentsPath: st
       views: dayPoints([40, 82, 145, 190, 95, 42, 18]),
       clicks: dayPoints([12, 29, 54, 62, 24, 9, 4]),
       bounces: dayPoints([2, 4, 3, 2, 1, 0, 0]),
-      links: [{ url: 'https://ovelio.example/launch', count: 128 }, { url: 'https://ovelio.example/pricing', count: 66 }],
+      links: [{ url: 'https://ownvero-crm.example/launch', count: 128 }, { url: 'https://ownvero-crm.example/pricing', count: 66 }],
     });
   }
   if (/^campaigns\/(\d+)\/analytics\/export$/.test(fullPath) && method === 'GET') {
@@ -1117,7 +1117,7 @@ export async function handleDevPreviewConsole(request: Request, segmentsPath: st
     return json(run);
   }
   if (fullPath === 'marketing-messages' && method === 'GET') return json([]);
-  if (fullPath === 'forms/users' && method === 'GET') return json([{ id: 1, name: 'Preview Admin', email: 'admin@ovelio.example' }]);
+  if (fullPath === 'forms/users' && method === 'GET') return json([{ id: 1, name: 'Preview Admin', email: 'admin@ownvero-crm.example' }]);
   if (fullPath === 'point-groups' && method === 'GET') return json([{ id: 1, name: 'Engagement' }]);
 
   if (fullPath === 'assets') {
@@ -1125,7 +1125,7 @@ export async function handleDevPreviewConsole(request: Request, segmentsPath: st
     if (method === 'POST') {
       const body = await readJson<Partial<Asset>>(request);
       const id = s.nextId++;
-      const item: Asset = { id, title: body.title ?? 'Asset', alias: 'asset-' + id, description: body.description ?? '', storageLocation: 'remote', remotePath: body.remotePath ?? '', downloadUrl: `https://ovelio.example/asset/${id}:asset-${id}`, downloadCount: 0, uniqueDownloadCount: 0, published: body.published ?? true };
+      const item: Asset = { id, title: body.title ?? 'Asset', alias: 'asset-' + id, description: body.description ?? '', storageLocation: 'remote', remotePath: body.remotePath ?? '', downloadUrl: `https://ownvero-crm.example/asset/${id}:asset-${id}`, downloadCount: 0, uniqueDownloadCount: 0, published: body.published ?? true };
       s.assets.push(item);
       return json(item, 201);
     }
@@ -1180,7 +1180,7 @@ export async function handleDevPreviewConsole(request: Request, segmentsPath: st
         primaryColor: body.primaryColor ?? '#2457d6', textColor: body.textColor ?? '#111827',
         buttonColor: body.buttonColor ?? '#2457d6', buttonTextColor: body.buttonTextColor ?? '#ffffff',
         when: body.when ?? 'immediately', published: body.published ?? true,
-        embedScript: `<script src="https://ovelio.example/focus/${id}.js" type="text/javascript" charset="utf-8" async="async"></script>`,
+        embedScript: `<script src="https://ownvero-crm.example/focus/${id}.js" type="text/javascript" charset="utf-8" async="async"></script>`,
       };
       s.focusItems.push(item);
       return json(item, 201);
@@ -1329,8 +1329,8 @@ export async function handleDevPreviewConsole(request: Request, segmentsPath: st
   }
   if (/^websites\/([0-9a-f-]+)\/sessions$/i.test(fullPath) && method === 'GET') {
     const items: WebsiteSession[] = [
-      { id: '99999999-9999-4999-8999-999999999991', hostname: 'ovelio.example', browser: 'Chrome', os: 'macOS', device: 'desktop', screen: '1440x900', language: 'en-GB', country: 'GB', region: 'London', city: 'London', firstAt: daysAgo(2), lastAt: daysAgo(0), visits: 3, views: 9, events: 2 },
-      { id: '99999999-9999-4999-8999-999999999992', hostname: 'ovelio.example', browser: 'Safari', os: 'iOS', device: 'mobile', screen: '390x844', language: 'en-US', country: 'US', region: 'California', city: 'San Francisco', firstAt: daysAgo(1), lastAt: daysAgo(0), visits: 1, views: 4, events: 1 },
+      { id: '99999999-9999-4999-8999-999999999991', hostname: 'ownvero-crm.example', browser: 'Chrome', os: 'macOS', device: 'desktop', screen: '1440x900', language: 'en-GB', country: 'GB', region: 'London', city: 'London', firstAt: daysAgo(2), lastAt: daysAgo(0), visits: 3, views: 9, events: 2 },
+      { id: '99999999-9999-4999-8999-999999999992', hostname: 'ownvero-crm.example', browser: 'Safari', os: 'iOS', device: 'mobile', screen: '390x844', language: 'en-US', country: 'US', region: 'California', city: 'San Francisco', firstAt: daysAgo(1), lastAt: daysAgo(0), visits: 1, views: 4, events: 1 },
     ];
     return json({ items, total: items.length, page: 1, limit: 25 } satisfies Page<WebsiteSession>);
   }
@@ -1495,7 +1495,7 @@ export async function handleDevPreviewConsole(request: Request, segmentsPath: st
   if (fullPath === 'settings') {
     const payload = (): Settings => ({
       company: s.company,
-      sender: { fromEmail: 'hello@ovelio.example', provider: 'Preview sandbox', smtpHost: 'sandbox.local', configured: true, verifiedDomain: 'ovelio.example' },
+      sender: { fromEmail: 'hello@ownvero-crm.example', provider: 'Preview sandbox', smtpHost: 'sandbox.local', configured: true, verifiedDomain: 'ownvero-crm.example' },
       health: {
         audience: { status: 'ready', message: 'Interactive developer preview' },
         delivery: { status: 'ready', message: 'Interactive developer preview' },
@@ -1521,7 +1521,7 @@ export async function handleDevPreviewConsole(request: Request, segmentsPath: st
     }
   }
   if (fullPath === 'settings/sender-domain' && method === 'GET') {
-    return json({ domain: 'ovelio.example', selector: 'ovelio', spf: true, dkim: true, dmarc: true });
+    return json({ domain: 'ownvero-crm.example', selector: 'ownvero_crm', spf: true, dkim: true, dmarc: true });
   }
   if (fullPath === 'settings/smtp/test' && method === 'POST') return json({ sent: true });
   if (fullPath === 'settings/maintenance' && method === 'POST') return json({ count: 0 });

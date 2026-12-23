@@ -1,7 +1,7 @@
 # 01 - Mautic 7.2.2 contacts, segments, scoring vs Ownvero CRM
 
 Scope: LeadBundle (contacts, segments, filters, companies, fields, tags, DNC, import/export, merge, timeline), PointBundle, StageBundle.
-Paths: `M:` = `.refs/mautic/app/bundles`, `O:` = `OVELIO`. Line numbers are as read; "inferred" marks anything not directly shown by code.
+Paths: `M:` = `.refs/mautic/app/bundles`, `O:` = `Ownvero CRM`. Line numbers are as read; "inferred" marks anything not directly shown by code.
 
 Shorthand for Ownvero CRM files: `idx` = `O:src/server/mautic/index.ts`, `norm` = `O:src/server/mautic/normalize.ts`, `aud` = `O:src/server/audience.ts`, `ui` = `O:src/components/audience.tsx`, `route` = `O:src/app/api/console/[...path]/route.ts`.
 

@@ -24,7 +24,7 @@ type Connection = {
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 function sessionHash(request: Request) {
-  const token = /(?:^|;\s*)ovelio_session=([\w-]{43})(?:;|$)/.exec(request.headers.get('cookie') ?? '')?.[1];
+  const token = /(?:^|;\s*)ownvero_crm_session=([\w-]{43})(?:;|$)/.exec(request.headers.get('cookie') ?? '')?.[1];
   return token ? hash(token) : null;
 }
 

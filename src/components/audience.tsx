@@ -161,7 +161,7 @@ const consentLabel = {
 
 const fullName = (contact: Contact) => [contact.firstName, contact.lastName].filter(Boolean).join(' ');
 const optionsOf = (items: { id: number; name: string }[] = []) => items.map(item => ({ value: String(item.id), label: item.name }));
-const isSyncedList = (list: MailingList) => list.tags.some(tag => tag.startsWith('ovelio-segment-'));
+const isSyncedList = (list: MailingList) => list.tags.some(tag => tag.startsWith('ownvero-crm-segment-'));
 const isSafeHttpUrl = (value?: string) => Boolean(value && /^https?:\/\//i.test(value.trim()));
 
 function cleanLabel(raw: string) {
@@ -375,7 +375,7 @@ export function ImportForm({ onClose, onImported }: { onClose: () => void; onImp
       <div className="ov-actions ov-actions--between">
         <Text type="supporting" color="secondary">Include a header row and an email column. For XLSX, use the first worksheet and paste values only. Format phone numbers and dates as text to keep their formatting.</Text>
         <Button size="sm" label="Download CSV template" icon={<Download size={14} />}
-          onClick={() => saveFile(csvTemplate, 'ovelio-contacts-template.csv', 'text/csv')} />
+          onClick={() => saveFile(csvTemplate, 'ownvero-crm-contacts-template.csv', 'text/csv')} />
       </div>
       <Field label="CSV or XLSX file" inputID="ov-import-file" isRequired>
         <input id="ov-import-file" className="ov-native-file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={action.busy} onChange={event => setFile(event.target.files?.[0])} />
@@ -408,7 +408,7 @@ export function ImportForm({ onClose, onImported }: { onClose: () => void; onImp
         {run.status === 'failed' ? <Text>Processing stopped. Review any changes in Import history before uploading a new file.</Text> : null}
         {committed && run.created + run.updated > 0 ? <Button label="Review undo" size="sm" onClick={() => setReview(true)} /> : null}
         {issues && (run.status === 'done' || run.status === 'failed') ? <Button size="sm" label="Download skipped and failed rows" icon={<Download size={14} />}
-          onClick={() => void action.run(async () => saveFile(await api<string>(`/crm/imports/${run.id}/issues`), 'ovelio-import-issues.csv', 'text/csv'))} /> : null}
+          onClick={() => void action.run(async () => saveFile(await api<string>(`/crm/imports/${run.id}/issues`), 'ownvero-crm-import-issues.csv', 'text/csv'))} /> : null}
       </div> : null}
       <Feedback error={action.error ?? pollError} />
       <FormActions>
@@ -706,8 +706,8 @@ function SegmentPreview({ segment, onClose }: { segment: Segment; onClose: () =>
 
 function MailingListForm({ list, onClose, onDone }: { list?: MailingList; onClose: () => void; onDone: () => void }) {
   const action = useAction();
-  const internalTags = list?.tags.filter(tag => tag.startsWith('ovelio-segment-')) ?? [];
-  const editableTags = list?.tags.filter(tag => !tag.startsWith('ovelio-segment-')) ?? [];
+  const internalTags = list?.tags.filter(tag => tag.startsWith('ownvero-crm-segment-')) ?? [];
+  const editableTags = list?.tags.filter(tag => !tag.startsWith('ownvero-crm-segment-')) ?? [];
   const { values, field } = useFields({
     name: list?.name ?? '',
     description: list?.description ?? '',
@@ -1690,7 +1690,7 @@ export function Audience({ initialTab }: { initialTab?: string }) {
       case 'Contacts':
         return <>
           {user.role === 'admin' ? <Button label="Export CSV" icon={<Download size={15} />} isLoading={action.busy}
-            onClick={() => void action.run(async () => saveFile(await api<string>('/contacts/export'), 'ovelio-contacts.csv', 'text/csv'))} /> : null}
+            onClick={() => void action.run(async () => saveFile(await api<string>('/contacts/export'), 'ownvero-crm-contacts.csv', 'text/csv'))} /> : null}
           <Button label="Import CSV or XLSX" icon={<Upload size={15} />} onClick={() => setImportModal(true)} />
           <Button label="Add contact" variant="primary" icon={<Plus size={16} />} onClick={() => setContactModal(true)} />
         </>;
@@ -2387,7 +2387,7 @@ export function ContactView({ id, embedded = false }: { id: string; embedded?: b
           onClick={() => setModal('send-email')} />
         {user.role === 'admin' ? <>
           <Button label="Export contact" icon={<Download size={15} />} isDisabled={action.busy}
-            onClick={() => void action.run(async () => saveFile(JSON.stringify(await api(`${path}/export`), null, 2), `ovelio-contact-${id}.json`, 'application/json'))} />
+            onClick={() => void action.run(async () => saveFile(JSON.stringify(await api(`${path}/export`), null, 2), `ownvero-crm-contact-${id}.json`, 'application/json'))} />
           <Button label="Delete contact" variant="destructive" onClick={() => setModal('delete')} />
         </> : null}
         <Button label="Edit contact" variant="primary" onClick={() => setModal('edit')} />

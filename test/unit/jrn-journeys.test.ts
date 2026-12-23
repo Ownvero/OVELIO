@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, test } from 'node:test';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 
 const { db } = await import('../../src/server/db');
@@ -189,7 +189,7 @@ test('JRN-04 webhooks are signed, failures retry with back-off and then fail the
     let body = '';
     request.on('data', chunk => { body += chunk; });
     request.on('end', () => {
-      received.push({ body, signature: String(request.headers['x-ovelio-signature']), timestamp: String(request.headers['x-ovelio-timestamp']) });
+      received.push({ body, signature: String(request.headers['x-ownvero-crm-signature']), timestamp: String(request.headers['x-ownvero-crm-timestamp']) });
       response.statusCode = status;
       response.end('ok');
     });
@@ -204,7 +204,7 @@ test('JRN-04 webhooks are signed, failures retry with back-off and then fail the
     }, ADMIN);
     await flows.publishFlow(flow.id, ADMIN);
 
-    delete process.env.OVELIO_WEBHOOK_ALLOW_PRIVATE;
+    delete process.env.OWNVERO_CRM_WEBHOOK_ALLOW_PRIVATE;
     await flows.enrolContacts(flow.id, [2], ADMIN);
     await drainAll();
     let [blocked] = await enrolmentsOf(flow.id);
@@ -212,7 +212,7 @@ test('JRN-04 webhooks are signed, failures retry with back-off and then fail the
     assert.match(blocked.error, /private or internal network/, 'private targets are refused without retrying');
     assert.equal(received.length, 0);
 
-    process.env.OVELIO_WEBHOOK_ALLOW_PRIVATE = 'true';
+    process.env.OWNVERO_CRM_WEBHOOK_ALLOW_PRIVATE = 'true';
     await flows.enrolContacts(flow.id, [2], ADMIN);
     await drainAll();
     const ok = (await enrolmentsOf(flow.id))[1];
@@ -245,7 +245,7 @@ test('JRN-04 webhooks are signed, failures retry with back-off and then fail the
     await drainAll();
     assert.equal((await enrolmentsOf(flow.id))[2].status, 'completed');
   } finally {
-    delete process.env.OVELIO_WEBHOOK_ALLOW_PRIVATE;
+    delete process.env.OWNVERO_CRM_WEBHOOK_ALLOW_PRIVATE;
     server.close();
   }
 });
@@ -357,8 +357,8 @@ test('JRN-07 deal triggers move the triggering deal without re-triggering, and c
 
   const campaign = await campaigns.createCampaign({ name: 'JRN Q4 renewals push', budget: 500, currency: 'GBP', utmSource: 'newsletter', utmMedium: 'email' }, ADMIN);
   assert.equal(campaign.utmCampaign, 'jrn-q4-renewals-push');
-  const withLink = await campaigns.addTrackedLink(campaign.id, { name: 'Pricing', destination: 'https://ovelio.example/pricing?ref=a#plans' }, ADMIN);
-  assert.equal(withLink.assets[0].meta.url, 'https://ovelio.example/pricing?ref=a&utm_source=newsletter&utm_medium=email&utm_campaign=jrn-q4-renewals-push#plans');
+  const withLink = await campaigns.addTrackedLink(campaign.id, { name: 'Pricing', destination: 'https://ownvero-crm.example/pricing?ref=a#plans' }, ADMIN);
+  assert.equal(withLink.assets[0].meta.url, 'https://ownvero-crm.example/pricing?ref=a&utm_source=newsletter&utm_medium=email&utm_campaign=jrn-q4-renewals-push#plans');
   assert.equal(buildTrackedUrl('https://x.example', { campaign: 'c', content: 'hero' }), 'https://x.example/?utm_campaign=c&utm_content=hero');
   const linked = await campaigns.linkAsset(campaign.id, { type: 'flow', id: flow.id, label: flow.name }, ADMIN);
   assert.equal(linked.assets.length, 2);
@@ -406,7 +406,7 @@ test('JRN-08 the preview seed adds labelled campaigns, flows and runs, and searc
 
 test('JRN-11 only signed inbound deliveries enrol the mapped contact and retries finish just once', async () => {
   const { hookEndpoints, receiveHook } = await import('../../src/server/journeys/hooks');
-  const owner = { id: ADMIN, name: 'Preview admin', email: 'dev@ovelio.test', role: 'admin' as const };
+  const owner = { id: ADMIN, name: 'Preview admin', email: 'dev@ownvero-crm.test', role: 'admin' as const };
   const create = hookEndpoints.find(entry => entry.method === 'POST' && entry.path.test('journeys/hooks'));
   const lookup = hookEndpoints.find(entry => entry.path.test('journeys/lookups/hooks'));
   assert.equal(create?.role, 'admin');

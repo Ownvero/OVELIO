@@ -3,14 +3,14 @@ import { after, before, test } from 'node:test';
 import type { Page } from '../../src/contracts';
 import type { FormSummary, LandingPageSummary } from '../../src/contracts/sites';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 
 const { db } = await import('../../src/server/db');
 const { sitesModule } = await import('../../src/server/sites/module');
 const { listPages, pageLibrary } = await import('../../src/server/sites/pages');
 const { listForms, formLibrary } = await import('../../src/server/sites/forms');
-const user = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ovelio.test', name: 'Developer Test', role: 'admin' as const };
+const user = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ownvero-crm.test', name: 'Developer Test', role: 'admin' as const };
 
 async function read<T>(path: string): Promise<Page<T>> {
   const url = new URL('http://localhost/' + path);

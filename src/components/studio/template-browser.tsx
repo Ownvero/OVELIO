@@ -11,7 +11,7 @@ import { DeviceToggle, EmailFrame } from './common';
 import { createPreviewQueue } from './preview-queue';
 import '@/styles/templates.css';
 
-const favouritesKey = 'ovelio:template-favourites';
+const favouritesKey = 'ownvero_crm:template-favourites';
 
 /** Favourite template keys, kept in this browser only. Storage may be unavailable (private mode), so every access is
  * guarded and favourites then last for the visit. */

@@ -10,7 +10,7 @@
 
 # V3 consolidated candidate · 12 December 2026
 
-**Hold for internal review.** [Draft PR 7](https://github.com/Ownvero/OVELIO/pull/7) carries the advanced continuation plus 8 new migrations, bringing the ledger to 62. Read the [current checks](evidence/completion/README.md) before installation.
+**Hold for internal review.** [Draft PR 7](https://github.com/Ownvero/Ownvero-CRM/pull/7) carries the advanced continuation plus 8 new migrations, bringing the ledger to 62. Read the [current checks](evidence/completion/README.md) before installation.
 
 - Review and undo eligible contact changes for seven days. Map an opportunity spreadsheet to existing contacts and stages. Archive unchanged deals by batch. Research companies with recorded source rights.
 - Protect workflow re-entry and shared mailbox reads against stale authority. Existing sessions close on role change. New Mautic remote files and callbacks require explicit HTTPS approval. Configure production workflow destinations before upgrading.
@@ -130,5 +130,5 @@ the customer's SMTP relay (Compose CI delivers through Mailpit).
 ## Upgrading from 2.0 wave one
 
 Back up first ([INSTALL §6](INSTALL.md#6-upgrades-and-rollback)). Migrations 014–019, 042–048 and 071–077 are additive.
-Campaigns that were `planned` become drafts, and launching now requires an approval. Set `OVELIO_COMMIT` when building
+Campaigns that were `planned` become drafts, and launching now requires an approval. Set `OWNVERO_CRM_COMMIT` when building
 so `/api/health` reports the release commit.

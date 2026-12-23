@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { visibleFieldKeys, type FormField } from '../../src/contracts/sites';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 const { db } = await import('../../src/server/db');
 const forms = await import('../../src/server/sites/forms');
 const pub = await import('../../src/server/sites/public');
-const user = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ovelio.test', name: 'Developer Test', role: 'admin' as const, disabled: false };
+const user = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ownvero-crm.test', name: 'Developer Test', role: 'admin' as const, disabled: false };
 const meta = { ip: '203.0.113.13', cookieVisitorId: null, referer: null };
 const email: FormField = { key: 'email', label: 'Email', type: 'email', mapsTo: 'email', required: true };
 

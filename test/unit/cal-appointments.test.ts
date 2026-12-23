@@ -4,7 +4,7 @@ import { after, test } from 'node:test';
 import type { User } from '../../src/contracts';
 import type { CalendarOverview, BookingType } from '../../src/contracts/calendar';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 const { devPreviewTeam } = await import('../../src/server/dev-preview');
 const { db } = await import('../../src/server/db');

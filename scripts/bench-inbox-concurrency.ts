@@ -9,7 +9,7 @@ import { fixtureSql } from '../test/integration/database';
 
 const env = testEnv();
 if (process.argv[2] !== '--local-fixture' || !['localhost', '127.0.0.1'].includes(new URL(env.origin).hostname) ||
-    !env.email.endsWith('.test') || process.env.SMTP_RELAY_HOST !== 'mailpit' || process.env.OVELIO_TEST_PSQL) {
+    !env.email.endsWith('.test') || process.env.SMTP_RELAY_HOST !== 'mailpit' || process.env.OWNVERO_CRM_TEST_PSQL) {
   throw new Error('Use --local-fixture against a disposable local Compose project with Mailpit.');
 }
 const admin = await apiClient(env);

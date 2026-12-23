@@ -1,6 +1,6 @@
 // Publishing sanitiser (Lane 3). The builder's HTML is reduced to a safe allow-list before it becomes a public
 // snapshot: no <script>, no on* handlers, no javascript: URLs, iframes only from YouTube and Vimeo. Form blocks keep
-// their data-ovelio-form binding; Ownvero CRM's own tracker is added after sanitising, at render time.
+// their data-ownvero-crm-form binding; Ownvero CRM's own tracker is added after sanitising, at render time.
 import sanitizeHtml from 'sanitize-html';
 import { uuidPattern } from './data';
 
@@ -46,14 +46,14 @@ const options: sanitizeHtml.IOptions = {
   // Links that open a new tab must not hand the opener to the destination.
   transformTags: {
     a: (tagName, attribs) => {
-      if ('data-ovelio-booking' in attribs) {
+      if ('data-ownvero-crm-booking' in attribs) {
         // The public renderer resolves the booking type. Never publish a URL from this block's input.
-        const id = attribs['data-ovelio-booking'];
+        const id = attribs['data-ownvero-crm-booking'];
         delete attribs.href;
         delete attribs.target;
         delete attribs.rel;
-        delete attribs['data-ovelio-booking-label'];
-        attribs['data-ovelio-booking'] = uuidPattern.test(id) ? id.toLowerCase() : 'unbound';
+        delete attribs['data-ownvero-crm-booking-label'];
+        attribs['data-ownvero-crm-booking'] = uuidPattern.test(id) ? id.toLowerCase() : 'unbound';
       } else if (attribs.target === '_blank') {
         attribs.rel = 'noopener noreferrer';
       }
@@ -98,9 +98,9 @@ export function sanitizePageCss(css: string): string {
 
 /** True when the HTML has a form block not yet linked to a form. */
 export function unboundFormBlocks(html: string): number {
-  return [...html.matchAll(/data-ovelio-form="([^"]*)"/g)].filter(match => !match[1]).length;
+  return [...html.matchAll(/data-ownvero-crm-form="([^"]*)"/g)].filter(match => !match[1]).length;
 }
 
 export function boundFormIds(html: string): string[] {
-  return [...new Set([...html.matchAll(/data-ovelio-form="([0-9a-f-]{36})"/g)].map(match => match[1]))];
+  return [...new Set([...html.matchAll(/data-ownvero-crm-form="([0-9a-f-]{36})"/g)].map(match => match[1]))];
 }

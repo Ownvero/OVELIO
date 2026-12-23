@@ -18,7 +18,7 @@ export async function laneItems(path: string, user: User): Promise<LaneItem[] | 
       if (rank[user.role] < rank[entry.role]) return null;
       try {
         const result = await entry.handler({
-          request: new Request('http://ovelio.internal/api/console/' + path), user, params: match.slice(1), query: new URLSearchParams(),
+          request: new Request('http://ownvero-crm.internal/api/console/' + path), user, params: match.slice(1), query: new URLSearchParams(),
         });
         if (result instanceof Response) return null;
         const items = (result as { items?: unknown } | null)?.items;

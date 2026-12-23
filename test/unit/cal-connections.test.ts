@@ -4,8 +4,8 @@ import { after, test } from 'node:test';
 import type { User } from '../../src/contracts';
 import type { CalendarConnection } from '../../src/contracts/calendar';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
-process.env.OVELIO_EMBEDDED_DB = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_EMBEDDED_DB = 'true';
 process.env.APP_ORIGIN = 'http://localhost:3206';
 process.env.GOOGLE_CLIENT_ID = 'synthetic-google-client';
 process.env.GOOGLE_CLIENT_SECRET = 'synthetic-google-secret';
@@ -28,7 +28,7 @@ async function session(user: User) {
   const value = randomBytes(32).toString('base64url');
   await db.query("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1,$2,now() + interval '1 hour')",
     [createHash('sha256').update(value).digest('hex'), user.id]);
-  return `ovelio_session=${value}`;
+  return `ownvero_crm_session=${value}`;
 }
 
 async function consoleEndpoint<T>(user: User, method: string, path: string, options: { cookie?: string; body?: object; search?: string } = {}) {
@@ -73,7 +73,7 @@ test('CAL-07 only the initiating login can complete a calendar connection and di
     return Response.json({ calendars: { primary: { busy: [] } } });
   });
   await assert.rejects(consoleEndpoint(teammate, 'POST', connectionPath + '/google', { cookie }), /unavailable/);
-  delete process.env.OVELIO_DEV_PREVIEW;
+  delete process.env.OWNVERO_CRM_DEV_PREVIEW;
   try {
     const microsoft = new URL((await consoleEndpoint<{ url: string }>(teammate, 'POST', connectionPath + '/microsoft', { cookie })).url);
     assert.equal(microsoft.pathname, '/organizations/oauth2/v2.0/authorize');
@@ -116,7 +116,7 @@ test('CAL-07 only the initiating login can complete a calendar connection and di
     await consoleEndpoint(teammate, 'DELETE', connectionPath + '/microsoft', { cookie });
     assert.equal((await db.query('SELECT 1 FROM calendar_connections')).rowCount, 0);
   } finally {
-    process.env.OVELIO_DEV_PREVIEW = 'true';
+    process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
   }
 });
 
@@ -200,7 +200,7 @@ test('CAL-09 write consent requires a separate OAuth grant and stops independent
     assert.equal(url, 'https://www.googleapis.com/calendar/v3/freeBusy');
     return Response.json({ calendars: { primary: { busy: [] } } });
   });
-  delete process.env.OVELIO_DEV_PREVIEW;
+  delete process.env.OWNVERO_CRM_DEV_PREVIEW;
   try {
     const microsoft = new URL((await consoleEndpoint<{ url: string }>(teammate, 'POST', connectionPath + '/microsoft/mirror', { cookie })).url);
     assert.equal(microsoft.searchParams.get('scope'), 'offline_access https://graph.microsoft.com/Calendars.ReadWrite');
@@ -226,6 +226,6 @@ test('CAL-09 write consent requires a separate OAuth grant and stops independent
     assert.equal((await google()).mirrorEnabled, false);
     assert.equal((await google()).status, 'connected');
   } finally {
-    process.env.OVELIO_DEV_PREVIEW = 'true';
+    process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
   }
 });

@@ -17,7 +17,7 @@ async function requireOperator(client: Sql, actorId: string) {
 }
 
 const stale = "status = 'unconfirmed' AND created_at < now() - interval '10 minutes'";
-const pending = `SELECT id, 'OVELIO' AS engine, created_at AS at, NULL::text AS reference
+const pending = `SELECT id, 'Ownvero CRM' AS engine, created_at AS at, NULL::text AS reference
   FROM messages WHERE mailbox_id IS NULL AND ${stale}
   UNION ALL SELECT id, engine, created_at, NULL::text FROM engine_email_attempts WHERE ${stale}`;
 const receiptWindow = "r.received_at > now() - interval '30 days'";
@@ -37,7 +37,7 @@ export async function deliveryReport(actorId: string, kind: ReceiptKind, page: n
     for (const row of totals.rows) counts[row.kind] = Number(row.n);
     const pageSize = 10;
     const query = kind === 'pending' ? pending
-      : `SELECT r.message_id AS id, coalesce(a.engine, 'OVELIO') AS engine, r.received_at AS at, r.event_id AS reference
+      : `SELECT r.message_id AS id, coalesce(a.engine, 'Ownvero CRM') AS engine, r.received_at AS at, r.event_id AS reference
          ${verified} AND r.kind = $3`;
     const data = await client.query<{ id: string; engine: string; at: Date; reference: string | null }>(
       `SELECT * FROM (${query}) ledger ORDER BY at DESC, id, reference LIMIT $1 OFFSET $2`,

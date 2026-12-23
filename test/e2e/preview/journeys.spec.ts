@@ -125,7 +125,7 @@ test('UX-12 J6/J7 a page published from a template captures a signed-out form su
   const body = await live.text();
   expect(body).toContain('href="#privacy"');
   expect(body).toContain('href="#terms"');
-  expect(body).toContain('data-ovelio-countdown="2099-01-01T09:00:00Z"');
+  expect(body).toContain('data-ownvero-crm-countdown="2099-01-01T09:00:00Z"');
   expect(body).not.toMatch(/data-ov-sample|data-ov-placeholder|\/replace-link\/|\/acceptance\//);
 
   const email = `ux-${unique()}@example.test`;
@@ -144,7 +144,7 @@ test('UX-13 J10 a form submission enrols the contact in the published flow', asy
   const host = await (async () => {
     for (const candidate of pages.items) {
       const html = await (await page.request.get(candidate.url)).text();
-      if (html.includes(`data-ovelio-form-id="${formId}"`)) return candidate.url;
+      if (html.includes(`data-ownvero-crm-form-id="${formId}"`)) return candidate.url;
     }
     return null;
   })();

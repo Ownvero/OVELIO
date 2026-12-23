@@ -15,7 +15,7 @@ export function requiredEnv(name: string) {
 
 export function appOrigin() {
   const origin = new URL(requiredEnv('APP_ORIGIN'));
-  if (process.env.OVELIO_ENV === 'production' && origin.protocol !== 'https:') {
+  if (process.env.OWNVERO_CRM_ENV === 'production' && origin.protocol !== 'https:') {
     throw new Error('APP_ORIGIN must use HTTPS in production.');
   }
   return origin.origin;

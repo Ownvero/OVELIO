@@ -421,7 +421,7 @@ export async function activeTestRecipient(address: string) {
 
 async function senderState() {
   const company = await workspaceProfile();
-  if (isDevPreviewMode()) return { email: 'hello@ovelio.example', name: company.name || 'Ownvero CRM', simulated: true, ready: true, detail: '' };
+  if (isDevPreviewMode()) return { email: 'hello@ownvero-crm.example', name: company.name || 'Ownvero CRM', simulated: true, ready: true, detail: '' };
   const email = (process.env.SMTP_FROM_EMAIL ?? '').trim().toLowerCase();
   if (!email) return { email: '', name: company.name, simulated: false, ready: false, detail: 'No sender address is configured. Set SMTP_FROM_EMAIL and check Settings › Connections.' };
   const worker = await db.query("SELECT 1 FROM settings WHERE key = 'worker' AND (value->>'delivery')::boolean IS TRUE AND (value->>'at')::timestamptz > now() - interval '2 minutes'")

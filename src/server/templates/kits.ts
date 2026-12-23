@@ -132,7 +132,7 @@ export async function applyStarterKit(key: string, input: KitApplyInput, user: U
   const checkpoint = (step: string) => { if (options.failAfter === step) throw new Error(`Injected failure after ${step}.`); };
   try {
     const campaign = await createCampaign({
-      name: campaignName, objective: kit.objective, description: kit.description, channels: kit.channels, utmSource: 'ovelio', utmMedium: 'email', startsOn: input.startsOn ?? null,
+      name: campaignName, objective: kit.objective, description: kit.description, channels: kit.channels, utmSource: 'ownvero_crm', utmMedium: 'email', startsOn: input.startsOn ?? null,
     }, user.id);
     created.push({ step: 'campaign', type: 'campaign', id: campaign.id, label: campaign.name, href: `/marketing/campaigns/${campaign.id}` });
     checkpoint('campaign');
@@ -216,7 +216,7 @@ export async function applyStarterKit(key: string, input: KitApplyInput, user: U
     if (pageId && want('link')) {
       const url = (await getPage(pageId)).url;
       const destination = /^https?:/.test(url) ? url : `${publicOrigin()}${url}`;
-      await addTrackedLink(campaign.id, { name: name('link'), destination, source: 'ovelio', medium: 'email' }, user.id);
+      await addTrackedLink(campaign.id, { name: name('link'), destination, source: 'ownvero_crm', medium: 'email' }, user.id);
       created.push({ step: 'link', type: 'link', id: pageId, label: name('link'), href: `/marketing/campaigns/${campaign.id}` });
       checkpoint('link');
     }

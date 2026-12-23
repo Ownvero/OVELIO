@@ -9,7 +9,7 @@ type ProviderCopy = { id: string; etag: string };
 
 const googleEvents = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
 const graphEvents = 'https://graph.microsoft.com/v1.0/me/events';
-const graphKey = 'String {06d33fb5-f86d-4854-89bd-5e3a16139e62} Name OvelioAppointmentMirror';
+const graphKey = 'String {06d33fb5-f86d-4854-89bd-5e3a16139e62} Name OwnveroCrmAppointmentMirror';
 const title = 'Ownvero CRM appointment';
 const graphHeaders = { Prefer: 'IdType="ImmutableId"' };
 const googleId = (mirror: MirrorLocator) => 'ov' + mirror.id.replaceAll('-', '');
@@ -29,7 +29,7 @@ const googleCopy = eventId.extend({
   status: z.string().optional(),
   attendees: z.array(z.unknown()).optional(),
   attendeesOmitted: z.boolean().optional(),
-  extendedProperties: z.object({ private: z.object({ ovelioMirror: z.string().optional() }).optional() }).optional(),
+  extendedProperties: z.object({ private: z.object({ ownveroCrmMirror: z.string().optional() }).optional() }).optional(),
 });
 
 function absent(error: unknown) {
@@ -42,7 +42,7 @@ async function findGoogle(mirror: MirrorLocator): Promise<ProviderCopy | null> {
       + '?fields=id,etag,status,attendees,attendeesOmitted,extendedProperties', {});
     const event = googleCopy.parse(await response.json());
     if (event.status === 'cancelled') return null;
-    if (!event.etag || event.id !== googleId(mirror) || event.extendedProperties?.private?.ovelioMirror !== mirror.id
+    if (!event.etag || event.id !== googleId(mirror) || event.extendedProperties?.private?.ownveroCrmMirror !== mirror.id
       || event.attendees?.length || event.attendeesOmitted) {
       throw new Error('A modified Google Calendar appointment copy requires attention.');
     }
@@ -92,7 +92,7 @@ export async function createProviderCopy(mirror: MirrorLocator, times: EventTime
   const google = mirror.provider === 'google';
   const body = google ? {
     id: googleId(mirror), summary: title, start: { dateTime: times.start.toISOString() }, end: { dateTime: times.end.toISOString() },
-    transparency: 'opaque', visibility: 'private', reminders: { useDefault: false }, extendedProperties: { private: { ovelioMirror: mirror.id } },
+    transparency: 'opaque', visibility: 'private', reminders: { useDefault: false }, extendedProperties: { private: { ownveroCrmMirror: mirror.id } },
   } : {
     subject: title, start: graphTime(times.start), end: graphTime(times.end), showAs: 'busy', sensitivity: 'private', isReminderOn: false,
     transactionId: mirror.id, singleValueExtendedProperties: [{ id: graphKey, value: mirror.id }],

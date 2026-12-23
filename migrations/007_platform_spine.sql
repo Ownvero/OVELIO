@@ -1,4 +1,4 @@
--- OVELIO 2.0 platform spine (docs/rebuild/TRACKER.md §2): one identity map, one event stream, shared views, audit.
+-- Ownvero CRM 2.0 platform spine (docs/rebuild/TRACKER.md §2): one identity map, one event stream, shared views, audit.
 -- Lane tables live in their own migrations: 010-019 CRM & Sales, 020-029 Email Studio, 030-039 Sites & Forms,
 -- 040-049 Campaigns & Automations, 050-059 Analytics.
 
@@ -23,7 +23,7 @@ CREATE TABLE events (
   campaign_id uuid,
   entity_type text,
   entity_id text,
-  source text NOT NULL DEFAULT 'ovelio',
+  source text NOT NULL DEFAULT 'ownvero_crm',
   visitor_id text,
   amount numeric(14, 2),
   currency text,

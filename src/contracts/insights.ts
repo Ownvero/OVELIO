@@ -278,7 +278,7 @@ export type HomeData = {
   pipeline: { name: string | null; openDeals: number; openValue: number; weighted: number; stages: { name: string; count: number; value: number }[] };
   recentLeads: { contactId: number; name: string; email: string; at: string; source: string; campaign: { id: string; name: string } | null; href: string }[];
   campaignsInFlight: { id: string; name: string; status: string; endsOn: string | null; leads: number; wonRevenue: number; href: string }[];
-  ovelioEmails: { sent7d: number; sentPrevious7d: number; notSent7d: number };
+  ownveroCrmEmails: { sent7d: number; sentPrevious7d: number; notSent7d: number };
   onboarding: OnboardingStep[];
 };
 

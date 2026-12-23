@@ -13,7 +13,7 @@ import { studioMarker, studioNewsletterBody } from './studio/sanitize';
 
 const metricKeys: Exclude<keyof CampaignMetrics, 'unavailable'>[] = ['sent', 'delivered', 'opens', 'clicks', 'bounces', 'unsubscribes'];
 const contentSlot = '{{ template "content" . }}';
-const contentMarker = 'OVELIO_NEWSLETTER_CONTENT_SLOT';
+const contentMarker = 'OWNVERO_CRM_NEWSLETTER_CONTENT_SLOT';
 const spacing = /^\d+(?:\.\d+)?(?:px|rem|em|%)?(?:\s+\d+(?:\.\d+)?(?:px|rem|em|%)?){0,3}$/;
 
 // Listmonk 6.2.0 merge tags that are safe to keep (subscriber and campaign fields, plus link functions).
@@ -982,7 +982,7 @@ export function createRelay() {
   const host = requiredEnv('SMTP_RELAY_HOST');
   const mode = requiredEnv('SMTP_RELAY_TLS');
   if (!['starttls', 'smtps', 'local'].includes(mode)
-      || (mode === 'local' && (host !== 'mailpit' || process.env.OVELIO_ENV === 'production'))) {
+      || (mode === 'local' && (host !== 'mailpit' || process.env.OWNVERO_CRM_ENV === 'production'))) {
     throw new Error('The relay requires encrypted SMTP outside the private Mailpit service.');
   }
   const user = process.env.SMTP_RELAY_USERNAME;

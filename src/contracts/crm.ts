@@ -519,7 +519,7 @@ export const activityTypeLabels: Record<ActivityType, string> = {
 
 /** Human label for where a deal or task came from. */
 export function sourceLabel(source: string): string {
-  if (!source || source === 'manual' || source === 'ovelio') return 'Created by hand';
+  if (!source || source === 'manual' || source === 'ownvero_crm') return 'Created by hand';
   if (source === 'preview-seed') return 'Sample data';
   if (source.startsWith('flow:')) return 'Workflow';
   if (source.startsWith('form:')) return 'Form submission';

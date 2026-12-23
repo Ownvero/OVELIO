@@ -2,7 +2,7 @@
 # C19. Run only in the pinned Mautic image at build time. No service startup.
 set -eu
 umask 022
-manifest=/run/ovelio-apache/apache2.sha256
+manifest=/run/ownvero-crm-apache/apache2.sha256
 arch=$(dpkg --print-architecture)
 case "$arch" in amd64|arm64) ;; *) echo "Unsupported architecture: $arch" >&2; exit 1;; esac
 version=2.4.72-1~deb12u1

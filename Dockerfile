@@ -22,8 +22,8 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-v* \
     && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 # Reported by /api/health so an installation can be matched to the exact release commit.
-ARG OVELIO_COMMIT=
-ENV OVELIO_COMMIT=$OVELIO_COMMIT
+ARG OWNVERO_CRM_COMMIT=
+ENV OWNVERO_CRM_COMMIT=$OWNVERO_CRM_COMMIT
 COPY --chown=node:node --from=build /app/package.json /app/package-lock.json ./
 COPY --chown=node:node --from=production /app/node_modules ./node_modules
 COPY --chown=node:node --from=build /app/.next ./.next

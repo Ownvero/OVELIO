@@ -1,6 +1,6 @@
 // Inbound webhooks (lane 4, connector infrastructure). POST /api/public/hooks/<id> with a JSON body. The sender proves
 // it holds the hook's secret in one of the common ways: `Authorization: Bearer <secret>`, or an HMAC-SHA256 of the raw
-// body as hex (`X-OVELIO-Signature: sha256=…`, `X-Hub-Signature-256: sha256=…`) or base64 (`X-Shopify-Hmac-Sha256`,
+// body as hex (`X-Ownvero-CRM-Signature: sha256=…`, `X-Hub-Signature-256: sha256=…`) or base64 (`X-Shopify-Hmac-Sha256`,
 // `X-WC-Webhook-Signature`). Each delivery is recorded once per delivery id, maps fields to a contact (never consent),
 // and emits `webhook.received`, which workflows can start on.
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
@@ -68,7 +68,7 @@ export function verifyHookRequest(raw: string | Buffer, headers: Headers, secret
   const mac = createHmac('sha256', secret).update(raw);
   const hex = mac.digest('hex');
   const base64 = Buffer.from(hex, 'hex').toString('base64');
-  for (const name of ['x-ovelio-signature', 'x-hub-signature-256']) {
+  for (const name of ['x-ownvero-crm-signature', 'x-hub-signature-256']) {
     const value = headers.get(name)?.trim().replace(/^sha256=/i, '');
     if (value && equal(value.toLowerCase(), hex)) return true;
   }

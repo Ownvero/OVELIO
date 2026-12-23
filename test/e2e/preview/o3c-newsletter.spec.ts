@@ -1,6 +1,6 @@
 // O3C-12: Newsletter Studio 2.0 in a real browser on the developer preview. Create a newsletter from a template,
 // choose an audience, review and test, then schedule it; leave mid-way and resume without losing anything.
-// Screenshots at 1440×900 and 390×844 go to docs/release/evidence/ovelio-3/after/c/.
+// Screenshots at 1440×900 and 390×844 go to docs/release/evidence/ownvero-crm-3/after/c/.
 import { mkdir } from 'node:fs/promises';
 import { withoutPlaceholders } from '../../support/placeholders';
 import { expect, isPreviewRun, settle, test } from './fixtures';
@@ -8,7 +8,7 @@ import type { Page } from '@playwright/test';
 
 test.skip(!isPreviewRun, 'Preview harness only: npm run build && npm run test:e2e:preview');
 
-const out = 'docs/release/evidence/ovelio-3/after/c';
+const out = 'docs/release/evidence/ownvero-crm-3/after/c';
 
 async function shot(page: Page, name: string) {
   await mkdir(out, { recursive: true });

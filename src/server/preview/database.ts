@@ -13,7 +13,7 @@ type Raw = {
 };
 
 /** Preview-only HMAC key so consent and suppression keys can be computed without production secrets. */
-const PREVIEW_HMAC_KEY = 'ovelio-preview-only-contact-hmac-key-0000000000';
+const PREVIEW_HMAC_KEY = 'ownvero-crm-preview-only-contact-hmac-key-0000000000';
 
 export function migrationsFolder() {
   return path.join(process.cwd(), 'migrations');

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 process.env.CONTACT_HMAC_KEY ||= 'test-hmac-key-for-revenue-tests-000000';
 delete process.env.DATABASE_URL;
 delete process.env.STRIPE_SECRET_KEY;
@@ -25,7 +25,7 @@ type Invoice = import('../../src/contracts/revenue').Invoice;
 
 after(async () => { await db.close(); });
 
-const user = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ovelio.test', name: 'Developer Test', role: 'admin' as const };
+const user = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ownvero-crm.test', name: 'Developer Test', role: 'admin' as const };
 const actor = { id: user.id, name: user.name };
 
 async function call<T>(method: string, path: string, body?: unknown, query = ''): Promise<T> {

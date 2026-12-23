@@ -4,8 +4,8 @@ import { after, test } from 'node:test';
 import type { User } from '../../src/contracts';
 import type { ChatDetail, ChatList, ChatSettings, PublicChatConfig, PublicChatState } from '../../src/contracts/chat';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
-process.env.OVELIO_EMBEDDED_DB = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_EMBEDDED_DB = 'true';
 process.env.APP_ORIGIN = 'http://localhost:3208';
 delete process.env.DATABASE_URL;
 
@@ -39,7 +39,7 @@ let ip = 0;
 function visitor(path: string, init: { method?: string; body?: object; token?: string; origin?: string | null; address?: string } = {}) {
   const headers: Record<string, string> = { 'content-type': 'application/json', 'x-forwarded-for': init.address ?? `198.51.100.${++ip}` };
   if (init.origin !== null) headers.origin = init.origin ?? site;
-  if (init.token) headers['x-ovelio-chat-token'] = init.token;
+  if (init.token) headers['x-ownvero-crm-chat-token'] = init.token;
   return new Request(`${process.env.APP_ORIGIN}/api/public/chat${path}`, {
     method: init.method ?? 'GET', headers, body: init.body ? JSON.stringify(init.body) : undefined,
   });
@@ -77,7 +77,7 @@ test('CHN-01 the widget is off until an admin enables it for allowed websites', 
   assert.equal(blocked.status, 403);
   assert.equal(blocked.headers.get('access-control-allow-origin'), null);
   const preflight = await publicChatPreflight(visitor('', { method: 'OPTIONS' }));
-  assert.match(preflight.headers.get('access-control-allow-headers') ?? '', /x-ovelio-chat-token/);
+  assert.match(preflight.headers.get('access-control-allow-headers') ?? '', /x-ownvero-crm-chat-token/);
 
   const script = chatWidgetScript();
   assert.doesNotThrow(() => new Function(script));

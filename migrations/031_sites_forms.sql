@@ -1,4 +1,4 @@
--- Lane 3 · Sites & Forms: OVELIO-native forms and every submission they receive.
+-- Lane 3 · Sites & Forms: Ownvero-CRM-native forms and every submission they receive.
 
 CREATE TABLE forms (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

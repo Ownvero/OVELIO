@@ -18,28 +18,28 @@ PostgreSQL database, engines, worker, SMTP policy gateway, media volume and gene
 ## 2. Evaluate locally
 
 ```sh
-git clone --branch codex/ovelio-v3.1-completion-20261214 https://github.com/Ownvero/OVELIO.git
-cd OVELIO
+git clone --branch codex/ovelio-v3.1-completion-20261214 https://github.com/Ownvero/Ownvero-CRM.git
+cd Ownvero CRM
 sh deploy/install.sh
 ```
 
-From the extracted source archive, run only the last command. A checkout supplies a commit ID automatically. Set `OVELIO_COMMIT` to the published source revision if using an archive. The script checks the local daemon, refuses an existing environment and checks project volumes before building. Use a dedicated project name and a clean shell without SMTP or Compose overrides. Verify disk headroom including layer copies and a second restore project. The VFS driver exhausted a 32 GB filesystem during a parallel rehearsal. Prefer overlay storage with substantial free space.
+From the extracted source archive, run only the last command. A checkout supplies a commit ID automatically. Set `OWNVERO_CRM_COMMIT` to the published source revision if using an archive. The script checks the local daemon, refuses an existing environment and checks project volumes before building. Use a dedicated project name and a clean shell without SMTP or Compose overrides. Verify disk headroom including layer copies and a second restore project. The VFS driver exhausted a 32 GB filesystem during a parallel rehearsal. Prefer overlay storage with substantial free space.
 
 The source installer builds `app` and `mautic-init` before starting the stack. The Mautic installer, web server, worker and scheduler share one [locally patched image](../../Dockerfile.mautic). Allow HTTPS access to Docker Hub, the npm registry, `deb.debian.org` and `snapshot.debian.org`. Preserve both local images with the matching source revision and backup for rollback.
 
 If interrupted, preserve `.env`. Verify that this is the intended project and inspect `docker compose ps -a`. To resume a new installation run `docker compose config --quiet`, `docker compose build app mautic-init`, then `docker compose up -d --wait --wait-timeout 600`. Do not delete existing project volumes.
 
-Open `http://localhost:3100/setup` and sign in with `OVELIO_ADMIN_EMAIL` and `OVELIO_ADMIN_PASSWORD` from the generated `.env`.
+Open `http://localhost:3100/setup` and sign in with `OWNVERO_CRM_ADMIN_EMAIL` and `OWNVERO_CRM_ADMIN_PASSWORD` from the generated `.env`.
 Local email lands in Mailpit at `http://localhost:8025`. Leave outbound providers disabled. Confirm deployment mode and PostgreSQL at `/api/health`. Complete [guided onboarding](ONBOARDING.md).
 
-For a synthetic demo without Compose, use a separate checkout with no environment file or engine variables, Node 22+ and npm. Run `npm ci`, `npm run build` and `OVELIO_DEV_PREVIEW=true npm start -- --hostname 127.0.0.1`. Use the developer button at `http://127.0.0.1:3000/login`. The preview runs embedded PostgreSQL and sample adapters in memory. Never enable this on a customer installation.
+For a synthetic demo without Compose, use a separate checkout with no environment file or engine variables, Node 22+ and npm. Run `npm ci`, `npm run build` and `OWNVERO_CRM_DEV_PREVIEW=true npm start -- --hostname 127.0.0.1`. Use the developer button at `http://127.0.0.1:3000/login`. The preview runs embedded PostgreSQL and sample adapters in memory. Never enable this on a customer installation.
 
 For the V3.1 image archives follow [section 8](#8-v31-private-image-evaluation). Both architectures use the same local tag. Load only the image for the host. Compare the application config digest with the platform record in the authenticated source archive. Do not publish the image to a registry.
 
 ## 3. Production configuration after release approval (HTTPS)
 
 1. Point a DNS name at the server and allow inbound 80/443.
-2. `sh deploy/init-env.sh`, then edit `.env`: set `OVELIO_HOST`, `APP_ORIGIN=https://<host>`, the `SMTP_RELAY_*`,
+2. `sh deploy/init-env.sh`, then edit `.env`: set `OWNVERO_CRM_HOST`, `APP_ORIGIN=https://<host>`, the `SMTP_RELAY_*`,
    `SMTP_FROM_EMAIL`, `SMTP_DKIM_SELECTOR` and `SMTP_VERIFIED_DOMAIN` settings (see the README's Production table).
 3. Optional integrations, each switched on only by its own settings: Auth0 sign-in, Google/Microsoft mailboxes and
    calendars (OAuth clients), Stripe (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`), SMS and WhatsApp providers (in
@@ -47,7 +47,7 @@ For the V3.1 image archives follow [section 8](#8-v31-private-image-evaluation).
 4. Build and start:
 
    ```sh
-   export OVELIO_COMMIT=$(git rev-parse HEAD)
+   export OWNVERO_CRM_COMMIT=$(git rev-parse HEAD)
    docker compose -f compose.yaml -f compose.production.yaml build app mautic-init
    docker compose -f compose.yaml -f compose.production.yaml up -d --wait --wait-timeout 420
    ```
@@ -65,8 +65,8 @@ Every customer gets a separate Compose project, port pair and generated `.env`; 
 shared. The isolation check is configured in CI. Record a fresh result on each candidate before relying on client isolation.
 
 ```sh
-OVELIO_PORT=3101 MAILPIT_PORT=8026 sh deploy/init-env.sh .env.client2
-docker compose --env-file .env.client2 -p ovelio-client2 up -d --wait --wait-timeout 420
+OWNVERO_CRM_PORT=3101 MAILPIT_PORT=8026 sh deploy/init-env.sh .env.client2
+docker compose --env-file .env.client2 -p ownvero-crm-client2 up -d --wait --wait-timeout 420
 ```
 
 ## 5. Backups and restore
@@ -77,9 +77,9 @@ For the first migration to named child volumes, take a fresh snapshot with the n
 
 
 ```sh
-sh deploy/backup.sh /secure/backups/ovelio-$(date +%F)
-COMPOSE_PROJECT_NAME=ovelio-restored sh deploy/restore.sh /secure/backups/ovelio-YYYY-MM-DD
-docker compose -p ovelio-restored up -d --wait --wait-timeout 420
+sh deploy/backup.sh /secure/backups/ownvero-crm-$(date +%F)
+COMPOSE_PROJECT_NAME=ownvero-crm-restored sh deploy/restore.sh /secure/backups/ownvero-crm-YYYY-MM-DD
+docker compose -p ownvero-crm-restored up -d --wait --wait-timeout 420
 ```
 
 Keep each backup with its matching `.env` in encrypted storage. [Encrypted backup commands](../../README.md#backup-and-restore). Restore requires a new project name with no containers or project volumes. If interrupted, keep the partial project isolated and retry in a new one. The restore invalidates console and customer sessions, outstanding portal codes, open team invitations, chat visitor tokens, pending OAuth requests and analytics API keys. Reissue these after reviewing access. Existing chat histories remain available to operators. Before enabling traffic or workers, reconcile withdrawals, erasures, role changes, payment receipts and uncertain sends made since the snapshot. Review provider grants, stored connections, public links and webhooks independently. Verify a fresh-project restore locally. [Current evidence](REMEDIATION.md) identifies rehearsal overrides.
@@ -96,7 +96,7 @@ instead of corrupting data.
 sh deploy/backup.sh /secure/backups/pre-upgrade-$(date +%F)
 git fetch origin
 git checkout --detach "$REVIEWED_COMMIT"
-export OVELIO_COMMIT=$(git rev-parse HEAD)
+export OWNVERO_CRM_COMMIT=$(git rev-parse HEAD)
 docker compose -f compose.yaml -f compose.production.yaml build app mautic-init
 docker compose -f compose.yaml -f compose.production.yaml up -d --wait --wait-timeout 420
 curl -s https://<host>/api/health
@@ -128,14 +128,14 @@ Obtain the private release record and its checksums through a trusted channel. A
 ```sh
 set -eu
 arch=amd64
-kit="ovelio-3.1.0-internal.2-install-linux-$arch.tar"
+kit="ownvero-crm-3.1.0-internal.2-install-linux-$arch.tar"
 awk -v name="$kit" '$2 == name { print $0 }' SHA256SUMS | sha256sum -c -
-mkdir "ovelio-$arch"
-tar -xf "$kit" -C "ovelio-$arch"
-cd "ovelio-$arch"
+mkdir "ownvero-crm-$arch"
+tar -xf "$kit" -C "ownvero-crm-$arch"
+cd "ownvero-crm-$arch"
 sha256sum -c SHA256SUMS
 mkdir source
-tar -xzf ovelio-3.1.0-internal.2-source.tar.gz -C source --strip-components=1
+tar -xzf ownvero-crm-3.1.0-internal.2-source.tar.gz -C source --strip-components=1
 cd source
 cat ../README.md
 cat docs/release/REMEDIATION.md
@@ -150,7 +150,7 @@ Compare the `revision` in `docs/release/evidence/remediation/assembled-amd64.jso
 ```sh
 record="docs/release/evidence/remediation/assembled-$arch.json"
 runtime=$(python3 -I -B -c 'import json, sys; print(json.load(open(sys.argv[1]))["revision"])' "$record")
-image="../ovelio-3.1.0-internal.2-linux-$arch.tar"
+image="../ownvero-crm-3.1.0-internal.2-linux-$arch.tar"
 sh distribution/test-preflight.sh "$image" "$arch" "$runtime"
 sh distribution/install-local.sh "$image" "$runtime"
 docker compose --env-file .env -f compose.yaml ps --all

@@ -9,9 +9,9 @@ type Receipt = { stack: Deployment; marker: Marker; cookie: string; media: strin
 const [mode, version, checkout, commit] = process.argv.slice(2);
 assert.ok(mode === 'snapshot' || mode === 'restored');
 assert.ok(version === 'previous' || version === 'candidate');
-const folder = process.env.OVELIO_RECOVERY_SCRATCH;
-assert.ok(folder && process.env.OVELIO_TEST_ENV_FILE === join(folder, 'instance.env'));
-const stack = installation(process.env.OVELIO_TEST_ENV_FILE);
+const folder = process.env.OWNVERO_CRM_RECOVERY_SCRATCH;
+assert.ok(folder && process.env.OWNVERO_CRM_TEST_ENV_FILE === join(folder, 'instance.env'));
+const stack = installation(process.env.OWNVERO_CRM_TEST_ENV_FILE);
 const observed = await stack.inspect(commit, checkout);
 const file = (stage: string) => join(folder, stage + '.json');
 const load = async (stage: string) => JSON.parse(await readFile(file(stage), 'utf8')) as Receipt;

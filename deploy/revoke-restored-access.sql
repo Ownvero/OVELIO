@@ -77,9 +77,9 @@ SELECT to_regclass('public.inbox_connections') IS NOT NULL AS has_providers \gse
 \if :has_providers
 UPDATE inbox_connections SET credentials=NULL,revision=gen_random_uuid() WHERE credentials IS NOT NULL;
 \endif
-SELECT to_regclass('public.signal_exports') IS NOT NULL AS has_signal \gset
+SELECT to_regclass('public.ownvero_rank_exports') IS NOT NULL AS has_signal \gset
 \if :has_signal
-UPDATE signal_exports SET approved_version=-1 WHERE sent_at IS NULL;
+UPDATE ownvero_rank_exports SET approved_version=-1 WHERE sent_at IS NULL;
 \endif
 SELECT to_regclass('public.newsletter_holdbacks') IS NOT NULL AS has_sample \gset
 \if :has_sample

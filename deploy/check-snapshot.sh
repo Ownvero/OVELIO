@@ -4,7 +4,7 @@ source_dir=${1:?Specify a backup directory}
 # Verify only known archive names in the manifest, before starting any services.
 (
   cd -- "$source_dir"
-  files='ovelio.dump listmonk.dump umami.dump mautic.sql mautic.tar listmonk-access.tar listmonk-uploads.tar'
+  files='ownvero_crm.dump listmonk.dump umami.dump mautic.sql mautic.tar listmonk-access.tar listmonk-uploads.tar'
   if [ ! -f SHA256SUMS ] || [ -L SHA256SUMS ] || ! LC_ALL=C awk -v files="$files" '
     BEGIN { count=split(files, names, " "); for (i=1; i<=count; i++) valid[names[i]]=1 }
     {

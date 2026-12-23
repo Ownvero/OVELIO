@@ -187,7 +187,7 @@ function uniqueIds(html: string): string {
 const bookingSections = new Set(sectionDefs.filter(def => def.render({
   pack: industryPacks[0], t: theme({}), n: 0,
   copy: { eyebrow: 'x', headline: 'x', lead: 'x', cta: 'x', formTitle: 'x', bullets: ['x'] },
-}).includes('data-ovelio-booking')).map(def => def.id));
+}).includes('data-ownvero-crm-booking')).map(def => def.id));
 
 export type CataloguePage = PageTemplate & { signature: string[] };
 

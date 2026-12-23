@@ -99,7 +99,7 @@ const sectionInput = z.object({
 const favouritesKey = 'sites.templateFavourites';
 
 const embedSnippet = (origin: string, formId: string) =>
-  `<div data-ovelio-form="${formId}"></div>\n<script src="${origin}/api/public/forms/${formId}/embed.js" async></script>`;
+  `<div data-ownvero-crm-form="${formId}"></div>\n<script src="${origin}/api/public/forms/${formId}/embed.js" async></script>`;
 
 export async function savedSections(): Promise<SavedSection[]> {
   const rows = await db.query<{ id: string; name: string; source: string; css: string; updated_at: Date; section_category: string }>(
@@ -130,8 +130,8 @@ const pageId = (context: Context) => context.params[0];
 
 /** A template rendered as a full document for the gallery's device preview: sample form markup, no tracker. */
 function templatePreviewDocument(template: PageTemplate) {
-  const body = sanitizePageHtml(template.html.replace(/data-ovelio-form=""/g, 'data-ovelio-form-preview="1"'))
-    .replace(/(<div[^>]*data-ovelio-form-preview="1"[^>]*>)\s*<\/div>/g, '$1<p style="padding:16px;border:1px dashed #94a3b8;border-radius:8px;font:14px system-ui">The form you choose appears here.</p></div>');
+  const body = sanitizePageHtml(template.html.replace(/data-ownvero-crm-form=""/g, 'data-ownvero-crm-form-preview="1"'))
+    .replace(/(<div[^>]*data-ownvero-crm-form-preview="1"[^>]*>)\s*<\/div>/g, '$1<p style="padding:16px;border:1px dashed #94a3b8;border-radius:8px;font:14px system-ui">The form you choose appears here.</p></div>');
   return renderDocument({
     title: `${template.name} · template preview`, description: template.description, canonicalUrl: '', ogImageUrl: '', faviconUrl: '', noindex: true,
     css: sanitizePageCss(template.css), bodyHtml: body, config: { pageId: null, variant: null, funnelId: null, stepIndex: null, utm: {}, track: false },

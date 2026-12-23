@@ -1,7 +1,7 @@
 // Ownvero CRM 3.0 accessibility sweep (O3F-). Runs axe-core (WCAG 2.0/2.1/2.2 A and AA rules) on every navigation route of a
 // running developer preview and writes the violations to JSON. Automated checks find a subset of WCAG issues; manual
 // keyboard and screen-reader review is still required and is recorded separately.
-//   node --import tsx scripts/axe-sweep.ts --out docs/release/evidence/ovelio-3/after/axe.json [--base http://localhost:3206] [--viewport 1440x900]
+//   node --import tsx scripts/axe-sweep.ts --out docs/release/evidence/ownvero-crm-3/after/axe.json [--base http://localhost:3206] [--viewport 1440x900]
 import { mkdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -12,7 +12,7 @@ import { workspaces } from '../src/components/nav';
 const args = new Map<string, string>();
 for (let index = 2; index < process.argv.length; index += 2) args.set(process.argv[index].replace(/^--/, ''), process.argv[index + 1]);
 const base = args.get('base') ?? 'http://localhost:3206';
-const out = args.get('out') ?? 'docs/release/evidence/ovelio-3/axe.json';
+const out = args.get('out') ?? 'docs/release/evidence/ownvero-crm-3/axe.json';
 const [width, height] = (args.get('viewport') ?? '1440x900').split('x').map(Number);
 const routes = [...new Set([...workspaces.flatMap(space => space.items.map(item => item.href)), ...(args.get('routes') ?? '').split(',').filter(Boolean)])];
 

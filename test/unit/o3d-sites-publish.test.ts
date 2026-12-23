@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 
 const { db } = await import('../../src/server/db');
@@ -15,7 +15,7 @@ const { addDomain } = await import('../../src/server/sites/domains');
 const { sitesModule, saveSection, savedSections } = await import('../../src/server/sites/module');
 const { catalogSummaries } = await import('../../src/server/sites/templates');
 
-const user = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ovelio.test', name: 'Developer Test', role: 'admin' as const, disabled: false };
+const user = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ownvero-crm.test', name: 'Developer Test', role: 'admin' as const, disabled: false };
 
 after(async () => { await db.close(); });
 
@@ -52,7 +52,7 @@ test('O3D-02 each content problem blocks publishing on the server with its own m
     [`${good}<a class="ovp-btn" href="javascript:alert(1)">Click</a>`, 'links-buttons', /Click/],
     [`${good}<img src="https://example.test/a.png">`, 'images-alt', /alt text/],
     [`${good}<img src="https://example.test/a.png" alt="Describe this image for screen readers">`, 'images-alt', /alt text/],
-    [`${good}<div class="ovp-form-slot" data-ovelio-form=""></div>`, 'forms-bound', /not linked to a form/],
+    [`${good}<div class="ovp-form-slot" data-ownvero-crm-form=""></div>`, 'forms-bound', /not linked to a form/],
   ];
   for (const [html, checkId, pattern] of cases) {
     const id = await pageWith(html);
@@ -66,7 +66,7 @@ test('O3D-03 form checks: unpublished form, form without email and empty consent
   const emailField = { key: 'email', label: 'Email', type: 'email' as const, required: true, mapsTo: 'email' as const };
   const withForm = async (input: Parameters<typeof forms.createForm>[0]) => {
     const form = await forms.createForm(input, user);
-    return { formId: form.id, pageId: await pageWith(`${good}<div class="ovp-form-slot" data-ovelio-form="${form.id}"></div>`) };
+    return { formId: form.id, pageId: await pageWith(`${good}<div class="ovp-form-slot" data-ownvero-crm-form="${form.id}"></div>`) };
   };
   const draft = await withForm({ name: 'O3D draft form', fields: [emailField], status: 'draft' });
   assert.ok((await failing(draft.pageId)).some(item => item.startsWith('form-live')));
@@ -106,7 +106,7 @@ test('O3D-04 address, search and social checks: taken slug and missing title blo
 });
 
 test('O3D-05 link and image helpers tell buttons from quiet links and decorative images from undescribed ones', () => {
-  const links = linkIssues('<section id="a"><a class="ovp-btn" href="#">Go</a><a href="#">Footer</a><a href="#a">Up</a><a href="#missing">Lost</a><a href="#ovelio-next-step">Next</a></section>');
+  const links = linkIssues('<section id="a"><a class="ovp-btn" href="#">Go</a><a href="#">Footer</a><a href="#a">Up</a><a href="#missing">Lost</a><a href="#ownvero-crm-next-step">Next</a></section>');
   assert.deepEqual(links.broken, ['Go']);
   assert.deepEqual(links.quiet, ['Footer']);
   assert.deepEqual(links.anchors, ['Lost → #missing']);
@@ -233,9 +233,9 @@ test('G11-31 page publication and historical restore both reject missing fragmen
 });
 
 test('G11-31 a placeholder, expired or unzoned countdown blocks publication', async () => {
-  assert.ok((await failing(await pageWith(good + '<div data-ovelio-countdown="2027-03-18T09:00:00Z">Soon</div>'))).includes('countdown'));
+  assert.ok((await failing(await pageWith(good + '<div data-ownvero-crm-countdown="2027-03-18T09:00:00Z">Soon</div>'))).includes('countdown'));
   assert.ok((await failing(await pageWith(good + '<div class="ovp-countdown">Soon</div>'))).includes('countdown'));
-  const timer = (value: string) => `${good}<div data-ov-sample-countdown="2099-01-01T12:00:00Z" data-ovelio-countdown="${value}">Starts soon</div>`;
+  const timer = (value: string) => `${good}<div data-ov-sample-countdown="2099-01-01T12:00:00Z" data-ownvero-crm-countdown="${value}">Starts soon</div>`;
   for (const value of ['2099-01-01T12:00:00Z', '2001-01-01T00:00:00Z', '2099-01-02T12:00:00']) {
     assert.ok((await failing(await pageWith(timer(value)))).includes('countdown'));
   }
@@ -247,7 +247,7 @@ test('G11-31 a placeholder, expired or unzoned countdown blocks publication', as
 
 test('G11-31 a funnel shortcut disappears when this visit has no next page', async () => {
   const { hydratePage } = await import('../../src/server/sites/render');
-  const html = '<a href="#ovelio-next-step">Next</a><p>Ready</p>';
+  const html = '<a href="#ownvero-crm-next-step">Next</a><p>Ready</p>';
   assert.equal(hydratePage(html, new Map(), {}, null), '<p>Ready</p>');
   assert.equal(hydratePage(html, new Map(), {}, '/s/step-2'), '<a href="/s/step-2">Next</a><p>Ready</p>');
 });

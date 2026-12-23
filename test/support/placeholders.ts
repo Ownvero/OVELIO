@@ -7,7 +7,7 @@ const fixture = 'Acceptance fixture';
 
 // The fixture author supplies a dedicated synthetic address for each action.
 const withDestinations = (value: string) => value
-  .replace(/data-ovelio-countdown="[^"]*"/g, 'data-ovelio-countdown="2099-01-01T09:00:00Z"')
+  .replace(/data-ownvero-crm-countdown="[^"]*"/g, 'data-ownvero-crm-countdown="2099-01-01T09:00:00Z"')
   .replaceAll('https://replace.invalid/', 'https://acceptance.test/')
   .replaceAll('/replace-link/', '/acceptance/');
 
@@ -32,7 +32,7 @@ export function documentWithoutPlaceholders<T>(document: T): T {
     if (item.attributes?.['data-ov-placeholder'] === 'required' && item.attributes['data-ov-sample']) {
       return { ...cleared, content: '', components: [{ type: 'textnode', content: fixture }] };
     }
-    if ('data-ovelio-countdown' in cleared) cleared['data-ovelio-countdown'] = '2099-01-01T09:00:00Z';
+    if ('data-ownvero-crm-countdown' in cleared) cleared['data-ownvero-crm-countdown'] = '2099-01-01T09:00:00Z';
     return cleared;
   };
   return strip(document) as T;

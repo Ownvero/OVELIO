@@ -35,14 +35,14 @@ export function linkIssues(html: string) {
   const samples: string[] = [];
   for (const match of html.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)) {
     const tag = match[0].slice(0, match[0].indexOf('>') + 1);
-    if (attr(tag, 'data-ovelio-booking') !== null) continue;
+    if (attr(tag, 'data-ownvero-crm-booking') !== null) continue;
     const label = textOf(match[1]).slice(0, 40) || 'a link';
     const href = (attr(tag, 'href') ?? '').trim();
     const isButton = /\bovp-btn\b/.test(attr(tag, 'class') ?? '');
     if (/^\s*(javascript|data|vbscript):/i.test(href)) unsafe.push(label);
     else if (sampleDestination(href)) samples.push(label);
     else if (!href || href === '#') (isButton ? broken : quiet).push(label);
-    else if (href.startsWith('#') && href !== '#ovelio-next-step' && !ids.has(href.slice(1))) anchors.push(`${label} → ${href}`);
+    else if (href.startsWith('#') && href !== '#ownvero-crm-next-step' && !ids.has(href.slice(1))) anchors.push(`${label} → ${href}`);
   }
   return { broken, unsafe, quiet, anchors, samples };
 }
@@ -50,15 +50,15 @@ export function linkIssues(html: string) {
 // Older saved designs predate data-ov-sample-countdown. Match the exact
 // starter values too, including when an editor discarded the marker.
 const sampleDeadlines = new Set([...allPageTemplates, ...pageSections].flatMap(item =>
-  [...item.html.matchAll(/data-ovelio-countdown="([^"]+)"/g)].map(match => match[1])));
+  [...item.html.matchAll(/data-ownvero-crm-countdown="([^"]+)"/g)].map(match => match[1])));
 
 export function hasSampleCountdown(html: string) {
   if (!html.includes('countdown')) return false;
   for (const [tag] of html.matchAll(/<[a-z][^>]*\sclass="[^"]*\bovp-countdown\b[^"]*"[^>]*>/gi)) {
-    if (!attr(tag, 'data-ovelio-countdown')) return true;
+    if (!attr(tag, 'data-ownvero-crm-countdown')) return true;
   }
-  for (const [tag] of html.matchAll(/<[a-z][^>]*\sdata-ovelio-countdown="[^"]*"[^>]*>/gi)) {
-    const value = attr(tag, 'data-ovelio-countdown') ?? '';
+  for (const [tag] of html.matchAll(/<[a-z][^>]*\sdata-ownvero-crm-countdown="[^"]*"[^>]*>/gi)) {
+    const value = attr(tag, 'data-ownvero-crm-countdown') ?? '';
     if (value === attr(tag, 'data-ov-sample-countdown') || sampleDeadlines.has(value)
       || !/(?:Z|[+-]\d\d:\d\d)$/.test(value) || !Number.isFinite(Date.parse(value)) || Date.parse(value) <= Date.now()) return true;
   }
@@ -139,7 +139,7 @@ async function contentChecks(design: DesignSource, label: string, client: Sql): 
   }
 
   // Booking buttons resolve to an active booking type (same rule the public renderer applies).
-  if (/data-ovelio-booking=/.test(html)) {
+  if (/data-ownvero-crm-booking=/.test(html)) {
     try {
       await assertBookingLinksLive(html, client);
       checks.push({ id: id('booking'), group: 'Forms', status: 'pass', label: `${prefix}Booking buttons are linked` });

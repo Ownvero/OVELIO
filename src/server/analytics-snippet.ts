@@ -39,7 +39,7 @@ export function snippetAttributes(websiteId: string, options: SnippetOptions): [
 
 /**
  * The install snippet. Consent mode emits a small loader instead: nothing is fetched and nothing is stored
- * until the site calls ovelioConsent.grant(). revoke() sets Umami's own `umami.disabled` switch (tracker line 459),
+ * until the site calls ownveroCrmConsent.grant(). revoke() sets Umami's own `umami.disabled` switch (tracker line 459),
  * which stops sending for this browser.
  */
 export function buildSnippet(origin: string, websiteId: string, options: SnippetOptions): string {
@@ -51,7 +51,7 @@ export function buildSnippet(origin: string, websiteId: string, options: Snippet
   return `<script>
 (function () {
   var loaded = false;
-  window.ovelioConsent = {
+  window.ownveroCrmConsent = {
     grant: function () {
       try { localStorage.removeItem('umami.disabled'); } catch (e) {}
       if (loaded) return;

@@ -1,6 +1,6 @@
 # Defect register · 14 December 2026
 
-The [capability register](CAPABILITIES.md) tracks missing product features separately. Only the stated scope of a VERIFIED row is closed. Open items need fresh evidence before closure. Historical DEF-01–06 remain in the [original tracker](../rebuild/OVELIO-3-TRACKER.md#5-defect-register).
+The [capability register](CAPABILITIES.md) tracks missing product features separately. Only the stated scope of a VERIFIED row is closed. Open items need fresh evidence before closure. Historical DEF-01–06 remain in the [original tracker](../rebuild/Ownvero-CRM-3-TRACKER.md#5-defect-register).
 
 ## V3.1 reassessment
 
@@ -12,7 +12,7 @@ The [current decision and measurements](V31.md) take precedence over earlier res
 | C12 | PARTIAL | [Candidate charts](evidence/v31/native/read-final.json) returned 100 successful console reads against 200 active IDs. List and chart p95 reached 1.030 s. A larger hot population and tail latency across multiple concurrent operators remain open. |
 | C14 | PARTIAL | CRM mutation checks, scoped session termination, workflow and sequence authority retirement, inbox disconnects and restoration controls. Verify every list, detail, export, media path, engine grant and delayed action with independent users, including during handoff. |
 | C15 | PARTIAL | [Field recovery](IMPORTS.md) preserves later edits. No safe automatic reversal after arbitrary partial writes or prior imports. Validate crash, uncertain engine write, restore and withdrawal reconciliation. |
-| C16 | EXTERNALLY BLOCKED | [Provider matrix](evidence/ovelio-3/live-providers.md), [new channels](PROVIDER-INBOX.md) and [agency media](AGENCY-MEDIA.md). No authorised credentials, verified domains or live decisions supplied. Fixture evidence remains local. |
+| C16 | EXTERNALLY BLOCKED | [Provider matrix](evidence/ownvero-crm-3/live-providers.md), [new channels](PROVIDER-INBOX.md) and [agency media](AGENCY-MEDIA.md). No authorised credentials, verified domains or live decisions supplied. Fixture evidence remains local. |
 | C17 | PARTIAL | [Acceptance plan](ACCEPTANCE-31.md). Require native clean installations and rollback, real mobile devices, accessibility and human acceptance on the same build. |
 | C18 | EXTERNALLY BLOCKED | Owner and counsel must decide terms, notices, third-party distribution and source delivery, including proposed PR 5. [Handover](COMMERCIAL-HANDOVER.md). |
 | C19 | PARTIAL | [Priority review](V31.md) covers the historical and fresh matches. Critical blockers remain. Require replacement builds and scans or signed evidence on every unresolved match. |
@@ -64,7 +64,7 @@ The table below preserves the 12 December diagnosis. Use the reassessment above 
 | C12 | Medium | The native browser deep-link case passed within 90 seconds. [HTTP measurements](evidence/completion/engine-reads.json) show p95 of 1,053–1,236 ms for list and chart paths on five items per type. Repeat with a large active tracking population. |
 | C14 | High | Role changes now revoke sessions. Negative tests cover job authority, scoped records, invitations, portal, candidate snapshots and network targets. Universal record isolation, restored rights, inherited engine hooks and external review remain open. |
 | C15 | High | [Seven-day conflict-aware recovery](IMPORTS.md) is implemented. The native integration preserved later field edits and withdrawal. New contact identities remain. Exercise partial engine outages, ambiguous writes, older imports and restore reconciliation before widening use. |
-| C16 | High | Live accounts, verified domains and payment credentials remain unavailable. Signed receipts and payment fixtures verify protocol behaviour only. Follow the [provider register](evidence/ovelio-3/live-providers.md). |
+| C16 | High | Live accounts, verified domains and payment credentials remain unavailable. Signed receipts and payment fixtures verify protocol behaviour only. Follow the [provider register](evidence/ownvero-crm-3/live-providers.md). |
 | C17 | High | [AMD64 evaluation and responsive checks](evidence/completion/README.md) passed in bounded configurations. Repeat on clean production hosts, with native ARM64, human accessibility review, destructive and permission states and business UAT. |
 | C18 | Blocker | Owner-approved root terms absent. PR 5 remains separate. Verify rights, source completeness, notices, trademarks and distribution with counsel. |
 | C19 | Blocker | [Both architectures](evidence/completion/IMAGES.md) have 26 critical and 907 high package matches each including the sink. No automatic dismissal. Patch or obtain signed dispositions and retest exact replacements. |

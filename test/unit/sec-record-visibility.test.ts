@@ -4,7 +4,7 @@ import { after, test } from 'node:test';
 import type { User } from '../../src/contracts';
 import type { RecordMarks } from '../../src/contracts/workspace';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 delete process.env.STRIPE_SECRET_KEY;
 

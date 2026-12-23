@@ -43,7 +43,7 @@ function ExportPanel({ options }: { options: SnapshotCatalogue['options'] }) {
       </FormActions>
       {document ? <div className="ov-stack-sm">
         <TextArea label="Portable configuration" value={document} isReadOnly rows={7} />
-        <FormActions><Button label="Download JSON" variant="primary" onClick={() => saveFile(document, 'ovelio-snapshot-v2.json', 'application/json')} /></FormActions>
+        <FormActions><Button label="Download JSON" variant="primary" onClick={() => saveFile(document, 'ownvero-crm-snapshot-v2.json', 'application/json')} /></FormActions>
       </div> : null}
     </div>
   </Panel>;

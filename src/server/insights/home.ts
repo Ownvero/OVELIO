@@ -130,7 +130,7 @@ export async function home(user: User): Promise<HomeData> {
       id: row.id, name: row.name, status: row.status, endsOn: row.ends_on, leads: Number(row.leads), wonRevenue: money(row.won_value),
       href: `/marketing/campaigns/${row.id}`,
     })),
-    ovelioEmails: { sent7d: Number(emails.rows[0]?.sent ?? 0), sentPrevious7d: Number(emails.rows[0]?.previous ?? 0), notSent7d: Number(emails.rows[0]?.not_sent ?? 0) },
+    ownveroCrmEmails: { sent7d: Number(emails.rows[0]?.sent ?? 0), sentPrevious7d: Number(emails.rows[0]?.previous ?? 0), notSent7d: Number(emails.rows[0]?.not_sent ?? 0) },
     onboarding: steps,
   };
 }

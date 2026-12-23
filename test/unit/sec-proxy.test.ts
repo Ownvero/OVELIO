@@ -14,7 +14,7 @@ test('H04-04 the proxy allows an authenticated 8 MiB upload plus bounded multipa
 
 test('E08-EDGE the proxy passes provider callbacks with signed payloads and no session', async () => {
   assert.match(config, /@channelHooks path \/api\/public\/channels\/\*/);
-  assert.match(config, /handle @channelHooks \{\s*request_body \{\s*max_size 262144\s*\}\s*reverse_proxy app:3000 \{\s*header_up -Authorization\s*header_up -Cookie\s*header_down -Set-Cookie\s*header_up X-Ovelio-Client-Ip \{remote_host\}/);
+  assert.match(config, /handle @channelHooks \{\s*request_body \{\s*max_size 262144\s*\}\s*reverse_proxy app:3000 \{\s*header_up -Authorization\s*header_up -Cookie\s*header_down -Set-Cookie\s*header_up X-Ownvero-CRM-Client-Ip \{remote_host\}/);
   assert.match(config, /not path \/api\/public\/hooks\/\* \/api\/public\/channels\/\*/);
   const original = process.env.APP_ORIGIN;
   process.env.APP_ORIGIN = 'https://console.example.test';

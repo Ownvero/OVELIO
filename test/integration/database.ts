@@ -2,11 +2,11 @@ import { spawn } from 'node:child_process';
 
 // CI uses the Compose database client. An isolated PostgreSQL server can use psql with PG* settings.
 export async function fixtureSql(sql: string, values: Record<string, string | number>) {
-  const local = process.env.OVELIO_TEST_PSQL;
-  const composeFile = process.env.OVELIO_TEST_ENV_FILE;
-  const command = local || process.env.OVELIO_TEST_DOCKER || 'docker';
+  const local = process.env.OWNVERO_CRM_TEST_PSQL;
+  const composeFile = process.env.OWNVERO_CRM_TEST_ENV_FILE;
+  const command = local || process.env.OWNVERO_CRM_TEST_DOCKER || 'docker';
   const args = local ? [] : ['compose', ...(composeFile ? ['--env-file', composeFile] : []),
-    'exec', '-T', 'ovelio-db', 'psql', '-U', 'ovelio', '-d', 'ovelio'];
+    'exec', '-T', 'ownvero-crm-db', 'psql', '-U', 'ownvero_crm', '-d', 'ownvero_crm'];
   args.push('-X', '-qAt', '--set=ON_ERROR_STOP=1', '--file=-',
     ...Object.entries(values).map(([key, value]) => '--set=' + key + '=' + value));
   return new Promise<string>((resolve, reject) => {

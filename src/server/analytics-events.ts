@@ -9,7 +9,7 @@ import { upstream } from '@/server/upstream';
 export const IDEMPOTENCY_RETENTION_DAYS = 7;
 export const MAX_EVENTS_PER_REQUEST = 100;
 /** Umami drops requests whose user agent looks like a crawler (src/app/api/send/route.ts bot check), so server events send a plain one. */
-export const SERVER_USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 OVELIO-Server-Events';
+export const SERVER_USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 Ownvero-CRM-Server-Events';
 
 const hashKey = (key: string) => createHash('sha256').update(key).digest('hex');
 

@@ -287,6 +287,6 @@ export const inboxEndpoints = [
   route('GET', /^sales\/inbox\/export$/, async ({ query, user }) => {
     const rows = await inbox(user, search(query));
     return csvResponse(rows.map(row => [row.contactName, row.contactEmail, row.subject, row.snippet, row.direction, row.at, row.count]),
-      ['Contact', 'Email', 'Subject', 'Snippet', 'Direction', 'Latest activity', 'Messages'], 'ovelio-inbox.csv');
+      ['Contact', 'Email', 'Subject', 'Snippet', 'Direction', 'Latest activity', 'Messages'], 'ownvero-crm-inbox.csv');
   }, 'marketer'),
 ];

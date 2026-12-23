@@ -5,30 +5,30 @@ import { test } from 'node:test';
 import { checkContainers, checkLocal, distinctSecrets, distinctStorage, migrationLedger } from '../recovery/stack';
 
 const localhost = {
-  APP_ORIGIN: 'http://localhost:3100', OVELIO_PORT: '3100', MAILPIT_PORT: '8025', OVELIO_BIND: '127.0.0.1',
-  OVELIO_ADMIN_EMAIL: 'admin@ovelio.test', OVELIO_ADMIN_PASSWORD: 'synthetic-test-only',
+  APP_ORIGIN: 'http://localhost:3100', OWNVERO_CRM_PORT: '3100', MAILPIT_PORT: '8025', OWNVERO_CRM_BIND: '127.0.0.1',
+  OWNVERO_CRM_ADMIN_EMAIL: 'admin@ownvero-crm.test', OWNVERO_CRM_ADMIN_PASSWORD: 'synthetic-test-only',
   SMTP_RELAY_HOST: 'mailpit', SMTP_RELAY_PORT: '1025', SMTP_RELAY_TLS: 'local',
 };
 
 test('rehearsal rejects public origins, remote relays and missing or reused secrets without printing their values', () => {
   checkLocal(localhost);
   for (const changed of [
-    { OVELIO_BIND: '0.0.0.0' }, { APP_ORIGIN: 'https://example.test' }, { SMTP_RELAY_HOST: 'example.test' },
+    { OWNVERO_CRM_BIND: '0.0.0.0' }, { APP_ORIGIN: 'https://example.test' }, { SMTP_RELAY_HOST: 'example.test' },
     { SMTP_RELAY_PASSWORD: 'unexpected' }, { SMTP_RELAY_PORT: '25' }, { MAILPIT_PORT: '3100' },
   ]) assert.throws(() => checkLocal({ ...localhost, ...changed }));
   assert.throws(() => distinctSecrets(localhost, localhost), error => {
-    assert.match(String(error), /OVELIO_ADMIN_PASSWORD/);
+    assert.match(String(error), /OWNVERO_CRM_ADMIN_PASSWORD/);
     assert.doesNotMatch(String(error), /synthetic-test-only/);
     return true;
   });
-  assert.throws(() => distinctSecrets(localhost, { ...localhost, OVELIO_ADMIN_PASSWORD: 'another' }), /CONTACT_HMAC_KEY/);
+  assert.throws(() => distinctSecrets(localhost, { ...localhost, OWNVERO_CRM_ADMIN_PASSWORD: 'another' }), /CONTACT_HMAC_KEY/);
 });
 
 function inventory(project: string) {
   const init = ['mautic-init', 'listmonk-init', 'migrate', 'umami-init'];
   const services = ['app', 'worker', 'gateway', 'mautic', 'mautic-cron', 'mautic-worker', 'listmonk', 'umami', 'mailpit',
-    'smtp-policy', 'mautic-db', 'listmonk-db', 'umami-db', 'ovelio-db', ...init];
-  const names = ['ovelio-data', 'mautic-data', 'mautic-config', 'mautic-media', 'mautic-files', 'mautic-images',
+    'smtp-policy', 'mautic-db', 'listmonk-db', 'umami-db', 'ownvero-crm-db', ...init];
+  const names = ['ownvero-crm-data', 'mautic-data', 'mautic-config', 'mautic-media', 'mautic-files', 'mautic-images',
     'listmonk-data', 'listmonk-access', 'listmonk-uploads', 'umami-data', 'caddy-data', 'caddy-config', 'mailpit-data'];
   const volumes = names.map(key => ({ Type: 'volume', Name: project + '_' + key, RW: true }));
   const networks = Object.fromEntries(['appdata', 'mauticdata', 'listmonkdata', 'umamidata', 'outbound', 'edge', 'integration']

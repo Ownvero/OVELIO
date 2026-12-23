@@ -29,7 +29,7 @@ VERIFIED requires a concrete automated acceptance or a recorded local engine che
 
 **67 of 116 product outcomes have verification for their stated scope (57.8%).** The recovered comparison recorded 67 verified, 36 partial, seven missing and six externally blocked. This checklist does not measure vendor parity, live-provider approval or commercial readiness.
 
-Follow the service links for the server implementation. Search the IDs in [unit tests](../../test/unit), [browser journeys](../../test/e2e/preview) or [integration tests](../../test/integration). The [test index](evidence/continuation/test-index.tsv) maps named assertions to paths and lines. Tables without an engine prefix use Ownvero CRM PostgreSQL. The [live-provider register](evidence/ovelio-3/live-providers.md) still applies except where newer dated evidence records a local engine result.
+Follow the service links for the server implementation. Search the IDs in [unit tests](../../test/unit), [browser journeys](../../test/e2e/preview) or [integration tests](../../test/integration). The [test index](evidence/continuation/test-index.tsv) maps named assertions to paths and lines. Tables without an engine prefix use Ownvero CRM PostgreSQL. The [live-provider register](evidence/ownvero-crm-3/live-providers.md) still applies except where newer dated evidence records a local engine result.
 
 ## A · CRM and sales
 

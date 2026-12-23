@@ -4,8 +4,8 @@ import { after, test } from 'node:test';
 import type { User } from '../../src/contracts';
 import type { CalendarConflict, CalendarConnection, CalendarOverview } from '../../src/contracts/calendar';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
-process.env.OVELIO_EMBEDDED_DB = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_EMBEDDED_DB = 'true';
 process.env.APP_ORIGIN = 'http://localhost:3207';
 process.env.GOOGLE_CLIENT_ID = 'synthetic-google-client';
 process.env.GOOGLE_CLIENT_SECRET = 'synthetic-google-secret';

@@ -1,6 +1,6 @@
 export const prospectSources = {
   supplied: 'Provided by the company', licensed: 'Licensed directory',
-  register: 'Permitted public register', prospectra: 'Authorised Ownvero Leads export',
+  register: 'Permitted public register', ownvero_leads: 'Authorised Ownvero Leads export',
 };
 export const prospectStates = {
   ready: 'Ready', unconfirmed: 'Check CRM', imported: 'In CRM', suppressed: 'Suppressed',

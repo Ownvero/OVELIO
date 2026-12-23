@@ -7,7 +7,7 @@
 //   unnamed    visible without an accessible name (an accessibility defect)
 //   blocked    the route reported page errors during capture
 //
-//   node --import tsx scripts/interaction-inventory.ts docs/release/evidence/ovelio-3/after/controls.json docs/release/evidence/ovelio-3/interaction-inventory.csv
+//   node --import tsx scripts/interaction-inventory.ts docs/release/evidence/ownvero-crm-3/after/controls.json docs/release/evidence/ownvero-crm-3/interaction-inventory.csv
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { workspaces } from '../src/components/nav';

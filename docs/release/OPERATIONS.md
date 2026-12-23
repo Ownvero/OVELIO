@@ -16,7 +16,7 @@ Check the commit, mode and storage from `/api/health`. Inspect Settings connecti
 
 ## Network boundaries
 
-Set `OVELIO_WEBHOOK_ORIGINS` to approved HTTPS origins for workflow POSTs. Use `OVELIO_MAUTIC_ASSETS` and `OVELIO_MAUTIC_HOOKS` for distinct comma-separated, canonical, complete HTTPS targets without query strings, fragments or credentials. Only approve destinations with controlled DNS and no redirects. Removing a destination from configuration does not deactivate an existing hook inside the engine. Disable those hooks directly before rotating destinations. Restrict outbound access to trusted networks and endpoints independently of application checks.
+Set `OWNVERO_CRM_WEBHOOK_ORIGINS` to approved HTTPS origins for workflow POSTs. Use `OWNVERO_CRM_MAUTIC_ASSETS` and `OWNVERO_CRM_MAUTIC_HOOKS` for distinct comma-separated, canonical, complete HTTPS targets without query strings, fragments or credentials. Only approve destinations with controlled DNS and no redirects. Removing a destination from configuration does not deactivate an existing hook inside the engine. Disable those hooks directly before rotating destinations. Restrict outbound access to trusted networks and endpoints independently of application checks.
 
 ## Services in one installation
 
@@ -27,7 +27,7 @@ Set `OVELIO_WEBHOOK_ORIGINS` to approved HTTPS origins for workflow POSTs. Use `
 | `worker` | Platform jobs: workflows, sequences, reminders, calendar and mailbox sync, engine sync, suppressions | stateless |
 | `migrate` | Applies checksummed migrations once at start-up, creates the first administrator | none |
 | `smtp-policy` | Consent and suppression check before relaying any email to the provider | none |
-| `ovelio-db` (PostgreSQL 17.12) | Ownvero CRM records: CRM, sales, revenue, designs, pages, flows, events, audit, media index | `ovelio-data` |
+| `ownvero-crm-db` (PostgreSQL 17.12) | Ownvero CRM records: CRM, sales, revenue, designs, pages, flows, events, audit, media index | `ownvero-crm-data` |
 | `mautic` + `mautic-cron` + `mautic-worker` + `mautic-db` (Mautic 7.2.4 and MariaDB 11.8.10) | Contact/company master, segments, scoring | volumes |
 | `listmonk` + `listmonk-db` (Listmonk 6.2.0) | Newsletter delivery, bounces, archives | volumes |
 | `umami` + `umami-db` (Umami 3.5.1) | Website analytics collection | volume |
@@ -45,7 +45,7 @@ for backups and maintenance. [Performance evidence](PERFORMANCE.md) lists measur
 | --- | --- | --- | --- |
 | Evaluation, up to 5 users | 2 vCPU / 6 GB | 30 GB | Everything on one host |
 | 5–50 users, up to ~5 M events | 4 vCPU / 8–16 GB | 80 GB SSD | Default Compose stack |
-| Larger | 8 vCPU / 32 GB, or managed PostgreSQL for `ovelio-db` | 200 GB+ | Point `DATABASE_URL` at the managed database; keep the worker on a host, not serverless |
+| Larger | 8 vCPU / 32 GB, or managed PostgreSQL for `ownvero-crm-db` | 200 GB+ | Point `DATABASE_URL` at the managed database; keep the worker on a host, not serverless |
 
 ## Operating cost model
 

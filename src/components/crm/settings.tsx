@@ -293,7 +293,7 @@ function SequenceEditor({ sequence, onClose, onSaved }: { sequence?: Sequence; o
             options={['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day, index) => ({ value: String(index), label: day }))} />
           <NumberInput label="Daily emails per sender" min={1} max={2000} isIntegerOnly value={dailyLimit} onChange={value => setDailyLimit(value ?? 50)} />
         </div>
-        <Text type="supporting" color="secondary">Hours are in each recipient’s local time, from their country (otherwise the workspace zone, OVELIO_TIMEZONE). Email steps marked “send window only” wait for the next window; any email waits for the next day once the sender reaches the limit.</Text>
+        <Text type="supporting" color="secondary">Hours are in each recipient’s local time, from their country (otherwise the workspace zone, OWNVERO_CRM_TIMEZONE). Email steps marked “send window only” wait for the next window; any email waits for the next day once the sender reaches the limit.</Text>
       </div>
       {steps.map((step, index) => <div key={step.key} className="ov-crm-step">
         <div className="ov-actions ov-actions--between">
@@ -582,7 +582,7 @@ function ContactEmailActivity({ query }: { query: string }) {
   return <>
     <div className="ov-actions ov-actions--end">
       <Button size="sm" label="Export activity CSV" icon={<Download size={15} />} isLoading={action.busy}
-        onClick={() => void action.run(async () => saveFile(await api<string>(`/sales/inbox/export${search}`), 'ovelio-inbox.csv', 'text/csv'))} />
+        onClick={() => void action.run(async () => saveFile(await api<string>(`/sales/inbox/export${search}`), 'ownvero-crm-inbox.csv', 'text/csv'))} />
     </div>
     <Feedback error={action.error} />
     <ul className="ov-rows" aria-label="Contact email activity">

@@ -20,7 +20,7 @@ python3 -I -B fleet/local.py status north
 ```
 
 - **plan** validates the requested identity and ports without writing files or checking availability.
-- **prepare** locks the operator's private `~/.ovelio-fleet` directory, checks existing reservations and invokes the release's [credential generator](../deploy/init-env.sh) once. The client directory contains a private `.env`, its own Compose file, deployment helpers and an integrity record with a randomised project name. No credentials are printed. Ports stay reserved even after archival. A port in use by another host program can still prevent startup.
+- **prepare** locks the operator's private `~/.ownvero-crm-fleet` directory, checks existing reservations and invokes the release's [credential generator](../deploy/init-env.sh) once. The client directory contains a private `.env`, its own Compose file, deployment helpers and an integrity record with a randomised project name. No credentials are printed. Ports stay reserved even after archival. A port in use by another host program can still prevent startup.
 - **inspect** checks local metadata and file hashes. **status** checks the local Docker daemon, project resources and running service names. Before initial provisioning it also checks local images and name collisions. Host environment variables cannot select a remote CLI context, Compose overlay, relay or credentials.
 - **Do not edit** the generated directory or adopt existing resources. Integrity hashes detect changes. A host administrator can rewrite both files and hashes. Record the trusted source revision and actual image checksums separately.
 

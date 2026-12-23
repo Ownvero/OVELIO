@@ -9,7 +9,7 @@ if [ -e "$destination" ]; then
   exit 1
 fi
 
-port=${OVELIO_PORT:-3100}
+port=${OWNVERO_CRM_PORT:-3100}
 mail_port=${MAILPIT_PORT:-8025}
 for value in "$port" "$mail_port"; do
   case "$value" in
@@ -23,18 +23,18 @@ done
 
 cat >"$destination" <<EOF
 APP_ORIGIN=http://localhost:$port
-OVELIO_PORT=$port
-OVELIO_BIND=127.0.0.1
+OWNVERO_CRM_PORT=$port
+OWNVERO_CRM_BIND=127.0.0.1
 MAILPIT_PORT=$mail_port
-OVELIO_ADMIN_EMAIL=admin@ovelio.test
-OVELIO_ADMIN_NAME=Administrator
-OVELIO_ADMIN_PASSWORD=$(openssl rand -hex 16)
+OWNVERO_CRM_ADMIN_EMAIL=admin@ownvero-crm.test
+OWNVERO_CRM_ADMIN_NAME=Administrator
+OWNVERO_CRM_ADMIN_PASSWORD=$(openssl rand -hex 16)
 CONTACT_HMAC_KEY=$(openssl rand -hex 32)
 SUPPRESSION_WEBHOOK_SECRET=$(openssl rand -hex 32)
 MAILBOX_ENCRYPTION_KEY=$(openssl rand -hex 32)
-OVELIO_DB_PASSWORD=$(openssl rand -hex 24)
-MAUTIC_USERNAME=ovelio
-MAUTIC_ADMIN_EMAIL=journeys@ovelio.test
+OWNVERO_CRM_DB_PASSWORD=$(openssl rand -hex 24)
+MAUTIC_USERNAME=ownvero_crm
+MAUTIC_ADMIN_EMAIL=journeys@ownvero-crm.test
 MAUTIC_PASSWORD=$(openssl rand -hex 16)
 MAUTIC_DB_PASSWORD=$(openssl rand -hex 24)
 MAUTIC_DB_ROOT_PASSWORD=$(openssl rand -hex 24)
@@ -45,11 +45,11 @@ UMAMI_PASSWORD=$(openssl rand -hex 16)
 UMAMI_APP_SECRET=$(openssl rand -hex 32)
 UMAMI_DB_PASSWORD=$(openssl rand -hex 24)
 UMAMI_2FA_KEY=$(openssl rand -hex 32)
-SMTP_FROM_EMAIL=hello@ovelio.test
+SMTP_FROM_EMAIL=hello@ownvero-crm.test
 MAIL_FROM_NAME=Ownvero CRM
 SMTP_MAUTIC_PASSWORD=$(openssl rand -hex 24)
 SMTP_LISTMONK_PASSWORD=$(openssl rand -hex 24)
-SMTP_OVELIO_PASSWORD=$(openssl rand -hex 24)
+SMTP_OWNVERO_CRM_PASSWORD=$(openssl rand -hex 24)
 SMTP_RELAY_HOST=mailpit
 SMTP_RELAY_PORT=1025
 SMTP_RELAY_TLS=local
@@ -57,6 +57,6 @@ SMTP_RELAY_USERNAME=
 SMTP_RELAY_PASSWORD=
 SMTP_DKIM_SELECTOR=
 SMTP_VERIFIED_DOMAIN=
-OVELIO_HOST=
+OWNVERO_CRM_HOST=
 EOF
-echo "Created a private environment file. Read OVELIO_ADMIN_EMAIL and OVELIO_ADMIN_PASSWORD there to sign in."
+echo "Created a private environment file. Read OWNVERO_CRM_ADMIN_EMAIL and OWNVERO_CRM_ADMIN_PASSWORD there to sign in."

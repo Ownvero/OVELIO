@@ -6,16 +6,16 @@ import { createClient } from '../../src/server/agency';
 import { mediaBoard, mediaChange, publishPost, syncAds } from '../../src/server/agency/media';
 
 delete process.env.DATABASE_URL;
-delete process.env.OVELIO_DEV_PREVIEW;
+delete process.env.OWNVERO_CRM_DEV_PREVIEW;
 delete process.env.VERCEL;
-process.env.OVELIO_EMBEDDED_DB = 'true';
+process.env.OWNVERO_CRM_EMBEDDED_DB = 'true';
 const owner = randomUUID(), other = randomUUID();
 let client: string;
 before(async () => {
   await db.query(`INSERT INTO users(id,email,name,role,password_hash) VALUES
     ($1,'one@example.test','One','admin','locked'),($2,'two@example.test','Two','admin','locked')`, [owner, other]);
   client = (await createClient(owner,{ name: 'Alpha', currency: 'GBP', stage: 'Active' })).id;
-  process.env.OVELIO_AGENCY_META = JSON.stringify({[client]: {
+  process.env.OWNVERO_CRM_AGENCY_META = JSON.stringify({[client]: {
     page:'100', pageToken:'test-page-token-for-fixture', account:'200', adsToken:'test-ads-token-for-fixture',
   }});
 });

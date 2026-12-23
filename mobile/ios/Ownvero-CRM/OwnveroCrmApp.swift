@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct OvelioApp: App {
+struct OwnveroCrmApp: App {
     var body: some Scene {
         WindowGroup { WorkView() }
     }

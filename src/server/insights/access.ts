@@ -9,8 +9,8 @@ export const route: typeof endpoint = (method, path, handler, role) =>
   endpoint(method, path, context => withRecordViewer(context.user, async () => {
     await assertCanRead(context.user);
     const result = await atomic(async client => {
-      await client.query("SELECT set_config('ovelio.report_viewer', $1, true)", [context.user.id]);
-      await client.query('SET LOCAL search_path = pg_catalog, ovelio_reports, public');
+      await client.query("SELECT set_config('ownvero_crm.report_viewer', $1, true)", [context.user.id]);
+      await client.query('SET LOCAL search_path = pg_catalog, ownvero_crm_reports, public');
       return handler(context);
     });
     await assertCanRead(context.user);

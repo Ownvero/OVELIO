@@ -328,7 +328,7 @@ export const dealEndpoints: Entry[] = [
       deal.name, deal.pipelineName, deal.stageName, deal.status, deal.amount, deal.currency, deal.effectiveProbability, deal.weightedAmount,
       deal.ownerName, deal.contactName, deal.contactEmail, deal.companyName, deal.expectedCloseDate, deal.closedAt, deal.lostReason,
       deal.campaignName, deal.sourceLabel, deal.createdAt,
-    ]), dealCsvFields, 'ovelio-deals.csv');
+    ]), dealCsvFields, 'ownvero-crm-deals.csv');
   }, 'marketer'),
   route('GET', /^sales\/filter-options$/, async () => {
     const [campaigns, reasons, currencies] = await Promise.all([

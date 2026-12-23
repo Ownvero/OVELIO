@@ -184,7 +184,7 @@ test('SIT-18 insert and publish a booking button that opens the native scheduler
     await select.click();
     await page.getByRole('option', { name: bookingName }).click();
     await page.getByLabel('Button text').fill(label);
-    const canvasBooking = page.frameLocator('iframe.gjs-frame').locator('a[data-ovelio-booking]');
+    const canvasBooking = page.frameLocator('iframe.gjs-frame').locator('a[data-ownvero-crm-booking]');
     await expect(canvasBooking).toHaveText(label);
     await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 20_000 });
     await evidence(page, testInfo, '/studio/booking-button');
@@ -324,7 +324,7 @@ test('IQ-23 configure an inbound webhook, select it in a workflow and enrol a co
   await json(await page.request.post(`/api/console/journeys/flows/${flow.id}/publish`, { headers: { origin } }));
   const payload = JSON.stringify({ buyer: { email: `order.${id}@example.test` } });
   const signature = createHmac('sha256', hook.secret).update(payload).digest('hex');
-  const delivery = await page.request.post(new URL(hook.url).pathname, { headers: { 'x-ovelio-signature': `sha256=${signature}` }, data: payload });
+  const delivery = await page.request.post(new URL(hook.url).pathname, { headers: { 'x-ownvero-crm-signature': `sha256=${signature}` }, data: payload });
   expect(delivery.status()).toBe(202);
   await expect.poll(async () => (await json<FlowDetail>(await page.request.get(`/api/console/journeys/flows/${flow.id}`))).counts.enrolled).toBe(1);
   expect(guard.problems()).toEqual([]);

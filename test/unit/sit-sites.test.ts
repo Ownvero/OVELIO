@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { publishFilled } from '../support/placeholders';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 
 const { db } = await import('../../src/server/db');
@@ -18,7 +18,7 @@ const { findContactByEmail } = await import('../../src/server/directory');
 const { listEvents } = await import('../../src/server/events');
 const { sitesModule } = await import('../../src/server/sites/module');
 
-const user = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ovelio.test', name: 'Developer Test', role: 'admin' as const, disabled: false };
+const user = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ownvero-crm.test', name: 'Developer Test', role: 'admin' as const, disabled: false };
 const meta = { ip: '203.0.113.7', cookieVisitorId: null, referer: 'http://localhost/s/test' };
 
 after(async () => { await db.close(); });
@@ -35,7 +35,7 @@ test('SIT-01 at least 15 templates cover every category, parse cleanly and conta
     assert.equal(sanitizePageHtml(template.html).length > template.html.length * 0.9, true, `${template.key} survives sanitising`);
     assert.match(template.css, /@media \(max-width: 480px\)/, `${template.key} is responsive`);
     if (template.hasForm) {
-      assert.match(template.html, /data-ovelio-form=""/, `${template.key} has a form block`);
+      assert.match(template.html, /data-ownvero-crm-form=""/, `${template.key} has a form block`);
       assert.ok(template.form?.fields.some(field => field.mapsTo === 'email'), `${template.key} form maps an email`);
     }
     for (const svg of template.html.match(/<svg[^>]*>/g) ?? []) assert.match(svg, /aria-label|aria-hidden/, `${template.key} svg is labelled`);
@@ -44,11 +44,11 @@ test('SIT-01 at least 15 templates cover every category, parse cleanly and conta
 
 test('SIT-02 publishing sanitises scripts, handlers and unsafe URLs but keeps form bindings and video embeds', () => {
   const dirty = '<body id="x"><div onclick="alert(1)" class="a"><script>alert(1)</script><a href="javascript:alert(1)">x</a>'
-    + '<div data-ovelio-form="5b0c3a59-0d3b-4f0e-9c55-1f3f5b2b1a10" class="ovp-form-slot"></div><iframe src="https://evil.example/x"></iframe>'
+    + '<div data-ownvero-crm-form="5b0c3a59-0d3b-4f0e-9c55-1f3f5b2b1a10" class="ovp-form-slot"></div><iframe src="https://evil.example/x"></iframe>'
     + '<div class="ovp-video"><iframe src="https://www.youtube-nocookie.com/embed/abc"></iframe></div><img src="x" onerror="alert(1)"></div></body>';
   const clean = sanitizePageHtml(dirty);
   assert.doesNotMatch(clean, /script|onclick|onerror|javascript:|evil\.example/);
-  assert.match(clean, /data-ovelio-form="5b0c3a59-0d3b-4f0e-9c55-1f3f5b2b1a10"/);
+  assert.match(clean, /data-ownvero-crm-form="5b0c3a59-0d3b-4f0e-9c55-1f3f5b2b1a10"/);
   assert.match(clean, /youtube-nocookie\.com\/embed\/abc/);
   assert.doesNotMatch(sanitizePageCss('a{color:red}</style><script>alert(1)</script>'), /<\/style|<script/);
 });
@@ -61,7 +61,7 @@ test('SIT-03 creating a page from a template creates a page design, a bound form
   assert.equal(page.slug, 'sit-webinar');
   const design = (await db.query<{ kind: string; source: string }>('SELECT kind, source FROM designs WHERE id = $1', [page.designId])).rows[0];
   assert.equal(design.kind, 'page');
-  assert.match(design.source, new RegExp(`data-ovelio-form="${created.formId}"`));
+  assert.match(design.source, new RegExp(`data-ownvero-crm-form="${created.formId}"`));
   const loaded = await pages.loadDesign(page.designId);
   const saved = await pages.saveDesign(page.designId, { version: loaded.version, document: { pages: [] }, html: loaded.html.replace('Scaling outbound', 'Scaling outbound safely'), css: loaded.css }, user);
   assert.equal(saved.version, loaded.version + 1);
@@ -192,15 +192,15 @@ test('SIT-08 A/B variants are chosen by weight and stay sticky per visitor', () 
 test('SIT-09 domains verify with a TXT record and explain what is missing', async () => {
   const domain = await addDomain({ hostname: 'go.sit-example.com' }, user);
   assert.equal(domain.kind, 'subdomain');
-  assert.ok(domain.records.some(record => record.type === 'TXT' && record.value === `ovelio-verify=${domain.verificationToken}`));
+  assert.ok(domain.records.some(record => record.type === 'TXT' && record.value === `ownvero-crm-verify=${domain.verificationToken}`));
   const missing = await verifyDomain(domain.id, user, {
     resolveTxt: async () => { throw Object.assign(new Error('nx'), { code: 'ENOTFOUND' }); },
     resolveCname: async () => ['elsewhere.example.net'], resolve4: async () => [],
   });
   assert.equal(missing.status, 'failed');
-  assert.match(missing.statusDetail, /No TXT record found at _ovelio-verify\.go\.sit-example\.com/);
+  assert.match(missing.statusDetail, /No TXT record found at _ownvero_crm-verify\.go\.sit-example\.com/);
   const ok = await verifyDomain(domain.id, user, {
-    resolveTxt: async () => [[`ovelio-verify=${domain.verificationToken}`]], resolveCname: async () => ['localhost'], resolve4: async () => [],
+    resolveTxt: async () => [[`ownvero-crm-verify=${domain.verificationToken}`]], resolveCname: async () => ['localhost'], resolve4: async () => [],
   });
   assert.equal(ok.status, 'verified');
   await assert.rejects(addDomain({ hostname: 'https://bad domain' }, user), /Enter a domain/);
@@ -239,7 +239,7 @@ test('SIT-17 published booking buttons resolve the active type on workspace and 
   const save = async (bookingId: string) => {
     const design = await pages.loadDesign(designId);
     return pages.saveDesign(designId, { version: design.version, document: {}, css: design.css,
-      html: `<h1>Schedule a demo</h1><a class="ovp-btn" data-ovelio-booking="${bookingId}" href="https://unrelated.example.test" target="_blank">Book a demo &amp; Q&amp;A</a>`,
+      html: `<h1>Schedule a demo</h1><a class="ovp-btn" data-ownvero-crm-booking="${bookingId}" href="https://unrelated.example.test" target="_blank">Book a demo &amp; Q&amp;A</a>`,
     }, user);
   };
 
@@ -252,7 +252,7 @@ test('SIT-17 published booking buttons resolve the active type on workspace and 
   await publishFilled(pages, id, user);
   const workspace = await (await pub.servePage(new Request('https://workspace.example.test/s/sit-booking-button'), 'sit-booking-button')).text();
   assert.match(workspace, /<a href="\/book\/sites-demo" class="ovp-btn">Book a demo &amp; Q&amp;A<\/a>/);
-  assert.doesNotMatch(workspace, /unrelated\.example\.test|data-ovelio-booking/);
+  assert.doesNotMatch(workspace, /unrelated\.example\.test|data-ownvero-crm-booking/);
 
   const domain = await addDomain({ hostname: 'sites-demo.example.test' }, user);
   await db.query("UPDATE site_domains SET status = 'verified' WHERE id = $1", [domain.id]);
@@ -286,7 +286,7 @@ test('SIT-19 the curated gallery has 22+ distinct templates that validate, and n
   const page = await pages.getPage(id);
   assert.equal(page.seoTitle, pageTemplate('appointment-booking')!.seo!.title);
   const design = await pages.loadDesign(page.designId);
-  assert.equal((design.html.match(new RegExp(`data-ovelio-booking="${type.id}"`, 'g')) ?? []).length, 2, 'both booking buttons bound');
+  assert.equal((design.html.match(new RegExp(`data-ownvero-crm-booking="${type.id}"`, 'g')) ?? []).length, 2, 'both booking buttons bound');
   await publishFilled(pages, id, user);
   const live = await (await pub.servePage(new Request('http://localhost/s/sit19-clinic'), 'sit19-clinic')).text();
   assert.match(live, /href="\/book\/sit19-first"/);

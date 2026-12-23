@@ -67,8 +67,8 @@ jobs:
       - name: Build and start test deployment
         run: |
           sh deploy/init-env.sh
-          printf 'STRIPE_WEBHOOK_SECRET=whsec_ovelio_acceptance_%s\n' "$(openssl rand -hex 32)" >> .env
-          OVELIO_COMMIT="$GITHUB_SHA" docker compose build app mautic-init
+          printf 'STRIPE_WEBHOOK_SECRET=whsec_ownvero_crm_acceptance_%s\n' "$(openssl rand -hex 32)" >> .env
+          OWNVERO_CRM_COMMIT="$GITHUB_SHA" docker compose build app mautic-init
           docker compose up -d --wait --wait-timeout 420
           curl -fsS http://localhost:3100/api/health | grep -q "\"commit\":\"$GITHUB_SHA\""
       - name: Exercise live audience, delivery, automation and analytics
@@ -82,29 +82,29 @@ jobs:
           node --import tsx test/integration/verify-state.ts persisted
       - name: Verify backup, simultaneous client isolation and restore
         run: |
-          sh deploy/backup.sh "${RUNNER_TEMP}/ovelio-backup"
-          OVELIO_PORT=3101 MAILPIT_PORT=8026 sh deploy/init-env.sh .env.isolated
+          sh deploy/backup.sh "${RUNNER_TEMP}/ownvero-crm-backup"
+          OWNVERO_CRM_PORT=3101 MAILPIT_PORT=8026 sh deploy/init-env.sh .env.isolated
           sed -i 's|^APP_ORIGIN=http://localhost:3101$|APP_ORIGIN=http://127.0.0.1:3101|' .env.isolated
-          export OVELIO_PRIMARY_TEST_PASSWORD="$(sed -n 's/^OVELIO_ADMIN_PASSWORD=//p' .env)"
-          docker compose --env-file .env.isolated -p ovelio-isolated up -d --no-build --wait --wait-timeout 420
-          OVELIO_TEST_ENV_FILE=.env.isolated node --import tsx test/integration/verify-state.ts isolated
+          export OWNVERO_CRM_PRIMARY_TEST_PASSWORD="$(sed -n 's/^OWNVERO_CRM_ADMIN_PASSWORD=//p' .env)"
+          docker compose --env-file .env.isolated -p ownvero-crm-isolated up -d --no-build --wait --wait-timeout 420
+          OWNVERO_CRM_TEST_ENV_FILE=.env.isolated node --import tsx test/integration/verify-state.ts isolated
           node --import tsx test/recovery/verify-isolation.ts "$GITHUB_SHA"
           node --import tsx test/integration/verify-state.ts persisted
-          docker compose --env-file .env.isolated -p ovelio-isolated down --volumes
+          docker compose --env-file .env.isolated -p ownvero-crm-isolated down --volumes
           docker compose down
-          COMPOSE_PROJECT_NAME=ovelio-restored sh deploy/restore.sh "${RUNNER_TEMP}/ovelio-backup"
-          docker compose -p ovelio-restored up -d --wait --wait-timeout 240
+          COMPOSE_PROJECT_NAME=ownvero-crm-restored sh deploy/restore.sh "${RUNNER_TEMP}/ownvero-crm-backup"
+          docker compose -p ownvero-crm-restored up -d --wait --wait-timeout 240
           node --import tsx test/integration/verify-state.ts persisted
       - name: Sustain simultaneous imports, reads, analytics and mailbox exports after restore
         env:
-          COMPOSE_PROJECT_NAME: ovelio-restored
+          COMPOSE_PROJECT_NAME: ownvero-crm-restored
         run: node --import tsx scripts/bench-engine-reads.ts --local-fixture --active --mixed
       - name: Show service health on failure
         if: failure()
         run: |
           docker compose ps --all || true
-          if [ -f .env.isolated ]; then docker compose --env-file .env.isolated -p ovelio-isolated ps --all || true; fi
-          docker compose -p ovelio-restored ps --all || true
+          if [ -f .env.isolated ]; then docker compose --env-file .env.isolated -p ownvero-crm-isolated ps --all || true; fi
+          docker compose -p ownvero-crm-restored ps --all || true
 
   recovery:
     # C17 / C29. Native GitHub-hosted runners. Each job verifies its local image architecture.
@@ -127,7 +127,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           path: previous
-          ref: 69f0592ed9b8bc0eab59eb3deb1688c303ca2091 # internal.1
+          ref: ef2c78ff0b082f353144d37ec5ae2cade9bd16f5 # internal.1
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -186,7 +186,7 @@ jobs:
       - name: Build and scan the native deployment
         run: |
           sh deploy/init-env.sh
-          OVELIO_COMMIT="$GITHUB_SHA" docker compose build app mautic-init
+          OWNVERO_CRM_COMMIT="$GITHUB_SHA" docker compose build app mautic-init
           bash scripts/scan-deployment-images.sh "$RUNNER_TEMP/image-reports"
       - name: Retain only scanner output and component inventories
         if: always()
@@ -205,16 +205,16 @@ jobs:
       postgres:
         image: postgres:17.12-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
         env:
-          POSTGRES_USER: ovelio
+          POSTGRES_USER: ownvero_crm
           POSTGRES_PASSWORD: bench-only
-          POSTGRES_DB: ovelio_bench
+          POSTGRES_DB: ownvero_crm_bench
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U ovelio" --health-interval 5s --health-timeout 5s --health-retries 20
+          --health-cmd "pg_isready -U ownvero_crm" --health-interval 5s --health-timeout 5s --health-retries 20
     env:
-      DATABASE_URL: postgres://ovelio:bench-only@localhost:5432/ovelio_bench
-      OVELIO_ADMIN_EMAIL: admin@example.test
-      OVELIO_ADMIN_PASSWORD: bench-only-administrator
+      DATABASE_URL: postgres://ownvero_crm:bench-only@localhost:5432/ownvero_crm_bench
+      OWNVERO_CRM_ADMIN_EMAIL: admin@example.test
+      OWNVERO_CRM_ADMIN_PASSWORD: bench-only-administrator
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -232,21 +232,21 @@ jobs:
       - name: Measure inbox access under concurrent writes in a separate database
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE DATABASE inbox'
-          unset MAUTIC_URL LISTMONK_URL UMAMI_URL OVELIO_ENV VERCEL_ENV VERCEL_TARGET_ENV OVELIO_PREVIEW_DB
-          export OVELIO_DEV_PREVIEW=true
-          export DATABASE_URL=postgresql://ovelio:bench-only@127.0.0.1:5432/inbox
+          unset MAUTIC_URL LISTMONK_URL UMAMI_URL OWNVERO_CRM_ENV VERCEL_ENV VERCEL_TARGET_ENV OWNVERO_CRM_PREVIEW_DB
+          export OWNVERO_CRM_DEV_PREVIEW=true
+          export DATABASE_URL=postgresql://ownvero_crm:bench-only@127.0.0.1:5432/inbox
           node --import tsx scripts/bench-inbox-query.ts --local-fixture > inbox-query.json
           cat inbox-query.json
           { echo '### C11 synthetic inbox'; echo '~~~'; cat inbox-query.json; echo '~~~'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Measure the contact import queue with synthetic engine delays
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE DATABASE bulk'
-          unset MAUTIC_URL LISTMONK_URL UMAMI_URL OVELIO_DEV_PREVIEW OVELIO_PREVIEW_DB VERCEL
-          export DATABASE_URL=postgresql://ovelio:bench-only@127.0.0.1:5432/bulk
-          export OVELIO_ADMIN_EMAIL=owner@example.test
+          unset MAUTIC_URL LISTMONK_URL UMAMI_URL OWNVERO_CRM_DEV_PREVIEW OWNVERO_CRM_PREVIEW_DB VERCEL
+          export DATABASE_URL=postgresql://ownvero_crm:bench-only@127.0.0.1:5432/bulk
+          export OWNVERO_CRM_ADMIN_EMAIL=owner@example.test
           export CONTACT_HMAC_KEY="$(openssl rand -hex 32)"
           npm run migrate
-          OVELIO_IMPORT_BENCH=synthetic node --import tsx scripts/bench-contact-imports.ts > import-queue.json
+          OWNVERO_CRM_IMPORT_BENCH=synthetic node --import tsx scripts/bench-contact-imports.ts > import-queue.json
           cat import-queue.json
           { echo '### C15 synthetic import queue'; echo '~~~'; cat import-queue.json; echo '~~~'; } >> "$GITHUB_STEP_SUMMARY"
 

@@ -4,7 +4,7 @@ import { after, before, test } from 'node:test';
 import type { User } from '../../src/contracts';
 import type { InboxMessageContent, InboxThread, InboxThreadSummary, MailboxProvider, SalesEmailResult } from '../../src/contracts/crm';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 process.env.MAILBOX_ENCRYPTION_KEY = Buffer.alloc(32, 3).toString('base64');
 delete process.env.DATABASE_URL;
 

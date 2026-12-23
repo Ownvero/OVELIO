@@ -103,7 +103,7 @@ export const revenueEndpoints: Entry[] = [
     await ensureOverdueSweep();
     return listInvoices(query);
   }, 'marketer'),
-  route('GET', /^revenue\/invoices\/export$/, async ({ query }) => csvResponse(await accountingRows(range(query)), accountingFields, 'ovelio-invoices.csv'), 'marketer'),
+  route('GET', /^revenue\/invoices\/export$/, async ({ query }) => csvResponse(await accountingRows(range(query)), accountingFields, 'ownvero-crm-invoices.csv'), 'marketer'),
   route('GET', /^revenue\/invoices\/([0-9a-f-]{36})$/, async ({ params }) => loadInvoice(id(params[0])), 'marketer'),
   route('POST', /^revenue\/invoices$/, async ({ request, user }) => {
     const input = await readBody(request, z.object({
@@ -206,7 +206,7 @@ export const revenueEndpoints: Entry[] = [
   }, 'marketer'),
   route('GET', /^revenue\/receivables\/export$/, async ({ query }) => {
     const bucket = z.enum(agingBuckets).optional().parse(query.get('bucket') || undefined);
-    return csvResponse(agedRows(await agedReceivables(asOf(query)), bucket), agedFields, `ovelio-aged-receivables-${asOf(query)}${bucket ? `-${bucket}` : ''}.csv`);
+    return csvResponse(agedRows(await agedReceivables(asOf(query)), bucket), agedFields, `ownvero-crm-aged-receivables-${asOf(query)}${bucket ? `-${bucket}` : ''}.csv`);
   }, 'marketer'),
   /* Overview and settings */
   route('GET', /^revenue\/overview$/, async ({ query }) => revenueOverview(range(query)), 'analyst'),

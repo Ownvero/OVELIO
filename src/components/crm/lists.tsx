@@ -122,7 +122,7 @@ const contactColumns: { key: string; label: string }[] = [
 ];
 const allContactColumns = contactColumns.map(column => column.key);
 const defaultContactColumns = ['company', 'owner', 'stage', 'deals', 'activity'];
-const columnStoreKey = 'ovelio.crm.contacts.columns';
+const columnStoreKey = 'ownvero_crm.crm.contacts.columns';
 
 /** Keeps known keys in the given order; an empty or unknown list falls back to the default columns. */
 export function normaliseColumns(keys: unknown, known = allContactColumns) {
@@ -238,7 +238,7 @@ export function CrmContactsList({ initialCreate = false }: { initialCreate?: boo
   const canEdit = user.role !== 'analyst';
   const layout = useSyncExternalStore(watchWidth, () => window.matchMedia(phoneQuery).matches ? 'phone' : 'desktop', () => 'loading');
   const phone = layout === 'phone';
-  const directoryKey = `ovelio.crm.contacts.directory.${user.id}`;
+  const directoryKey = `ownvero_crm.crm.contacts.directory.${user.id}`;
   const router = useRouter();
   const { members } = useTeam();
   const stages = useResource<Stage[]>('/stages');
@@ -362,7 +362,7 @@ export function CrmContactsList({ initialCreate = false }: { initialCreate?: boo
     <PageHeader title="Contacts" description={total == null ? (contacts.error ? undefined : 'Loading contacts…') : `${total.toLocaleString('en-GB')} ${active.length ? 'matching ' : ''}contact${total === 1 ? '' : 's'}`}
       actions={<>
         {user.role === 'admin' ? <Button label="Export CSV" variant="ghost" icon={<Download size={16} />} isLoading={action.busy}
-          onClick={() => void action.run(async () => saveFile(await api<string>('/contacts/export'), 'ovelio-contacts.csv', 'text/csv'))} /> : null}
+          onClick={() => void action.run(async () => saveFile(await api<string>('/contacts/export'), 'ownvero-crm-contacts.csv', 'text/csv'))} /> : null}
         <Button label="Duplicates" variant="ghost" icon={<Combine size={16} />} onClick={() => setModal('duplicates')} />
         <Button label="Import CSV or XLSX" icon={<Upload size={16} />} onClick={() => setModal('import')} />
         <Button label="Add contact" variant="primary" icon={<Plus size={16} />} onClick={() => setModal('create')} />
@@ -486,7 +486,7 @@ export function CrmCompaniesList({ initialCreate = false }: { initialCreate?: bo
           const all = await api<CrmCompanyPage>(`/crm/companies?${new URLSearchParams({ ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)), limit: '100' })}`);
           saveFile(Papa.unparse({ fields: ['Company', 'Website', 'Industry', 'City', 'Country', 'Owner', 'People', 'Open deals', 'Open value', 'Won revenue'],
             data: all.items.map(item => [item.name, item.website, item.industry, item.city, item.country, item.ownerName, item.people, item.openDeals, item.openValue, item.wonRevenue]) }, { escapeFormulae: true }),
-          'ovelio-companies.csv', 'text/csv');
+          'ownvero-crm-companies.csv', 'text/csv');
         })} />
         <Button label="Add company" variant="primary" icon={<Plus size={16} />} onClick={() => setCreating(true)} />
       </>} />

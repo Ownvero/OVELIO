@@ -1,4 +1,4 @@
--- OVELIO 3.0 workstream C (Newsletter Studio): persistent newsletter drafts. A draft keeps every choice of the
+-- Ownvero CRM 3.0 workstream C (Newsletter Studio): persistent newsletter drafts. A draft keeps every choice of the
 -- create flow (design, campaign-specific subject and sender, audience, schedule) so users can leave and resume.
 -- Campaign-specific subject, preview text and sender never write back to the shared design; at launch the compiled
 -- HTML and subject are snapshotted here so later design edits cannot change what was approved.

@@ -7,7 +7,7 @@ import mjml from 'mjml';
 const out = process.argv[2];
 if (!out) throw new Error('Specify an output directory.');
 await mkdir(out, { recursive: true });
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 for (const key of ['DATABASE_URL', 'LISTMONK_URL', 'MAUTIC_URL', 'UMAMI_URL']) delete process.env[key];
 const { isDevPreviewMode } = await import('../../src/server/dev-preview');
 if (!isDevPreviewMode()) throw new Error('Review only on a developer machine.');
@@ -29,7 +29,7 @@ for (const [kind, list] of [['page', allPageTemplates], ['section', pageSections
     items.push({ kind, key: item.key ?? item.id, html });
   }
 }
-const browser = await chromium.launch({ executablePath: process.env.OVELIO_TEST_CHROMIUM });
+const browser = await chromium.launch({ executablePath: process.env.OWNVERO_CRM_TEST_CHROMIUM });
 const results = [];
 try {
   const page = await browser.newPage({ viewport: { width: 1100, height: 840 }, reducedMotion: 'reduce' });

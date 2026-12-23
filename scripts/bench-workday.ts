@@ -3,8 +3,8 @@
 import { performance } from 'node:perf_hooks';
 
 delete process.env.DATABASE_URL;
-process.env.OVELIO_DEV_PREVIEW = 'true';
-process.env.OVELIO_PREVIEW_DB = 'embedded';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_PREVIEW_DB = 'embedded';
 const { db, usesEmbeddedDatabase } = await import('../src/server/db');
 if (!usesEmbeddedDatabase()) throw new Error('This benchmark requires the embedded preview.');
 const { myWork } = await import('../src/server/crm/my-work');
