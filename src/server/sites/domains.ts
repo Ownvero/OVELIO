@@ -1,4 +1,4 @@
-// Publishing domains (Lane 3). Ownership is proven with a TXT record at _ownvero_crm-verify.<hostname>; routing is checked
+// Publishing domains (Lane 3). Ownership is proven with a TXT record at _ownvero-crm-verify.<hostname>; routing is checked
 // (CNAME for subdomains, A record for apex domains) and reported, so the marketer knows exactly what is missing.
 import { randomBytes } from 'node:crypto';
 import { promises as dns } from 'node:dns';
@@ -20,7 +20,7 @@ export function routingTargets() {
 
 function records(row: Pick<DomainRow, 'hostname' | 'kind' | 'verification_token'>): SiteDomain['records'] {
   const target = routingTargets();
-  const list: SiteDomain['records'] = [{ type: 'TXT', name: `_ownvero_crm-verify.${row.hostname}`, value: `ownvero-crm-verify=${row.verification_token}`, purpose: 'Proves you own the domain' }];
+  const list: SiteDomain['records'] = [{ type: 'TXT', name: `_ownvero-crm-verify.${row.hostname}`, value: `ownvero-crm-verify=${row.verification_token}`, purpose: 'Proves you own the domain' }];
   if (row.kind === 'subdomain') list.push({ type: 'CNAME', name: row.hostname, value: target.cname, purpose: 'Sends visitors to Ownvero CRM' });
   else list.push({ type: 'A', name: row.hostname, value: target.ip || 'Your Ownvero CRM server’s public IP address (set SITES_SERVER_IP to show it here)', purpose: 'Sends visitors to Ownvero CRM' });
   return list;
@@ -89,7 +89,7 @@ const explain = (code: string, name: string, type: string) => code === 'ENOTFOUN
 /** Checks the TXT (ownership) and CNAME/A (routing) records and stores a clear status. */
 export async function verifyDomain(id: string, user: User | null, resolver: Resolver = dns) {
   const row = await requireDomainRow(id);
-  const txtName = `_ownvero_crm-verify.${row.hostname}`;
+  const txtName = `_ownvero-crm-verify.${row.hostname}`;
   const expected = `ownvero-crm-verify=${row.verification_token}`;
   let status: DomainRow['status'] = 'failed';
   let detail: string;

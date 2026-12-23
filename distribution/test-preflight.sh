@@ -90,7 +90,7 @@ case "$1 $2" in
     if [ "$probe" = "label-$1" ]; then echo existing; fi
     if [ "$3" = --format ]; then
       case "$1:$probe" in
-        volume:volume) echo private-rehearsal_ownvero_crm-data ;;
+        volume:volume) echo private-rehearsal_ownvero-crm-data ;;
         network:network) echo private-rehearsal_edge ;;
         network:failed) echo 'Inventory failed' >&2; exit 1 ;;
         *) echo private-rehearsal_unrelated ;;

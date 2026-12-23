@@ -198,7 +198,7 @@ test('SIT-09 domains verify with a TXT record and explain what is missing', asyn
     resolveCname: async () => ['elsewhere.example.net'], resolve4: async () => [],
   });
   assert.equal(missing.status, 'failed');
-  assert.match(missing.statusDetail, /No TXT record found at _ownvero_crm-verify\.go\.sit-example\.com/);
+  assert.match(missing.statusDetail, /No TXT record found at _ownvero-crm-verify\.go\.sit-example\.com/);
   const ok = await verifyDomain(domain.id, user, {
     resolveTxt: async () => [[`ownvero-crm-verify=${domain.verificationToken}`]], resolveCname: async () => ['localhost'], resolve4: async () => [],
   });
