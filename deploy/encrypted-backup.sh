@@ -20,7 +20,7 @@ scratch=$(mktemp -d "${TMPDIR:-/tmp}/ownvero-crm-snapshot.XXXXXXXX")
 trap 'rm -rf "$scratch"' EXIT
 trap 'exit 1' HUP INT TERM
 plain=$scratch/backup
-files='ownvero_crm.dump listmonk.dump umami.dump mautic.sql mautic.tar listmonk-access.tar listmonk-uploads.tar SHA256SUMS'
+files='ownvero-crm.dump listmonk.dump umami.dump mautic.sql mautic.tar listmonk-access.tar listmonk-uploads.tar SHA256SUMS'
 case "$mode" in
   backup|seal)
     if [ "$mode" = backup ]; then [ "$#" = 3 ] || usage; else [ "$#" = 4 ] || usage; plain=$4; fi

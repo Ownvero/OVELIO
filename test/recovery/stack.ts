@@ -115,7 +115,7 @@ export function installation(file: string, project?: string) {
   const env = parsed;
   const origin = env.APP_ORIGIN;
   const compose = (...args: string[]) => docker('compose', '--env-file', file, ...(project ? ['-p', project] : []), ...args);
-  const pg = (database: string, query: string) => compose('exec', '-T', database + '-db', 'psql',
+  const pg = (database: string, query: string) => compose('exec', '-T', database.replaceAll('_', '-') + '-db', 'psql',
     '-XqAt', '-v', 'ON_ERROR_STOP=1', '-U', database, '-d', database, '-c', query);
   const sql = (query: string) => pg('ownvero_crm', query);
 

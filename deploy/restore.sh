@@ -19,7 +19,7 @@ if [ -n "$containers" ] || [ -n "$volumes" ]; then
   exit 1
 fi
 docker compose up -d --wait --wait-timeout 180 ownvero-crm-db listmonk-db umami-db mautic-db
-for component in ownvero_crm listmonk umami; do
+for component in ownvero-crm listmonk umami; do
   exists=$(docker compose exec -T "$component-db" sh -c 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT count(*) FROM pg_tables WHERE schemaname = current_schema()"')
   if [ "$exists" != 0 ]; then
     echo "The $component database contains data. Select a fresh Compose project." >&2
@@ -32,7 +32,7 @@ if [ "$exists" != 0 ]; then
   exit 1
 fi
 
-for component in ownvero_crm listmonk umami; do
+for component in ownvero-crm listmonk umami; do
   docker compose exec -T "$component-db" sh -c 'exec pg_restore --exit-on-error --single-transaction --no-owner --no-acl -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <"$source_dir/$component.dump"
 done
 docker compose exec -T ownvero-crm-db sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < deploy/revoke-restored-access.sql

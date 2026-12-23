@@ -7,7 +7,7 @@ previous=$(cd "${1:?Supply the previous checkout}" && pwd -P)
 candidate=$(pwd -P)
 old_sha=$(git -C "$previous" rev-parse HEAD)
 new_sha=$(git rev-parse HEAD)
-[[ "$old_sha" = ef2c78ff0b082f353144d37ec5ae2cade9bd16f5 && "$new_sha" != "$old_sha" ]]
+[[ "$old_sha" = 2118da80659f546c5af88ad0ddd8a5e803c1d027 && "$new_sha" != "$old_sha" ]]
 [[ ! -e .env && ! -e "$previous/.env" && ! -e test-results ]]
 [[ -z "${GITHUB_SHA:-}" || "$GITHUB_SHA" = "$new_sha" ]]
 [[ -z "${OWNVERO_CRM_TEST_ORIGIN:-}${OWNVERO_CRM_TEST_PSQL:-}${OWNVERO_CRM_TEST_DOCKER:-}${OWNVERO_CRM_TEST_ASSET:-}${OWNVERO_CRM_TEST_HOOK:-}" ]]

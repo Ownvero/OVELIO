@@ -12,7 +12,7 @@ The AMD64 deployment job leaves the first installation running after its restart
 
 ## Upgrade and recovery
 
-The recovery job uses two sibling checkouts called `candidate` and `previous`. The earlier checkout must be commit `ef2c78ff0b082f353144d37ec5ae2cade9bd16f5`. Install the candidate dependencies with `npm ci` and Playwright Chromium with its system dependencies. The host needs Bash, Git, Docker Compose v2, Node 22, OpenSSL, curl, jq and age. From a fresh candidate checkout run the following commands.
+The recovery job uses two sibling checkouts called `candidate` and `previous`. The earlier checkout must be commit `2118da80659f546c5af88ad0ddd8a5e803c1d027`. Install the candidate dependencies with `npm ci` and Playwright Chromium with its system dependencies. The host needs Bash, Git, Docker Compose v2, Node 22, OpenSSL, curl, jq and age. From a fresh candidate checkout run the following commands.
 
 ```sh
 sh scripts/test-encrypted-backup.sh
