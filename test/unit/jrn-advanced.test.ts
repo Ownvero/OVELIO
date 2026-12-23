@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
-delete process.env.OVELIO_WEBHOOK_ALLOW_PRIVATE;
+delete process.env.OWNVERO_CRM_WEBHOOK_ALLOW_PRIVATE;
 
 const { db } = await import('../../src/server/db');
 const { emitEvent, listEvents } = await import('../../src/server/events');

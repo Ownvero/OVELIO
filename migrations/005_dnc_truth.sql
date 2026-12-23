@@ -1,4 +1,4 @@
--- AUD-08 and X-03: OVELIO `suppressions` is the one consent truth; Mautic DNC and the Listmonk blocklist mirror it.
+-- AUD-08 and X-03: Ownvero CRM `suppressions` is the one consent truth; Mautic DNC and the Listmonk blocklist mirror it.
 
 -- A manual do-not-contact reason (Mautic reason 3), and the comment the engines show beside the entry.
 ALTER TABLE suppressions DROP CONSTRAINT IF EXISTS suppressions_reason_check;

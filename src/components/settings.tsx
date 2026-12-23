@@ -457,7 +457,7 @@ function DataPrivacy({ company }: { company: CompanySettings }) {
         <div className="ov-actions">
           <Button label="Open Audience" href="/audience" />
           <Button label="Export contacts" icon={<Download size={15} />} isLoading={exporter.busy}
-            onClick={() => void exporter.run(async () => saveFile(await api<string>('/contacts/export'), 'ovelio-contacts.csv', 'text/csv'))} />
+            onClick={() => void exporter.run(async () => saveFile(await api<string>('/contacts/export'), 'ownvero-crm-contacts.csv', 'text/csv'))} />
         </div>
         <Feedback error={exporter.error} />
       </Panel>

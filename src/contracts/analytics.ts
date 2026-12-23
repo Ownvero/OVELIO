@@ -657,7 +657,7 @@ export type SnippetOptions = {
   /** Name of a global function the tracker calls before each send. */
   beforeSend: string;
   performance: boolean;
-  /** Load nothing until the site calls ovelioConsent.grant(). */
+  /** Load nothing until the site calls ownveroCrmConsent.grant(). */
   consentMode: boolean;
 };
 

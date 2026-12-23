@@ -15,7 +15,7 @@ import { isPublicAddress } from '../outbound';
 
 // Mautic makes the eventual connection. Only an operator can register a complete,
 // trusted endpoint. At deployment also restrict engine DNS, redirects and egress.
-function engineTarget(raw: string, key: 'OVELIO_MAUTIC_ASSETS' | 'OVELIO_MAUTIC_HOOKS') {
+function engineTarget(raw: string, key: 'OWNVERO_CRM_MAUTIC_ASSETS' | 'OWNVERO_CRM_MAUTIC_HOOKS') {
   const url = new URL(validHttpUrl(raw, 'Enter an approved HTTPS destination.'));
   const host = url.hostname.replace(/^\[|\]$/g, '');
   const approved = (process.env[key] ?? '').split(',').map(item => item.trim());
@@ -54,8 +54,8 @@ export function contentApi(client: Client) {
             seen.add(id);
             if (kind === 'asset' && row.storageLocation === 'local' && !row.remotePath) continue;
             try {
-              if (kind === 'asset') engineTarget(String(row.remotePath ?? ''), 'OVELIO_MAUTIC_ASSETS');
-              else engineTarget(String(row.webhookUrl ?? ''), 'OVELIO_MAUTIC_HOOKS');
+              if (kind === 'asset') engineTarget(String(row.remotePath ?? ''), 'OWNVERO_CRM_MAUTIC_ASSETS');
+              else engineTarget(String(row.webhookUrl ?? ''), 'OWNVERO_CRM_MAUTIC_HOOKS');
             } catch (error) {
               if (!(error instanceof UpstreamError && error.status === 400)) throw error;
               const enabled = publicationValues.has(row.isPublished) ? flag(row.isPublished) : null;
@@ -74,7 +74,7 @@ export function contentApi(client: Client) {
 
     async createAsset(input: AssetInput): Promise<Asset> {
       const title = requiredText(input.title, 'Enter an asset title.');
-      const remotePath = engineTarget(input.remotePath, 'OVELIO_MAUTIC_ASSETS');
+      const remotePath = engineTarget(input.remotePath, 'OWNVERO_CRM_MAUTIC_ASSETS');
       try {
         return toAsset(await write('/assets/new', 'asset', 'POST', {
           title,
@@ -97,7 +97,7 @@ export function contentApi(client: Client) {
       if (input.description !== undefined) payload.description = input.description;
       if (input.remotePath !== undefined) {
         payload.storageLocation = 'remote';
-        payload.file = engineTarget(input.remotePath, 'OVELIO_MAUTIC_ASSETS');
+        payload.file = engineTarget(input.remotePath, 'OWNVERO_CRM_MAUTIC_ASSETS');
       }
       if (input.published !== undefined) payload.isPublished = input.published;
       // Re-check inherited destinations even on partial updates. Always permit
@@ -107,7 +107,7 @@ export function contentApi(client: Client) {
         const asset = await client.get('/assets', 'asset', id);
         if (requiredId(asset.id) !== id) throw new UpstreamError(service, 502);
         if (asset.storageLocation !== 'local' || asset.remotePath) {
-          engineTarget(String(asset.remotePath ?? ''), 'OVELIO_MAUTIC_ASSETS');
+          engineTarget(String(asset.remotePath ?? ''), 'OWNVERO_CRM_MAUTIC_ASSETS');
         }
       }
       try {
@@ -165,7 +165,7 @@ export function contentApi(client: Client) {
 
     async createWebhook(input: WebhookInput): Promise<Webhook> {
       const name = requiredText(input.name, 'Enter a webhook name.');
-      const webhookUrl = engineTarget(input.webhookUrl, 'OVELIO_MAUTIC_HOOKS');
+      const webhookUrl = engineTarget(input.webhookUrl, 'OWNVERO_CRM_MAUTIC_HOOKS');
       const triggers = cleanTriggers(input.triggers);
       return toWebhook(await write('/hooks/new', 'hook', 'POST', {
         name,
@@ -180,13 +180,13 @@ export function contentApi(client: Client) {
       const payload: ApiRecord = {};
       if (input.name !== undefined) payload.name = requiredText(input.name, 'Enter a webhook name.');
       if (input.description !== undefined) payload.description = input.description;
-      if (input.webhookUrl !== undefined) payload.webhookUrl = engineTarget(input.webhookUrl, 'OVELIO_MAUTIC_HOOKS');
+      if (input.webhookUrl !== undefined) payload.webhookUrl = engineTarget(input.webhookUrl, 'OWNVERO_CRM_MAUTIC_HOOKS');
       if (input.triggers !== undefined) payload.triggers = cleanTriggers(input.triggers);
       const disabling = input.published === false && !Object.keys(payload).length;
       if (!disabling && input.webhookUrl === undefined) {
         const hook = await client.get('/hooks', 'hook', id);
         if (requiredId(hook.id) !== id) throw new UpstreamError(service, 502);
-        engineTarget(String(hook.webhookUrl ?? ''), 'OVELIO_MAUTIC_HOOKS');
+        engineTarget(String(hook.webhookUrl ?? ''), 'OWNVERO_CRM_MAUTIC_HOOKS');
       }
       if (input.published !== undefined) payload.isPublished = input.published;
       return toWebhook(await write(`/hooks/${requiredId(id)}/edit`, 'hook', 'PATCH', payload));

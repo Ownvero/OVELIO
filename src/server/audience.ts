@@ -553,7 +553,7 @@ export async function syncSegment(segmentId: number, page: number) {
       await client.query('SELECT pg_advisory_xact_lock($1, $2)', [64337, segmentId]);
       const exists = await client.query('SELECT list_id FROM segment_lists WHERE segment_id = $1', [segmentId]);
       if (exists.rows.length) return;
-      const marker = 'ovelio-segment-' + segmentId;
+      const marker = 'ownvero-crm-segment-' + segmentId;
       const found = (await listmonk.lists()).find(list => list.tags.includes(marker));
       const list = found ?? await listmonk.createList({ name: segment.name, tags: [marker] });
       await client.query('INSERT INTO segment_lists (segment_id, list_id) VALUES ($1, $2)', [segmentId, list.id]);

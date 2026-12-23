@@ -19,30 +19,30 @@ export type Deployment = {
 };
 
 const running = ['app', 'gateway', 'worker', 'smtp-policy', 'mailpit', 'mautic', 'mautic-cron', 'mautic-worker',
-  'listmonk', 'umami', 'mautic-db', 'listmonk-db', 'ovelio-db', 'umami-db'];
+  'listmonk', 'umami', 'mautic-db', 'listmonk-db', 'ownvero-crm-db', 'umami-db'];
 const initializers = ['mautic-init', 'listmonk-init', 'umami-init', 'migrate'];
-const stores = ['ovelio-data', 'mautic-data', 'mautic-config', 'mautic-media', 'mautic-files', 'mautic-images',
+const stores = ['ownvero-crm-data', 'mautic-data', 'mautic-config', 'mautic-media', 'mautic-files', 'mautic-images',
   'listmonk-data', 'listmonk-access', 'listmonk-uploads', 'umami-data', 'caddy-data', 'caddy-config', 'mailpit-data'];
 
 type Environment = Record<string, string | undefined>;
-type Fixture = Environment & Record<'APP_ORIGIN' | 'OVELIO_PORT' | 'MAILPIT_PORT' | 'OVELIO_ADMIN_EMAIL' | 'OVELIO_ADMIN_PASSWORD', string>;
+type Fixture = Environment & Record<'APP_ORIGIN' | 'OWNVERO_CRM_PORT' | 'MAILPIT_PORT' | 'OWNVERO_CRM_ADMIN_EMAIL' | 'OWNVERO_CRM_ADMIN_PASSWORD', string>;
 
 export function checkLocal(values: Environment): asserts values is Fixture {
-  assert.ok(values.APP_ORIGIN && values.MAILPIT_PORT && values.OVELIO_ADMIN_PASSWORD, 'Missing local fixture settings');
+  assert.ok(values.APP_ORIGIN && values.MAILPIT_PORT && values.OWNVERO_CRM_ADMIN_PASSWORD, 'Missing local fixture settings');
   assert.ok(['http://localhost:3100', 'http://127.0.0.1:3101'].includes(values.APP_ORIGIN), 'Unexpected fixture origin');
-  assert.equal(values.OVELIO_BIND, '127.0.0.1');
-  assert.equal(new URL(values.APP_ORIGIN).port, values.OVELIO_PORT);
+  assert.equal(values.OWNVERO_CRM_BIND, '127.0.0.1');
+  assert.equal(new URL(values.APP_ORIGIN).port, values.OWNVERO_CRM_PORT);
   assert.ok(['8025', '8026'].includes(values.MAILPIT_PORT));
-  assert.equal(values.OVELIO_ADMIN_EMAIL, 'admin@ovelio.test');
+  assert.equal(values.OWNVERO_CRM_ADMIN_EMAIL, 'admin@ownvero-crm.test');
   assert.ok(values.SMTP_RELAY_HOST === 'mailpit' && values.SMTP_RELAY_PORT === '1025' &&
     values.SMTP_RELAY_TLS === 'local' && !values.SMTP_RELAY_USERNAME && !values.SMTP_RELAY_PASSWORD, 'Require local Mailpit');
 }
 
 export function distinctSecrets(first: Environment, second: Environment) {
-  for (const name of ['OVELIO_ADMIN_PASSWORD', 'CONTACT_HMAC_KEY', 'SUPPRESSION_WEBHOOK_SECRET', 'MAILBOX_ENCRYPTION_KEY',
-    'UMAMI_APP_SECRET', 'UMAMI_2FA_KEY', 'OVELIO_DB_PASSWORD', 'LISTMONK_DB_PASSWORD', 'MAUTIC_DB_PASSWORD',
+  for (const name of ['OWNVERO_CRM_ADMIN_PASSWORD', 'CONTACT_HMAC_KEY', 'SUPPRESSION_WEBHOOK_SECRET', 'MAILBOX_ENCRYPTION_KEY',
+    'UMAMI_APP_SECRET', 'UMAMI_2FA_KEY', 'OWNVERO_CRM_DB_PASSWORD', 'LISTMONK_DB_PASSWORD', 'MAUTIC_DB_PASSWORD',
     'MAUTIC_DB_ROOT_PASSWORD', 'UMAMI_DB_PASSWORD', 'LISTMONK_ADMIN_PASSWORD', 'MAUTIC_PASSWORD', 'UMAMI_PASSWORD',
-    'SMTP_MAUTIC_PASSWORD', 'SMTP_LISTMONK_PASSWORD', 'SMTP_OVELIO_PASSWORD']) {
+    'SMTP_MAUTIC_PASSWORD', 'SMTP_LISTMONK_PASSWORD', 'SMTP_OWNVERO_CRM_PASSWORD']) {
     // Never include either secret as an assertion argument.
     assert.ok(first[name] && second[name] && first[name] !== second[name], 'Missing or shared fixture secret for ' + name);
   }
@@ -115,9 +115,9 @@ export function installation(file: string, project?: string) {
   const env = parsed;
   const origin = env.APP_ORIGIN;
   const compose = (...args: string[]) => docker('compose', '--env-file', file, ...(project ? ['-p', project] : []), ...args);
-  const pg = (database: string, query: string) => compose('exec', '-T', database + '-db', 'psql',
+  const pg = (database: string, query: string) => compose('exec', '-T', database.replaceAll('_', '-') + '-db', 'psql',
     '-XqAt', '-v', 'ON_ERROR_STOP=1', '-U', database, '-d', database, '-c', query);
-  const sql = (query: string) => pg('ovelio', query);
+  const sql = (query: string) => pg('ownvero_crm', query);
 
   async function inspect(commit: string, directory: string): Promise<Deployment> {
     assert.match(commit, /^[a-f0-9]{40}$/);
@@ -127,7 +127,7 @@ export function installation(file: string, project?: string) {
     const ids = compose('ps', '--all', '--quiet').split(/\s+/);
     assert.ok(ids.length && ids.every(id => /^[0-9a-f]{12,64}$/.test(id)));
     const lines = docker('inspect', '--format', inspectFields, ...ids).split('\n');
-    const state = checkContainers(lines, env.OVELIO_PORT, env.MAILPIT_PORT);
+    const state = checkContainers(lines, env.OWNVERO_CRM_PORT, env.MAILPIT_PORT);
     const images = [...new Set(Object.values(state.images))];
     const arch = docker('image', 'inspect', '--format', '{{.Architecture}}', ...images).split('\n');
     const host = process.arch === 'x64' ? 'amd64' : process.arch;
@@ -137,7 +137,7 @@ export function installation(file: string, project?: string) {
     const ledger = migrationLedger(directory);
     assert.ok(ledger.length >= 75);
     assert.deepEqual(sql('SELECT name,sha256 FROM schema_migrations ORDER BY name COLLATE "C"').split('\n'), ledger);
-    const clusters = ['ovelio', 'listmonk', 'umami'].map(database => {
+    const clusters = ['ownvero_crm', 'listmonk', 'umami'].map(database => {
       const result = pg(database, "SELECT current_database(),current_setting('server_version_num'),system_identifier FROM pg_control_system()");
       const [db, version, id] = result.split('|');
       assert.equal(db, database);
@@ -172,7 +172,7 @@ export function installation(file: string, project?: string) {
       body: JSON.stringify({ email: account.email, password: account.password }), redirect: 'error',
     });
     assert.equal(result.status, expected);
-    const cookie = result.headers.getSetCookie().find(item => item.startsWith('ovelio_session='))?.split(';')[0];
+    const cookie = result.headers.getSetCookie().find(item => item.startsWith('ownvero_crm_session='))?.split(';')[0];
     if (expected === 401) {
       assert.ok(!cookie);
       return '';

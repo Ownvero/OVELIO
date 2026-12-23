@@ -40,10 +40,10 @@ try {
   }
   const users = await lock.query('SELECT 1 FROM users LIMIT 1');
   if (!users.rows.length) {
-    const email = requiredEnv('OVELIO_ADMIN_EMAIL').trim().toLowerCase();
-    const hash = await hashPassword(requiredEnv('OVELIO_ADMIN_PASSWORD'));
+    const email = requiredEnv('OWNVERO_CRM_ADMIN_EMAIL').trim().toLowerCase();
+    const hash = await hashPassword(requiredEnv('OWNVERO_CRM_ADMIN_PASSWORD'));
     await lock.query(`INSERT INTO users (email, name, role, password_hash) VALUES ($1, $2, 'admin', $3)`,
-      [email, process.env.OVELIO_ADMIN_NAME || 'Administrator', hash]);
+      [email, process.env.OWNVERO_CRM_ADMIN_NAME || 'Administrator', hash]);
     console.info('Created initial administrator.');
   }
 } finally {

@@ -25,7 +25,7 @@ const safely = async (check: () => Promise<Check>): Promise<Check> => {
 async function companyCheck(): Promise<Check> {
   const profile = isDevPreviewMode() ? devPreviewCompany() : await company();
   const missing = [
-    !profile.name.trim() || ['OVELIO', 'Ownvero CRM'].includes(profile.name) ? 'company name' : '',
+    !profile.name.trim() || ['Ownvero CRM'].includes(profile.name) ? 'company name' : '',
     !profile.postalAddress.trim() ? 'postal address (required in the footer of marketing email)' : '',
     !profile.privacyUrl.trim() ? 'privacy policy link' : '',
   ].filter(Boolean);

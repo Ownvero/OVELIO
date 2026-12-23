@@ -62,12 +62,12 @@ export async function createPage(input: CreatePageInput, user: Pick<User, 'id'> 
       } else if (input.createForm !== false && template.form) {
         formId = (await createForm({ name: `${name} form`, fields: template.form.fields, settings: template.form.settings, status: 'published' }, user, tx)).id;
       }
-      if (formId) html = html.replace(/data-ovelio-form=""/g, `data-ovelio-form="${formId}"`);
+      if (formId) html = html.replace(/data-ownvero-crm-form=""/g, `data-ownvero-crm-form="${formId}"`);
     }
-    if (html.includes('data-ovelio-booking=""')) {
+    if (html.includes('data-ownvero-crm-booking=""')) {
       // SIT-19: template booking buttons start on the workspace's first active booking type; publishing still checks it.
       const type = (await tx.query<{ id: string }>('SELECT id FROM calendar_booking_types WHERE active ORDER BY created_at LIMIT 1')).rows[0];
-      if (type) html = html.replace(/data-ovelio-booking=""/g, `data-ovelio-booking="${type.id}"`);
+      if (type) html = html.replace(/data-ownvero-crm-booking=""/g, `data-ownvero-crm-booking="${type.id}"`);
     }
     const designId = await insertDesign(tx, { name, html, css: template.css, templateKey: template.key, category: template.category, userId: user?.id ?? null });
     const page = (await tx.query<{ id: string }>(

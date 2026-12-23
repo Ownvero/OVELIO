@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 
 const { db } = await import('../../src/server/db');
@@ -17,8 +17,8 @@ type CrmTask = import('../../src/contracts/crm').CrmTask;
 
 after(async () => { await db.close(); });
 
-const DEV = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ovelio.test', name: 'Developer Test', role: 'admin' as const };
-const MAYA = { id: '00000000-0000-4000-8000-000000000002', email: 'maya@ovelio.test', name: 'Maya Chen', role: 'marketer' as const };
+const DEV = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ownvero-crm.test', name: 'Developer Test', role: 'admin' as const };
+const MAYA = { id: '00000000-0000-4000-8000-000000000002', email: 'maya@ownvero-crm.test', name: 'Maya Chen', role: 'marketer' as const };
 type Caller = typeof DEV | typeof MAYA;
 
 async function call<T>(method: string, path: string, body?: unknown, query = '', user: Caller = DEV): Promise<{ status: number; body: T }> {

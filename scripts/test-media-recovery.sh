@@ -3,8 +3,8 @@
 # Only the existing Listmonk image is needed for its shell and tar utilities.
 set -eu
 umask 077
-dir=$(mktemp -d "${TMPDIR:-/tmp}/ovelio-media.XXXXXXXX")
-project="ovelio-media-$(openssl rand -hex 8)"
+dir=$(mktemp -d "${TMPDIR:-/tmp}/ownvero-crm-media.XXXXXXXX")
+project="ownvero-crm-media-$(openssl rand -hex 8)"
 export COMPOSE_PROJECT_NAME="$project"
 export COMPOSE_FILE="$PWD/compose.yaml:$dir/probe.yaml"
 export COMPOSE_ENV_FILES="$dir/probe.env"

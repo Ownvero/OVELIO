@@ -7,7 +7,7 @@ import { signInForAudit, visitForAudit, scanConsole } from '../../scripts/previe
 const [base, out] = process.argv.slice(2);
 if (!out || !['localhost','127.0.0.1'].includes(new URL(base).hostname)) throw new Error('Use a local preview and a private output directory.');
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch({ executablePath: process.env.OVELIO_TEST_CHROMIUM });
+const browser = await chromium.launch({ executablePath: process.env.OWNVERO_CRM_TEST_CHROMIUM });
 const results = [];
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });

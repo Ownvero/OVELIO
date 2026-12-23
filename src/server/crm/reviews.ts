@@ -79,7 +79,7 @@ async function sendRequest(contactId: number, requestKey: string, actor: User) {
     throw new AppError(409, 'The contact or review link changed. Refresh and check the details.');
   }
   if (state.problem) throw new AppError(409, state.problem);
-  if (isDevPreviewMode() && process.env.SMTP_GATEWAY_HOST && process.env.SMTP_OVELIO_PASSWORD) {
+  if (isDevPreviewMode() && process.env.SMTP_GATEWAY_HOST && process.env.SMTP_OWNVERO_CRM_PASSWORD) {
     throw new AppError(409, 'Review requests cannot use a live gateway in preview.');
   }
   // Claim before calling the relay. A process interruption can leave an unconfirmed attempt but the same

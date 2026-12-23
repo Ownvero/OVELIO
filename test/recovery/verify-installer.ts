@@ -10,7 +10,7 @@ const [commit, project] = process.argv.slice(2);
 assert.match(project, /^ov-installer-[0-9a-f]{16}$/);
 assert.equal(basename(process.cwd()), project);
 const stack = installation('.env', project);
-const { OVELIO_ADMIN_EMAIL: email, OVELIO_ADMIN_PASSWORD: password } = stack.env;
+const { OWNVERO_CRM_ADMIN_EMAIL: email, OWNVERO_CRM_ADMIN_PASSWORD: password } = stack.env;
 const signIn = () => stack.signIn({ email, password }, 200);
 async function noDeliveries() {
   const response = await fetch('http://127.0.0.1:' + stack.env.MAILPIT_PORT + '/api/v1/messages', {

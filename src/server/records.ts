@@ -124,7 +124,7 @@ async function insertDeal(client: Sql, input: CreateDealInput, contact: Director
     [deal.id, target.id, input.actorId ?? null]);
   if (!imported) await emitEvent({
     type: 'deal.created', dealId: deal.id, contactId: input.contactId ?? null, companyId: input.companyId ?? null,
-    campaignId: deal.campaign_id, amount: null, currency: deal.currency, actorId: input.actorId ?? null, source: input.source || 'ovelio',
+    campaignId: deal.campaign_id, amount: null, currency: deal.currency, actorId: input.actorId ?? null, source: input.source || 'ownvero_crm',
     properties: { name: deal.name, pipelineId, stageId: target.id, stageName: target.name, value: Number(deal.amount) },
   }, client);
   await audit(input.actorId, 'create', 'deal', deal.id, deal.name, client);
@@ -156,7 +156,7 @@ export async function moveDeal(dealId: string, input: { stageId: string; boardPo
         [dealId, current.stage_id, target.id, input.actorId ?? null]);
       const base = {
         dealId, contactId: updated.contact_id ? Number(updated.contact_id) : null, companyId: updated.company_id ? Number(updated.company_id) : null,
-        campaignId: updated.campaign_id, actorId: input.actorId ?? null, currency: updated.currency, source: input.source || 'ovelio',
+        campaignId: updated.campaign_id, actorId: input.actorId ?? null, currency: updated.currency, source: input.source || 'ownvero_crm',
       };
       await emitEvent({ ...base, type: 'deal.stage_changed', properties: { fromStageId: current.stage_id, toStageId: target.id, stageName: target.name, pipelineId: target.pipeline_id } }, client);
       if (status === 'won' && current.status !== 'won') {

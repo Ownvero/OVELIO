@@ -156,7 +156,7 @@ test('real audience, newsletter, suppression and welcome workflows', { timeout: 
   await api.get('/contacts/' + added.id + '/segments', 'POST', { segmentId: journey.id, member: true });
   await api.get('/contacts/' + contacts[1].id + '/segments', 'POST', { segmentId: journey.id, member: true });
 
-  const docker = process.env.OVELIO_TEST_DOCKER ?? 'docker';
+  const docker = process.env.OWNVERO_CRM_TEST_DOCKER ?? 'docker';
   for (const command of ['mautic:segments:update', 'mautic:campaigns:update', 'mautic:campaigns:trigger']) {
     await run(docker, ['compose', 'exec', '-T', '-u', 'www-data', 'mautic', 'php', '/var/www/html/bin/console', command, '--no-interaction'],
       { timeout: 60000 });
@@ -305,14 +305,14 @@ test('extended audience, delivery, automation and analytics capabilities across 
   assert.equal((await api.response('/assets', 'POST', {
     title: 'Private URL ' + tag, remotePath: 'http://mautic/robots.txt', published: true,
   })).status, 400);
-  const approvedAsset = process.env.OVELIO_TEST_ASSET;
+  const approvedAsset = process.env.OWNVERO_CRM_TEST_ASSET;
   if (approvedAsset) {
     const asset = await api.get<{ id: number }>('/assets', 'POST', {
       title: 'Guide ' + tag, remotePath: approvedAsset, published: true,
     });
     await api.get('/assets/' + asset.id, 'PATCH', { title: 'Guide v2 ' + tag });
     assert.equal((await api.response('/assets/' + asset.id, 'DELETE')).status, 204);
-  } else context.diagnostic('Asset creation requires OVELIO_TEST_ASSET on the approved HTTPS list. Tested refusal only.');
+  } else context.diagnostic('Asset creation requires OWNVERO_CRM_TEST_ASSET on the approved HTTPS list. Tested refusal only.');
 
   const landing = await api.get<{ id: number }>('/pages', 'POST', {
     title: 'Promo ' + tag, metaDescription: 'Promo', customHtml: '<h1>Promo</h1>', published: true,
@@ -320,7 +320,7 @@ test('extended audience, delivery, automation and analytics capabilities across 
   await api.get('/pages/' + landing.id, 'PATCH', { title: 'Promo v2 ' + tag });
   assert.equal((await api.response('/pages/' + landing.id, 'DELETE')).status, 204);
 
-  const approvedHook = process.env.OVELIO_TEST_HOOK;
+  const approvedHook = process.env.OWNVERO_CRM_TEST_HOOK;
   if (approvedHook) {
     const hook = await api.get<{ id: number }>('/webhooks', 'POST', {
       name: 'Hook ' + tag, webhookUrl: approvedHook, triggers: ['mautic.lead_post_save_new'], published: false,
@@ -330,7 +330,7 @@ test('extended audience, delivery, automation and analytics capabilities across 
     assert.equal((await api.response('/webhooks', 'POST', {
       name: 'Private URL ' + tag, webhookUrl: 'http://localhost/internal', triggers: ['mautic.lead_post_save_new'], published: false,
     })).status, 400);
-    context.diagnostic('Hook creation requires OVELIO_TEST_HOOK on the approved HTTPS list. Tested refusal only.');
+    context.diagnostic('Hook creation requires OWNVERO_CRM_TEST_HOOK on the approved HTTPS list. Tested refusal only.');
   }
 
   // Phase 2 Mautic: custom fields, categories, dynamic content, focus items, reports, contact companies/devices

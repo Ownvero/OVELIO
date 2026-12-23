@@ -1,4 +1,4 @@
-package com.ownvero.ovelio
+package com.ownvero.crm
 
 import android.app.Activity
 import android.app.AlertDialog

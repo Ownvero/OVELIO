@@ -1,5 +1,5 @@
--- Platform Engineering (Growth OS wave one): OVELIO's own media store. The bytes live here so uploads survive
--- restarts and are covered by the ovelio database backup. Ids start at 1,000,000,000 so they never collide with the
+-- Platform Engineering (Growth OS wave one): Ownvero CRM's own media store. The bytes live here so uploads survive
+-- restarts and are covered by the ownvero_crm database backup. Ids start at 1,000,000,000 so they never collide with the
 -- newsletter engine's media ids in the shared media library (/api/console/media).
 CREATE TABLE media_files (
   id bigint GENERATED ALWAYS AS IDENTITY (START WITH 1000000000) PRIMARY KEY,

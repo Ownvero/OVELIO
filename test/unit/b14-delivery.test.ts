@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 const { db } = await import('../../src/server/db');
 const { upsertContact } = await import('../../src/server/directory');
@@ -67,7 +67,7 @@ test('B13-01 signed delivery authoritatively reconciles ambiguous SMTP exactly o
     const timestamp = String(Math.floor(Date.now() / 1000) - age);
     const signature = createHmac('sha256', key).update(timestamp + '.' + body).digest('hex');
     return POST(new Request('https://workspace.test/api/public/delivery', { method: 'POST', body,
-      headers: { 'x-ovelio-timestamp': timestamp, 'x-ovelio-signature': 'sha256=' + signature } }));
+      headers: { 'x-ownvero-crm-timestamp': timestamp, 'x-ownvero-crm-signature': 'sha256=' + signature } }));
   };
   assert.equal((await post(event, 301)).status, 401);
   assert.equal((await post(event, -303)).status, 401);
@@ -95,7 +95,7 @@ test('B14-03 policy gateway holds unresolved retries despite changed SMTP Messag
   await assert.rejects(relayEngineEmail('listmonk', recipients, raw('first'), relay), /ACK lost/);
   await assert.rejects(relayEngineEmail('listmonk', recipients, raw('retry'), relay), /confirmation/);
   assert.equal(packets.length, 1);
-  const id = /^X-Ovelio-Delivery-Id: ([a-f0-9-]+)\r\n/.exec(packets[0].toString())?.[1];
+  const id = /^X-Ownvero-CRM-Delivery-Id: ([a-f0-9-]+)\r\n/.exec(packets[0].toString())?.[1];
   assert.ok(id);
   const event = { eventId: 'lm-1', email: input.to, messageId: id, occurredAt: new Date(), type: 'complaint' as const };
   assert.equal(await applyEmailReceipt(event), false);

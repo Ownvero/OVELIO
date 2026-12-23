@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 
 const { db } = await import('../../src/server/db');
@@ -18,7 +18,7 @@ const { setMailTransport } = await import('../../src/server/mailer');
 
 after(async () => { await db.close(); });
 
-const user = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ovelio.test', name: 'Dev', role: 'admin' as const };
+const user = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ownvero-crm.test', name: 'Dev', role: 'admin' as const };
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<{ status: number; data: T }> {
   const [pathname, search = ''] = path.split('?');
@@ -84,7 +84,7 @@ test('EML-04 newsletter bodies keep allow-listed Listmonk tags and escape every 
   assert.match(body, /&#123;&#123; template/);
   assert.match(body, /\{\{ UnsubscribeURL \}\}/);
   assert.doesNotMatch(body, /<script/);
-  assert.match(body, /ovelio-studio/);
+  assert.match(body, /ownvero-crm-studio/);
 });
 
 test('EML-05 every gallery template compiles with zero MJML errors, three per category', async () => {

@@ -1,5 +1,5 @@
 // Sequence send windows: the recipient's local time zone (from the contact's country, else the workspace zone in
-// OVELIO_TIMEZONE, else UTC), the allowed weekdays and hours, and the next moment a step may send.
+// OWNVERO_CRM_TIMEZONE, else UTC), the allowed weekdays and hours, and the next moment a step may send.
 
 const zones: Record<string, string> = {
   'united kingdom': 'Europe/London', uk: 'Europe/London', gb: 'Europe/London', 'great britain': 'Europe/London', england: 'Europe/London',
@@ -16,7 +16,7 @@ const zones: Record<string, string> = {
 };
 
 export function workspaceZone(env: NodeJS.ProcessEnv = process.env) {
-  const zone = env.OVELIO_TIMEZONE?.trim();
+  const zone = env.OWNVERO_CRM_TIMEZONE?.trim();
   return zone && validZone(zone) ? zone : 'UTC';
 }
 

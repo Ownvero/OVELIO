@@ -13,7 +13,7 @@ import { clientIp, hashIp } from '../sites/public';
 import { chatPlainText, chatSettings, chatText } from './chat';
 import type { ChatSettingsRow } from './chat';
 
-const tokenHeader = 'x-ovelio-chat-token';
+const tokenHeader = 'x-ownvero-crm-chat-token';
 const hashToken = (token: string) => createHash('sha256').update('chat:' + token).digest('hex');
 const optionalEmail = z.preprocess(value => typeof value === 'string' && !value.trim() ? undefined : value, z.email().max(254).optional());
 const honeypot = z.string().max(500).optional();

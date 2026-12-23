@@ -602,7 +602,7 @@ test('transactional email sends normalized payload to /api/tx', async () => {
 
 test('SMTP diagnostic test clears masked password bullets and maintenance endpoints delete cleanly', async () => {
   let smtpEntries: Array<Record<string, unknown>> = [{
-    uuid: 'smtp-1', name: 'email-ovelio', enabled: true, host: 'smtp.example', port: 587,
+    uuid: 'smtp-1', name: 'email-ownvero-crm', enabled: true, host: 'smtp.example', port: 587,
     username: 'mailer', password: '••••••', auth_protocol: 'plain', tls_type: 'STARTTLS',
   }];
   const tested: Array<Record<string, unknown>> = [];
@@ -628,7 +628,7 @@ test('SMTP diagnostic test clears masked password bullets and maintenance endpoi
 
   await adapter.testSmtp(' Ops@Example.com ');
   assert.deepEqual(tested[0], {
-    uuid: 'smtp-1', name: 'email-ovelio', enabled: true, host: 'smtp.example', port: 587,
+    uuid: 'smtp-1', name: 'email-ownvero-crm', enabled: true, host: 'smtp.example', port: 587,
     username: 'mailer', password: '', auth_protocol: 'plain', tls_type: 'STARTTLS',
     email: 'ops@example.com',
   });
@@ -875,7 +875,7 @@ test('O3C-19 private snapshots validate ids, use a single Listmonk query, verify
     }
     if (method === 'POST') {
       assert.equal(url.pathname, '/api/lists');
-      assert.deepEqual(body, { name: 'Newsletter snapshot · issue', type: 'private', optin: 'double', tags: ['ovelio-newsletter-snapshot'], description: 'Private recipient snapshot. Do not modify this list.' });
+      assert.deepEqual(body, { name: 'Newsletter snapshot · issue', type: 'private', optin: 'double', tags: ['ownvero-crm-newsletter-snapshot'], description: 'Private recipient snapshot. Do not modify this list.' });
       return reply({ id: 14, ...body });
     }
     if (method === 'DELETE') {

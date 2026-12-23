@@ -157,8 +157,8 @@ export async function calendarFeed(token: string) {
      WHERE f.token_hash=$1 AND f.owner_id=$2 AND ${activeHost}`, [hash(token), feed.owner_id]);
   if (!current.rows.length) throw new AppError(404, 'Calendar feed not found.');
   const stamp = icsDate(new Date());
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//OVELIO//Appointments//EN', 'CALSCALE:GREGORIAN',
-    ...rows.flatMap(row => ['BEGIN:VEVENT', `UID:${row.id}@ovelio`, `DTSTAMP:${stamp}`, `DTSTART:${icsDate(row.starts_at)}`,
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ownvero-CRM//Appointments//EN', 'CALSCALE:GREGORIAN',
+    ...rows.flatMap(row => ['BEGIN:VEVENT', `UID:${row.id}@ownvero-crm`, `DTSTAMP:${stamp}`, `DTSTART:${icsDate(row.starts_at)}`,
       `DTEND:${icsDate(row.ends_at)}`, `SUMMARY:${icsEscape(row.title)}`, `SEQUENCE:${row.revision}`, 'END:VEVENT']), 'END:VCALENDAR'];
   return new Response(lines.map(fold).join('\r\n') + '\r\n', {
     headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' },

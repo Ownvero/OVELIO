@@ -4,7 +4,7 @@ set -euo pipefail
 umask 077
 out=${1:?Supply a new output directory}
 mkdir "$out"
-scratch=$(mktemp -d "${RUNNER_TEMP:-/tmp}/ovelio-trivy.XXXXXXXX")
+scratch=$(mktemp -d "${RUNNER_TEMP:-/tmp}/ownvero-crm-trivy.XXXXXXXX")
 trap 'rm -rf "$scratch"' EXIT
 case "$(uname -m)" in
   x86_64) arch=amd64; suffix=64bit; digest=c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6 ;;
@@ -23,11 +23,11 @@ sha256sum "$scratch/cache/db/trivy.db" | cut -d ' ' -f 1 >"$out/database.sha256"
 # Keep only public image references. Never write interpolated environment variables to a report.
 docker compose config --format json | jq -e '.services | map_values(.image)' >"$scratch/images.json"
 printf 'Service\tArchitecture\tCritical\tHigh\tMedium\tLow\tUnknown\tImage ID\n' >"$out/findings.tsv"
-for service in app mautic ovelio-db mautic-db listmonk umami gateway mailpit; do
+for service in app mautic ownvero-crm-db mautic-db listmonk umami gateway mailpit; do
   image=$(jq -er --arg name "$service" '.[$name]' "$scratch/images.json")
   case "$service" in
-    app) [[ "$image" == ovelio-local:* ]] ;;
-    mautic) [[ "$image" == ovelio-mautic-local:7.2.4-apache-2.4.72-deb12u1 ]] ;;
+    app) [[ "$image" == ownvero-crm-local:* ]] ;;
+    mautic) [[ "$image" == ownvero-crm-mautic-local:7.2.4-apache-2.4.72-deb12u1 ]] ;;
     *)
       [[ "$image" =~ @sha256:[a-f0-9]{64}$ ]]
       docker pull "$image" ;;

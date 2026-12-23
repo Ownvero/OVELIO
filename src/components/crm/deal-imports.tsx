@@ -109,7 +109,7 @@ function ImportForm({ pipelines, onSaved }: { pipelines: Pipeline[]; onSaved: ()
       : <>
         <Panel title="Source file" description="Use a header row and a unique email for each existing contact. Choose contacts you own or that have no owner."
           action={<Button label="CSV template" size="sm" icon={<Download size={15} />} onClick={() =>
-            saveFile(columns.map(column => column.label).join(',') + '\r\n', 'ovelio-deals-template.csv', 'text/csv')} />}>
+            saveFile(columns.map(column => column.label).join(',') + '\r\n', 'ownvero-crm-deals-template.csv', 'text/csv')} />}>
           <div className="ov-form-grid">
             <Selector label="Destination pipeline" value={pipeline.id} isDisabled={action.busy} options={pipelines.map(item => ({
               label: `${item.name} · ${item.currency}`, value: item.id,

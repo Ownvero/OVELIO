@@ -9,8 +9,8 @@ import { audit } from './events';
 import { DEV_PREVIEW_COOKIE, DEV_PREVIEW_USER, isDevPreviewMode } from './dev-preview';
 import { hashPassword, verifyPassword } from './password';
 
-const SESSION = 'ovelio_session';
-export const AUTH_PROVIDER_COOKIE = 'ovelio_auth_provider';
+const SESSION = 'ownvero_crm_session';
+export const AUTH_PROVIDER_COOKIE = 'ownvero_crm_auth_provider';
 const lifetime = 12 * 60 * 60;
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 const rank: Record<Role, number> = { admin: 3, marketer: 2, analyst: 1 };

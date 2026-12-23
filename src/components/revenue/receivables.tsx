@@ -53,7 +53,7 @@ export function AgedReceivablesView() {
   const exportCsv = (bucket?: AgingBucket | null) => void action.run(async () => {
     const response = await fetch(`/api/console/revenue/receivables/export?asOf=${asOf}${bucket ? `&bucket=${bucket}` : ''}`, { cache: 'no-store' });
     if (!response.ok) throw new Error('The export could not be created. Try again.');
-    saveFile(await response.text(), `ovelio-aged-receivables-${asOf}${bucket ? `-${bucket}` : ''}.csv`, 'text/csv');
+    saveFile(await response.text(), `ownvero-crm-aged-receivables-${asOf}${bucket ? `-${bucket}` : ''}.csv`, 'text/csv');
   }, 'Export downloaded.');
   const currency = focus?.currency ?? data?.currencies[0]?.currency;
   const rows = (data?.invoices ?? []).filter(item => item.currency === currency && (!focus?.bucket || item.bucket === focus.bucket));

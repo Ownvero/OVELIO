@@ -164,7 +164,7 @@ function ShellFrame({ user, workspace, devPreview = false, compactRail = false, 
   const collapsed = isDesktop && compact;
   function setRail(value: boolean) {
     setCompact(value);
-    document.cookie = `ovelio_rail=${value ? 'compact' : 'full'}; Path=/; SameSite=Lax; Max-Age=31536000${location.protocol === 'https:' ? '; Secure' : ''}`;
+    document.cookie = `ownvero_crm_rail=${value ? 'compact' : 'full'}; Path=/; SameSite=Lax; Max-Age=31536000${location.protocol === 'https:' ? '; Secure' : ''}`;
   }
   const pathname = usePathname();
   const router = useRouter();

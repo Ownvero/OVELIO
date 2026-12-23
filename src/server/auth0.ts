@@ -3,8 +3,8 @@ import type { KeyObject } from 'node:crypto';
 import type { Role, User } from '@/contracts';
 import { AppError, appOrigin } from './config';
 
-export const AUTH0_TX_COOKIE = 'ovelio_auth0_tx';
-export const AUTH0_PREVIEW_COOKIE = 'ovelio_auth0_preview';
+export const AUTH0_TX_COOKIE = 'ownvero_crm_auth0_tx';
+export const AUTH0_PREVIEW_COOKIE = 'ownvero_crm_auth0_preview';
 
 export type Auth0Config = {
   domain: string;
@@ -68,7 +68,7 @@ export function resolvePublicOrigin(request: Request): string {
   const proto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || url.protocol.replace(':', '');
   const host = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim() || request.headers.get('host')?.trim() || url.host;
   const origin = `${proto}://${host}`;
-  if (process.env.OVELIO_ENV === 'production' && !origin.startsWith('https://')) {
+  if (process.env.OWNVERO_CRM_ENV === 'production' && !origin.startsWith('https://')) {
     throw new AppError(500, 'APP_ORIGIN must use HTTPS in production.');
   }
   return origin;

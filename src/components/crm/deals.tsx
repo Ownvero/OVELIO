@@ -458,7 +458,7 @@ export function SalesDeals({ initialCreate = false, initialView = 'board' }: { i
         </SegmentedControl>
         <Button label="Import deals" icon={<Upload size={15} />} href="/sales/import" as={NextLink} />
         <Button label="Export CSV" icon={<Download size={15} />} isLoading={action.busy}
-          onClick={() => void action.run(async () => saveFile(await api<string>(`/sales/deals/export?${filterQuery(filters, current)}`), 'ovelio-deals.csv', 'text/csv'))} />
+          onClick={() => void action.run(async () => saveFile(await api<string>(`/sales/deals/export?${filterQuery(filters, current)}`), 'ownvero-crm-deals.csv', 'text/csv'))} />
         <Button label="New deal" variant="primary" icon={<Plus size={16} />} isDisabled={!items.length} onClick={() => setCreating(true)} />
       </>} />
     <AsyncState loading={pipelines.loading && !pipelines.data} error={pipelines.error} retry={pipelines.refresh} />

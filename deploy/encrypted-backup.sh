@@ -16,11 +16,11 @@ key=$3
 [ -n "$dir" ] && [ -n "$key" ] || usage
 command -v age >/dev/null || { echo 'Install age for encrypted snapshots.' >&2; exit 1; }
 case "$dir" in -*) dir=./$dir;; esac
-scratch=$(mktemp -d "${TMPDIR:-/tmp}/ovelio-snapshot.XXXXXXXX")
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/ownvero-crm-snapshot.XXXXXXXX")
 trap 'rm -rf "$scratch"' EXIT
 trap 'exit 1' HUP INT TERM
 plain=$scratch/backup
-files='ovelio.dump listmonk.dump umami.dump mautic.sql mautic.tar listmonk-access.tar listmonk-uploads.tar SHA256SUMS'
+files='ownvero-crm.dump listmonk.dump umami.dump mautic.sql mautic.tar listmonk-access.tar listmonk-uploads.tar SHA256SUMS'
 case "$mode" in
   backup|seal)
     if [ "$mode" = backup ]; then [ "$#" = 3 ] || usage; else [ "$#" = 4 ] || usage; plain=$4; fi

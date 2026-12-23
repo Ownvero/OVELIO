@@ -7,12 +7,12 @@ base=${1:-0e6318a6498879cbf0eb2730e0ab1d1a0958f207}
 root=$(pwd)
 git cat-file -e "$base^{commit}"
 for exe in initdb pg_ctl pg_dump pg_restore createdb psql node; do command -v "$exe" >/dev/null; done
-work=$(mktemp -d /tmp/ovelio-pg.XXXXXXXX)
+work=$(mktemp -d /tmp/ownvero-crm-pg.XXXXXXXX)
 trap 'pg_ctl -D "$work/data" -m immediate stop >/dev/null 2>&1 || :; rm -rf "$work"' EXIT
 trap 'exit 1' HUP INT TERM
-unset PGHOSTADDR PGSERVICE PGSERVICEFILE PGOPTIONS PGPASSWORD OVELIO_DEV_PREVIEW OVELIO_DEV_LOGIN OVELIO_EMBEDDED_DB VERCEL
-export PGHOST="$work" PGPORT=55432 PGUSER=ovelio_test PGDATABASE=candidate
-export OVELIO_ADMIN_EMAIL=upgrade@example.test OVELIO_ADMIN_PASSWORD="$(openssl rand -hex 24)"
+unset PGHOSTADDR PGSERVICE PGSERVICEFILE PGOPTIONS PGPASSWORD OWNVERO_CRM_DEV_PREVIEW OWNVERO_CRM_DEV_LOGIN OWNVERO_CRM_EMBEDDED_DB VERCEL
+export PGHOST="$work" PGPORT=55432 PGUSER=ownvero_crm_test PGDATABASE=candidate
+export OWNVERO_CRM_ADMIN_EMAIL=upgrade@example.test OWNVERO_CRM_ADMIN_PASSWORD="$(openssl rand -hex 24)"
 export DATABASE_URL="postgresql://$PGUSER@localhost:$PGPORT/$PGDATABASE?host=$PGHOST"
 initdb --no-locale -E UTF8 -U "$PGUSER" -A trust -D "$work/data" >/dev/null
 pg_ctl -D "$work/data" -l "$work/server.log" -o "-h '' -k $work -p $PGPORT" start >/dev/null

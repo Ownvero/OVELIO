@@ -285,7 +285,7 @@ function Builder({ initial }: { initial: FlowDetail }) {
               const Icon = nodeIcons[spec.type];
               return <button key={spec.type} type="button" className="ov-journeys-palette-item" data-group={spec.group} draggable={!readOnly} disabled={readOnly}
                 title={`${spec.description} Drag onto the canvas, or click to add after the selected step.`}
-                onDragStart={event => { event.dataTransfer.setData('application/x-ovelio-step', spec.type); event.dataTransfer.effectAllowed = 'move'; }}
+                onDragStart={event => { event.dataTransfer.setData('application/x-ownvero-crm-step', spec.type); event.dataTransfer.effectAllowed = 'move'; }}
                 onClick={() => addNode(spec.type)}>
                 <Icon size={15} aria-hidden="true" />{spec.label}
               </button>;
@@ -293,9 +293,9 @@ function Builder({ initial }: { initial: FlowDetail }) {
           </div>)}
         </aside>
         <div className="ov-journeys-canvas"
-          onDragOver={event => { if (event.dataTransfer.types.includes('application/x-ovelio-step')) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; } }}
+          onDragOver={event => { if (event.dataTransfer.types.includes('application/x-ownvero-crm-step')) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; } }}
           onDrop={event => {
-            const type = event.dataTransfer.getData('application/x-ovelio-step') as FlowNodeType;
+            const type = event.dataTransfer.getData('application/x-ownvero-crm-step') as FlowNodeType;
             if (!type) return;
             event.preventDefault();
             const point = flowApi.screenToFlowPosition({ x: event.clientX, y: event.clientY });

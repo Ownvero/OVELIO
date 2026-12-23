@@ -54,7 +54,7 @@ export function newsletterTotals(items: Campaign[], range: DateRange) {
   return { newsletters: inRange.length, sent: sum('sent'), opens: sum('opens'), clicks: sum('clicks'), bounces: sum('bounces'), unsubscribes: sum('unsubscribes'), items: inRange };
 }
 
-export function EmailPerformance({ range, ovelioSent }: { range: DateRange; ovelioSent: number | null }) {
+export function EmailPerformance({ range, ownveroCrmSent }: { range: DateRange; ownveroCrmSent: number | null }) {
   const newsletters = useNewsletters();
   if (newsletters.loading) return <Empty title="Loading email engine statistics…" />;
   if (newsletters.error) return <Empty title="Newsletter statistics are unavailable" description={`${newsletters.error} Check the email engine in Settings › Connections.`} />;
@@ -69,7 +69,7 @@ export function EmailPerformance({ range, ovelioSent }: { range: DateRange; ovel
       {tile('Clicks', totals.clicks, rate(totals.clicks))}
       {tile('Bounces', totals.bounces, rate(totals.bounces))}
       {tile('Unsubscribes', totals.unsubscribes, rate(totals.unsubscribes))}
-      {tile('Sent by Ownvero CRM', ovelioSent, 'Sales and automation emails')}
+      {tile('Sent by Ownvero CRM', ownveroCrmSent, 'Sales and automation emails')}
     </div>
     {!totals.newsletters ? <small className="ov-insights-footnote">No newsletter was sent in this period.</small> : null}
   </div>;

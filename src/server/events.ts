@@ -54,7 +54,7 @@ export async function emitEvent(input: EventInput, client: Sql = db): Promise<Pl
      RETURNING ${eventColumns}`,
     [
       input.type, input.occurredAt ? new Date(input.occurredAt).toISOString() : null, input.contactId ?? null, input.companyId ?? null,
-      input.dealId ?? null, input.campaignId ?? null, input.entityType ?? null, input.entityId ?? null, input.source ?? 'ovelio',
+      input.dealId ?? null, input.campaignId ?? null, input.entityType ?? null, input.entityId ?? null, input.source ?? 'ownvero_crm',
       input.visitorId ?? null, input.amount ?? null, input.currency ?? null, JSON.stringify(input.utm ?? {}),
       JSON.stringify(input.properties ?? {}), input.actorId ?? null, input.idempotencyKey ?? null, input.mailboxId ?? null,
     ],

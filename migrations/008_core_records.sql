@@ -1,4 +1,4 @@
--- OVELIO 2.0 shared records (lead-owned, docs/rebuild/TRACKER.md §3). Lanes extend these with additive migrations
+-- Ownvero CRM 2.0 shared records (lead-owned, docs/rebuild/TRACKER.md §3). Lanes extend these with additive migrations
 -- in their own number range; they never edit this file once merged.
 
 -- Marketing campaigns: the hub that groups emails, pages, forms, flows and segments, and that leads, deals and
@@ -174,7 +174,7 @@ CREATE INDEX record_owners_owner ON record_owners (owner_id, object);
 
 -- Visual designs: emails, landing pages and their reusable blocks. `document` is the editor's project data, `source`
 -- the MJML (email) or HTML (page) it produces, `html` the compiled, sanitised output that is sent or published.
--- Merge tags in `html` use the OVELIO syntax ({{contact.first_name}}, {{unsubscribe_url}}; src/contracts/merge-tags.ts).
+-- Merge tags in `html` use the Ownvero CRM syntax ({{contact.first_name}}, {{unsubscribe_url}}; src/contracts/merge-tags.ts).
 CREATE TABLE designs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   kind text NOT NULL CHECK (kind IN ('email', 'page', 'email_block', 'page_section')),
@@ -209,7 +209,7 @@ CREATE TABLE design_versions (
   PRIMARY KEY (design_id, version)
 );
 
--- Every email OVELIO sends itself (sales, sequences, automations, studio test sends), with the exact rendered HTML.
+-- Every email Ownvero CRM sends itself (sales, sequences, automations, studio test sends), with the exact rendered HTML.
 CREATE TABLE messages (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   category text NOT NULL CHECK (category IN ('marketing', 'sales', 'transactional', 'test')),

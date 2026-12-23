@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 const { db } = await import('../../src/server/db');
 const { devPreviewTeam } = await import('../../src/server/dev-preview');
@@ -85,7 +85,7 @@ test('C14-34 report aggregates, rankings and exports share a scoped transaction 
   const failed = route('GET', /^report$/, async () => { assert.equal(await count(), 1); throw new Error('Interrupted'); });
   await assert.rejects(failed.handler(context), /Interrupted/);
   assert.equal(await count(), 2);
-  assert.equal((await db.query('SELECT * FROM ovelio_reports.events')).rowCount, 0);
+  assert.equal((await db.query('SELECT * FROM ownvero_crm_reports.events')).rowCount, 0);
 });
 
 test('C14-35 sender loses access during preparation and an unconfirmed transport is never replayed', async () => {

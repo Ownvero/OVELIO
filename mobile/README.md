@@ -14,10 +14,10 @@ The native clients reject redirects, send the exact origin, and retain only the 
 
 From the repository root run `python3 mobile/check_contract.py` for offline source consistency checks. This checks identifiers, route and field names, selected transport guards and project references. It cannot exercise platform networking, UI or compilation.
 
-On a Mac with Xcode 16 or later and an iOS 17+ simulator, open `mobile/ios/Ovelio.xcodeproj` or run
+On a Mac with Xcode 16 or later and an iOS 17+ simulator, open `mobile/ios/Ownvero-CRM.xcodeproj` or run
 
 ```sh
-xcodebuild -project mobile/ios/Ovelio.xcodeproj -target Ovelio -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project mobile/ios/Ownvero-CRM.xcodeproj -target Ownvero-CRM -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
 ```
 
 For devices, set the signing team and an approved bundle ID in Xcode. No external Swift libraries are required.

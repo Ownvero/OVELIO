@@ -3,15 +3,15 @@ import { after, test } from 'node:test';
 import type { User } from '@/contracts';
 import type { Deal, MyWork } from '@/contracts/crm';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 const { db } = await import('../../src/server/db');
 const { crmModule } = await import('../../src/server/crm/module');
 const { myWork } = await import('../../src/server/crm/my-work');
 after(() => db.close());
 
-const viewer: User = { id: '00000000-0000-4000-8000-000000000001', name: 'Developer Test', email: 'dev@ovelio.test', role: 'admin' };
-const other: User = { id: '00000000-0000-4000-8000-000000000002', name: 'Maya Chen', email: 'maya@ovelio.test', role: 'marketer' };
+const viewer: User = { id: '00000000-0000-4000-8000-000000000001', name: 'Developer Test', email: 'dev@ownvero-crm.test', role: 'admin' };
+const other: User = { id: '00000000-0000-4000-8000-000000000002', name: 'Maya Chen', email: 'maya@ownvero-crm.test', role: 'marketer' };
 const path = 'crm/my-work/follow-ups';
 async function call(method: string, body?: unknown, user = viewer, offset = 0) {
   const entry = crmModule.endpoints.find(item => item.method === method && item.path.test(path));

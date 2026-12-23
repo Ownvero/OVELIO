@@ -499,7 +499,7 @@ function TrackingCode({ website, origin, onClose }: { website: Website; origin: 
     {options.consentMode ? <Banner
       status="info"
       title="Consent mode"
-      description="This snippet loads nothing and stores nothing until your site calls ovelioConsent.grant(), for example from your cookie banner's Accept button. Call ovelioConsent.revoke() when a visitor withdraws consent. Use it if you want consent before any measurement, which is the safer choice for UK PECR and EU GDPR if you cannot show your analytics is strictly necessary or exempt. Visitors who never consent are not counted at all."
+      description="This snippet loads nothing and stores nothing until your site calls ownveroCrmConsent.grant(), for example from your cookie banner's Accept button. Call ownveroCrmConsent.revoke() when a visitor withdraws consent. Use it if you want consent before any measurement, which is the safer choice for UK PECR and EU GDPR if you cannot show your analytics is strictly necessary or exempt. Visitors who never consent are not counted at all."
     /> : null}
     <Text type="supporting" color="secondary">Track a custom event by adding <Text type="code">{'data-umami-event="signed_up"'}</Text> to a button or link.</Text>
     <Text type="supporting" color="secondary">Website visitors are anonymous. Ownvero CRM does not link visits to contacts unless an attribution has been established.</Text>
@@ -652,7 +652,7 @@ function WebsiteSettingsModal({
             onClick={() => void exportAction.run(async () => {
               const exported = await api<unknown>(`${websitesPath}/${website.id}/export?${rangeQuery(range)}`);
               const text = typeof exported === 'string' ? exported : JSON.stringify(exported, null, 2);
-              saveFile(text, `ovelio-analytics-${website.domain}-${isoDay(range.startAt)}.json`, 'application/json');
+              saveFile(text, `ownvero-crm-analytics-${website.domain}-${isoDay(range.startAt)}.json`, 'application/json');
             }, 'Analytics export downloaded.')}
           />
           <Button label="Reset data" variant="destructive" icon={<RotateCcw size={14} />} onClick={onRequestReset} />
@@ -3709,7 +3709,7 @@ function MarketingReportsTab() {
   function handleExportCsv() {
     if (!activeReport || !detail.data || !columns.length) return;
     const csv = buildCsv(columns, detail.data.rows);
-    const filename = `ovelio-report-${slugifyFilename(activeReport.name || String(activeReport.id))}.csv`;
+    const filename = `ownvero-crm-report-${slugifyFilename(activeReport.name || String(activeReport.id))}.csv`;
     void exportAction.run(async () => {
       saveFile(csv, filename, 'text/csv;charset=utf-8');
     }, 'Marketing report exported as CSV.');

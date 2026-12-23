@@ -86,7 +86,7 @@ export const analyticsEndpoints: Entry[] = [
     {
       headers: {
         'Content-Type': 'application/json',
-        'Content-Disposition': `attachment; filename="ovelio-analytics-${site(context)}.json"`,
+        'Content-Disposition': `attachment; filename="ownvero-crm-analytics-${site(context)}.json"`,
         'Cache-Control': 'no-store',
       },
     },

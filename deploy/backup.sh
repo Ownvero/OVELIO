@@ -37,7 +37,7 @@ if [ -n "$paused" ]; then
   docker compose stop $paused >&2
 fi
 
-for component in ovelio listmonk umami; do
+for component in ownvero-crm listmonk umami; do
   docker compose exec -T "$component-db" sh -c 'exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' >"$target/$component.dump"
 done
 docker compose exec -T mautic-db sh -c 'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; exec mariadb-dump -u root --single-transaction --routines --events --databases "$MARIADB_DATABASE"' >"$target/mautic.sql"
@@ -45,5 +45,5 @@ sh deploy/backup-mautic-files.sh >"$target/mautic.tar"
 docker compose run --rm -T --no-deps --entrypoint tar listmonk-init -C /setup -cf - token >"$target/listmonk-access.tar"
 docker compose run --rm -T --no-deps --entrypoint tar listmonk -C /listmonk/uploads -cf - . >"$target/listmonk-uploads.tar"
 
-(cd "$target" && checksum ovelio.dump listmonk.dump umami.dump mautic.sql mautic.tar listmonk-access.tar listmonk-uploads.tar >SHA256SUMS)
+(cd "$target" && checksum ownvero-crm.dump listmonk.dump umami.dump mautic.sql mautic.tar listmonk-access.tar listmonk-uploads.tar >SHA256SUMS)
 echo 'Backup verified with checksums. Store it with the matching environment credentials in private, encrypted storage.'

@@ -98,11 +98,11 @@ pg_ctl -D "$socket/data" -o "-k $socket -c listen_addresses=''" -l "$socket/log"
 trap 'pg_ctl -D "$socket/data" -m fast -w stop' EXIT
 createdb -h "$socket" bulk
 export DATABASE_URL="postgresql://$(id -un)@localhost/bulk?host=$socket"
-export OVELIO_ADMIN_EMAIL=owner@example.test
-export OVELIO_ADMIN_PASSWORD="$(openssl rand -hex 24)"
+export OWNVERO_CRM_ADMIN_EMAIL=owner@example.test
+export OWNVERO_CRM_ADMIN_PASSWORD="$(openssl rand -hex 24)"
 export CONTACT_HMAC_KEY="$(openssl rand -hex 32)"
 node --import tsx scripts/migrate.ts
-OVELIO_IMPORT_BENCH=synthetic node --import tsx scripts/bench-contact-imports.ts
+OWNVERO_CRM_IMPORT_BENCH=synthetic node --import tsx scripts/bench-contact-imports.ts
 ```
 
 GitHub Actions uses the same fixture with a separate database named `bulk` in the temporary PostgreSQL service. Only the exact workflow loopback address and test credentials are accepted when `GITHUB_ACTIONS=true`. Do not use the populated sales benchmark database or configure providers. The runner discards the service after the job.

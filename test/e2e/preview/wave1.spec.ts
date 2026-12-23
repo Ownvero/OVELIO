@@ -315,7 +315,7 @@ test('IQ-12 deliverability: the report lists each check with a measured value or
   await page.goto('/marketing/deliverability');
   await settle(page);
   for (const check of report.checks) {
-    const row = page.locator('li, tr').filter({ hasText: check.label }).first();
+    const row = page.getByRole('main').locator('li, tr').filter({ hasText: check.label }).first();
     await expect(row, check.id).toBeVisible();
     expect(check.value.trim(), `${check.id} has a value`).not.toBe('');
     if (check.status === 'unavailable') expect(check.value).toBe('Unavailable');

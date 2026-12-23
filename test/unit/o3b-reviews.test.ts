@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import type { ContactReviews } from '../../src/contracts/reviews';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 delete process.env.SMTP_GATEWAY_HOST;
-delete process.env.SMTP_OVELIO_PASSWORD;
+delete process.env.SMTP_OWNVERO_CRM_PASSWORD;
 const { db } = await import('../../src/server/db');
 const { crmModule } = await import('../../src/server/crm/module');
 const { devPreviewCompany } = await import('../../src/server/dev-preview');
@@ -15,8 +15,8 @@ const { upsertContact } = await import('../../src/server/directory');
 setMailTransport(null);
 after(async () => { setMailTransport(undefined); await db.close(); });
 
-const admin = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ovelio.test', name: 'Developer Test', role: 'admin' as const };
-const marketer = { id: '00000000-0000-4000-8000-000000000002', email: 'maya@ovelio.test', name: 'Maya Chen', role: 'marketer' as const };
+const admin = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ownvero-crm.test', name: 'Developer Test', role: 'admin' as const };
+const marketer = { id: '00000000-0000-4000-8000-000000000002', email: 'maya@ownvero-crm.test', name: 'Maya Chen', role: 'marketer' as const };
 const setting = 'crm/review-link';
 const pathFor = (contact: number) => 'crm/contacts/' + contact + '/reviews';
 const validUrl = 'https://reviews.ownvero.co.uk/write?place=1&channel=email';

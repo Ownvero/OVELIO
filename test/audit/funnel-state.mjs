@@ -8,7 +8,7 @@ import { signInForAudit, visitForAudit } from '../../scripts/preview-audit';
 
 const [base, out] = process.argv.slice(2);
 if (!out || !['127.0.0.1', 'localhost'].includes(new URL(base).hostname)) throw new Error('Use an embedded local preview.');
-const browser = await chromium.launch({ executablePath: process.env.OVELIO_TEST_CHROMIUM });
+const browser = await chromium.launch({ executablePath: process.env.OWNVERO_CRM_TEST_CHROMIUM });
 const redirects = [];
 const states = [];
 try {

@@ -125,7 +125,7 @@ export function InsertPanel({ editor, ready, onBookingButton }: { editor: Editor
     const controller = new AbortController();
     activeDrag.current = controller;
     const options = { capture: true, signal: controller.signal };
-    const type = 'application/x-ovelio-section';
+    const type = 'application/x-ownvero-crm-section';
     event.dataTransfer.setData(type, block.id);
     event.dataTransfer.effectAllowed = 'copy';
     const receive = (drag: DragEvent) => {
@@ -224,9 +224,9 @@ export function SectionToolbar({ editor, selection, onSave, onSettings }: { onSe
   const unchanged = placeholder?.kind === 'required' && placeholder.component.getAttributes()['data-ov-sample'] != null
     && findPagePlaceholders(placeholder.component.toHTML()).some(item => item.kind === 'required');
   const required = editor ? placeholderComponents(editor, 'required').length : 0;
-  const destinations = editor?.getWrapper()?.find('a[href^="/replace-link/"], [data-ovelio-countdown]').filter(item => {
+  const destinations = editor?.getWrapper()?.find('a[href^="/replace-link/"], [data-ownvero-crm-countdown]').filter(item => {
     const attrs = item.getAttributes();
-    return attrs.href || attrs['data-ovelio-countdown'] === attrs['data-ov-sample-countdown'];
+    return attrs.href || attrs['data-ownvero-crm-countdown'] === attrs['data-ov-sample-countdown'];
   }) ?? [];
   void selection;
 

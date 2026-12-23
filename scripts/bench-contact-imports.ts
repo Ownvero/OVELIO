@@ -13,10 +13,10 @@ import { listmonk } from '../src/server/listmonk';
 import { mautic } from '../src/server/mautic';
 
 const url = new URL(process.env.DATABASE_URL || '');
-assert.equal(process.env.OVELIO_IMPORT_BENCH, 'synthetic');
+assert.equal(process.env.OWNVERO_CRM_IMPORT_BENCH, 'synthetic');
 const ci = process.env.GITHUB_ACTIONS === 'true';
 if (ci) {
-  assert.equal(url.href, 'postgresql://ovelio:bench-only@127.0.0.1:5432/bulk');
+  assert.equal(url.href, 'postgresql://ownvero_crm:bench-only@127.0.0.1:5432/bulk');
 } else {
   assert.equal(url.hostname, 'localhost');
   assert.equal(url.pathname, '/bulk');
@@ -24,7 +24,7 @@ if (ci) {
   assert.match(url.searchParams.get('host') ?? '', /^\/tmp\/ov-import\.[a-zA-Z0-9]+$/);
 }
 assert.ok(process.env.CONTACT_HMAC_KEY && !process.env.MAUTIC_URL && !process.env.LISTMONK_URL);
-assert.ok(!process.env.OVELIO_DEV_PREVIEW && !process.env.OVELIO_PREVIEW_DB && !process.env.VERCEL);
+assert.ok(!process.env.OWNVERO_CRM_DEV_PREVIEW && !process.env.OWNVERO_CRM_PREVIEW_DB && !process.env.VERCEL);
 const ms = (n: number) => Math.round(n * 10) / 10;
 const stats = (times: number[]) => {
   const sorted = [...times].sort((a,b) => a-b);

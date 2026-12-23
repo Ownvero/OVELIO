@@ -12,34 +12,34 @@ export type DbClient = Sql & { release: () => void };
 pg.types.setTypeParser(1082, (value: string) => value);
 
 const globalPg = globalThis as typeof globalThis & {
-  ovelioPool?: pg.Pool;
-  ovelioEmbedded?: Promise<Embedded>;
-  ovelioPreviewReady?: Promise<void>;
+  ownveroCrmPool?: pg.Pool;
+  ownveroCrmEmbedded?: Promise<Embedded>;
+  ownveroCrmPreviewReady?: Promise<void>;
 };
 
 /**
  * Ownvero CRM uses PostgreSQL through `DATABASE_URL` in every real deployment. Without one, the developer preview
- * (`OVELIO_DEV_PREVIEW`, or a Vercel preview with no engines) and DB-backed unit tests (`OVELIO_EMBEDDED_DB=true`)
+ * (`OWNVERO_CRM_DEV_PREVIEW`, or a Vercel preview with no engines) and DB-backed unit tests (`OWNVERO_CRM_EMBEDDED_DB=true`)
  * run the same migrations and SQL on PGlite, an in-process PostgreSQL build. Its data lives in memory and resets
  * when the process restarts, which the preview banner states.
  */
 export function usesEmbeddedDatabase(): boolean {
-  if (process.env.OVELIO_ENV === 'production') return false;
-  if (process.env.OVELIO_PREVIEW_DB === 'embedded' && isDevPreviewMode()) return true;
+  if (process.env.OWNVERO_CRM_ENV === 'production') return false;
+  if (process.env.OWNVERO_CRM_PREVIEW_DB === 'embedded' && isDevPreviewMode()) return true;
   if (process.env.DATABASE_URL) return false;
-  return process.env.OVELIO_EMBEDDED_DB === 'true' || isDevPreviewMode();
+  return process.env.OWNVERO_CRM_EMBEDDED_DB === 'true' || isDevPreviewMode();
 }
 
 function getPool() {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required.');
-  globalPg.ovelioPool ??= new pg.Pool({
+  globalPg.ownveroCrmPool ??= new pg.Pool({
     connectionString: process.env.DATABASE_URL,
     max: Number(process.env.DATABASE_POOL_MAX) || 12,
     connectionTimeoutMillis: 4000,
     idleTimeoutMillis: 30000,
     ssl: /[?&]sslmode=(require|verify-full|verify-ca)/.test(process.env.DATABASE_URL) ? { rejectUnauthorized: !/sslmode=require/.test(process.env.DATABASE_URL) } : undefined,
   });
-  return globalPg.ovelioPool;
+  return globalPg.ownveroCrmPool;
 }
 
 /**
@@ -74,11 +74,11 @@ async function prepareHostedPreview() {
 
 async function readyPool() {
   if (hostedPreview() && !preparing.getStore()) {
-    globalPg.ovelioPreviewReady ??= prepareHostedPreview().catch(error => {
-      delete globalPg.ovelioPreviewReady;
+    globalPg.ownveroCrmPreviewReady ??= prepareHostedPreview().catch(error => {
+      delete globalPg.ownveroCrmPreviewReady;
       throw error;
     });
-    await globalPg.ovelioPreviewReady;
+    await globalPg.ownveroCrmPreviewReady;
   }
   return getPool();
 }
@@ -138,11 +138,11 @@ async function bootEmbedded(): Promise<Embedded> {
 }
 
 function embedded(): Promise<Embedded> {
-  globalPg.ovelioEmbedded ??= bootEmbedded().catch(error => {
-    delete globalPg.ovelioEmbedded;
+  globalPg.ownveroCrmEmbedded ??= bootEmbedded().catch(error => {
+    delete globalPg.ownveroCrmEmbedded;
     throw error;
   });
-  return globalPg.ovelioEmbedded;
+  return globalPg.ownveroCrmEmbedded;
 }
 
 // The fixture loader itself reads the sample directory. Start it before binding
@@ -217,10 +217,10 @@ export const db: Sql & { connect: () => Promise<PoolClient>; close: () => Promis
   },
   connect: async () => usesEmbeddedDatabase() ? embeddedConnect() as Promise<PoolClient> : (await readyPool()).connect(),
   close: async () => {
-    await globalPg.ovelioPool?.end();
-    delete globalPg.ovelioPool;
-    const current = globalPg.ovelioEmbedded;
-    delete globalPg.ovelioEmbedded;
+    await globalPg.ownveroCrmPool?.end();
+    delete globalPg.ownveroCrmPool;
+    const current = globalPg.ownveroCrmEmbedded;
+    delete globalPg.ownveroCrmEmbedded;
     if (current) await (await current).pg.close().catch(() => {});
   },
 };

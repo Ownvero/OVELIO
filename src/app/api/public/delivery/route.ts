@@ -10,8 +10,8 @@ export async function POST(request: Request) {
   try {
     const secret = receiptSecret();
     if (!secret) throw new AppError(503, 'Signed delivery receipts are disabled.');
-    const timestamp = request.headers.get('x-ovelio-timestamp') ?? '';
-    const signature = request.headers.get('x-ovelio-signature') ?? '';
+    const timestamp = request.headers.get('x-ownvero-crm-timestamp') ?? '';
+    const signature = request.headers.get('x-ownvero-crm-signature') ?? '';
     if (!/^\d{10}$/.test(timestamp) || Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp)) > 300) {
       throw new AppError(401, 'Invalid delivery timestamp.');
     }

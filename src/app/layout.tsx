@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const mode = (await cookies()).get('ovelio_theme')?.value === 'dark' ? 'dark' : 'light';
+  const mode = (await cookies()).get('ownvero_crm_theme')?.value === 'dark' ? 'dark' : 'light';
   return <html lang="en" data-theme={mode}>
     <body><Providers initialMode={mode}>{children}</Providers></body>
   </html>;

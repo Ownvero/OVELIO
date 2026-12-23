@@ -29,11 +29,11 @@ clean sha256sum --version | grep -Fq 'GNU coreutils' || fail 'GNU coreutils sha2
 local_docker compose version >/dev/null
 arch=$(local_docker version --format '{{.Server.Os}}/{{.Server.Arch}}')
 case "$arch" in linux/amd64|linux/arm64) ;; *) fail 'Use a Linux AMD64 or ARM64 daemon.';; esac
-tag=ovelio-local:3.1.0-internal.2
+tag=ownvero-crm-local:3.1.0-internal.2
 tags=$(local_docker image ls --format '{{.Repository}}:{{.Tag}}' "$tag")
 [ -z "$tags" ] || fail 'Tag already present. Use an isolated clean host to preserve the earlier installation.'
 
-mautic_tag=ovelio-mautic-local:7.2.4-apache-2.4.72-deb12u1
+mautic_tag=ownvero-crm-mautic-local:7.2.4-apache-2.4.72-deb12u1
 mautic_tags=$(local_docker image ls --format '{{.Repository}}:{{.Tag}}' "$mautic_tag")
 [ -z "$mautic_tags" ] || fail 'Mautic tag already present. Preserve the earlier installation.'
 
@@ -127,7 +127,7 @@ loaded=$(local_docker image inspect --format '{{.Id}}' "$tag")
 [ "$loaded" = "${ids%% *}" ] || [ "$loaded" = "${ids#* }" ] || fail 'Loaded image ID mismatch.'
 [ "$(local_docker image inspect --format '{{.Os}}/{{.Architecture}}' "$tag")" = "$arch" ] || fail 'Image and daemon platforms differ.'
 [ "$(local_docker image inspect --format '{{.Config.User}}' "$tag")" = node ] || fail 'Unexpected runtime user.'
-local_docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$tag" | grep -Fxq "OVELIO_COMMIT=$2" || fail 'Runtime revision mismatch.'
+local_docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$tag" | grep -Fxq "OWNVERO_CRM_COMMIT=$2" || fail 'Runtime revision mismatch.'
 # The private tar covers the application. Build the shared Mautic image from
 # its pinned base and verified Debian packages before starting any service.
 compose build mautic-init

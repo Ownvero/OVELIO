@@ -32,12 +32,12 @@ const alternatives: Record<string, string[]> = {
  * an unrelated section just to satisfy the fragment check. Reusable sections
  * have no host yet, so keep their missing targets as editable link fields. */
 export function pageDestinations(markup: string, standalone = false) {
-  markup = markup.replace(/data-ovelio-countdown="([^"]+)"/g, '$& data-ov-sample-countdown="$1"');
+  markup = markup.replace(/data-ownvero-crm-countdown="([^"]+)"/g, '$& data-ov-sample-countdown="$1"');
   const ids = new Set([...markup.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]));
-  const form = markup.includes('data-ovelio-form=""');
+  const form = markup.includes('data-ownvero-crm-form=""');
   let index = 0;
   if (form) {
-    markup = markup.replace('data-ovelio-form=""', 'id="response-form" data-ovelio-form=""');
+    markup = markup.replace('data-ownvero-crm-form=""', 'id="response-form" data-ownvero-crm-form=""');
     ids.add('response-form');
   }
   return markup.replace(/<a\b[^>]*\shref="#([^"]*)"[^>]*>([\s\S]*?)<\/a>/g, (tag, fragment: string, body: string) => {

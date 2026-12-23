@@ -6,7 +6,7 @@ import { distinctSecrets, distinctStorage, installation, type Login } from './st
 
 const commit = process.argv[2];
 const first = installation('.env');
-const second = installation('.env.isolated', 'ovelio-isolated');
+const second = installation('.env.isolated', 'ownvero-crm-isolated');
 assert.notEqual(new URL(first.env.APP_ORIGIN).hostname, new URL(second.env.APP_ORIGIN).hostname);
 assert.notEqual(first.env.MAILPIT_PORT, second.env.MAILPIT_PORT);
 distinctSecrets(first.env, second.env);
@@ -18,7 +18,7 @@ assert.deepEqual(a.images, b.images, 'Both installations must run the same image
 
 const { persistenceLogin } = JSON.parse(await readFile('test-results/acceptance.json', 'utf8')) as { persistenceLogin: Login };
 const alternate = { email: 'isolation-' + randomUUID() + '@example.test', password: randomBytes(32).toString('hex') };
-const admin = await second.signIn({ email: second.env.OVELIO_ADMIN_EMAIL, password: second.env.OVELIO_ADMIN_PASSWORD }, 200);
+const admin = await second.signIn({ email: second.env.OWNVERO_CRM_ADMIN_EMAIL, password: second.env.OWNVERO_CRM_ADMIN_PASSWORD }, 200);
 await second.consoleRequest(admin, 'settings/team', 201, { ...alternate, role: 'marketer', name: 'Isolation check' });
 const [cookieA, cookieB] = await Promise.all([first.signIn(persistenceLogin, 200), second.signIn(alternate, 200)]);
 await Promise.all([first.signIn(alternate, 401), second.signIn(persistenceLogin, 401)]);

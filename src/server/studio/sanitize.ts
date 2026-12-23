@@ -109,7 +109,7 @@ export function safeListmonkSubject(subject: string) {
 }
 
 /** The marker the studio puts in every newsletter body it exports, so the delivery path can recognise it. */
-export const studioMarker = '<!-- ovelio-studio -->';
+export const studioMarker = '<!-- ownvero-crm-studio -->';
 
 /**
  * Prepares a studio-exported newsletter body for Listmonk: sanitised like `sanitizeEmailHtml`, allow-listed Listmonk

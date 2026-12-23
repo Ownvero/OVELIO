@@ -99,7 +99,7 @@ export function ExecutiveAnalytics() {
     </div>
     <div className="ov-grid">
       <Panel title="Email performance" description="Newsletters by send date, measured by the email engine" action={<SectionLink href="/marketing/emails" state={state} label="Emails" />}>
-        <EmailPerformance range={state.range} ovelioSent={summary.data?.metrics.emailsSent.value ?? null} />
+        <EmailPerformance range={state.range} ownveroCrmSent={summary.data?.metrics.emailsSent.value ?? null} />
       </Panel>
       <Panel title="Website" description="Visitors and top sources, measured by website analytics" action={<SectionLink href="/analytics/website" state={state} label="Website analytics" />}>
         <WebsiteSummary range={state.range} compare={state.compare} />

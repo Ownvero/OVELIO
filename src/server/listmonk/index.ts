@@ -7,9 +7,9 @@ import type {
 import { basic, upstream, upstreamResponse, UpstreamError } from '../upstream';
 
 const service = 'delivery';
-const footer = '<!-- ovelio:unsubscribe --><p style="font-size:12px"><a href="{{ UnsubscribeURL }}">Unsubscribe</a></p><!-- /ovelio:unsubscribe -->';
+const footer = '<!-- ownvero_crm:unsubscribe --><p style="font-size:12px"><a href="{{ UnsubscribeURL }}">Unsubscribe</a></p><!-- /ownvero-crm:unsubscribe -->';
 const plainFooter = '\n\nUnsubscribe: {{ UnsubscribeURL }}';
-const pixel = '<!-- ovelio:open -->{{ TrackView }}<!-- /ovelio:open -->';
+const pixel = '<!-- ownvero_crm:open -->{{ TrackView }}<!-- /ownvero-crm:open -->';
 const contentSlot = '{{ template "content" . }}';
 const hasUnsubscribe = /href\s*=\s*["']\s*{{\s*UnsubscribeURL\b/i;
 const hasPlainUnsubscribe = /{{\s*UnsubscribeURL\b/;
@@ -361,7 +361,7 @@ function safeId(id: number) {
 // subscriber query instead of removing anyone from a source list. Only positive integer ids can
 // enter the predicate. See queries/campaigns.sql:330–362, queries/subscribers.sql:346–389 and
 // cmd/subscribers.go:642–691. An unsubscribe on ANY list is also an Ownvero CRM marketing opt-out.
-const snapshotTag = 'ovelio-newsletter-snapshot';
+const snapshotTag = 'ownvero-crm-newsletter-snapshot';
 function audienceFilter(include: number[], exclude: number[]) {
   const ids = (values: number[]) => values.map(safeId).join(',');
   if (!include.length || !exclude.length || include.some(id => exclude.includes(id))) {
@@ -1399,7 +1399,7 @@ export function createListmonk(options: Options) {
 
     async configureDelivery(input: DeliveryOptions): Promise<{ changed: boolean; needsRestart: boolean }> {
       const existing = await settings();
-      const current = existing.smtp?.find((entry) => entry.name === 'email-ovelio');
+      const current = existing.smtp?.find((entry) => entry.name === 'email-ownvero-crm');
       const publicUrl = input.publicUrl.replace(/\/$/, '');
       const tlsType = input.tls ?? 'none';
       // Go's PLAIN client requires TLS for non-loopback hosts. The private SMTP gateway also accepts LOGIN.
@@ -1410,7 +1410,7 @@ export function createListmonk(options: Options) {
         complaint: { count: 1, action: 'blocklist' },
       };
       const smtp = {
-        name: 'email-ovelio',
+        name: 'email-ownvero-crm',
         ...(current?.uuid ? { uuid: current.uuid } : {}),
         enabled: true,
         host: input.smtpHost,
@@ -1472,7 +1472,7 @@ export function createListmonk(options: Options) {
       const target = emailKey(toEmail);
       if (!target) throw new UpstreamError(service, 400, 'Enter a recipient email address for the SMTP test.');
       const existing = await settings();
-      const entry = existing.smtp?.find((item) => item.name === 'email-ovelio')
+      const entry = existing.smtp?.find((item) => item.name === 'email-ownvero-crm')
         ?? existing.smtp?.find((item) => item.enabled === true);
       if (!entry) throw new UpstreamError(service, 400, 'Configure an SMTP server before testing delivery.');
       const sanitized = clearMaskedSecrets(entry) as Record<string, unknown>;

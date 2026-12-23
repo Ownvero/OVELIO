@@ -158,10 +158,10 @@ export function nav(brand: string, links: string[], cta?: { label: string; href:
 }
 
 /** The form block: the published page renders the bound Ownvero CRM form inside it. */
-export const formSlot = (formId = '') => `<div class="ovp-form-slot" data-ovelio-form="${formId}"></div>`;
+export const formSlot = (formId = '') => `<div class="ovp-form-slot" data-ownvero-crm-form="${formId}"></div>`;
 
 /** The native booking button (SIT-17): unbound in templates; the builder binds it to a booking type before publishing. */
-export const bookingButton = (label: string, ghost = false) => `<a class="ovp-btn${ghost ? ' ovp-btn-ghost' : ''}" data-ovelio-booking="">${esc(label)}</a>`;
+export const bookingButton = (label: string, ghost = false) => `<a class="ovp-btn${ghost ? ' ovp-btn-ghost' : ''}" data-ownvero-crm-booking="">${esc(label)}</a>`;
 
 export const checks = (items: string[]) => `<ul class="ovp-checks">${items.map(item => `<li><span class="ovp-check">✓</span><span>${esc(item)}</span></li>`).join('')}</ul>`;
 
@@ -263,7 +263,7 @@ export function speakers(input: { title: string; people: { name: string; role: s
 
 export function countdown(isoDate: string) {
   const unit = (name: string, label: string) => `<div class="ovp-cd-box"><span class="ovp-cd-num" data-unit="${name}">00</span><span class="ovp-cd-label">${label}</span></div>`;
-  return `<div class="ovp-countdown" data-ovelio-countdown="${isoDate}">${unit('days', 'Days')}${unit('hours', 'Hours')}${unit('minutes', 'Minutes')}${unit('seconds', 'Seconds')}</div>`;
+  return `<div class="ovp-countdown" data-ownvero-crm-countdown="${isoDate}">${unit('days', 'Days')}${unit('hours', 'Hours')}${unit('minutes', 'Minutes')}${unit('seconds', 'Seconds')}</div>`;
 }
 
 export function split(input: { id?: string; eyebrow?: string; title: string; text: string; bullets?: string[]; art: string; reverse?: boolean; alt?: boolean }) {

@@ -95,7 +95,7 @@ const matchesEngineFilters = (contact: EngineContact, filters: ContactListFilter
   return true;
 };
 
-const matchesOvelioFilters = (contact: CrmContact, filters: ContactListFilters) => {
+const matchesOwnveroCrmFilters = (contact: CrmContact, filters: ContactListFilters) => {
   if (filters.ownerId === 'none' && contact.ownerId) return false;
   if (filters.hasOpenDeal === 'no' && contact.openDeals > 0) return false;
   if (filters.consent && contact.consent !== filters.consent) return false;
@@ -138,7 +138,7 @@ export async function listCrmContacts(filters: ContactListFilters, options: { pa
     pool = result.items;
     if (result.total > SCAN_LIMIT) note = `Filtered from the first ${SCAN_LIMIT} of ${result.total} contacts. Narrow the search to include the rest.`;
   }
-  const items = sortContacts((await enrichContacts(pool)).filter(contact => matchesOvelioFilters(contact, filters)), sort, dir);
+  const items = sortContacts((await enrichContacts(pool)).filter(contact => matchesOwnveroCrmFilters(contact, filters)), sort, dir);
   return { items: items.slice((page - 1) * limit, page * limit), total: items.length, page, limit, note };
 }
 

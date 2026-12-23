@@ -25,7 +25,7 @@ CREATE UNIQUE INDEX engine_email_uncertain ON engine_email_attempts (pending_key
 CREATE INDEX engine_email_by_campaign ON engine_email_attempts (campaign_uuid) WHERE campaign_uuid IS NOT NULL;
 CREATE INDEX engine_email_recent ON engine_email_attempts (created_at DESC);
 
--- A receipt targets either an OVELIO message or a gateway attempt for an engine.
+-- A receipt targets either an Ownvero CRM message or a gateway attempt for an engine.
 -- No raw webhook body, address, or signing secret belongs in this ledger.
 CREATE TABLE email_receipts (
   event_id text PRIMARY KEY,

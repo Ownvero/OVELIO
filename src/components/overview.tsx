@@ -97,7 +97,7 @@ function EmailPulse({ data }: { data: HomeData }) {
   const [range] = useState(() => ({ startAt: Date.now() - 30 * DAY, endAt: Date.now() + 1 }));
   const latest = newsletters.items ? newsletterTotals(newsletters.items, range).items
     .sort((a, b) => Date.parse(b.sendAt ?? b.createdAt ?? '') - Date.parse(a.sendAt ?? a.createdAt ?? ''))[0] : undefined;
-  const sent = data.ovelioEmails;
+  const sent = data.ownveroCrmEmails;
   return <div className="ov-stack-sm">
     <div className="ov-insights-mini ov-insights-mini--labelled">
       <div><span className="ov-insights-mini-label">Sent by Ownvero CRM, 7 days</span><strong>{formatCount(sent.sent7d)}</strong>

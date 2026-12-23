@@ -299,13 +299,13 @@ export function NodeConfig({ node, flowId, lookups, readOnly, onChange, onDelete
         <Text type="supporting" color="secondary">Appears as a task due today in their task list.</Text>
       </>;
       case 'webhook': return <>
-        <TextInput label="URL" placeholder="https://hooks.example.com/ovelio" value={str(c.url)} onChange={value => set({ url: value.trim(), ...(c.secret === savedSigningSecret ? { secret: '' } : {}) })} />
+        <TextInput label="URL" placeholder="https://hooks.example.com/ownvero-crm" value={str(c.url)} onChange={value => set({ url: value.trim(), ...(c.secret === savedSigningSecret ? { secret: '' } : {}) })} />
         <div className="ov-stack-sm">
           <TextInput label="Signing secret" description={c.secret === savedSigningSecret ? 'Saved. Enter a replacement to rotate the secret.' : 'Copy at least 16 characters to the receiver before saving. You cannot reveal this value later.'}
             placeholder={c.secret === savedSigningSecret ? 'Secret saved' : undefined} value={c.secret === savedSigningSecret ? '' : str(c.secret)} onChange={value => set({ secret: value.trim() })} />
           <div><Button size="sm" label="Generate a secret" isDisabled={readOnly} onClick={() => set({ secret: generateSecret() })} /></div>
         </div>
-        <Text type="supporting" color="secondary">POSTs JSON with the contact and trigger. Verify X-Ovelio-Signature = sha256=HMAC-SHA256(secret, X-Ovelio-Timestamp + “.” + body). Times out after 10 s; 5xx answers are retried twice, then the enrolment fails with the reason. Private network addresses are refused.</Text>
+        <Text type="supporting" color="secondary">POSTs JSON with the contact and trigger. Verify X-Ownvero-CRM-Signature = sha256=HMAC-SHA256(secret, X-Ownvero-CRM-Timestamp + “.” + body). Times out after 10 s; 5xx answers are retried twice, then the enrolment fails with the reason. Private network addresses are refused.</Text>
       </>;
       case 'exit': return <Text color="secondary">Contacts who reach this step leave the workflow and are counted as exited.</Text>;
       default: return null;

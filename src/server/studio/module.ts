@@ -290,7 +290,7 @@ async function seed(sql: Sql) {
   if (!(await sql.query('SELECT 1 FROM studio_brands LIMIT 1')).rows.length) {
     await createBrand('Ownvero CRM', null, sql, {
       footerText: 'You are receiving this sample email because you subscribed to Ownvero CRM product news.',
-      social: [{ network: 'linkedin', url: 'https://linkedin.example/company/ovelio' }, { network: 'instagram', url: 'https://instagram.example/ovelio' }],
+      social: [{ network: 'linkedin', url: 'https://linkedin.example/company/ownvero-crm' }, { network: 'instagram', url: 'https://instagram.example/ownvero-crm' }],
     });
     await createBrand('Northbridge Studio (sample client brand)', null, sql, {
       name: 'Northbridge Studio', primary: '#0f766e', accent: '#f97316', background: '#f1f5f4', headingFont: "Georgia, 'Times New Roman', serif",

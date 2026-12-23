@@ -1,6 +1,6 @@
 -- Revenue (wave two, CRM & Revenue lane, docs/rebuild/TRACKER.md §7). Additive only.
 -- Catalogue → deal line items → proposals (quotes) with e-signature acceptance → invoices → payments (Stripe Checkout
--- or recorded by hand) → subscriptions for recurring revenue. OVELIO never sees or stores card details: payments are
+-- or recorded by hand) → subscriptions for recurring revenue. Ownvero CRM never sees or stores card details: payments are
 -- taken on Stripe's hosted Checkout page and confirmed by Stripe's signed webhook.
 
 CREATE TABLE rev_tax_rates (

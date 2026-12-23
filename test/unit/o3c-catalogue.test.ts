@@ -5,7 +5,7 @@ import { createPreviewQueue } from '../../src/components/studio/preview-queue';
 import { allDraftTemplates, matchDraftTemplates } from '../../src/components/studio/template-filters';
 import { templateBatchSize } from '../../src/contracts/studio';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 const { db } = await import('../../src/server/db');
 const { getBrand, createBrand } = await import('../../src/server/studio/brand');

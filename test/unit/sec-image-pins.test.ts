@@ -10,9 +10,9 @@ test('C19 all Compose service images match reviewed indexes and both Linux platf
   const pins = evidence('pins');
   const compose = readFileSync('compose.yaml', 'utf8');
   const images = Array.from(compose.matchAll(/^ *(?:image:|x-listmonk-image: &listmonk-image) (\S+)$/gm), match => match[1])
-    .filter(image => !image.startsWith('ovelio-local:') && !image.startsWith('*'));
+    .filter(image => !image.startsWith('ownvero-crm-local:') && !image.startsWith('*'));
   const derivative = readFileSync('Dockerfile.mautic', 'utf8');
-  const mautic = images.findIndex(image => image.startsWith('ovelio-mautic-local:'));
+  const mautic = images.findIndex(image => image.startsWith('ownvero-crm-mautic-local:'));
   assert.ok(mautic >= 0);
   assert.match(compose, /mautic-init:\s+<<: \*mautic\s+build:\s+context: \.\s+dockerfile: Dockerfile\.mautic/);
   const base = derivative.match(/^FROM (mautic\/mautic:\S+)$/m);
@@ -54,7 +54,7 @@ test('C19 deployed engine versions agree with reference tags, notices and licenc
 
 test('C19 one local image supplies all Mautic roles with the reviewed Apache packages', () => {
   const compose = readFileSync('compose.yaml', 'utf8');
-  const tag = compose.match(/x-mautic: &mautic\s+image: (ovelio-mautic-local:\S+)\s+pull_policy: never/);
+  const tag = compose.match(/x-mautic: &mautic\s+image: (ownvero-crm-mautic-local:\S+)\s+pull_policy: never/);
   assert.ok(tag);
   for (const role of ['mautic-init', 'mautic', 'mautic-worker', 'mautic-cron']) {
     assert.match(compose, new RegExp(`  ${role}:\\s+<<: \\*mautic`));

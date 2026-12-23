@@ -3,7 +3,7 @@ import { after, test } from 'node:test';
 import type { User } from '../../src/contracts';
 import type { Prospect, ProspectPage } from '../../src/contracts/prospects';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
 const { db } = await import('../../src/server/db');
 const { crmModule } = await import('../../src/server/crm/module');
@@ -11,8 +11,8 @@ const { searchCompanies } = await import('../../src/server/directory');
 const { devPreviewContacts } = await import('../../src/server/dev-preview');
 after(async () => { await db.close(); });
 
-const dev: User = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ovelio.test', name: 'Developer Test', role: 'admin' };
-const maya: User = { id: '00000000-0000-4000-8000-000000000002', email: 'maya@ovelio.test', name: 'Maya Chen', role: 'marketer' };
+const dev: User = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@ownvero-crm.test', name: 'Developer Test', role: 'admin' };
+const maya: User = { id: '00000000-0000-4000-8000-000000000002', email: 'maya@ownvero-crm.test', name: 'Maya Chen', role: 'marketer' };
 const evidence = { source: 'licensed', reference: 'Directory licence 182', rights: 'The licence permits internal CRM storage.', confirmed: true };
 const company = { name: 'Copper Studio', domain: 'WWW.COPPER.EXAMPLE', city: 'London', country: 'GB', industry: 'Media', ...evidence };
 async function call<T = Prospect>(path: string, body?: unknown, user: User = dev) {
@@ -99,7 +99,7 @@ test('F18-04 an uncertain write permits read-only reconciliation and never retri
 });
 
 test('F18-06 Ownvero Leads shortlist keeps only reviewed company facts, dated source origins and no contact data', async () => {
-  const { parseProspectra } = await import('../../src/components/crm/prospectra-file');
+  const { parseOwnveroLeads } = await import('../../src/components/crm/ownvero-leads-file');
   const { default: Papa } = await import('papaparse');
   const company = {
     lead_id: 'private-identifier', company: 'Forest Studio', website: 'https://www.forest.example/team?q=private',
@@ -112,16 +112,16 @@ test('F18-06 Ownvero Leads shortlist keeps only reviewed company facts, dated so
     { ...company, website: 'javascript:alert(1)' }, { ...company, role: 'Designer' }, company,
     { ...company, record_sources_json: JSON.stringify([{ date: '2026-02-29', url: 'https://forest.example' }]) },
   ]);
-  const result = parseProspectra(csv);
+  const result = parseOwnveroLeads(csv);
   assert.deepEqual(result, { skipped: 6, items: [{
     name: 'Forest Studio', domain: 'forest.example', industry: 'Design', reference: 'https://forest.example · observed 2023-10-04',
   }] });
-  assert.throws(() => parseProspectra('company,website,name,review_status\nForest,https://forest.example,,accepted'), /shortlist/);
-  assert.throws(() => parseProspectra(Papa.unparse([{ ...company, suppressed: 'yes' }])), /shortlist/);
+  assert.throws(() => parseOwnveroLeads('company,website,name,review_status\nForest,https://forest.example,,accepted'), /shortlist/);
+  assert.throws(() => parseOwnveroLeads(Papa.unparse([{ ...company, suppressed: 'yes' }])), /shortlist/);
 });
 
 test('F18-08 a valid observed date survives the API privacy check without admitting phone numbers or paths', async () => {
-  const sourced = { ...company, source: 'prospectra', domain: 'source.example' };
+  const sourced = { ...company, source: 'ownvero_leads', domain: 'source.example' };
   for (const reference of ['+44 7700 900123', 'https://source.example/me · observed 2024-03-21',
     'https://source.example · observed 2024-02-31', 'https://source.example · observed 2120-01-01']) {
     await assert.rejects(call('', { ...sourced, reference }), { name: 'ZodError' });

@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { after, beforeEach, test } from 'node:test';
 
-process.env.OVELIO_DEV_PREVIEW = 'true';
+process.env.OWNVERO_CRM_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
-process.env.APP_ORIGIN = 'https://crm.ovelio.test';
+process.env.APP_ORIGIN = 'https://crm.ownvero-crm.test';
 process.env.MAILBOX_ENCRYPTION_KEY = randomBytes(32).toString('base64');
 
 const { db } = await import('../../src/server/db');
@@ -44,7 +44,7 @@ const clairePhone = '+442079460101';
 
 function twilioRequest(kind: 'inbound' | 'status', fields: Record<string, string>, options: { token?: string; tamper?: boolean } = {}) {
   const params = new URLSearchParams({ AccountSid: ACCOUNT, ...fields });
-  const publicUrl = `https://crm.ovelio.test/api/public/channels/twilio/${kind}`;
+  const publicUrl = `https://crm.ownvero-crm.test/api/public/channels/twilio/${kind}`;
   const signature = webhooks.twilioSignature(options.token ?? TOKEN, publicUrl, params);
   if (options.tamper) params.set('Body', 'changed in transit');
   // Behind Caddy the app sees its internal address; the signature covers the public URL.
@@ -86,7 +86,7 @@ test('CHN-10 provider settings are truthful when absent, store secrets sealed an
   assert.equal(saved.connected, true);
   assert.deepEqual(saved.secretsSaved, ['authToken']);
   assert.deepEqual(saved.webhooks.map(item => item.url), [
-    'https://crm.ovelio.test/api/public/channels/twilio/inbound', 'https://crm.ovelio.test/api/public/channels/twilio/status']);
+    'https://crm.ownvero-crm.test/api/public/channels/twilio/inbound', 'https://crm.ownvero-crm.test/api/public/channels/twilio/status']);
   // A blank secret keeps the saved one.
   await providers.saveProvider('twilio', { accountSid: ACCOUNT, sender: SENDER, authToken: '' }, admin);
   assert.equal((await providers.twilioConfig())?.authToken, TOKEN);
@@ -118,7 +118,7 @@ test('CHN-11 SMS needs channel consent with evidence, checked immediately before
   assert.equal((calls[0].init.headers as Record<string, string>).authorization, 'Basic ' + Buffer.from(`${ACCOUNT}:${TOKEN}`).toString('base64'));
   const form = new URLSearchParams(String(calls[0].init.body));
   assert.deepEqual(Object.fromEntries(form), {
-    To: clairePhone, Body: 'Hi Claire, your demo is confirmed.', From: SENDER, StatusCallback: 'https://crm.ovelio.test/api/public/channels/twilio/status',
+    To: clairePhone, Body: 'Hi Claire, your demo is confirmed.', From: SENDER, StatusCallback: 'https://crm.ownvero-crm.test/api/public/channels/twilio/status',
   });
   const events = await listEvents({ contactId: claireId, types: ['sms.sent'] });
   assert.ok(events.some(event => event.entityId === sent.messageId), 'sms.sent is on the contact timeline');
@@ -246,17 +246,17 @@ test('CHN-14 Twilio webhooks are verified, idempotent, match contacts by phone a
   await assert.rejects(webhooks.receiveTwilio('inbound', (() => {
     const params = new URLSearchParams({ AccountSid: 'AC' + '0'.repeat(32), MessageSid: sid, From: clairePhone, Body: 'x' });
     return new Request('http://app:3000/api/public/channels/twilio/inbound', { method: 'POST', body: params.toString(),
-      headers: { 'x-twilio-signature': webhooks.twilioSignature(TOKEN, 'https://crm.ovelio.test/api/public/channels/twilio/inbound', params) } });
+      headers: { 'x-twilio-signature': webhooks.twilioSignature(TOKEN, 'https://crm.ownvero-crm.test/api/public/channels/twilio/inbound', params) } });
   })()), /another Twilio account/);
 });
 
 test('CHN-14 Twilio signature covers the public URL and the parameters sorted by name', () => {
   const params = new URLSearchParams({ To: '+447700900001', Body: 'Hi', From: '+447700900123' });
-  const expected = createHmac('sha1', 'secret').update('https://crm.ovelio.test/hook?x=1BodyHiFrom+447700900123To+447700900001').digest('base64');
-  assert.equal(webhooks.twilioSignature('secret', 'https://crm.ovelio.test/hook?x=1', params), expected);
-  assert.equal(webhooks.verifyTwilioSignature('secret', 'https://crm.ovelio.test/hook?x=1', params, expected), true);
-  assert.equal(webhooks.verifyTwilioSignature('secret', 'https://crm.ovelio.test/hook?x=2', params, expected), false);
-  assert.equal(webhooks.verifyTwilioSignature('secret', 'https://crm.ovelio.test/hook?x=1', params, null), false);
+  const expected = createHmac('sha1', 'secret').update('https://crm.ownvero-crm.test/hook?x=1BodyHiFrom+447700900123To+447700900001').digest('base64');
+  assert.equal(webhooks.twilioSignature('secret', 'https://crm.ownvero-crm.test/hook?x=1', params), expected);
+  assert.equal(webhooks.verifyTwilioSignature('secret', 'https://crm.ownvero-crm.test/hook?x=1', params, expected), true);
+  assert.equal(webhooks.verifyTwilioSignature('secret', 'https://crm.ownvero-crm.test/hook?x=2', params, expected), false);
+  assert.equal(webhooks.verifyTwilioSignature('secret', 'https://crm.ownvero-crm.test/hook?x=1', params, null), false);
 });
 
 test('CHN-15 delivery status callbacks update state only from signed provider data and never move backwards', async () => {
@@ -306,7 +306,7 @@ test('CHN-15 Meta webhooks check X-Hub-Signature-256 over the raw body and answe
 });
 
 test('CHN-16 the contact record shows channel consent, the window and messages, and sends manually through the console', async () => {
-  const user = { id: '00000000-0000-4000-8000-000000000002', email: 'maya@ovelio.test', name: 'Maya Chen', role: 'marketer' as const };
+  const user = { id: '00000000-0000-4000-8000-000000000002', email: 'maya@ownvero-crm.test', name: 'Maya Chen', role: 'marketer' as const };
   await db.query("UPDATE record_owners SET owner_id=$1 WHERE object='contact' AND record_id=$2",[user.id,claireId]);
   const consent = endpoint('POST', `channels/contacts/${claireId}/consent`);
   const send = endpoint('POST', `channels/contacts/${claireId}/send`);
@@ -314,7 +314,7 @@ test('CHN-16 the contact record shows channel consent, the window and messages, 
   assert.equal(send.role, 'marketer');
   assert.equal(endpoint('GET', `channels/contacts/${claireId}`).role, 'marketer');
   const call = async (entry: typeof send, body: unknown) => {
-    const request = new Request('https://crm.ovelio.test/api/console/x', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } });
+    const request = new Request('https://crm.ownvero-crm.test/api/console/x', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } });
     const response = await entry.handler({ request, user, params: [String(claireId)], query: new URLSearchParams() }) as Response;
     return response.json();
   };
@@ -333,7 +333,7 @@ test('CHN-16 the contact record shows channel consent, the window and messages, 
   const after = await contactChannels(claireId);
   assert.ok(after.messages.some(message => message.id === first.messageId && message.body === 'Thanks for the call, Claire!'));
   assert.ok(after.messages.some(message => message.direction === 'inbound' && message.body === 'Can we move the demo?'));
-  const inbox = await endpoint('GET', 'channels/messages').handler({ query: new URLSearchParams('channel=sms'), user, params: [], request: new Request('https://crm.ovelio.test') }) as { items: { channel: string; contactName: string | null }[] };
+  const inbox = await endpoint('GET', 'channels/messages').handler({ query: new URLSearchParams('channel=sms'), user, params: [], request: new Request('https://crm.ownvero-crm.test') }) as { items: { channel: string; contactName: string | null }[] };
   assert.ok(inbox.items.length > 0 && inbox.items.every(item => item.channel === 'sms'));
   assert.ok(inbox.items.some(item => item.contactName === 'Claire Bennett'));
 });
@@ -369,7 +369,7 @@ test('CHN-18 a workflow Send SMS step sends once through the provider with conse
 });
 
 test('CHN-17 disconnecting a provider stops sends with a truthful reason and stops accepting its webhooks', async () => {
-  await endpoint('DELETE', 'channels/settings/twilio').handler({ params: ['twilio'], user: { id: admin, email: 'dev@ovelio.test', name: 'Developer Test', role: 'admin' }, query: new URLSearchParams(), request: new Request('https://crm.ovelio.test') });
+  await endpoint('DELETE', 'channels/settings/twilio').handler({ params: ['twilio'], user: { id: admin, email: 'dev@ownvero-crm.test', name: 'Developer Test', role: 'admin' }, query: new URLSearchParams(), request: new Request('https://crm.ownvero-crm.test') });
   const result = await messaging.sendSms({ to: clairePhone, body: 'After disconnect', source: 'test' });
   assert.deepEqual([result.status, /Twilio SMS is not connected/.test(result.reason)], ['not_sent', true]);
   await assert.rejects(webhooks.receiveTwilio('inbound', twilioRequest('inbound', { MessageSid: 'SM' + 'f6'.repeat(16), From: clairePhone, Body: 'Hi' })), /not connected/);
