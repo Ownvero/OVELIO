@@ -10,7 +10,7 @@ fail_if_accepted() {
   if "$@" >/dev/null 2>&1; then echo 'Unexpected success' >&2; exit 1; fi
 }
 mkdir "$temp/input"
-for f in ownvero_crm.dump listmonk.dump umami.dump mautic.sql mautic.tar listmonk-access.tar listmonk-uploads.tar; do
+for f in ownvero-crm.dump listmonk.dump umami.dump mautic.sql mautic.tar listmonk-access.tar listmonk-uploads.tar; do
   printf '%s\n' "Ownvero-CRM-SYNTHETIC-$f" >"$temp/input/$f"
 done
 (cd "$temp/input" && (if command -v sha256sum >/dev/null; then sha256sum ./*; else shasum -a 256 ./*; fi) | sed 's|  \./|  |' >../SHA256SUMS && mv ../SHA256SUMS .)
@@ -18,8 +18,8 @@ done
 cp "$temp/input/SHA256SUMS" "$temp/original"
 (
   cd "$temp/input"
-  cp ownvero_crm.dump unlisted
-  sed -n '/  ownvero_crm.dump$/s/ownvero-crm.dump$/unlisted/p' "$temp/original" | tr -d '\n' >>SHA256SUMS
+  cp ownvero-crm.dump unlisted
+  sed -n '/  ownvero-crm.dump$/s/ownvero-crm.dump$/unlisted/p' "$temp/original" | tr -d '\n' >>SHA256SUMS
 )
 fail_if_accepted sh deploy/check-snapshot.sh "$temp/input"
 mv "$temp/original" "$temp/input/SHA256SUMS"
